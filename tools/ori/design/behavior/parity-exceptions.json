@@ -1,0 +1,24 @@
+{
+  "$comment": "Why a client lacks a command or a surface the catalogue expects of it (scripts/parity.ts, design/parity/commands.md). Each entry is an adaptation, citing the platform-adaptations.md row that owns the reason (`pa`), or a known gap, citing the todo that owns the work (`todo`). No reason text: the PA row or the todo has it. `subject` is a command id, a list of them, an id prefix ending in `*`, or `surface:<id>` for a whole surface, or for the component check (scripts/parity-components.ts, design/parity/components.md) `component:<id>`, `component:<id>/<dimension>:<value>` for one variant, or `object:<object>.<attribute>`; `surface` narrows a command entry to one surface. src/desktop/tests/keys.rs reads the desktop entries.",
+  "exceptions": [
+    { "subject": "surface:keys", "client": "ios", "todo": "tools/ori/todos/ios-parity-gaps-with-the-web-phone-app" },
+    { "subject": "surface:slash", "client": "ios", "todo": "tools/ori/todos/ios-parity-gaps-with-the-web-phone-app" },
+    { "subject": ["item.reorder-up", "item.reorder-down", "item.indent", "item.outdent", "text.shift-right", "text.shift-left"], "client": "ios", "pa": "PA-07" },
+    { "subject": ["directory.open-inline-link", "selection.through", "comment.copy-link", "todo.calendar.block", "todo.calendar.link", "todo.assign", "todo.start-agent", "todo.link-session", "todo.session-details", "opencode.mark-read", "opencode.link-session", "workspace.migrate", "settings.hidden", "view.markdown-display", "view.sort.add", "view.group.add"], "client": "ios", "todo": "tools/ori/todos/ios-parity-gaps-with-the-web-phone-app" },
+    { "subject": ["component:chip/kind:review", "component:chip/kind:schedule", "component:chip/kind:blocked", "component:chip/kind:url", "component:chip/kind:agent", "component:chip/kind:symlink", "object:symlink.targetPath"], "client": "web-phone", "pa": "PA-53" },
+    { "subject": ["component:tab", "component:pane", "component:pane-divider", "component:sidebar-toggle", "component:selection-pill", "component:location"], "client": "web-phone", "pa": "PA-54" },
+    { "subject": "component:open-control", "client": "web-phone", "pa": "PA-35" },
+    { "subject": ["component:chip/kind:review", "component:chip/kind:schedule", "component:chip/kind:blocked", "component:chip/kind:url", "component:chip/kind:agent", "component:chip/kind:symlink", "object:symlink.targetPath"], "client": "ios", "pa": "PA-53" },
+    { "subject": ["component:tab", "component:pane", "component:pane-divider", "component:sidebar-toggle", "component:selection-pill"], "client": "ios", "pa": "PA-54" },
+    { "subject": "component:open-control", "client": "ios", "pa": "PA-35" },
+    { "subject": ["selection.row", "selection.through"], "client": "tui", "pa": "PA-03" },
+    { "subject": "item.favourite", "client": "tui", "pa": "PA-37" },
+
+    { "subject": "directory.open-inline-link", "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
+    { "subject": ["item.expand-subtree", "item.collapse-subtree"], "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
+    { "subject": ["text.shift-right", "text.shift-left"], "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
+    { "subject": ["todo.link-session", "todo.clear-assignee", "todo.copy-agent-title", "opencode.mark-read"], "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
+    { "subject": "session.open", "client": "desktop", "surface": "glyph", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
+    { "subject": "view.filter-save", "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web/view-editing-leftovers-shared-disclosure-state-save-view-as-query-sheet-errors" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "metadata": [
+    "file", "filetype", "buftype", "clients", "client", "client_id", "root", "version",
+    "level", "message_hash", "method", "position", "command", "duration_ms", "error_code",
+    "empty", "exit_code", "signal", "executable", "stderr_hash", "error_kind", "server_version",
+    "project_fingerprint", "prior_fingerprint"
+  ],
+  "clients": ["id", "name", "root", "initialized", "definition", "hover", "type_definition", "signature_help"]
+}

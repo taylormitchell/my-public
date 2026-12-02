@@ -1,0 +1,6 @@
+core/target/
+build/
+app/Generated/
+app/Engine/
+app/Info.plist
+app/Ori.xcodeproj/

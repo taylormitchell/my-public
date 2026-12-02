@@ -1,0 +1,108 @@
+// The C interface the app calls: one sync of a device, as `tide sync` does, initialising the state on first use, and Tide's change feed for Ori's index.
+// It also links Ori's Rust engine (`ori-ffi`, whose UniFFI functions Swift calls) into this one static library, so the app holds one copy of Rust's standard library.
+pub use ori_ffi;
+use anyhow::{anyhow, Result};
+use serde_json::{json, Value};
+use std::ffi::{c_char, CStr, CString};
+use std::time::Instant;
+use tide::commands::result_json;
+use tide::config::*;
+use tide::daemonfiles::acquire_lock;
+use tide::device::*;
+use tide::state::State;
+
+// Takes {"config": <tide config>, "env": {"TIDE_R2_...": "..."}} and returns the sync summary or {"error": "..."}. Free the result with ori_free.
+#[no_mangle]
+pub extern "C" fn ori_sync(request: *const c_char) -> *mut c_char {
+    let request = unsafe { CStr::from_ptr(request) }.to_string_lossy().into_owned();
+    let reply = match std::panic::catch_unwind(|| sync(&request)) {
+        Ok(Ok(value)) => value,
+        Ok(Err(e)) => json!({"error": format!("{e:#}")}),
+        Err(_) => json!({"error": "tide panicked"}),
+    };
+    CString::new(reply.to_string()).unwrap_or_default().into_raw()
+}
+
+// Takes {"config": <tide config>, "cursor": <number>} and returns what `tide changes --since <cursor> --json` prints, {"deviceId", "cursor", "reset", "paths"}, or {"error": "..."}. Reads the state without writing, so it answers while a sync runs.
+#[no_mangle]
+pub extern "C" fn ori_changes(request: *const c_char) -> *mut c_char {
+    let request = unsafe { CStr::from_ptr(request) }.to_string_lossy().into_owned();
+    let reply = match std::panic::catch_unwind(|| changes(&request)) {
+        Ok(Ok(value)) => value,
+        Ok(Err(e)) => json!({"error": format!("{e:#}")}),
+        Err(_) => json!({"error": "tide panicked"}),
+    };
+    CString::new(reply.to_string()).unwrap_or_default().into_raw()
+}
+
+// Takes {"config": <tide config>, "env": {...}, "paths": ["relative/path", ...]} and records those paths in the change journal as a scan would, without syncing, so the feed tells Ori's index about writes made outside Ori's server. Returns {"scanned": <count>} or {"error": "..."}.
+#[no_mangle]
+pub extern "C" fn ori_scan(request: *const c_char) -> *mut c_char {
+    let request = unsafe { CStr::from_ptr(request) }.to_string_lossy().into_owned();
+    let reply = match std::panic::catch_unwind(|| scan(&request)) {
+        Ok(Ok(value)) => value,
+        Ok(Err(e)) => json!({"error": format!("{e:#}")}),
+        Err(_) => json!({"error": "tide panicked"}),
+    };
+    CString::new(reply.to_string()).unwrap_or_default().into_raw()
+}
+
+#[no_mangle]
+pub extern "C" fn ori_free(text: *mut c_char) {
+    if !text.is_null() {
+        drop(unsafe { CString::from_raw(text) });
+    }
+}
+
+fn read_config(request: &Value) -> Result<Config> {
+    for (name, value) in request["env"].as_object().into_iter().flatten() {
+        std::env::set_var(name, value.as_str().ok_or_else(|| anyhow!("env {name} is not a string"))?);
+    }
+    parse_config(&request["config"].to_string())
+}
+
+fn scan(request: &str) -> Result<Value> {
+    let request: Value = serde_json::from_str(request)?;
+    let config = read_config(&request)?;
+    let paths: Vec<String> = request["paths"].as_array().into_iter().flatten().filter_map(|path| path.as_str().map(str::to_string)).collect();
+    let store = open_store(&config)?;
+    let lock = acquire_lock(&config.state, "scan")?;
+    let device = Device::open(config, store)?;
+    device.scanner.paths(&paths, false)?;
+    drop(lock);
+    Ok(json!({"scanned": paths.len()}))
+}
+
+fn sync(request: &str) -> Result<Value> {
+    let request: Value = serde_json::from_str(request)?;
+    let config = read_config(&request)?;
+    if config.mode == Mode::Publish {
+        return Err(anyhow!("the app does not run publish devices"));
+    }
+    std::fs::create_dir_all(&config.state)?;
+    tide::store::share_connections();
+    let started = Instant::now();
+    let store = open_store(&config)?;
+    let lock = acquire_lock(&config.state, "sync")?;
+    let fresh = !State::open(&config.state, &config.prefix)?.initialised();
+    let device = if fresh { Device::init(config, store, false)? } else { Device::open(config, store)? };
+    let opened = started.elapsed();
+    if fresh || request["scan"].as_bool().unwrap_or(true) {
+        device.scanner.full(false)?;
+    }
+    let scanned = started.elapsed();
+    let result = device.sync(&mut |_| {})?;
+    let synced = started.elapsed();
+    let ms = |d: std::time::Duration| (d.as_secs_f64() * 1000.0).round();
+    let reply = json!({"fresh": fresh, "head": device.state.head()?, "sync": result_json(&result), "store": device.store.stats().json(), "timings": {"open": ms(opened), "scan": ms(scanned - opened), "sync": ms(synced - scanned)}, "requests": device.store.objects.take_trace()});
+    drop(lock);
+    Ok(reply)
+}
+
+fn changes(request: &str) -> Result<Value> {
+    let request: Value = serde_json::from_str(request)?;
+    let config = parse_config(&request["config"].to_string())?;
+    let cursor = request["cursor"].as_u64().ok_or_else(|| anyhow!("cursor is not a number"))?;
+    let changes = State::open_read_only(&config.state, &config.prefix)?.changes_since(cursor)?;
+    Ok(json!({"deviceId": changes.device_id, "cursor": changes.cursor, "reset": changes.reset, "paths": changes.paths}))
+}

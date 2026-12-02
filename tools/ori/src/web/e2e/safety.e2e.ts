@@ -1,0 +1,288 @@
+import { expect, poll, test, type Page, type Route } from "./fixtures";
+import { addressUrl } from "../../shared/address";
+import { activate, api, textItemRow, entryRow, menuItem, newFolder, openHeaderMenu, openRowMenu, options, paths, redo, search, selectRow, tapAction, texts, undo } from "./helpers";
+
+const editor = (page: Page) => page.locator("textarea.text-item-field");
+const recover = (page: Page) => page.getByRole("button", { name: "Recover draft" });
+
+test("an unfinished draft comes back after a reload only when the user asks for it", async ({ page }) => {
+  const dir = await newFolder("recover");
+  const created = await api.file.createMany({ parentPath: dir.path, texts: ["Original"], position: "end" }, options);
+  const textItemPath = created.items[0]!.path;
+  const file = await api.file.create({ parentPath: dir.path, name: "plan.md", body: "original\r\n", position: "end" }, options);
+
+  await page.goto(addressUrl(dir.path));
+  await textItemRow(page, dir.path, textItemPath).tap();
+  await editor(page).fill("Recovered text item");
+  await page.reload();
+  await expect(recover(page)).toBeVisible();
+  expect((await api.fs.read({ path: textItemPath }, options)).content).toBe("Original\n");
+  await recover(page).tap();
+  await expect(editor(page)).toHaveValue("Recovered text item");
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await poll(async () => (await api.fs.read({ path: textItemPath }, options)).content).toBe("Recovered text item\n");
+
+  await page.getByRole("button", { name: "New item" }).tap();
+  await editor(page).fill("typed but unsaved");
+  await page.reload();
+  await recover(page).tap();
+  await expect(editor(page)).toHaveValue("typed but unsaved");
+  await page.keyboard.press("Escape");
+  await poll(() => texts(dir.path)).toEqual(["typed but unsaved", "Recovered text item", "plan.md"]);
+
+  await page.goto(addressUrl(file.path));
+  await page.getByRole("button", { name: "Edit", exact: true }).tap();
+  await page.getByRole("textbox", { name: "File source" }).fill("mine\n");
+  await page.reload();
+  await expect(recover(page)).toBeVisible();
+  await api.fs.write({ path: file.path, content: "remote\r\n" }, options);
+  await recover(page).tap();
+  await expect(page.getByRole("textbox", { name: "File source" })).toHaveValue("mine\n");
+  await page.getByRole("textbox", { name: "File source" }).press("Control+s");
+  await expect(page.locator(".file-editor [role=alert]")).toContainText("changed");
+  expect((await api.fs.read({ path: file.path }, options)).content).toBe("remote\r\n");
+  await page.getByRole("button", { name: "Replace with mine" }).tap();
+  await poll(async () => (await api.fs.read({ path: file.path }, options)).content).toBe("mine\r\n");
+  await page.reload();
+  await expect(recover(page)).toHaveCount(0);
+
+  await page.goto(addressUrl(dir.path));
+  await expect(page.getByRole("button", { name: "plan.md", exact: true })).toBeVisible();
+  await openHeaderMenu(page);
+  await tapAction(page, "Rename");
+  await page.locator("input.page-title-field").fill("recovered-name");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "plan.md", exact: true })).toBeVisible();
+  await openHeaderMenu(page);
+  await tapAction(page, "Rename");
+  await recover(page).tap();
+  await expect(page.locator("input.page-title-field")).toHaveValue("recovered-name");
+  await page.keyboard.press("Escape");
+  await poll(() => paths("")).toContain("recovered-name");
+});
+
+test("edits that collide with outside changes keep the user's text until they choose", async ({ page }) => {
+  const dir = await newFolder("conflicts", ["Local", ""]);
+  const [local, blank] = (await api.list({ path: dir.path }, options)).entries;
+  const failures: string[] = [];
+  await page.goto(addressUrl(dir.path));
+
+  await textItemRow(page, dir.path, local!.path).tap();
+  await editor(page).fill("Mine");
+  await api.fs.write({ path: local!.path, content: "Remote\n" }, options);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".row.text-item.editing [role=alert]")).toContainText("changed");
+  expect((await api.fs.read({ path: local!.path }, options)).content).toBe("Remote\n");
+  await page.getByRole("button", { name: "Replace with mine" }).tap();
+  await expect(editor(page)).toHaveCount(0);
+  expect((await api.fs.read({ path: local!.path }, options)).content).toBe("Mine\n");
+
+  await textItemRow(page, dir.path, blank!.path).tap();
+  await editor(page).pressSequentially("/fol");
+  await page.keyboard.press("Enter");
+  await editor(page).fill("Trip Ideas");
+  await api.fs.write({ path: blank!.path, content: " \n" }, options);
+  await page.keyboard.press("Escape");
+  const pending = page.locator(".row.draft.pending");
+  await expect(pending).toContainText("Trip Ideas");
+  await expect(pending.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+  expect(await paths(dir.path)).toEqual([local!.path, blank!.path]);
+  const retried = page.waitForResponse((response) => response.url().endsWith("/api/file/replace-blank") && response.request().method() === "POST");
+  await pending.getByRole("button", { name: "Retry", exact: true }).tap();
+  expect((await retried).status()).toBe(409);
+  await expect(pending).toContainText("Trip Ideas");
+  expect((await api.fs.read({ path: blank!.path }, options)).content).toBe(" \n");
+
+  const fresh = await newFolder("failed-create");
+  let attempts = 0;
+  await page.route("**/api/file/create-many", async (route: Route) => {
+    attempts++;
+    if (attempts === 1) { failures.push(route.request().url()); await route.abort(); } else await route.continue();
+  });
+  await page.goto(addressUrl(fresh.path));
+  await page.getByRole("button", { name: "New item" }).tap();
+  await editor(page).fill("first");
+  await page.keyboard.press("Enter");
+  await editor(page).fill("second");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+  expect(await paths(fresh.path)).toEqual([]);
+  await page.getByRole("button", { name: "Retry", exact: true }).tap();
+  await poll(() => texts(fresh.path)).toEqual(["first", "second"]);
+  expect(failures).toHaveLength(1);
+
+  const draft = await api.file.create({ parentPath: fresh.path, name: "draft.md", body: "original\n", position: "end" }, options);
+  await page.goto(addressUrl(draft.path));
+  await page.getByRole("button", { name: "Edit", exact: true }).tap();
+  const fileSource = page.getByRole("textbox", { name: "File source" });
+  await expect(fileSource).toHaveValue("original\n");
+  let heldRead: { route: Route; response: Awaited<ReturnType<Route["fetch"]>> } | null = null;
+  let holding = true;
+  await page.route("**/api/fs/read", async (route) => {
+    const body: unknown = route.request().postDataJSON();
+    if (holding && typeof body === "object" && body !== null && Reflect.get(body, "path") === draft.path) {
+      holding = false;
+      heldRead = { route, response: await route.fetch() };
+      return;
+    }
+    await route.continue();
+  });
+  await api.file.createMany({ parentPath: fresh.path, texts: ["Elsewhere"], position: "end" }, options);
+  await poll(() => heldRead !== null, { timeout: 10_000, whileRequestHeld: true }).toBe(true);
+  await fileSource.fill("edited\n");
+  await page.getByRole("button", { name: "Save", exact: true }).tap();
+  await poll(async () => (await api.fs.read({ path: draft.path }, options)).content, { whileRequestHeld: true }).toBe("edited\n");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+  const stale = heldRead as { route: Route; response: Awaited<ReturnType<Route["fetch"]>> } | null;
+  await stale!.route.fulfill({ response: stale!.response });
+  await expect(fileSource).toHaveValue("edited\n");
+  await fileSource.fill("edited twice\n");
+  await page.getByRole("button", { name: "Save", exact: true }).tap();
+  await poll(async () => (await api.fs.read({ path: draft.path }, options)).content).toBe("edited twice\n");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("undo and redo restore the same entries with the same identities", async ({ page, context }) => {
+  const dir = await newFolder("history");
+  await page.goto(addressUrl(dir.path));
+  await page.getByRole("button", { name: "New item" }).tap();
+  await editor(page).fill("Undo identity");
+  await page.keyboard.press("Escape");
+  await poll(() => texts(dir.path)).toEqual(["Undo identity"]);
+  const [made] = await paths(dir.path);
+  await undo(page);
+  await poll(() => paths(dir.path)).toEqual([]);
+  await redo(page);
+  await poll(() => paths(dir.path)).toEqual([made]);
+  await page.keyboard.press("Control+z");
+  await poll(() => paths(dir.path)).toEqual([]);
+  await page.keyboard.press("Control+Shift+z");
+  await poll(() => paths(dir.path)).toEqual([made]);
+
+  const blank = await newFolder("replace", [""]);
+  const blankPath = (await paths(blank.path))[0]!;
+  await page.goto(addressUrl(blank.path));
+  await textItemRow(page, blank.path, blankPath).tap();
+  await editor(page).pressSequentially("/fil");
+  await page.keyboard.press("Enter");
+  await expect(editor(page)).toHaveAttribute("placeholder", "File name");
+  await editor(page).fill("agenda.txt");
+  await page.keyboard.press("Escape");
+  await poll(() => paths(blank.path)).toEqual([`${blank.path}/agenda.txt`]);
+  await openHeaderMenu(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Undo Replace blank text item", exact: true }).tap();
+  await poll(() => paths(blank.path)).toEqual([blankPath]);
+  await openHeaderMenu(page);
+  await tapAction(page, "Redo Replace blank text item");
+  await poll(() => paths(blank.path)).toEqual([`${blank.path}/agenda.txt`]);
+
+  const source = await newFolder("cut-source");
+  const destination = await newFolder("cut-destination");
+  const first = await api.todo.create({ parentPath: source.path, title: "First cut", position: "end" }, options);
+  const middle = await api.todo.create({ parentPath: source.path, title: "Middle keep", position: "end" }, options);
+  const last = await api.todo.create({ parentPath: source.path, title: "Last cut", position: "end" }, options);
+  const ids = await Promise.all([first, last].map(async (todo) => (await api.todo.get({ path: todo.path }, options)).id));
+  const movedPaths = [first, last].map((todo) => `${destination.path}/${todo.path.split("/").at(-1)}`);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(addressUrl(source.path));
+  await selectRow(entryRow(page, first.path));
+  await entryRow(page, last.path).locator(".row-with-actions-main").tap();
+  const bar = page.getByRole("toolbar", { name: "Selection actions" });
+  await expect(bar).toContainText("2 selected");
+  await bar.getByRole("button", { name: "More" }).tap();
+  await tapAction(page, "Cut");
+  await poll(() => paths(source.path)).toEqual([middle.path]);
+  await search(page, destination.name);
+  await page.getByRole("button", { name: new RegExp(destination.name) }).tap();
+  await openHeaderMenu(page);
+  await tapAction(page, "Paste inside", "Paste");
+  await poll(() => paths(destination.path)).toEqual(movedPaths);
+  expect(await Promise.all(movedPaths.map(async (path) => (await api.todo.get({ path }, options)).id))).toEqual(ids);
+
+  await undo(page);
+  await poll(() => paths(destination.path)).toEqual([]);
+  await undo(page);
+  await poll(() => paths(source.path)).toEqual([first.path, middle.path, last.path]);
+  expect(await Promise.all([first, last].map(async (todo) => (await api.todo.get({ path: todo.path }, options)).id))).toEqual(ids);
+  await redo(page);
+  await poll(() => paths(source.path)).toEqual([middle.path]);
+  await redo(page);
+  await poll(() => paths(destination.path)).toEqual(movedPaths);
+  expect(await Promise.all(movedPaths.map(async (path) => (await api.todo.get({ path }, options)).id))).toEqual(ids);
+});
+
+test("Delete is instant and reversible, and Trash can restore or permanently delete", async ({ page }) => {
+  const dir = await newFolder("remove", ["Immediate removal", "Keep in place", "Rejected removal", "Trash preview text"]);
+  const [immediate, keep, rejected, trashed] = (await api.list({ path: dir.path }, options)).entries.map((entry) => entry.path) as [string, string, string, string];
+  const listed = () => page.locator(".row-with-actions[data-entry-path]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-entry-path")));
+  await page.goto(addressUrl(dir.path));
+
+  async function removeHeld(path: string, rejection = false) {
+    await openRowMenu(entryRow(page, path));
+    const held: Route[] = [];
+    let removal: Route | undefined;
+    let holding = true;
+    await page.route("**/api/get", (route) => holding ? void held.push(route) : route.continue());
+    await page.route("**/api/remove", (route) => holding ? void (removal = route) : route.continue());
+    await page.evaluate((path) => {
+      document.addEventListener("click", () => requestAnimationFrame(() => {
+        document.documentElement.dataset.removeFrame = String(document.querySelectorAll(`.row-with-actions[data-entry-path="${CSS.escape(path)}"]`).length);
+      }), { once: true });
+    }, path);
+    await tapAction(page, "Delete");
+    await expect(page.locator("html")).toHaveAttribute("data-remove-frame", "0");
+    await poll(() => Boolean(removal), { whileRequestHeld: true }).toBe(true);
+    expect(await paths(dir.path)).toContain(path);
+    holding = false;
+    await Promise.all(held.map(async (route) => route.fulfill({ response: await route.fetch() })));
+    if (rejection) await removal!.fulfill({ status: 400, json: { error: "Removal rejected for this entry" } });
+    else await removal!.fulfill({ response: await removal!.fetch() });
+    await page.unroute("**/api/get");
+    await page.unroute("**/api/remove");
+  }
+
+  await removeHeld(immediate);
+  await poll(() => paths(dir.path)).not.toContain(immediate);
+  await undo(page);
+  await expect(entryRow(page, immediate)).toBeVisible();
+  expect(await paths(dir.path)).toEqual([immediate, keep, rejected, trashed]);
+
+  await removeHeld(rejected, true);
+  await expect(entryRow(page, rejected)).toBeVisible();
+  await expect(page.getByText("Removal rejected for this entry", { exact: true }).first()).toBeVisible();
+  expect(await listed()).toEqual([immediate, keep, rejected, trashed]);
+
+  await openRowMenu(entryRow(page, trashed));
+  await tapAction(page, "Delete");
+  await poll(() => paths(dir.path)).not.toContain(trashed);
+  await search(page, "Open trash");
+  await page.getByRole("button", { name: "Open trash" }).tap();
+  await poll(() => new URL(page.url()).searchParams.get("view")).toBe("trash");
+  const trashRow = page.locator(".trash-row").filter({ hasText: trashed });
+  await trashRow.locator(".trash-row-main").tap();
+  await expect(page.getByRole("dialog", { name: `Preview ${trashed.split("/").at(-1)}` })).toContainText("Trash preview text");
+  await page.keyboard.press("Escape");
+  await openRowMenu(trashRow);
+  await page.getByRole("dialog", { name: trashed.split("/").at(-1) }).getByRole("button", { name: "Restore" }).tap();
+  await poll(() => paths(dir.path)).toContain(trashed);
+  expect((await api.fs.read({ path: trashed }, options)).content).toBe("Trash preview text\n");
+
+  await page.goto(addressUrl(dir.path));
+  await openRowMenu(entryRow(page, trashed));
+  await tapAction(page, "Delete");
+  await poll(() => paths(dir.path)).not.toContain(trashed);
+  await search(page, "Open trash");
+  await page.getByRole("button", { name: "Open trash" }).tap();
+  await openRowMenu(page.locator(".trash-row").filter({ hasText: trashed }));
+  await tapAction(page, "Delete permanently");
+  const confirmation = page.getByRole("dialog", { name: "Delete permanently" });
+  await expect(confirmation).toContainText(`/${trashed}`);
+  await expect(confirmation.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".trash-row").filter({ hasText: trashed })).toBeVisible();
+  await openRowMenu(page.locator(".trash-row").filter({ hasText: trashed }));
+  await tapAction(page, "Delete permanently");
+  await page.getByRole("dialog", { name: "Delete permanently" }).getByRole("button", { name: "Delete permanently" }).tap();
+  await poll(async () => (await api.trash.list(options)).entries.some((entry) => entry.originalPath === trashed)).toBe(false);
+});

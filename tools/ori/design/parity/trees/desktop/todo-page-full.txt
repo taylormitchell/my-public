@@ -1,0 +1,65 @@
+- sidebar-toggle (toggle)
+- item-search (search)
+- draft (create)
+- favourites
+  - favourite [path:home] (item.open)
+  - favourite [path:views/Open%20todos] (item.open)
+- main-area
+  - pane
+    - tab (select)
+    - history
+    - history
+    - location
+    - header-menu (menu)
+    - page [kind:todo state:ideal]
+      - glyph [state:blocked type:todo] (todo.toggle)
+      - identity-line
+      - field [name:status] (menu)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [format:relative name:schedule] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:reminder] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:description] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:next] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:url] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:links] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:blocked] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:review] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:assignee] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - metadata-drawer [place:page state:open] (toggle)
+      - contents [kind:entries state:empty]
+      - comments (toggle)
+- gutter
+  - drag-handle (menu)
+- gutter
+  - drag-handle (menu)
+- gutter
+  - drag-handle (menu)

@@ -1,0 +1,117 @@
+import { statusIcon } from "../../shared/todo";
+import type { OriItem, TodoVisualState } from "../../client/types";
+import type { AgentGlyphState } from "../../client/todo-state";
+import { itemState } from "../../client/view";
+import type { DraftType } from "../../client/drafts";
+import { COLORS } from "./theme";
+
+export type IconTheme = "unicode" | "nerd" | "nerd-yazi";
+type ItemIcon = "folder" | "folderOpen" | "file" | "link" | "query" | "symlink";
+
+export const ICONS: Record<IconTheme, Record<ItemIcon, string>> = {
+  unicode: {
+    folder: "▸",
+    folderOpen: "▾",
+    file: "▯",
+    link: "↗",
+    query: "⌕",
+    symlink: "↗",
+  },
+  nerd: {
+    folder: "",
+    folderOpen: "",
+    file: "",
+    link: "",
+    query: "",
+    symlink: "",
+  },
+  "nerd-yazi": {
+    folder: "",
+    folderOpen: "",
+    file: "",
+    link: "",
+    query: "",
+    symlink: "",
+  },
+};
+
+const TODO_GLYPHS: Record<TodoVisualState, string> = {
+  backlog: statusIcon("backlog"),
+  ready: statusIcon("ready"),
+  active: statusIcon("active"),
+  review: "◉",
+  done: statusIcon("done"),
+  closed: statusIcon("closed"),
+  blocked: "⊘",
+  scheduled: "◷",
+};
+
+export const AGENT_GLYPHS: Record<AgentGlyphState, string> = {
+  permission: "!",
+  question: "?",
+  working: "●",
+  watching: "◎",
+  failed: "×",
+};
+
+/** The standing summary of a session's unread reply, after the row's title (AGT-02, PRE-04). */
+export const REPLY_SUMMARY = "↩ Replied";
+
+/** A speech bubble for comments that every terminal draws one cell wide. */
+export const COMMENT_GLYPH = "❝";
+
+export function itemGlyph(
+  item: OriItem,
+  theme: IconTheme,
+  options: { expanded?: boolean } = {},
+): string {
+  if (item.type === "error") return "!";
+  const todo = itemState(item).todo;
+  if (todo) return todo.agent ? AGENT_GLYPHS[todo.agent] : TODO_GLYPHS[todo.display];
+  if (item.type === "comment") return COMMENT_GLYPH;
+  if (item.type === "folder") {
+    return ICONS[theme][options.expanded ? "folderOpen" : "folder"];
+  }
+  if (item.type === "symlink") return ICONS[theme].symlink;
+  if (item.type === "link") return ICONS[theme].link;
+  return ICONS[theme].file;
+}
+
+export function fileGlyph(theme: IconTheme): string {
+  return ICONS[theme].file;
+}
+
+/** The glyph and color a committed row of a creation's type has (EDT-09). */
+export function draftGlyph(type: Exclude<DraftType, "text">, theme: IconTheme): { glyph: string; color: ReturnType<typeof itemIconColor> } {
+  if (type === "todo") return { glyph: TODO_GLYPHS.ready, color: COLORS.moss };
+  if (type === "folder" || type === "query") return { glyph: ICONS[theme].folder, color: COLORS.amber };
+  if (type === "session-link") return { glyph: ICONS[theme].link, color: COLORS.blue };
+  return { glyph: ICONS[theme][type === "symlink" ? "symlink" : "file"], color: COLORS.dim };
+}
+
+export function symlinkGlyph(theme: IconTheme): string {
+  return ICONS[theme].symlink;
+}
+
+export function itemIconColor(item: OriItem) {
+  if (item.type === "error") return COLORS.red;
+  if (item.type === "todo") {
+    const todo = itemState(item).todo;
+    const agent = todo?.agent;
+    if (agent === "permission" || agent === "question") return COLORS.amber;
+    if (agent === "failed") return COLORS.red;
+    if (!agent && todo?.display === "review") return COLORS.cyan;
+    return COLORS.moss;
+  }
+  if (item.type === "folder") return COLORS.amber;
+  if (item.type === "link") return COLORS.blue;
+  return COLORS.dim;
+}
+
+export function resolveIconTheme(value: string | undefined): IconTheme {
+  if (!value || value === "unicode") return "unicode";
+  if (value === "nerd" || value === "nerd-yazi") return value;
+  throw new Error(
+    `Invalid icon theme: ${value}. Expected unicode, nerd, or nerd-yazi.`,
+  );
+}

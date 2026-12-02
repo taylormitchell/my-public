@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+action="${1:-toggle}"
+if [[ "$action" == cleanup || "$action" == list ]]; then
+  if [[ -n "${2:-}" ]]; then
+    socket="$2"
+    tmux() { command tmux -S "$socket" "$@"; }
+  fi
+  windows="$(tmux list-windows -a -F '#{window_id}')"
+  storage_owned="$(tmux show-options -qv -t editor-storage @managed_editor_storage 2>/dev/null || true)"
+  while IFS=$'\t' read -r pane session managed home; do
+    if [[ "$managed" != 1 ]]; then
+      continue
+    fi
+    state=orphaned
+    if printf '%s\n' "$windows" | grep -Fxq "$home"; then
+      state=attached
+    fi
+    if [[ "$action" == list ]]; then
+      printf '%s\t%s\t%s\n' "$pane" "$home" "$state"
+    elif [[ "$state" == orphaned && "$session" == editor-storage && "$storage_owned" == 1 ]]; then
+      tmux set-option -p -t "$pane" @editor_orphaned 1 2>/dev/null || true
+      editor_socket="$(tmux show-options -pqv -t "$pane" @editor_socket 2>/dev/null || true)"
+      if [[ -n "$editor_socket" ]]; then
+        nvim -u NONE --server "$editor_socket" --remote-expr 'luaeval("(function() for _, b in ipairs(vim.api.nvim_list_bufs()) do if vim.bo[b].modified then return 0 end end; vim.schedule(function() vim.cmd([[qa]]) end); return 1 end)()")' >/dev/null 2>&1 || true
+      fi
+    fi
+  done < <(tmux list-panes -a -F $'#{pane_id}\t#{session_name}\t#{@editor_managed}\t#{@editor_home}')
+  exit 0
+fi
+
+target="${2:-${TMUX_PANE:-}}"
+if [[ -z "$target" ]]; then
+  echo "editor-pane needs a tmux pane" >&2
+  exit 1
+fi
+
+if [[ "$action" == recover ]]; then
+  pane="${3:-}"
+  if [[ -z "$pane" || "$(tmux show-options -pqv -t "$pane" @editor_managed 2>/dev/null || true)" != 1 || "$(tmux show-options -pqv -t "$pane" @editor_orphaned 2>/dev/null || true)" != 1 ]]; then
+    echo 'recover needs a helper-owned orphan pane from editor-pane list' >&2
+    exit 1
+  fi
+  home="$(tmux display-message -p -t "$target" '#{window_id}')"
+  existing="$(tmux show-options -wqv -t "$home" @editor_pane 2>/dev/null || true)"
+  if [[ -n "$existing" ]] && tmux display-message -p -t "$existing" '#{pane_id}' >/dev/null 2>&1; then
+    echo 'target window already has a managed editor' >&2
+    exit 1
+  fi
+  tmux join-pane -h -l 45% -s "$pane" -t "$target"
+  tmux set-option -w -t "$home" @editor_pane "$pane"
+  tmux set-option -p -t "$pane" @editor_home "$home"
+  tmux set-option -pu -t "$pane" @editor_orphaned
+  exit 0
+fi
+
+home="$(tmux show-options -pqv -t "$target" @editor_home 2>/dev/null || true)"
+if [[ -z "$home" ]]; then
+  home="$(tmux display-message -p -t "$target" '#{window_id}')"
+fi
+pane="$(tmux show-options -wqv -t "$home" @editor_pane 2>/dev/null || true)"
+location=""
+if [[ -n "$pane" ]]; then
+  location="$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null || true)"
+fi
+
+if [[ "$action" == toggle ]]; then
+  if [[ "$location" == "$home" ]]; then
+    action=hide
+  else
+    action=show
+  fi
+fi
+
+storage() {
+  if tmux has-session -t '=editor-storage' 2>/dev/null; then
+    if [[ "$(tmux show-options -qv -t editor-storage @managed_editor_storage)" != 1 ]]; then
+      echo 'editor-storage exists and is not managed by editor-pane' >&2
+      exit 1
+    fi
+  else
+    tmux new-session -d -s editor-storage -n storage 'exec sleep 604800'
+    tmux set-option -t editor-storage @managed_editor_storage 1
+  fi
+}
+
+if [[ "$action" == hide ]]; then
+  if [[ "$location" != "$home" ]]; then
+    exit 0
+  fi
+  storage
+  tmux break-pane -d -s "$pane" -t editor-storage: -n "editor-${home#@}"
+elif [[ "$action" == show || "$action" == warm ]]; then
+  if [[ "$action" == warm && -n "$location" ]]; then
+    exit 0
+  elif [[ "$location" == "$home" ]]; then
+    tmux select-pane -t "$pane"
+  elif [[ -n "$location" ]]; then
+    tmux join-pane -h -l 45% -s "$pane" -t "$target"
+  else
+    cwd="$(tmux display-message -p -t "$target" '#{pane_current_path}')"
+    state="${XDG_STATE_HOME:-$HOME/.local/state}/nvim/panes"
+    mkdir -p "$state"
+    chmod 700 "$state"
+    socket="$state/editor-${home#@}-$$.sock"
+    printf -v command 'exec nvim --listen %q' "$socket"
+    if [[ "$action" == warm ]]; then
+      storage
+      pane="$(tmux new-window -d -t editor-storage: -n "editor-${home#@}" -c "$cwd" -P -F '#{pane_id}' "$command -c LspWarmLast")"
+    else
+      pane="$(tmux split-window -h -l 45% -c "$cwd" -t "$target" -P -F '#{pane_id}' "$command")"
+    fi
+    tmux set-option -w -t "$home" @editor_pane "$pane"
+    tmux set-option -p -t "$pane" @editor_home "$home"
+    tmux set-option -p -t "$pane" @editor_managed 1
+    tmux set-option -p -t "$pane" @editor_socket "$socket"
+    tmux select-pane -T editor -t "$pane"
+  fi
+else
+  echo 'usage: editor-pane [toggle|show|hide|warm] [target-pane] | recover target-pane orphan-pane | [list|cleanup] [socket]' >&2
+  exit 1
+fi

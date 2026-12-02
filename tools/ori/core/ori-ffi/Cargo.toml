@@ -1,0 +1,26 @@
+[package]
+name = "ori-ffi"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+name = "ori_ffi"
+
+[[bin]]
+name = "ori-dump"
+path = "src/bin/dump.rs"
+
+[dependencies]
+ori-data = { path = "../ori-data" }
+ori-host = { path = "../ori-host" }
+ori-view = { path = "../ori-view" }
+ori-store = { path = "../ori-store" }
+serde.workspace = true
+serde_json.workspace = true
+uniffi = { version = "0.29", features = ["cli"] }
+thiserror = "2"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"

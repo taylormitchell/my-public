@@ -1,0 +1,143 @@
+import { useMemo, useState } from "react";
+import { useOriStore } from "../../../client/store";
+import type { SettingsPatch } from "../../../client/types";
+import { store } from "../../lib/api";
+import { activeBackend, backends, hasBackendChoice, selectBackend } from "../../lib/backend";
+import { itemLabel } from "../../lib/item";
+import { isContainer } from "../../../client/rows";
+import { useSheet } from "../../lib/sheet";
+import { BottomSheet } from "../ui/BottomSheet";
+import { SearchPanel } from "../ui/SearchPanel";
+import { useItemSearch } from "./search";
+
+type DestinationKey = "defaultParent" | "todoParent" | "viewParent" | "notesParent";
+const destinationFields: Array<[DestinationKey, string]> = [
+  ["defaultParent", "Default destination"],
+  ["todoParent", "Todos destination"],
+  ["viewParent", "Saved views destination"],
+  ["notesParent", "Notes destination"],
+];
+
+export function SettingsSheet() {
+  const config = useOriStore((state) => state.config);
+  const itemsByPath = useOriStore((state) => state.itemsByPath);
+  const currentPath = useOriStore((state) => state.currentPath);
+  const directoriesByPath = useOriStore((state) => state.directoriesByPath);
+  const queriesByPath = useOriStore((state) => state.queriesByPath);
+  const routeLevels = useOriStore((state) => state.routeLevels);
+  const searchLoading = useOriStore((state) => state.searchLoading);
+  const close = useSheet((state) => state.close);
+  const [choosing, setChoosing] = useState<{ key: DestinationKey; label: string } | null>(null);
+  const [query, setQuery] = useState("");
+  const results = useItemSearch(query);
+  const [values, setValues] = useState<SettingsPatch>(() => ({
+    defaultParent: config?.defaultParent ?? "",
+    todoParent: config?.todoParent ?? "",
+    viewParent: config?.viewParent ?? "",
+    notesParent: config?.notesParent ?? "",
+    opencodeServers: config?.opencodeServers ?? [],
+  }));
+  const [error, setError] = useState<string | null>(null);
+  const candidates = useMemo(() => {
+    if (!config) return [];
+    if (query.trim()) return results.filter(isContainer).map((item) => ({ path: item.path, label: itemLabel(item, config.workspaceRoot) }));
+    const listing = directoriesByPath[currentPath];
+    const queryDirectory = queriesByPath[currentPath];
+    const entries = queryDirectory?.children ?? listing?.entries ?? [];
+    const hidden = new Set(queryDirectory?.hiddenPaths ?? listing?.hiddenPaths ?? []);
+    const filtered = new Set(queryDirectory?.filteredPaths ?? listing?.filteredPaths ?? []);
+    const nearbyPaths = [
+      currentPath,
+      ...entries.filter((entry) => !hidden.has(entry.path) && !filtered.has(entry.path)).map((entry) => entry.target?.path ?? entry.path),
+      ...routeLevels.slice(0, -1).reverse().map((level) => level.path),
+      "",
+      config.todoParent,
+      config.viewParent,
+      config.notesParent,
+    ];
+    const seen = new Set<string>();
+    return nearbyPaths.flatMap((path) => {
+      if (seen.has(path)) return [];
+      seen.add(path);
+      const item = itemsByPath[path];
+      return item && isContainer(item) ? [{ path, label: itemLabel(item, config.workspaceRoot) }] : [];
+    });
+  }, [query, results, directoriesByPath, queriesByPath, currentPath, routeLevels, config, itemsByPath]);
+  if (!config) return hasBackendChoice ? <BottomSheet title="Workspace settings" onClose={close}><BackendSetting /></BottomSheet> : null;
+  const save = async () => {
+    const patch = { ...values, defaultParent: values.defaultParent?.trim() ?? "", todoParent: values.todoParent?.trim() ?? "", viewParent: values.viewParent?.trim() ?? "", notesParent: values.notesParent?.trim() ?? "" };
+    const expected = { defaultParent: config.defaultParent, todoParent: config.todoParent, viewParent: config.viewParent, notesParent: config.notesParent, opencodeServers: config.opencodeServers };
+    if (!await store.getState().saveSettings(patch, expected)) {
+      setError(store.getState().error ?? "Settings changed elsewhere. Reload and try again.");
+      return;
+    }
+    close();
+  };
+  const closeChooser = () => { setChoosing(null); setQuery(""); };
+  const chooseDestination = (path: string) => {
+    if (!choosing) return;
+    setValues((previous) => ({ ...previous, [choosing.key]: path }));
+    closeChooser();
+  };
+  if (choosing) {
+    return (
+      <SearchPanel
+        label={`Choose ${choosing.label}`}
+        caption={choosing.label}
+        placeholder="Search containers"
+        query={query}
+        onQuery={setQuery}
+        onClose={closeChooser}
+      >
+        {candidates.map((candidate) => (
+          <button key={candidate.path} type="button" className="result" onClick={() => chooseDestination(candidate.path)}>
+            <span className="result-title">{candidate.label}</span>
+            <span className="result-path">{candidate.path ? `/${candidate.path}` : "Workspace root"}</span>
+          </button>
+        ))}
+        {query.trim() && searchLoading ? <p>Searching containers…</p> : null}
+        {candidates.length === 0 && !searchLoading ? <p className="search-panel-empty">No matching containers</p> : null}
+      </SearchPanel>
+    );
+  }
+  return (
+    <BottomSheet title="Workspace settings" onClose={close}>
+      <BackendSetting />
+      {destinationFields.map(([key, label]) => (
+        <label className="form-field" key={key}>
+          <span>{label}</span>
+          <button type="button" aria-label={`Choose ${label}`} onClick={() => setChoosing({ key, label })}>
+            {values[key] ? `/${values[key]}` : `${config.workspaceRoot?.split("/").filter(Boolean).at(-1) ?? "Workspace"} (root)`}
+          </button>
+        </label>
+      ))}
+      <label className="form-field">
+        <span>OpenCode servers</span>
+        <textarea value={(values.opencodeServers ?? []).join("\n")} onChange={(event) => setValues((previous) => ({ ...previous, opencodeServers: event.target.value.split(/\r?\n/).map((server) => server.trim()).filter(Boolean) }))} />
+      </label>
+      {error ? <p role="alert">{error}</p> : null}
+      <div className="sheet-form-actions">
+        <button type="button" onClick={close}>Cancel</button>
+        <button type="button" data-dialog-save aria-keyshortcuts="Meta+Enter Control+Enter" onClick={() => void save()}>Save</button>
+      </div>
+    </BottomSheet>
+  );
+}
+
+function BackendSetting() {
+  const [error, setError] = useState<string | null>(null);
+  if (!hasBackendChoice) return null;
+  return <>
+    <label className="form-field">
+      <span>Backend</span>
+      <select aria-label="Backend" aria-describedby="backend-note" value={activeBackend.name} onChange={(event) => {
+        try { selectBackend(event.target.value); }
+        catch { setError("Could not save the backend choice in this browser."); }
+      }}>
+        {backends.map((backend) => <option key={backend.name} value={backend.name}>{backend.name}</option>)}
+      </select>
+      <span id="backend-note">Changing backend reloads Ori. Unsaved settings are not applied.</span>
+    </label>
+    {error ? <p role="alert">{error}</p> : null}
+  </>;
+}

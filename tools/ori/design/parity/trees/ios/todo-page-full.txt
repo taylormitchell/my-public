@@ -1,0 +1,26 @@
+- item-search (search)
+- draft (create)
+- location (click)
+- location (click)
+- item
+- item
+- item
+- item
+- item
+- item
+- item
+- item
+- item
+- item
+- item
+- metadata-drawer (toggle)
+- comments (click)
+- field [name:status] (click)
+- field [name:description] (click)
+- field [name:schedule] (click)
+- field [name:reminder] (click)
+- field [name:blocked] (click)
+- field [name:review] (click)
+- field [name:next] (click)
+- field [name:url] (click)
+- field [name:links] (click)

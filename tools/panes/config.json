@@ -1,0 +1,6 @@
+{
+  "leftApps": ["OpenCode"],
+  "leftFraction": 0.25,
+  "floatApps": ["Simulator", "Voice Memos", "System Settings"],
+  "floatBundleIds": ["com.google.chrome.for.testing"]
+}

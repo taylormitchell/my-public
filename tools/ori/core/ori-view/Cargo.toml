@@ -1,0 +1,24 @@
+[package]
+name = "ori-view"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+regex-lite = "0.1"
+
+# Only the WebAssembly build (`core/scripts/build-view.ts`) turns on `wasm`, so native users such as the desktop app never
+# resolve this wasm-bindgen pin, which conflicts with the version wgpu needs.
+[features]
+wasm = ["dep:wasm-bindgen", "dep:js-sys"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { version = "=0.2.100", optional = true }
+js-sys = { version = "0.3", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }

@@ -1,0 +1,70 @@
+name: Ori
+options:
+  bundleIdPrefix: org.taylormitchell
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: ${ORI_TEAM}
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+targets:
+  Ori:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Generated
+      - path: Resources
+        buildPhase: resources
+    dependencies:
+      - framework: ../build/OriCore.xcframework
+        embed: false
+      - target: OriEngine
+      - sdk: libc++.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.taylormitchell.ori
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Ori
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+    scheme:
+      testTargets:
+        - OriUITests
+    info:
+      path: Info.plist
+      properties:
+        BGTaskSchedulerPermittedIdentifiers: [org.taylormitchell.ori.sync]
+        UIBackgroundModes: [fetch]
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: org.taylormitchell.ori
+            CFBundleURLSchemes: [ori]
+  OriEngine:
+    type: library.static
+    platform: iOS
+    sources:
+      - Engine
+    dependencies:
+      - framework: ../build/OriCore.xcframework
+        embed: false
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+  OriUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: Ori
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.taylormitchell.ori.uitests
+        GENERATE_INFOPLIST_FILE: YES

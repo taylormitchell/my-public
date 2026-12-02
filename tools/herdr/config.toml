@@ -1,0 +1,31 @@
+onboarding = false
+
+[keys]
+prefix = "ctrl+space"
+
+[[keys.command]]
+key = "ctrl+shift+h"
+type = "plugin_action"
+command = "herdr-nvim-nav.left"
+description = "navigate left (neovim/herdr)"
+
+[[keys.command]]
+key = "ctrl+shift+j"
+type = "plugin_action"
+command = "herdr-nvim-nav.down"
+description = "navigate down (neovim/herdr)"
+
+[[keys.command]]
+key = "ctrl+shift+k"
+type = "plugin_action"
+command = "herdr-nvim-nav.up"
+description = "navigate up (neovim/herdr)"
+
+[[keys.command]]
+key = "ctrl+shift+l"
+type = "plugin_action"
+command = "herdr-nvim-nav.right"
+description = "navigate right (neovim/herdr)"
+
+[ui]
+agent_panel_sort = "spaces"

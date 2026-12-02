@@ -1,0 +1,756 @@
+//! A tab: one page of one workspace, with its lines, its Back and Forward, its scroll and the answers that arrive for it from
+//! its workspace's worker. Tabs on the same workspace share its `Conn`. Editing is in `outline.rs`, the window in `app.rs`.
+
+use crate::client::{OriClient, Placement};
+use crate::live::Live;
+use crate::page::{self, Built, Kind, Row, Spec};
+use crate::panes::TabId;
+use crate::service::{Service, Worker};
+use crate::sync::Freshness;
+use crate::workspace::Choice;
+use rune::{TextEdit, Waker};
+use serde_json::{Value, json};
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+/// A row Enter made that the workspace doesn't hold yet: created at `at` once it has text (NEW-04's draft).
+#[derive(Clone, Debug)]
+pub struct Draft {
+    pub at: Placement,
+    /// The line it was made beside, which places it while it has no row of its own.
+    pub anchor: u64,
+    pub above: bool,
+    /// Its create call is queued; its name in later calls is `draft:<uid>` until the answer gives its path.
+    pub creating: bool,
+    /// What it becomes (`ori-view`'s draft type): `text`, `todo`, `folder`, `file`, `md` or `query`.
+    pub kind: String,
+    /// The blank text item it replaces when it commits, which stays hidden until then (NEW-05).
+    pub replaces: Option<String>,
+}
+
+pub struct Line {
+    /// Stable for the line's life, through renames, moves and its draft's creation, and unique in the window: its field's key
+    /// and its calls' handle.
+    pub uid: u64,
+    pub row: Row,
+    pub edit: TextEdit,
+    /// The text the workspace holds (or will, once the calls in flight land), so a reload leaves an unsaved edit alone.
+    pub saved: String,
+    pub draft: Option<Draft>,
+    /// Calls about this line that have not answered yet; the line draws dimmed and reloads leave its text alone.
+    pub pending: usize,
+    pub styled: crate::markdown::Cache,
+}
+
+impl Line {
+    pub fn new(uid: u64, row: Row) -> Self {
+        Line { uid, edit: TextEdit::new(row.text.clone()), saved: row.text.clone(), row, draft: None, pending: 0, styled: Default::default() }
+    }
+    pub fn field(&self) -> String { field_key(self.uid) }
+    /// How a queued call names the line's entry: its path, or its draft key before the file exists.
+    pub fn id(&self) -> String {
+        match &self.draft { Some(_) => format!("draft:{}", self.uid), None => self.row.path.clone() }
+    }
+}
+
+pub fn field_key(uid: u64) -> String { format!("f:{uid}") }
+
+/// A line id no other line in the window has, so two tabs on one page draw distinct keys.
+pub fn new_uid() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    NEXT.fetch_add(1, Ordering::Relaxed) + 1
+}
+
+/// A workspace some tabs show: the service, its worker, and the thread that watches its change stream, shared by those tabs.
+pub struct Conn {
+    pub choice: Choice,
+    pub client: Arc<dyn OriClient>,
+    pub service: Service,
+    pub favourites: RefCell<Vec<String>>,
+    /// The favourites' items, for their type icons and titles, by path.
+    pub favourite_items: RefCell<HashMap<String, Value>>,
+    /// The workspace folder's name (web's root crumb), and items' titles by path as builds saw them, for the breadcrumbs and
+    /// a page's title before its build lands.
+    pub root_name: RefCell<String>,
+    pub titles: RefCell<HashMap<String, String>>,
+    /// The settings `/config` gave, which the Settings sheet edits.
+    pub config: RefCell<Value>,
+    /// Whether the workspace has an OpenCode server configured, so a todo can be given an agent (`addableFields`, a stub).
+    pub agents: Cell<bool>,
+    /// Set by the watcher when another client changed the workspace.
+    pub changed: Arc<AtomicBool>,
+    /// Whether what the tabs show can be vouched for as current, which the window's dot says (`sync.rs`).
+    pub sync: Arc<Mutex<Freshness>>,
+    pub live: Arc<Live>,
+    /// When `/live` is next asked about the sessions the workspace's tabs show; `None` while none shows one.
+    pub live_due: Cell<Option<std::time::Instant>>,
+    /// The Ori clipboard: what Copy or Cut put there, as web's `OriClipboard` entries.
+    pub clipboard: RefCell<Vec<Value>>,
+    stop: Arc<AtomicBool>,
+}
+
+impl Drop for Conn {
+    fn drop(&mut self) { self.stop.store(true, Ordering::Relaxed); }
+}
+
+impl Conn {
+    pub fn open(choice: Choice, waker: Arc<Mutex<Option<Waker>>>) -> Result<Rc<Conn>, String> {
+        let client = choice.connect()?;
+        let (stop, changed, outside) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicUsize::new(0)));
+        let sync = Arc::new(Mutex::new(Freshness::new(std::time::Instant::now())));
+        watch_changes(client.clone(), stop.clone(), changed.clone(), outside.clone(), sync.clone(), waker.clone());
+        let live = Arc::new(choice.live(&client));
+        let service = Service::start(client.clone(), live.clone(), outside.clone(), waker);
+        let client: Arc<dyn OriClient> = Arc::new(crate::client::Elsewhere { client, outside });
+        Ok(Rc::new(Conn { live, live_due: Cell::new(None), choice, client, service, favourites: RefCell::default(), favourite_items: RefCell::default(), root_name: RefCell::default(), titles: RefCell::default(), config: RefCell::default(), agents: Cell::new(false), clipboard: RefCell::default(), changed, sync, stop }))
+    }
+}
+
+/// Where a link or row opens: in its tab, a new tab beside it, or a tab in the pane to the side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Open { Here, NewTab, Side }
+
+impl Open {
+    /// Cmd-click opens a new tab, Alt-click to the side.
+    pub fn from_mods(mods: rune::Mods) -> Open { if mods.cmd { Open::NewTab } else if mods.alt { Open::Side } else { Open::Here } }
+}
+
+/// What the last thing done reported. Success is kept but not shown; a failure or a history warning shows as the red toast
+/// (PA-27, web's `ErrorToast`). A plain string is a success.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Status { pub text: String, pub error: bool }
+
+impl Status {
+    pub fn error(text: impl Into<String>) -> Status { Status { text: text.into(), error: true } }
+    pub fn is_empty(&self) -> bool { self.text.is_empty() }
+    pub fn clear(&mut self) { *self = Status::default(); }
+}
+
+impl From<String> for Status { fn from(text: String) -> Status { Status { text, error: false } } }
+impl From<&str> for Status { fn from(text: &str) -> Status { text.to_owned().into() } }
+
+/// A file page's text, edited in place and written when the editor loses focus or on Cmd-S.
+pub struct FileText {
+    pub edit: TextEdit,
+    pub saved: String,
+    /// The hash of the text the editor started from, so a write over someone else's newer text fails instead.
+    pub hash: Option<String>,
+    pub editable: bool,
+    pub styled: crate::markdown::Cache,
+}
+
+/// What the opened page's header shows, from its last build.
+#[derive(Default)]
+pub struct Header {
+    pub item: Value,
+    pub fields: Vec<Row>,
+    pub unset: Vec<String>,
+    pub content: Option<FileText>,
+}
+
+/// How long calls may take before the toolbar says "Loading…".
+const SLOW_MS: u64 = 1000;
+
+pub struct Tab {
+    pub id: TabId,
+    pub conn: Rc<Conn>,
+    pub pinned: bool,
+    /// The page the tab shows and its disclosure. Every part of the page (the tab's title, the breadcrumbs, the header, the
+    /// rows) is drawn from it and from its last build, so they switch together.
+    pub spec: Spec,
+    /// The page the tab is going to (Open, Back, Forward, a crumb, a zoom): the next build reads it, and its build's landing
+    /// makes it `spec`. Until then the tab shows the page it showed, whole.
+    pub pending: Option<Spec>,
+    /// The spec a queued build reads when it starts, so a build waiting behind writes uses the newest disclosure, and whether
+    /// it is a page the tab is going to.
+    shared_spec: Arc<Mutex<(Spec, bool)>>,
+    /// Each visited page's disclosure, so going back finds it as it was.
+    specs: HashMap<String, Spec>,
+    pub header: Header,
+    /// The items whose metadata is closed, shared with every client through the workspace's view state (DIS-09).
+    pub collapsed_metadata: std::collections::BTreeSet<String>,
+    /// Whether a new tab's first page has not been built yet.
+    pub loading: bool,
+    /// A tab restored from the last run that has not been shown yet: it builds when it first is (`show`).
+    pub unshown: bool,
+    pub lines: Vec<Line>,
+    /// The row cursor while no field has focus (Escape leaves a field for it).
+    pub cursor: Option<usize>,
+    pub status: Status,
+    pub back: Vec<String>,
+    pub forward: Vec<String>,
+    /// Receipts of the steps Undo took back, newest last, for Redo.
+    redo: Vec<String>,
+    /// Every call and how long it took on the worker, newest last.
+    pub log: Vec<(String, f64)>,
+    /// Calls this tab queued whose answers it has not applied yet.
+    pub in_flight: usize,
+    /// When calls began being in flight, and whether they have taken long enough to show "Loading…".
+    pub busy_since: Option<std::time::Instant>,
+    pub slow: bool,
+    /// The row the pointer is over, whose quiet chips show (web's `.row:hover .quiet-chips`).
+    pub hovered: Option<u64>,
+    /// Paths whose removal is in flight, left out of builds that started before it.
+    removing: HashSet<String>,
+    queued_build: Option<Arc<AtomicBool>>,
+    /// Where the page is scrolled, as the view last saw it; each visited page's, for Back; and an offset to scroll to once drawn.
+    pub scroll: Rc<Cell<f32>>,
+    scrolls: HashMap<String, f32>,
+    pub restore_scroll: Option<f32>,
+    /// The row cursor's row (its `Row::key`) a restored tab puts the cursor back on once its rows are drawn.
+    pub restore_cursor: Option<String>,
+    /// Set while a vertical arrow is sent back to the field to move inside it.
+    pub(crate) pass_vertical: bool,
+    /// The field a vertical arrow is leaving for, until the caret offset there is read.
+    pub(crate) crossing: Option<String>,
+    pub(crate) scratch: TextEdit,
+    /// The row being dragged, if any.
+    pub drag: Option<crate::drag::Dragging>,
+    /// Row rects the view records while a drag is live, which the drag reads.
+    pub rects: RefCell<crate::drag::Rects>,
+    /// What the window does after a handler: a field took focus (the rest lose it), a write landed (the workspace's other tabs
+    /// reload), pages to open elsewhere.
+    pub(crate) took_focus: bool,
+    pub(crate) wrote: bool,
+    pub(crate) opens: Vec<(String, Open)>,
+    /// The field being edited, and the values of fields whose writes are in flight, by row key.
+    pub editor: Option<crate::fields::FieldEditor>,
+    pub saving: HashMap<String, crate::fields::Saving>,
+    /// A row's menu `ori-view` answered, which the window opens at the pointer.
+    pub menu: Option<crate::commands::Opened>,
+    /// The selected rows (Shift ranges, Escape from a field, the drag handle, the rubber band), the row a Shift range starts
+    /// from, the rubber band being drawn, and whether the press under way selects, so the field it lands on gives focus back.
+    pub selected: Vec<u64>,
+    pub anchor: Option<u64>,
+    pub band: Option<crate::selection::Band>,
+    pub press_selects: bool,
+    /// What commands asked of the window since it last looked (`commands::Effect`).
+    pub effects: Vec<crate::commands::Effect>,
+    /// The first key of a sequence typed on the row cursor (`yy`, `tt`), waiting on the second.
+    pub pending_key: Option<String>,
+    /// Command search's sections, answered by the worker, for the window to take.
+    pub palette_answer: Option<Vec<crate::palette::Section>>,
+    /// Rename and the todo text commands on a row open its page; these focus its title or a field once it is built.
+    pub focus_title: bool,
+    pub pending_field: Option<String>,
+    /// The drag of a field row by its handle, and where Add field beside a field row puts what it adds.
+    pub field_drag: Option<crate::field_gutter::FieldDrag>,
+    pub(crate) field_site: Option<crate::field_gutter::FieldSite>,
+    /// The label of the step Redo would redo.
+    pub(crate) undone: String,
+    /// The file whose editor shows (Edit) instead of its preview: rendered Markdown, a running HTML page, or the text.
+    pub editing: Option<String>,
+    /// The page's title, edited in place in its header (`header.rs`), and the page and text it last showed there, so only an
+    /// edit of that text renames.
+    pub title: TextEdit,
+    pub(crate) title_shown: (String, String),
+    /// The Trash page, while the tab shows it in place of its item page (`trash.rs`).
+    pub trash: Option<crate::trash::Trash>,
+    /// Whether files dragged in from another app are over the page.
+    pub file_over: bool,
+}
+
+fn today() -> String { chrono::Local::now().format("%Y-%m-%d").to_string() }
+
+impl Tab {
+    /// A tab on `path`, its build queued.
+    pub fn new(id: TabId, conn: Rc<Conn>, path: &str) -> Tab { Tab::with(id, conn, path, false) }
+
+    /// A tab restored from the last run, which builds when it is first shown.
+    pub fn restored(id: TabId, conn: Rc<Conn>, path: &str) -> Tab { Tab::with(id, conn, path, true) }
+
+    fn with(id: TabId, conn: Rc<Conn>, path: &str, unshown: bool) -> Tab {
+        let mut tab = Tab {
+            id, conn, pinned: false, spec: Spec::default(), pending: None, shared_spec: Arc::default(), specs: HashMap::new(), header: Header::default(), collapsed_metadata: Default::default(), loading: false, unshown,
+            lines: Vec::new(), cursor: None, status: Status::default(), back: Vec::new(), forward: Vec::new(),
+            redo: Vec::new(), log: Vec::new(), in_flight: 0, busy_since: None, slow: false, hovered: None, removing: HashSet::new(), queued_build: None,
+            scroll: Rc::default(), scrolls: HashMap::new(), restore_scroll: None, restore_cursor: None,
+            pass_vertical: false, crossing: None, scratch: TextEdit::new(""), drag: None, rects: Default::default(),
+            took_focus: false, wrote: false, opens: Vec::new(), editor: None, saving: HashMap::new(), menu: None, selected: Vec::new(), anchor: None, band: None, press_selects: false, effects: Vec::new(), pending_key: None, palette_answer: None, focus_title: false, pending_field: None, field_drag: None, field_site: None, undone: String::new(), editing: None, title: TextEdit::new(""), title_shown: Default::default(), trash: None, file_over: false,
+        };
+        tab.navigate(path);
+        tab
+    }
+
+    /// A copy of this tab as another tab: the same page, disclosure and history.
+    pub fn duplicate(&self, id: TabId) -> Tab {
+        let mut tab = Tab::new(id, self.conn.clone(), &self.spec.path);
+        tab.spec = self.spec.clone();
+        tab.specs = self.specs.clone();
+        tab.back = self.back.clone();
+        tab.forward = self.forward.clone();
+        tab.restore_scroll = Some(self.scroll.get());
+        tab.reload();
+        tab
+    }
+
+    /// Whether the page shows its file as a preview, which it does unless Edit opened the editor (FIL-05).
+    pub fn previews_file(&self) -> bool { self.header.content.is_some() && self.editing.as_ref() != Some(&self.spec.path) }
+
+    /// Whether the page is an HTML file running as a web page.
+    pub fn runs_html(&self) -> bool { crate::html::is_html(&self.spec.path) && self.previews_file() }
+
+    /// Edit, or Preview: the file's editor, focused at the start, or the saved file previewed again. A file Ori cannot edit
+    /// has no editor.
+    pub fn toggle_preview(&mut self) {
+        let Some(file) = self.header.content.as_mut() else { return };
+        if self.editing.as_ref() != Some(&self.spec.path) {
+            if !file.editable { return; }
+            file.edit.set_caret(0);
+            file.edit.focused = true;
+            self.took_focus = true;
+            self.editing = Some(self.spec.path.clone());
+        } else {
+            self.save_file();
+            if let Some(file) = self.header.content.as_mut() { file.edit.focused = false; }
+            self.editing = None;
+        }
+    }
+
+    /// The tab's title: the page's item, or its last path segment while it loads.
+    pub fn title(&self) -> String {
+        if self.trash.is_some() { return "Trash".into(); }
+        if self.spec.path.is_empty() { return self.conn.root_label(); }
+        let title = page::item_text(&self.header.item);
+        if title.is_empty() { self.spec.path.rsplit('/').next().unwrap_or_default().to_owned() } else { title }
+    }
+
+    /// Whether calls have been in flight long enough that "Loading…" is worth showing; the window checks each frame.
+    pub fn check_slow(&mut self) -> bool {
+        let slow = self.busy_since.is_some_and(|since| since.elapsed().as_millis() as u64 >= SLOW_MS);
+        let changed = slow != self.slow;
+        self.slow = slow;
+        changed
+    }
+
+    /// Queues a call on the workspace's worker, its answer applied to this tab.
+    pub fn run<T: Send + 'static>(&mut self, label: &'static str, work: impl FnOnce(&mut Worker) -> T + Send + 'static, apply: impl FnOnce(&mut Tab, T, f64) + Send + 'static) {
+        let writes = matches!(label, "create" | "write" | "rename" | "remove" | "place" | "complete" | "undo" | "redo");
+        if writes && !matches!(label, "undo" | "redo") { self.redo.clear(); }
+        // Every job outside these reads may write, so it makes what the store holds stale once it is done.
+        let reads = matches!(label, "build" | "commands" | "comments" | "config" | "copy" | "drag" | "facets" | "history" | "layers" | "live" | "read" | "select" | "titles" | "disclose");
+        let work = move |worker: &mut Worker| {
+            if reads { return work(worker); }
+            let write = worker.store.begin_write();
+            worker.write = Some(write);
+            let answer = work(worker);
+            worker.write = None;
+            worker.store.finish(write, true);
+            answer
+        };
+        if self.in_flight == 0 {
+            self.busy_since = Some(std::time::Instant::now());
+            self.conn.service.wake_after(SLOW_MS + 50);
+        }
+        self.in_flight += 1;
+        self.conn.service.run(self.id, work, move |t, answer, ms| {
+            t.in_flight -= 1;
+            if t.in_flight == 0 { t.busy_since = None; t.slow = false; }
+            t.log.push((label.to_owned(), ms));
+            if t.log.len() > 200 { t.log.remove(0); }
+            if writes { t.wrote = true; }
+            apply(t, answer, ms)
+        });
+    }
+
+    /// Opens the workspace's service history and reads its favourites, once per workspace.
+    pub fn connected(&mut self) {
+        self.run("history", |worker| worker.client.call("/history/open", json!({})), |_, _, _| {});
+        self.run("config", |worker| worker.client.call("/config", json!({})), |t, config, _| {
+            if let Ok(config) = config { t.configured(config); }
+        });
+    }
+
+    /// Shares the disclosure with a build that has not started, and queues a build unless one is still waiting to start.
+    pub fn reload(&mut self) {
+        *self.shared_spec.lock().unwrap() = (self.target().clone(), self.pending.is_some());
+        if self.unshown { return; }
+        if self.queued_build.as_ref().is_some_and(|started| !started.load(Ordering::Relaxed)) { return; }
+        let started = Arc::new(AtomicBool::new(false));
+        self.queued_build = Some(started.clone());
+        let (shared, id) = (self.shared_spec.clone(), self.id);
+        self.run("build", move |worker| {
+            started.store(true, Ordering::Relaxed);
+            let (spec, switching) = shared.lock().unwrap().clone();
+            if switching { page::show_held(worker, id, &spec); }
+            page::load(worker, &spec)
+        }, |t, built, _| match built {
+            Ok(built) => t.apply_built(built),
+            Err(error) => { t.loading = false; t.pending = None; t.status = Status::error(error); }
+        });
+    }
+
+    /// The items this tab shows that name a session, by path, with the sessions they show: what `/live` is asked about.
+    pub fn live_shown(&self) -> Vec<(String, Value)> {
+        let items = self.lines.iter().filter_map(|line| line.row.item()).chain(std::iter::once(&self.header.item));
+        items.filter(|item| page::has_live_session(item)).filter_map(|item| Some((item["path"].as_str()?.to_owned(), page::live_sessions(item)))).collect()
+    }
+
+    /// The tab is drawn: its first build starts if it was waiting for that.
+    pub fn show(&mut self) {
+        if !self.unshown { return; }
+        self.unshown = false;
+        self.reload();
+    }
+
+    /// A build landed: the page it is for shows, every part at once, if it is the page the tab shows or is going to.
+    pub(crate) fn apply_built(&mut self, built: Built) {
+        let built_for = |spec: &Spec| spec.path == built.spec_path && spec.zoom == built.spec_zoom;
+        match &self.pending {
+            Some(next) if built_for(next) => self.commit_pending(),
+            Some(_) => return,
+            None if !built_for(&self.spec) => return,
+            None => {}
+        }
+        self.loading = false;
+        let mut content = self.header.content.take();
+        match (&mut content, built.content) {
+            (Some(file), Some((text, hash, editable))) => {
+                if file.edit.text == file.saved {
+                    if file.saved != text { file.edit.replace_text(text.clone()); }
+                    file.saved = text;
+                    file.hash = hash;
+                }
+                file.editable = editable;
+            }
+            (_, Some((text, hash, editable))) => content = Some(FileText { edit: TextEdit::new(text.clone()), saved: text, hash, editable, styled: Default::default() }),
+            (_, None) => content = None,
+        }
+        self.collapsed_metadata = built.collapsed_metadata;
+        self.header = Header { item: built.item, fields: built.fields, unset: built.unset, content };
+        self.learn_titles();
+        self.saving.retain(|_, saving| !saving.answered);
+        let cursor_uid = self.cursor.and_then(|i| self.lines.get(i)).map(|line| line.uid);
+        let tracked: Vec<u64> = self.selected.iter().copied().chain(cursor_uid).collect();
+        let mut old: Vec<Line> = std::mem::take(&mut self.lines);
+        let drafts: Vec<Line> = old.extract_if(.., |line| line.draft.is_some()).collect();
+        let mut old: HashMap<String, Line> = old.into_iter().rev().map(|line| (line.row.key.clone(), line)).collect();
+        for row in built.rows {
+            if !row.path.is_empty() && self.removing.contains(&row.path) { continue; }
+            let line = match old.remove(&row.key) {
+                Some(mut line) => {
+                    if !line.edit.focused && line.pending == 0 && line.edit.text == line.saved && line.saved != row.text {
+                        line.edit.replace_text(row.text.clone());
+                        line.saved = row.text.clone();
+                    }
+                    line.row = row;
+                    line
+                }
+                None => match Self::moved_from(&mut old, &tracked, &row) {
+                    Some(mut line) => { line.row = row; line }
+                    None => Line::new(new_uid(), row),
+                },
+            };
+            self.lines.push(line);
+        }
+        for draft in drafts {
+            let at = draft.draft.as_ref().unwrap();
+            let index = match self.index_of_uid(at.anchor) {
+                Some(i) if at.above => i,
+                Some(i) => i + 1,
+                None => self.lines.len(),
+            };
+            self.lines.insert(index, draft);
+        }
+        if let Some(cursor) = self.cursor {
+            self.cursor = (!self.lines.is_empty()).then(|| cursor_uid.and_then(|uid| self.index_of_uid(uid)).unwrap_or(cursor).min(self.lines.len() - 1));
+        }
+    }
+
+    /// The selected or cursor line a placement moved to a new key (Indent, Outdent): the unclaimed one with the same file name and text, so the selection and cursor follow it.
+    fn moved_from(old: &mut HashMap<String, Line>, tracked: &[u64], row: &Row) -> Option<Line> {
+        if tracked.is_empty() || row.path.is_empty() { return None; }
+        let name = row.path.rsplit('/').next();
+        let key = old.iter().find(|(_, line)| tracked.contains(&line.uid) && line.row.path.rsplit('/').next() == name && line.row.text == row.text)?.0.clone();
+        old.remove(&key)
+    }
+
+    pub fn index_of_uid(&self, uid: u64) -> Option<usize> { self.lines.iter().position(|line| line.uid == uid) }
+
+    pub fn line_mut(&mut self, uid: u64) -> Option<&mut Line> { self.lines.iter_mut().find(|line| line.uid == uid) }
+
+    /// A call about a line answered.
+    pub fn settled(&mut self, uid: u64) {
+        if let Some(line) = self.line_mut(uid) { line.pending = line.pending.saturating_sub(1); }
+    }
+
+    pub fn mark_removing(&mut self, path: &str) { self.removing.insert(path.to_owned()); }
+    pub fn unmark_removing(&mut self, path: &str) { self.removing.remove(path); }
+
+    /// Opens a page, remembering the current one for Back. A pinned tab keeps its page and opens others in a new tab.
+    pub fn open(&mut self, path: &str) {
+        if self.trash.is_some() && self.pending.is_none() && path == self.spec.path && self.spec.zoom.is_empty() { self.trash = None; self.reload(); return; }
+        if self.trash.is_none() && path == self.target().path && self.target().zoom.is_empty() { return; }
+        if self.pinned { self.opens.push((path.to_owned(), Open::NewTab)); return; }
+        self.back.push(self.visit());
+        self.forward.clear();
+        self.navigate(path);
+    }
+
+    /// The page the tab is going to, or the one it shows when it is going nowhere.
+    pub fn target(&self) -> &Spec { self.pending.as_ref().unwrap_or(&self.spec) }
+
+    /// The page as Back and Forward keep it: its path, then the zoomed headings when a section is zoomed.
+    fn visit(&self) -> String {
+        let spec = self.target();
+        if spec.zoom.is_empty() { return spec.path.clone(); }
+        format!("{}\u{1}{}", spec.path, serde_json::to_string(&spec.zoom).unwrap_or_default())
+    }
+
+    /// Goes to a place Back or Forward kept.
+    fn go_to(&mut self, place: &str) {
+        let (path, zoom) = place.split_once('\u{1}').map_or((place, Vec::new()), |(path, zoom)| (path, serde_json::from_str(zoom).unwrap_or_default()));
+        if path != self.target().path || !self.target().zoom.is_empty() { self.navigate(path); }
+        if !zoom.is_empty() { self.set_zoom(zoom); }
+    }
+
+    /// Shows a section of the page, or the whole page for none, as one step Back returns from (NAV-07).
+    pub fn zoom_to(&mut self, zoom: Vec<page::Zoom>) {
+        if zoom == self.target().zoom { return; }
+        self.back.push(self.visit());
+        self.forward.clear();
+        self.set_zoom(zoom);
+    }
+
+    fn set_zoom(&mut self, zoom: Vec<page::Zoom>) {
+        self.save_editor();
+        let mut next = self.pending.take().unwrap_or_else(|| self.spec.clone());
+        next.zoom = zoom;
+        self.pending = Some(next);
+        self.reload();
+    }
+
+    /// Opens a page here, in a new tab or to the side.
+    pub fn open_with(&mut self, path: &str, how: Open) {
+        match how {
+            Open::Here => self.open(path),
+            other => self.opens.push((path.to_owned(), other)),
+        }
+    }
+
+    pub fn go_back(&mut self) {
+        if self.trash.take().is_some() { self.reload(); return; }
+        let Some(place) = self.back.pop() else { return };
+        self.forward.push(self.visit());
+        self.go_to(&place);
+    }
+
+    pub fn go_forward(&mut self) {
+        let Some(place) = self.forward.pop() else { return };
+        self.back.push(self.visit());
+        self.go_to(&place);
+    }
+
+    /// Up leaves the innermost zoomed section first, then opens the parent (NAV-04).
+    pub fn go_up(&mut self) {
+        if let Some((_, outer)) = self.target().zoom.split_last() { let outer = outer.to_vec(); self.zoom_to(outer); return; }
+        if self.target().path.is_empty() { return; }
+        let parent = self.target().path.rsplit_once('/').map_or(String::new(), |(parent, _)| parent.to_owned());
+        self.open(&parent);
+    }
+
+    /// Goes to `path`: the page the tab shows stays until the new one's build lands (`commit_pending`); a new tab, which shows
+    /// nothing yet, takes it at once.
+    fn navigate(&mut self, path: &str) {
+        self.save_editor();
+        self.commit_title();
+        self.save_file();
+        let show_hidden = self.target().show_hidden;
+        if let Some(left) = self.pending.take() { self.specs.insert(left.path.clone(), left); }
+        let mut next = if path == self.spec.path { self.spec.clone() } else { self.specs.remove(path).unwrap_or_else(|| Spec { path: path.to_owned(), layout: "document".into(), ..Spec::default() }) };
+        next.today = today();
+        next.show_hidden = show_hidden;
+        next.zoom.clear();
+        if self.spec.layout.is_empty() {
+            self.spec = next;
+            self.restore_scroll = Some(self.scrolls.get(path).copied().unwrap_or(0.0));
+            self.show_title();
+            self.loading = true;
+        } else {
+            self.pending = Some(next);
+        }
+        self.reload();
+    }
+
+    /// The pending page's build landed: it becomes the page the tab shows, in the frame that draws its build.
+    fn commit_pending(&mut self) {
+        let Some(next) = self.pending.take() else { return };
+        let previous = std::mem::replace(&mut self.spec, next);
+        if previous.path != self.spec.path {
+            self.scrolls.insert(previous.path.clone(), self.scroll.get());
+            self.specs.insert(previous.path.clone(), previous);
+            self.restore_scroll = Some(self.scrolls.get(&self.spec.path).copied().unwrap_or(0.0));
+            self.header.content = None;
+            self.editing = None;
+        } else if previous.zoom != self.spec.zoom {
+            self.restore_scroll = Some(0.0);
+        }
+        self.cursor = None;
+        self.trash = None;
+    }
+
+    /// Expands or collapses a row in place (DIS-02), loading what it reveals; on a heading, folds or unfolds its section.
+    pub fn toggle_expanded(&mut self, i: usize) {
+        let row = &self.lines[i].row;
+        if let Kind::Text { heading: Some(_), as_file: false } = row.kind {
+            let key = row.key.clone();
+            if !self.spec.collapsed_headings.remove(&key) { self.spec.collapsed_headings.insert(key); }
+            self.reload();
+            return;
+        }
+        if !row.expandable { return; }
+        let key = row.key.clone();
+        let path = row.target().unwrap_or_else(|| row.path.clone());
+        if self.spec.expanded.remove(&key).is_none() { self.spec.expanded.insert(key, path); }
+        self.reload();
+    }
+
+    /// What a press on a row that is not a field does: open it, fold it, or reveal what it hides.
+    pub fn activate(&mut self, i: usize) { self.activate_with(i, Open::Here) }
+
+    /// `activate`, opening what the row opens `how`.
+    pub fn activate_with(&mut self, i: usize, how: Open) {
+        let row = self.lines[i].row.clone();
+        match &row.kind {
+            Kind::Group { .. } => { if !self.spec.collapsed_groups.remove(&row.key) { self.spec.collapsed_groups.insert(row.key.clone()); } self.reload(); }
+            Kind::Filtered { collection, .. } => { if !self.spec.revealed.remove(collection) { self.spec.revealed.insert(collection.clone()); } self.reload(); }
+            Kind::Ghost { .. } => {
+                let host = row.key.strip_prefix("ghost:").unwrap_or_default();
+                let beside = self.lines.iter().find(|line| line.row.key == host).map(|line| line.uid);
+                self.insert("add", json!({ "kind": "insertion", "command": "item.add-inside", "keys": [host] }), beside);
+            }
+            Kind::CommentsHeading { .. } => { self.spec.comments_open = !self.spec.comments_open; self.reload(); }
+            Kind::Text { as_file: true, .. } => self.open_with(&row.path, how),
+            Kind::Text { heading: Some(_), .. } => self.toggle_expanded(i),
+            Kind::Item { comment: false, .. } => if let Some(target) = row.target() { self.open_with(&target, how) },
+            Kind::Field { name, item, .. } if crate::fields::editable(name) && name != "status" => self.edit_field(&row.key, name, item),
+            _ => {}
+        }
+    }
+
+    /// Takes back the workspace's latest step through the service's history (UND), then rebuilds the page.
+    pub fn undo(&mut self) {
+        self.run("undo", |worker| {
+            let latest = worker.client.call("/history/latest", json!({}))?;
+            let Some(id) = latest["receipt"]["id"].as_str() else { return Ok(None) };
+            worker.client.call("/history/undo", json!({ "receiptId": id })).map(Some)
+        }, |t, result, _| {
+            t.history_result(result, "undo");
+            t.reload();
+        });
+    }
+
+    pub fn redo_label(&self) -> Option<String> { self.redo.last().map(|_| self.undone.clone()) }
+
+    pub fn redo(&mut self) {
+        let Some(id) = self.redo.pop() else { self.status = "Nothing to redo".into(); return };
+        self.run("redo", move |worker| worker.client.call("/history/redo", json!({ "receiptId": id })).map(Some), |t, result, _| {
+            t.history_result(result, "redo");
+            t.reload();
+        });
+    }
+
+    fn history_result(&mut self, result: Result<Option<Value>, String>, direction: &str) {
+        let result = match result {
+            Ok(Some(result)) => result,
+            Ok(None) => { self.status = "Nothing to undo".into(); return }
+            Err(error) => { self.status = Status::error(error); return }
+        };
+        let label = result["receipt"]["label"].as_str().unwrap_or("the last change").to_owned();
+        let conflicts = result["conflicts"].as_array().map_or(0, Vec::len);
+        self.status = match (direction, conflicts) {
+            ("undo", 0) => format!("Undid {label}").into(),
+            ("redo", 0) => format!("Redid {label}").into(),
+            (_, n) => Status::error(format!("{} {label}, except {n} part{} changed since", if direction == "undo" { "Undid" } else { "Redid" }, if n == 1 { "" } else { "s" })),
+        };
+        if direction == "undo" && let Some(next) = result["nextReceipt"]["id"].as_str() { self.redo.push(next.to_owned()); self.undone = label; }
+    }
+
+    /// Writes the file page's text if it changed, guarded by the hash it was read with.
+    pub fn save_file(&mut self) {
+        let Some(file) = self.header.content.as_mut().filter(|file| file.editable && file.edit.text != file.saved) else { return };
+        let (path, text, hash) = (self.spec.path.clone(), file.edit.text.clone(), file.hash.take());
+        file.saved = text.clone();
+        self.run("write", move |worker| {
+            let mut body = json!({ "path": path, "content": text });
+            if let Some(hash) = hash { body["expectedHash"] = json!(hash); }
+            worker.client.call("/fs/write", body)
+        }, |t, written, _| {
+            match written {
+                Ok(_) => t.status = "Saved".into(),
+                Err(error) => {
+                    if let Some(file) = &mut t.header.content { file.saved = String::new(); }
+                    t.status = Status::error(format!("Not saved: {error}"));
+                }
+            }
+            t.reload();
+        });
+    }
+
+    pub fn set_layout(&mut self, layout: &str) {
+        if self.spec.layout == layout { return; }
+        self.spec.layout = layout.to_owned();
+        self.reload();
+    }
+
+    pub fn set_grouping(&mut self, by: &str) {
+        self.spec.grouping = Some(by.to_owned());
+        self.spec.collapsed_groups.clear();
+        self.reload();
+    }
+
+    /// Whether any field in the tab has focus.
+    pub fn has_focus(&self) -> bool { self.title.focused || self.lines.iter().any(|line| line.edit.focused) || self.header.content.as_ref().is_some_and(|file| file.edit.focused) || self.editor_focused() }
+
+    pub fn blur(&mut self) {
+        for line in &mut self.lines { line.edit.focused = false; }
+        self.title.focused = false;
+        if let Some(file) = &mut self.header.content { file.edit.focused = false; }
+        if let Some(editor) = &mut self.editor { for edit in &mut editor.edits { edit.focused = false; } }
+    }
+}
+
+/// Another client's change: `/changes/poll` on a thread of its own, waking the window when the workspace changed. A gap in
+/// its rounds longer than a few seconds means the machine slept, so connections made before it are dropped and the next ask
+/// opens a new one; a failed ask is tried again at the usual pace. Each answer or failure also tells `sync` whether the tabs
+/// can be vouched for, and a doubt (focus, wake) makes the next ask come at once.
+fn watch_changes(client: Arc<dyn OriClient>, stop: Arc<AtomicBool>, changed: Arc<AtomicBool>, outside: Arc<AtomicUsize>, sync: Arc<Mutex<Freshness>>, waker: Arc<Mutex<Option<Waker>>>) {
+    const PACE: std::time::Duration = std::time::Duration::from_millis(500);
+    const IN_DOUBT: std::time::Duration = std::time::Duration::from_millis(100);
+    const SLEPT: std::time::Duration = std::time::Duration::from_secs(5);
+    std::thread::spawn(move || {
+        let mut revision = None;
+        let mut last = std::time::SystemTime::now();
+        let wake = || if let Some(waker) = waker.lock().unwrap().as_ref() { waker(); };
+        while !stop.load(Ordering::Relaxed) {
+            let now = std::time::SystemTime::now();
+            if now.duration_since(last).is_ok_and(|gap| gap > SLEPT) {
+                client.reconnect();
+                sync.lock().unwrap().doubt(std::time::Instant::now(), std::time::Duration::ZERO);
+                wake();
+            }
+            last = now;
+            if sync.lock().unwrap().take_kick() { client.nudge(); }
+            let started = std::time::Instant::now();
+            match client.changes(revision) {
+                Ok((next, changed_since)) => {
+                    if changed_since && revision.is_some() {
+                        outside.fetch_add(1, Ordering::Relaxed);
+                        changed.store(true, Ordering::Relaxed);
+                        sync.lock().unwrap().saw_change();
+                    }
+                    let cleared = client.current_as_of(started).is_some_and(|as_of| sync.lock().unwrap().confirmed(as_of));
+                    if cleared || (changed_since && revision.is_some()) { wake(); }
+                    revision = Some(next);
+                }
+                Err(_) => { sync.lock().unwrap().failed(std::time::Instant::now()); wake(); }
+            }
+            let pace = { let sync = sync.lock().unwrap(); if sync.in_doubt() && !sync.failing() { IN_DOUBT } else { PACE } };
+            let until = std::time::Instant::now() + pace;
+            while std::time::Instant::now() < until && !stop.load(Ordering::Relaxed) && !sync.lock().unwrap().has_kick() { std::thread::sleep(std::time::Duration::from_millis(20)); }
+        }
+    });
+}

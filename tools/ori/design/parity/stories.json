@@ -1,0 +1,301 @@
+{
+  "_help": "Seeded scenes every client draws for the component parity check (scripts/parity-components.ts). All draw the look seed (src/desktop/look-seed.ts): web and the macOS app through src/desktop/look-server.ts, iOS through its UI-test host with ORI_IOS_FIXTURE=look. page: the workspace path opened (\"trash\" opens the Trash). web: steps after the page loads (hover a row by its title, expand rows by their titles, in order, fold sections by their heading titles, shiftClick a row by its title, open the Comments section, press keys, type text, rightClick a row by its title, select a row by its title through its menu, fail every write and click a glyph for a toast). desktop: the app's headless scene (src/desktop/src/app.rs `scenes`). ios: steps in ParityStories.swift (tap the details button, hold a row by its title, open the palette and type into it); `skip` names why iOS cannot reach the story, and the tree runner leaves it out.",
+  "stories": [
+    {
+      "id": "errands",
+      "title": "Errands: overdue, repeating, blocked, URL and review chips, and a symlink",
+      "page": "errands",
+      "web": {
+        "hover": "Renew the permit"
+      },
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {}
+    },
+    {
+      "id": "agents",
+      "title": "A todo in each agent state",
+      "page": "agents",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {}
+    },
+    {
+      "id": "saved-view",
+      "title": "A saved view with its results, texts and a heading",
+      "page": "views/Open todos",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {}
+    },
+    {
+      "id": "grouped",
+      "title": "A saved view grouped by status",
+      "page": "views/By status",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {}
+    },
+    {
+      "id": "view-texts",
+      "title": "A saved view with a blank text, a multi-line text and a folded heading",
+      "page": "views/Parked",
+      "web": {
+        "fold": [
+          "Parked"
+        ]
+      },
+      "desktop": {
+        "scene": "folded"
+      },
+      "ios": {}
+    },
+    {
+      "id": "view-grouped-texts",
+      "title": "A saved view grouped by status, with a blank text and a multi-line text",
+      "page": "views/Parked by status",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {}
+    },
+    {
+      "id": "folder",
+      "title": "A folder of todos, texts, headings, files and a subfolder, one todo expanded",
+      "page": "home",
+      "web": {
+        "expand": [
+          "Plan the trip",
+          "receipts",
+          "plumber-quote.txt"
+        ]
+      },
+      "desktop": {
+        "scene": "expanded"
+      },
+      "ios": {
+        "expand": "Plan the trip"
+      }
+    },
+    {
+      "id": "todo-metadata-open",
+      "title": "A folder with one todo expanded and its metadata open",
+      "page": "home",
+      "web": {
+        "expand": [
+          "Plan the trip"
+        ]
+      },
+      "desktop": {
+        "scene": "expanded-todo"
+      },
+      "ios": {}
+    },
+    {
+      "id": "todo-empty-inline",
+      "title": "An empty todo expanded inline, with its metadata and an Add a sub-item row",
+      "page": "home",
+      "web": {
+        "expand": [
+          "Call the plumber"
+        ]
+      },
+      "desktop": {
+        "scene": "expanded-empty-todo"
+      },
+      "ios": {
+        "expand": "Call the plumber"
+      }
+    },
+    {
+      "id": "todo-empty-page",
+      "title": "An empty todo's own page: no placeholder text",
+      "page": "home/call-the-plumber",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {}
+    },
+    {
+      "id": "todo-metadata-closed",
+      "title": "A folder with one todo expanded and its metadata closed from the inline block",
+      "page": "home",
+      "web": {
+        "expand": [
+          "Plan the trip"
+        ],
+        "closeMetadata": true
+      },
+      "desktop": {
+        "scene": "expanded-todo-closed"
+      },
+      "ios": {}
+    },
+    {
+      "id": "row-menu",
+      "title": "A todo's row menu over a folder",
+      "page": "home",
+      "web": {
+        "rightClick": "Call the plumber"
+      },
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {
+        "hold": "Call the plumber"
+      }
+    },
+    {
+      "id": "palette",
+      "title": "Command search over a folder",
+      "page": "home",
+      "web": {
+        "keys": [
+          "Control+k"
+        ]
+      },
+      "desktop": {
+        "scene": "palette"
+      },
+      "ios": {
+        "palette": true
+      }
+    },
+    {
+      "id": "palette-typed",
+      "title": "Command search with a query typed",
+      "page": "home",
+      "web": {
+        "keys": [
+          "Control+k"
+        ],
+        "type": "sched"
+      },
+      "desktop": {
+        "scene": "palette-typed"
+      },
+      "ios": {
+        "palette": true,
+        "type": "sched"
+      }
+    },
+    {
+      "id": "todo-page",
+      "title": "A todo's page with its metadata drawer, entries and comments",
+      "page": "home/plan-the-trip",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {
+        "details": true
+      }
+    },
+    {
+      "id": "todo-fields",
+      "title": "A todo's page with a repeating schedule, a blocked reason and a URL",
+      "page": "errands/renew-the-permit",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {
+        "details": true
+      }
+    },
+    {
+      "id": "todo-page-full",
+      "title": "A todo's page with every field set and two comments",
+      "page": "showcase/book-the-venue",
+      "web": {
+        "openComments": true
+      },
+      "desktop": {
+        "scene": "comments"
+      },
+      "ios": {
+        "details": true
+      }
+    },
+    {
+      "id": "selection",
+      "title": "Two rows selected in a folder",
+      "page": "home",
+      "web": {
+        "select": "Plan the trip"
+      },
+      "desktop": {
+        "scene": "selection"
+      },
+      "ios": {}
+    },
+    {
+      "id": "selection-three",
+      "title": "Three todos selected in a folder, the selection pill showing",
+      "page": "home",
+      "web": {
+        "select": "Call the plumber",
+        "shiftClick": "Order the cabinets"
+      },
+      "desktop": {
+        "scene": "selection-three"
+      },
+      "ios": {
+        "skip": "iOS has no multi-row selection"
+      }
+    },
+    {
+      "id": "trash",
+      "title": "The Trash, with a folder, two notes and a cut todo",
+      "page": "trash",
+      "web": {},
+      "desktop": {
+        "scene": "trash"
+      },
+      "ios": {
+        "trash": true
+      }
+    },
+    {
+      "id": "empty",
+      "title": "An empty folder",
+      "page": "drawer",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {}
+    },
+    {
+      "id": "error",
+      "title": "A view whose query cannot run",
+      "page": "views/broken",
+      "web": {},
+      "desktop": {
+        "scene": "settled"
+      },
+      "ios": {}
+    },
+    {
+      "id": "toast",
+      "title": "An error toast over a folder",
+      "page": "home",
+      "web": {
+        "toast": true
+      },
+      "desktop": {
+        "scene": "toast"
+      },
+      "ios": {}
+    }
+  ]
+}

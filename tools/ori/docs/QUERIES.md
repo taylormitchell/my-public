@@ -1,0 +1,213 @@
+# Ori Queries
+
+This reference owns the current query language, indexed fields, and evaluation
+mechanics. Intended query interactions belong to [Queries](../design/behavior/features/queries.md)
+and [Search and visibility](../design/behavior/features/search-and-visibility.md) in the
+behavior catalogue. Parser compatibility here does not define manual todo states.
+
+Any folder or todo can have a query: its metadata contains a `query` expression
+and optional `order` field. Any folder or todo, with or without a query, can also
+hold `sort` and `group` fields for its listing, set with `/listing/update` along
+with `query`; a plain folder's item exposes them in its `frontmatter`, and its
+unplaced children list in the `sort`. The exact parser and
+evaluator live in [`src/server/query.ts`](../src/server/query.ts).
+
+## Predicates
+
+A query is a whitespace-separated list of predicates combined with AND:
+
+```text
+type:todo status:ready schedule.by<=today
+```
+
+Supported operators are `:`, `!=`, `<`, `<=`, `>`, and `>=`. Prefix a predicate
+with `-` to negate it:
+
+```text
+type:todo -status:done
+```
+
+Fields are validated against `QUERY_FIELDS` in `src/shared/filter.ts`:
+`type`, `path`, `name`, `title`, `id`, `description`, `status`, `createdAt`,
+`completedAt`, `activityAt`, `upvotes`, `assignee`, `next`, `url`, `links`, `author`, `tag`, `about`, `schedule`,
+`schedule.from`, `schedule.by`, `schedule.next`, `schedule.repeat`, `schedule.description`, `schedule.laterCount`,
+`reminder.at`, `blocked.reason`, `blocked.by`, `review.ask`, `query`, `sort`,
+`group`, `order`, and the derived and relationship fields below.
+Unknown fields are errors, including arbitrary metadata paths. Stored unknown
+metadata is preserved, but is not thereby an available query field. Tags and
+checklists are retired: field paths containing either `tags` or `checklist`
+are rejected, including nested paths, in predicates, sort, group, and field
+access. Query evaluation never rewrites those stored values.
+
+Values are compared as strings. `today`, `today+Nd` and `today-Nd` resolve to the
+acting client's calendar date plus or minus N calendar days in `YYYY-MM-DD` form, for example `schedule.next<=today+7d`. There is no quoting or OR
+syntax. Every malformed token or unknown field raises an error naming the
+token; no part of an invalid expression is silently dropped. An empty expression
+matches all indexed target items. Boolean flags accept `true` or `false`.
+Relationship predicates accept only `:` with optional `-` negation.
+
+Todos also expose a derived `due` field: the earlier of `schedule.by` and the
+calendar date of the instant in `reminder.at`, converted to the acting client's
+time zone. This allows `due<=today` to include both scheduled
+and reminded todos without adding OR syntax.
+
+Todos also expose the derived boolean fields `blocked`, `review`, and `actionable`:
+
+```text
+type:todo blocked:true
+type:todo review:true
+type:todo status:review
+type:todo actionable:true
+```
+
+`blocked` is true when the todo has a blocked reason or names a blocker todo
+whose status is not terminal. `actionable` is true when the todo's status is
+`ready` or `active`, it is not blocked or awaiting review, and `schedule.from` is absent or not later than
+today. Future by-only todos remain actionable. These fields are computed from the indexed snapshot; changes to a
+blocker's status are evaluated from the new snapshot without a dependent rewrite.
+
+`review` is true exactly when `review.ask` is set. The current evaluator projects
+that state as `status:review` instead of the stored status for status predicates.
+The stored status is not changed by query evaluation.
+
+Todos also expose the derived booleans `scheduled` (either `schedule.from` or `schedule.by` is set)
+and `reminder` (a `reminder.at` is set), `booked` (a linked calendar event in `events`
+starts today or later, by local date in the query's time zone; see
+[SCH-10](../design/behavior/features/scheduling-and-reminders.md)), and `assigned`, true when the todo has
+an assignee URI in `.ori.json`. Done and closed todos keep their assignee, so a
+view of agent work in progress excludes them:
+
+```text
+type:todo assigned:true -status:done -status:closed
+```
+
+Todos expose `owner`, a free-form nullable string, and `owned`, true when an
+owner string is stored (including an empty string). `owner:nightly-checks`
+matches that exact owner. `type:todo owned:false` or `type:todo -owned:true`
+matches todos with no owner. Owner values containing whitespace are stored
+unchanged but cannot be expressed as one query token in this language.
+
+Presence is indexed from metadata; live agent state is hydrated on results but
+is not queryable. `assignee:<URI>` matches a specific agent identity.
+
+Two more derived booleans describe an item's place in the tree. `dot` is true
+when any segment of the path starts with `.`; for a directory entry that is a
+symlink, it reads the link's own path, not the target's. `log` is true for an
+old-format comment folder, a `log` directory.
+
+```text
+-dot:true -log:true
+```
+
+`directory:<path>` matches target identities placed in the named directory. A
+missing or non-directory path is an error rather than an empty or broad result.
+
+`linked-from:<path>` matches target identities linked from the named page's
+Markdown content. For a directory page this includes its rendered text items;
+for any directory it also includes its `README.md`, when present.
+It does not include links in descendant pages. Both normal Markdown links and
+wiki links match. A missing path is an error.
+
+Symlink placements are excluded from query results and workspace facet counts;
+their target items are indexed under their own identities and match once.
+Directory predicates resolve symlink placements to those target identities.
+
+`activityAt` is a derived timestamp on todos: the latest of `createdAt`, `completedAt`, the modification time of the todo's metadata file, and the time of its newest comment in either comment folder. It is kept in the index, so a comment added through the API or arriving by Git moves it; other items have no value. `type:todo activityAt>=today-7d` finds what moved in the last week.
+
+## Comments
+
+Comments ([comments contract](../design/behavior/features/comments.md)) are indexed items
+with `type: "comment"`. A query returns comments only when its expression has a
+positive `type:comment` predicate, so every other query, and workspace facet
+counts, ignore them:
+
+```text
+type:comment tag:decision
+type:comment author:opencode://session/ses_abc123
+type:comment path:notes about:plan.md
+```
+
+`author`, `tag`, and `about` read the comment's frontmatter; `author` compares
+normalized identity URIs like `assignee`. A comment's `path` field is its
+directory's path, since its own path names storage. Comments sort and group by
+`createdAt`, which falls back to the time in the file name when the frontmatter
+has none. The workspace `hidden` and `filter` expressions never drop or fold a
+comment result. A comment result's own path is `<dir>/.ori/comments/<name>`, or
+`<dir>/log/<name>` for an old-format comment.
+
+## Acting-client dates
+
+`schedule.next` is a derived calendar date: From when From is ahead of today, otherwise By. It works for predicates, sort and group, keeping open windows in Upcoming. A passed from-only schedule has no next date. For planning, `schedule.from>=today-7d schedule.from<=today` finds recently available work. `due` ignores From, so from-only work is never due without a reminder; a reminder before From can surface a non-actionable todo. Legacy stored `date` is read as equal From/By; new writes use only the two ends. An inverted window reads as On By. See [Scheduling](../design/behavior/features/scheduling-and-reminders.md).
+
+`QueryDateContext` is an optional plain object with `asOf?: string` (a calendar
+date in `YYYY-MM-DD`) and `timeZone?: string` (an IANA time zone). Server query,
+facet, sorting, field evaluation, and visibility helpers accept this as their
+last argument. `queryMatches` accepts it after the optional relations argument.
+`getQuery` accepts it after the visibility argument. Interactive callers supply
+both values; omitted context uses the current date and time zone of the host for
+headless evaluation. If only a time zone is supplied, today is the current date
+in that zone. `asOf` controls today, not the reminder instant: due always converts
+the saved instant to a calendar date in `timeZone` (or the host zone when omitted).
+
+## Order And Grouping
+
+`sort` names a validated field; prefix it with `-` for descending order. Missing values sort
+after present values. A folder or todo with a query uses the same `order` array as every directory:
+own entries are exact filenames, and result references are `/workspace/path`.
+The slash marks a workspace reference, never an OS absolute path. Slots own exact
+positions; unknown names, missing items and nonmatching references are ignored.
+Anything unplaced comes first: own entries by normal directory order, then
+matches by the sort; placed items follow in their recorded order. Own entries that also match appear only once, as entries.
+
+Reordering snapshots the combined arrangement lazily, including newly matching
+items. Reads never normalize metadata. Reorders preserve hidden, filtered and
+temporarily nonmatching slots. Rename and move rewrite workspace references.
+`/query/order/clear` (also the existing CLI clear command) removes slash-prefixed
+result slots and preserves the relative order of all own-entry names. This returns
+results to the sort, above the own entries. `/query/remove` removes a
+folder's or todo's `query` and its result slots in one undo step, keeping `sort`,
+`group`, and the own-entry order. See
+[the explicit migration](QUERY_ORDER_MIGRATION.md) for the old two-array format.
+
+`group` names a validated field that is the saved default for the clients' Group by.
+It does not change the query's one list or its `order`: a client regroups the list under
+group headings for display, following `sort` when it sorts on the same field. Group
+headings are UI projections, not filesystem entries. `group: "createdAt"` groups timestamps by local calendar
+day; use `sort: "-createdAt"` to show the newest days and todos first. `activityAt` groups and sorts the same way. Group
+projection, actor-zone creation-day conversion, and confining a reorder to one
+group are client responsibilities; the server returns the validated field and
+pinned result order and accepts any reorder within the one list.
+
+## Visibility
+
+Two workspace expressions in `.ori/settings.json` decide what a view shows.
+Each is a predicate list in the query language above, and each judges a
+directory entry by its link target when it has one.
+
+`hidden` partitions non-matching entries into `hiddenPaths`; callers can request
+their inclusion. The default is `-dot:true -log:true`.
+
+`filter` runs on what `hidden` leaves and reports non-matching entries in
+`filteredPaths`.
+The default is `-status:done -status:closed -status:completed`.
+
+Both are distinct from Ori's explicit ignore rules, which exclude entries before
+indexing; Git's `.gitignore` does not affect visibility. Settings store the
+joined predicate expression and can also be edited directly. `POST /facets`
+returns field/value counts, scoped to a saved query's result when `queryPath`
+is given. Picker commands and reveal behavior belong to
+[Search and visibility](../design/behavior/features/search-and-visibility.md).
+
+## Consistency
+
+Queries read one versioned snapshot from `.ori/cache/index.sqlite`; they do not
+crawl the live filesystem for every evaluation. Changes made through Ori are
+query-visible immediately. Changes made outside Ori become visible at the next
+catch-up: a commit (for example a my-sync pull) within about a second of the
+next request, an uncommitted edit within about 30 seconds. Direct item reads
+remain live. Jump and picker search rank the paths in the same snapshot. The
+index is disposable derived state; the filesystem remains the source of truth.
+
+`ori index status` shows the index state, `ori index refresh` catches up now
+(including uncommitted edits), and `ori index rebuild` rebuilds it from a full
+walk.

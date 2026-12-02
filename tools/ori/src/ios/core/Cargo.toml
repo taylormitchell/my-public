@@ -1,0 +1,18 @@
+[package]
+name = "ori-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+anyhow = "1"
+serde_json = "1"
+tide = { path = "../../../../tide" }
+ori-ffi = { path = "../../../core/ori-ffi" }
+
+[profile.release]
+opt-level = 3
+strip = true

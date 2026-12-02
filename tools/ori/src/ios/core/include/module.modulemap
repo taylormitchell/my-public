@@ -1,0 +1,9 @@
+module OriCore {
+    header "OriCore.h"
+    export *
+}
+
+module ori_ffiFFI {
+    header "ori_ffiFFI.h"
+    export *
+}

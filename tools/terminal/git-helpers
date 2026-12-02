@@ -1,0 +1,97 @@
+#!/bin/bash
+# Git Helper Functions
+
+function grecent() {
+  n=${1:-10}
+  # echo "Showing $n most recent branches"
+  git reflog | grep 'checkout:' | sed 's/.*to //' | nl | sort -uk2 | sort -n | cut -f2 | head -n $n
+}
+
+function gsave() {
+  echo "Checking for changes to save..."
+  git_status=$(git status --porcelain)
+  if [ -n "$git_status" ]; then
+    git add --all
+    if [ $? -ne 0 ]; then
+      echo "ERROR: Failed to stage changes"
+      return 1
+    fi
+
+    # Get commit message from all arguments or default to "save"
+    local message="${*:-save}"
+    echo "Committing all changes with message: $message"
+    git commit -m "$message" || {
+      echo "ERROR: Failed to commit changes"
+      return 1
+    }
+    echo "Changes saved successfully"
+  else
+    echo "No changes to commit"
+  fi
+}
+
+function gsw() {
+  if [ "$1" = "-" ]; then
+    # If we have a saved previous dir from gsw, use that; otherwise fall back to git switch -
+    if [ -n "$_GSW_PREV_DIR" ] && [ -d "$_GSW_PREV_DIR" ]; then
+      local tmp="$PWD"
+      cd "$_GSW_PREV_DIR"
+      export _GSW_PREV_DIR="$tmp"
+      return 0
+    else
+      git switch -
+      return 0
+    fi
+  fi
+  if [ $# -eq 0 ]; then
+    # No args: open interactive selector
+    local branches=$(git reflog | grep 'checkout:' | sed 's/.*to //' | nl | sort -uk2 | sort -n | cut -f2 | head -n 20)
+    if command -v fzf &>/dev/null; then
+      branch=$(echo "$branches" | fzf --height=40% --reverse)
+    else
+      # Fallback: numbered list with select
+      echo "Recent branches:"
+      echo "$branches" | nl
+      echo -n "Enter number: "
+      read num
+      branch=$(echo "$branches" | sed -n "${num}p")
+    fi
+    if [ -n "$branch" ]; then
+      git switch "$branch"
+    fi
+  else
+    # Try local switch first, if it fails try fetching from origin
+    local branch="$1"
+    
+    # Check if branch is used by another worktree
+    local worktree_path=$(git worktree list --porcelain | awk -v branch="$branch" '
+      /^worktree / { wt = substr($0, 10) }
+      /^branch / && $0 ~ "refs/heads/" branch "$" { print wt; exit }
+    ')
+    
+    if [ -n "$worktree_path" ]; then
+      # Try to preserve relative path within the worktree
+      local git_root=$(git rev-parse --show-toplevel 2>/dev/null)
+      local rel_path="${PWD#$git_root}"
+      local target_path="$worktree_path$rel_path"
+      export _GSW_PREV_DIR="$PWD"
+      if [ -d "$target_path" ]; then
+        echo "Switching to worktree: $target_path"
+        cd "$target_path"
+      else
+        echo "Switching to worktree: $worktree_path"
+        cd "$worktree_path"
+      fi
+      return 0
+    fi
+    
+    if git show-ref --verify --quiet "refs/heads/$branch"; then
+      # Branch exists locally, just switch (show any errors like uncommitted changes)
+      git switch "$@"
+    else
+      echo "Branch not found locally, fetching from origin..."
+      git fetch origin "$branch:$branch" && git switch "$branch"
+    fi
+  fi
+}
+

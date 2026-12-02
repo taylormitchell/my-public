@@ -1,0 +1,38 @@
+// The look seed: `bun src/desktop/look-server.ts [port]` (from `tools/ori`, after `bun run build:web`) builds a fresh workspace
+// in /tmp/ori-look-<port>/my and serves Ori's API and the built web app over it on 127.0.0.1, so the native app and web desktop
+// draw the same pages for the look pass's snapshot pairs (`scripts/look-pairs.sh`).
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+import { createRunningClients } from "@my/ori/server/clients";
+import { createOriServer } from "@my/ori/server/http";
+import { buildLookSeed, withSessions, type Answered } from "./look-seed";
+
+const port = Number(process.argv[2] ?? 4790);
+const run = `/tmp/ori-look-${port}`;
+const root = join(run, "my");
+const web = join(import.meta.dir, "../../dist/web");
+process.env.ORI_HOST ??= "ori-look";
+process.env.ORI_DB_HOST ??= process.env.ORI_HOST;
+process.env.ORI_DB_ROOT ??= join(run, "db");
+
+await rm(run, { recursive: true, force: true });
+await buildLookSeed(root);
+
+const app = createOriServer({ root, runningClients: createRunningClients() });
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port,
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith("/api/list") || path.startsWith("/api/live") || path.startsWith("/api/get")) {
+      const response = await app.fetch(request);
+      const body = await response.json() as Answered & { entries?: Answered[]; items?: Answered[] };
+      withSessions([body, ...(body.entries ?? []), ...(body.items ?? [])]);
+      return Response.json(body, { status: response.status });
+    }
+    if (path.startsWith("/api/")) return app.fetch(request);
+    const file = Bun.file(join(web, path));
+    return path !== "/" && await file.exists() ? new Response(file) : new Response(Bun.file(join(web, "index.html")));
+  },
+});
+console.log(`READY ${server.port}`);

@@ -1,0 +1,8 @@
+{
+  "name": "@my/ori-desktop",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@my/ori": "workspace:*"
+  }
+}

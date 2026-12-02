@@ -1,0 +1,93 @@
+{
+  "name": "@my/ori",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "nightlyChecks": {
+    "exclusive": true
+  },
+  "exports": {
+    "./script": "./src/sdk/script.ts",
+    "./sdk/client": "./src/sdk/client.ts",
+    "./sdk/runtime": "./src/sdk/runtime.ts",
+    "./sdk/script": "./src/sdk/script.ts",
+    "./sdk/workspace": "./src/sdk/workspace.ts",
+    "./server/*": "./src/server/*.ts",
+    "./client/view-wasm/ori_view.js": "./src/client/view-wasm/ori_view.js",
+    "./client/*": "./src/client/*.ts",
+    "./shared/*": "./src/shared/*.ts",
+    "./opencode-plugin": "./src/opencode/plugin.ts"
+  },
+  "bin": {
+    "ori": "./src/tui/main.tsx"
+  },
+  "scripts": {
+    "dev:api": "NODE_ENV=development bun --watch src/server/standalone.ts",
+    "dev:web": "vite --config vite.config.ts",
+    "build:web": "vite build --config vite.config.ts",
+    "build:view": "bun core/scripts/build-view.ts",
+    "check:view": "bun core/scripts/build-view.ts --check",
+    "build:node-cli": "bun scripts/build-node-cli.ts",
+    "build:standalone": "bun scripts/build-standalone.ts",
+    "generate": "bun scripts/generate-sdk.ts",
+    "bench:interactions": "bun scripts/bench-interactions.ts",
+    "bench:workspace": "bun scripts/bench-workspace.ts",
+    "bench:web-load": "bun scripts/bench-web-load.ts",
+    "migrate:assignees": "bun scripts/migrate-todo-assignees.ts",
+    "migrate:session-uris": "bun scripts/migrate-session-uris.ts",
+    "migrate:review": "bun scripts/migrate-todo-review.ts",
+    "start": "bun run src/tui/main.tsx",
+    "ios:sim": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts sim",
+    "ios:test": "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/test/run.ts",
+    "ios:device": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts device",
+    "ios:testflight": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts testflight",
+    "test:e2e:capture": "bun scripts/tui-capture.ts",
+    "up": "bun run scripts/up.ts",
+    "typecheck": "tsgo --noEmit --incremental --tsBuildInfoFile .e2e/tsbuild/ori.tsbuildinfo && tsgo --noEmit -p src/web --incremental --tsBuildInfoFile .e2e/tsbuild/web.tsbuildinfo"
+  },
+  "dependencies": {
+    "@hono/standard-validator": "^0.1.5",
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "@opencode-ai/client": "^0.0.0-beta-18027",
+    "@opencode-ai/sdk": "^1.18.14",
+    "@opencode/plugin": "2.0.27",
+    "@opentui/core": "^0.4.5",
+    "@opentui/keymap": "^0.4.5",
+    "@opentui/react": "^0.4.5",
+    "commander": "^14.0.2",
+    "fuzzysort": "^3.1.0",
+    "hono": "^4.0.0",
+    "hono-openapi": "^1.1.2",
+    "ignore": "^7.0.5",
+    "micromark": "^4.0.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.4",
+    "zod-openapi": "^4.2.4",
+    "zustand": "^5.0.8"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.90.10",
+    "@kitlangton/terminal-control": "0.6.0",
+    "@playwright/test": "^1.53.2",
+    "@types/bun": "latest",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+    "@vitejs/plugin-react": "^4.3.1",
+    "node-linux-x64": "22.16.0",
+    "typescript": "^5.9.2",
+    "vite": "^5.4.0"
+  },
+  "imports": {
+    "#sqlite": {
+      "bun": "./src/server/sqlite.ts",
+      "default": "./src/server/sqlite.node.ts"
+    },
+    "#route-docs": {
+      "ori-headless": "./src/server/route-docs.headless.ts",
+      "default": "./src/server/route-docs.ts"
+    }
+  }
+}

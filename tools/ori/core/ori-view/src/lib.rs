@@ -1,0 +1,282 @@
+//! Ori's view layer: the rows a page shows and what each row looks like, as pure functions over what a client has loaded.
+//! A client keeps a `View`, tells it when a listing, item, query, file content or comment page changes, and asks for the rows of a page with the disclosure the user chose.
+
+mod catalogue;
+mod chips;
+mod commands;
+mod creation;
+mod dates;
+mod fields;
+mod json;
+mod menu;
+mod placement;
+mod predict;
+mod rows;
+mod store;
+mod todo;
+
+use serde::Serialize;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+pub use chips::{Chip, ChipAction, ChipKind};
+pub use rows::{ItemRef, Mode, Options, Row};
+pub use store::Store;
+pub use dates::status_label;
+#[cfg(not(target_arch = "wasm32"))]
+pub use dates::{format_calendar_date, schedule_summary};
+
+/// Markdown source styling for editors (`markdown::tokens`), shared by the clients that style raw Markdown as it is typed.
+/// Native builds only until the web takes it through a wasm export, so the committed wasm stays as it is until then.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod markdown;
+
+#[derive(Default)]
+pub struct View {
+    store: Store,
+    placed: std::sync::Mutex<HashMap<String, Arc<Vec<Row>>>>,
+    applied: HashMap<u64, predict::Applied>,
+    next_applied: u64,
+}
+
+#[derive(Serialize)]
+struct Page {
+    rows: Vec<Row>,
+}
+
+fn parse_options(options: &str) -> Result<Options, String> {
+    serde_json::from_str(options).map_err(|error| error.to_string())
+}
+
+fn to_json<T: Serialize>(value: &T) -> Result<String, String> {
+    serde_json::to_string(value).map_err(|error| error.to_string())
+}
+
+impl View {
+    pub fn new() -> Self {
+        View::default()
+    }
+
+    /// Stores what the client loaded. `kind` is `item`, `listing`, `query`, `content` or `comments`, `json` what the client's API returned for `key`.
+    pub fn put(&mut self, kind: &str, key: &str, json: &str) -> Result<(), String> {
+        self.placed.get_mut().unwrap().clear();
+        self.store.put(kind, key, json)
+    }
+
+    pub fn remove(&mut self, kind: &str, key: &str) {
+        self.placed.get_mut().unwrap().clear();
+        self.store.remove(kind, key);
+    }
+
+    /// The rows of the page, directory or query in `options`, as `{ "rows": [...] }`.
+    pub fn rows(&self, options: &str) -> Result<String, String> {
+        let options = parse_options(options)?;
+        let mut rows = rows::build_scoped(&self.store, &options);
+        chips::attach(&self.store, &options.today, &mut rows);
+        to_json(&Page { rows })
+    }
+
+    /// What a placement request makes of the page `options` describes (the page's row options plus `crossedSymlink`, `selectionActive` and `selectionRowKeys`), as JSON: `structure` (Move up, down, to top, to bottom, Indent, Outdent), `hosts`, `carried`, `drag-candidates`, `drop`, `flat-drag` and `flat-drop`.
+    pub fn placement(&self, options: &str, request: &str) -> Result<String, String> {
+        placement::run(&self.store, &self.placed, options, parse_options(options)?, request)
+    }
+
+    /// What each command offers for the rows with the keys in `request` (`keys`, `client`, and optionally `selection` and `drawer`) on the page `options` describes: every command's availability, label, hint, current flag and reason, the row's menu and its phone sheet, as JSON.
+    pub fn commands(&self, options: &str, request: &str) -> Result<String, String> {
+        commands::run(&self.store, &self.placed, options, parse_options(options)?, request)
+    }
+
+    /// A creation request on the page `options` describes, as JSON: `insertion` (where a creation command's draft starts for the rows with `keys`, its type, text and caret), `default-type` (what a new row in a directory starts as) `view` (the query and group a creation in a directory is made in, QRY-13), `paste`, `clipboard`, and `subject` (the URL an agent command opens or the link a copy command copies).
+    pub fn creation(&self, options: &str, request: &str) -> Result<String, String> {
+        commands::insertion::run(&self.store, &self.placed, options, parse_options(options)?, request)
+    }
+
+    /// What a mutation's result looks like before the service answers (ASY-01), from what the client holds, as JSON
+    /// `{items, listings, queries, pending, removals, placed}`. `request` is `{kind, ...}`: `complete` (`paths`, `completed`
+    /// or a toggle, `beat`), `status` (`paths`, `status`), `schedule` (`paths`, `action`, `today`), `rename` (`path`, `title`,
+    /// `field`), `reorder` (`hostKind`, `hostPath`, `paths`, `relativeTo`, `position`), `move` (`paths`, `parentPath`,
+    /// `relativeTo`, `position`), `remove` (`paths`) and `mark-read` (`link`).
+    pub fn predict(&self, request: &str) -> Result<String, String> {
+        predict::predict(&self.store, request)
+    }
+
+    /// Applies a prediction `predict` answered to what this `View` holds, for clients that keep their data here; returns a token for `settle`.
+    pub fn apply(&mut self, prediction: &str) -> Result<u64, String> {
+        self.placed.get_mut().unwrap().clear();
+        let applied = predict::apply(&mut self.store, prediction)?;
+        self.next_applied += 1;
+        self.applied.insert(self.next_applied, applied);
+        Ok(self.next_applied)
+    }
+
+    /// Takes back what an applied prediction changed and nothing has replaced since: after the service answered and the client reloaded, or after a failure.
+    pub fn settle(&mut self, token: u64) {
+        if let Some(applied) = self.applied.remove(&token) {
+            self.placed.get_mut().unwrap().clear();
+            predict::settle(&mut self.store, applied);
+        }
+    }
+
+    /// The field rows of `item`, which the client holds itself (the opened item's drawer).
+    pub fn field_block(&self, item: &str, options: &str, base: &str, depth: usize, away: bool) -> Result<String, String> {
+        let options = parse_options(options)?;
+        let item: Arc<Value> = Arc::new(serde_json::from_str(item).map_err(|error| error.to_string())?);
+        let store = Store::default();
+        let fc = fields::FieldCtx { store: &store, options: &options, own_query: options.field_query_order.as_ref() };
+        to_json(&fields::field_block(&fc, &item, &ItemRef::given(), base, depth, away))
+    }
+}
+
+/// One draft event or stateless creation rule, as JSON: `type`, `retype`, `enter`, `exit`, `backspace`, `choice`, `enter-text-item`, `rename`, `first-child`, `place`, `slash`, `slash-query`, `draft-of`, `turn-into`, `heading-level` (see `creation.rs`).
+pub fn draft(request: &str) -> Result<String, String> {
+    creation::run(request)
+}
+
+/// Every command with a rule: its id, name, opposite name, group, web icon and aliases, as JSON.
+pub fn command_catalogue() -> String {
+    commands::catalogue_json()
+}
+
+/// A phone sheet's tiles, rows and More sections for a menu a client composed itself (a page's header): `kind` is the sheet's kind, `entries` the menu's entries with their labels, as JSON.
+pub fn phone_menu(kind: &str, entries: &str) -> Result<String, String> {
+    menu::phone_menu_json(kind, entries)
+}
+
+/// Where a drop lands in the gap between `candidates[gap - 1]` and `candidates[gap]` at the depth the pointer asks for; `candidates` is what `placement`'s `drag-candidates` answered.
+pub fn resolve_drop(candidates: &str, gap: usize, requested_depth: i32, page_path: &str) -> Result<String, String> {
+    placement::resolve_drop(candidates, gap, requested_depth, page_path)
+}
+
+fn page_item(item: &str) -> Result<Option<Value>, String> {
+    serde_json::from_str(item).map_err(|error| error.to_string())
+}
+
+/// The grouping a page shows on this device, as JSON: `zoom_active` while a section is zoomed, `chosen` the page's own choice, `item` the page's item.
+pub fn page_group(zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, String> {
+    to_json(&rows::page_group_of(zoom_active, chosen.as_deref(), page_item(item)?.as_ref()))
+}
+
+/// What the Group by control shows for the page, as JSON: a string, or null where grouping does not apply.
+pub fn grouping_label(zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, String> {
+    to_json(&rows::grouping_label_of(zoom_active, chosen.as_deref(), page_item(item)?.as_ref()))
+}
+
+/// Whether a row for the item reveals contents beneath it (DIS-02), for rows the client makes itself.
+pub fn item_expandable(item: &str) -> Result<bool, String> {
+    let item: Value = serde_json::from_str(item).map_err(|error| error.to_string())?;
+    Ok(rows::is_expandable(&item))
+}
+
+/// The label of each todo display state, as JSON.
+pub fn state_labels() -> String {
+    let labels: serde_json::Map<String, Value> = todo::STATE_LABELS.iter().map(|(state, label)| ((*state).to_string(), Value::String((*label).to_string()))).collect();
+    Value::Object(labels).to_string()
+}
+
+/// The display state of each item (a todo's state, agent state and dimming, a session link's signal, an unread reply), for items outside a page.
+pub fn item_states(items: &str, today: &str) -> Result<String, String> {
+    let items: Vec<Value> = serde_json::from_str(items).map_err(|error| error.to_string())?;
+    to_json(&items.iter().map(|item| todo::item_state(item, today)).collect::<Vec<_>>())
+}
+
+#[cfg(all(target_arch = "wasm32", not(feature = "wasm")))]
+compile_error!("build ori-view for WebAssembly with `--features wasm` (core/scripts/build-view.ts)");
+
+#[cfg(target_arch = "wasm32")]
+mod wasm {
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen]
+    pub struct View(super::View);
+
+    fn error(message: String) -> JsError {
+        JsError::new(&message)
+    }
+
+    #[wasm_bindgen]
+    impl View {
+        #[wasm_bindgen(constructor)]
+        pub fn new() -> View {
+            View(super::View::new())
+        }
+
+        pub fn put(&mut self, kind: &str, key: &str, json: &str) -> Result<(), JsError> {
+            self.0.put(kind, key, json).map_err(error)
+        }
+
+        pub fn remove(&mut self, kind: &str, key: &str) {
+            self.0.remove(kind, key);
+        }
+
+        pub fn rows(&self, options: &str) -> Result<String, JsError> {
+            self.0.rows(options).map_err(error)
+        }
+
+        pub fn placement(&self, options: &str, request: &str) -> Result<String, JsError> {
+            self.0.placement(options, request).map_err(error)
+        }
+
+        pub fn commands(&self, options: &str, request: &str) -> Result<String, JsError> {
+            self.0.commands(options, request).map_err(error)
+        }
+
+        pub fn creation(&self, options: &str, request: &str) -> Result<String, JsError> {
+            self.0.creation(options, request).map_err(error)
+        }
+
+        pub fn predict(&self, request: &str) -> Result<String, JsError> {
+            self.0.predict(request).map_err(error)
+        }
+
+        #[wasm_bindgen(js_name = fieldBlock)]
+        pub fn field_block(&self, item: &str, options: &str, base: &str, depth: usize, away: bool) -> Result<String, JsError> {
+            self.0.field_block(item, options, base, depth, away).map_err(error)
+        }
+    }
+
+    #[wasm_bindgen(js_name = commandCatalogue)]
+    pub fn command_catalogue() -> String {
+        super::command_catalogue()
+    }
+
+    #[wasm_bindgen]
+    pub fn draft(request: &str) -> Result<String, JsError> {
+        super::draft(request).map_err(error)
+    }
+
+    #[wasm_bindgen(js_name = phoneMenu)]
+    pub fn phone_menu(kind: &str, entries: &str) -> Result<String, JsError> {
+        super::phone_menu(kind, entries).map_err(error)
+    }
+
+    #[wasm_bindgen(js_name = resolveDrop)]
+    pub fn resolve_drop(candidates: &str, gap: usize, requested_depth: i32, page_path: &str) -> Result<String, JsError> {
+        super::resolve_drop(candidates, gap, requested_depth, page_path).map_err(error)
+    }
+
+    #[wasm_bindgen(js_name = pageGroup)]
+    pub fn page_group(zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, JsError> {
+        super::page_group(zoom_active, chosen, item).map_err(error)
+    }
+
+    #[wasm_bindgen(js_name = groupingLabel)]
+    pub fn grouping_label(zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, JsError> {
+        super::grouping_label(zoom_active, chosen, item).map_err(error)
+    }
+
+    #[wasm_bindgen(js_name = itemExpandable)]
+    pub fn item_expandable(item: &str) -> Result<bool, JsError> {
+        super::item_expandable(item).map_err(error)
+    }
+
+    #[wasm_bindgen(js_name = stateLabels)]
+    pub fn state_labels() -> String {
+        super::state_labels()
+    }
+
+    #[wasm_bindgen(js_name = itemStates)]
+    pub fn item_states(items: &str, today: &str) -> Result<String, JsError> {
+        super::item_states(items, today).map_err(error)
+    }
+}

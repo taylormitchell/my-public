@@ -1,0 +1,257 @@
+import SwiftUI
+
+enum OriRoute: Hashable {
+    case page(String)
+    case file(String)
+    case note(String)
+    case section(page: String, heading: String)
+    case comment(String)
+    case trash
+
+    init(_ item: OriItem) {
+        let item = item.resolved
+        self = item.isContainer ? .page(item.path) : .file(item.path)
+    }
+}
+
+/// The navigation stack's path. Back is the stack's own button and swipe; Up pushes an ancestor (NAV-04, NAV-05).
+@MainActor
+final class OriNav: ObservableObject {
+    @Published var path = NavigationPath()
+
+    /// A web link opens in the browser and a session link opens its session (AGT-13), as tapping its glyph does on the web; anything else opens as a page.
+    func open(_ item: OriItem) {
+        if let uri = item.resolved.link?["uri"]?.string, let url = URL(string: uri), url.scheme?.hasPrefix("http") == true || item.resolved.opensSession {
+            UIApplication.shared.open(url)
+        } else {
+            path.append(OriRoute(item))
+        }
+    }
+
+    func openPage(_ path: String) { self.path.append(OriRoute.page(path)) }
+
+    /// Opens an item search result with a physical route (NAV-03): the stack becomes the workspace root, each folder above the item and the item, so Back goes up to its parent, and the page left, `from`, goes first in Recent.
+    func jump(to item: OriItem, from: String? = nil) {
+        let item = item.resolved
+        if let uri = item.link?["uri"]?.string, let url = URL(string: uri), url.scheme?.hasPrefix("http") == true {
+            UIApplication.shared.open(url)
+            return
+        }
+        let parts = item.path.split(separator: "/").map(String.init)
+        var next = NavigationPath()
+        next.append(OriRoute.page(""))
+        for index in parts.indices.dropLast() { next.append(OriRoute.page(parts[...index].joined(separator: "/"))) }
+        next.append(OriRoute(item))
+        OriRecents.jump(from: from, to: item.path)
+        path = next
+    }
+}
+
+/// Home is the root of the stack; folders, todos, queries and files push onto it (NAV-13).
+struct OriRoot: View {
+    @EnvironmentObject private var workspace: Workspace
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var store: OriStore
+    @StateObject private var nav = OriNav()
+    @StateObject private var presenter = OriPresenter()
+
+    private let local: Bool
+
+    init(api: OriAPI) {
+        local = api.transport is RoutingTransport
+        _store = StateObject(wrappedValue: OriStore(api: api, host: api.transport.host))
+    }
+
+    var body: some View {
+        NavigationStack(path: $nav.path) {
+            HomeView()
+                .navigationDestination(for: OriRoute.self) { route in
+                    switch route {
+                    case .page(let path): OriPageView(path: path)
+                    case .file(let path): OriFileView(path: path)
+                    case .note(let path): OriFileView(path: path, quickNote: true)
+                    case .section(let page, let heading): OriSectionView(page: page, heading: heading)
+                    case .comment(let path): CommentPage(path: path)
+                    case .trash: OriTrashView()
+                    }
+                }
+                .navigationDestination(for: URL.self) { url in
+                    if url.hasDirectoryPath { FolderView(url: url) } else { FileView(url: url) }
+                }
+        }
+        .modifier(ShakeToUndo())
+        .modifier(PageRenameAlert())
+        .environmentObject(store)
+        .environmentObject(store.history)
+        .environmentObject(nav)
+        .environmentObject(presenter)
+        .overlay {
+            if let opening = presenter.palette {
+                OriPaletteView(opening: opening)
+                    .environmentObject(store)
+                    .environmentObject(nav)
+                    .environmentObject(presenter)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: presenter.palette)
+        .overlay(alignment: .bottom) { NoticeBanner() }
+        .overlay(alignment: .top) { if local { IndexBanner() } }
+        .onReceive(NotificationCenter.default.publisher(for: .oriSessionsHydrated)) { _ in Task { await store.refresh() } }
+        .onReceive(NotificationCenter.default.publisher(for: .oriIndexCaughtUp)) { _ in Task { await store.pollNow() } }
+        .animation(.default, value: Notices.shared.current?.id)
+        .sheet(item: $presenter.sheet) { sheet in
+            OriSheetView(sheet: sheet)
+                .environmentObject(store)
+                .environmentObject(store.history)
+                .environmentObject(nav)
+                .environmentObject(presenter)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await store.history.open()
+            Fresh.mark("store.refresh start")
+            await store.refresh()
+            Fresh.mark("store.refresh done")
+            await store.watch()
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await store.watchLive()
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active, local else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                await workspace.sync()
+            }
+        }
+        .onOpenURL(perform: open)
+        .onAppear {
+            // `xcrun simctl launch booted org.taylormitchell.ori -open <path>` opens a path in the Tide replica and `-oriOpen <path>` in Ori, for checking a view in the simulator.
+            if let path = UserDefaults.standard.string(forKey: "open"), let link = URL(string: "ori://open/\(path)") { open(link) }
+            if let path = UserDefaults.standard.string(forKey: "oriOpen") {
+                let parts = path.split(separator: "/").map(String.init)
+                for index in parts.indices { nav.openPage(parts[...index].joined(separator: "/")) }
+            }
+            // `-oriZoom "<page>|<heading path>"` opens a heading's section in the simulator.
+            if let zoom = UserDefaults.standard.string(forKey: "oriZoom")?.split(separator: "|").map(String.init), zoom.count == 2 {
+                nav.path.append(OriRoute.section(page: zoom[0], heading: zoom[1]))
+            }
+        }
+    }
+
+    // ori://open/areas/home/note.md pushes each folder of the replica on the way, then the file.
+    private func open(_ link: URL) {
+        guard link.scheme == "ori", link.host() == "open" else { return }
+        var url = workspace.root
+        nav.path = NavigationPath()
+        for part in link.pathComponents.dropFirst() {
+            url.append(path: part)
+            var isFolder: ObjCBool = false
+            FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder)
+            url = URL(filePath: url.path, directoryHint: isFolder.boolValue ? .isDirectory : .notDirectory)
+            nav.path.append(url)
+        }
+    }
+}
+
+/// What the web's sidebar holds (NAV-13, WSP-04, ORG-06) as the stack's root list. Search sits under the title; New in the bottom toolbar.
+struct HomeView: View {
+    @EnvironmentObject private var store: OriStore
+    @EnvironmentObject private var workspace: Workspace
+    @EnvironmentObject private var nav: OriNav
+    @EnvironmentObject private var presenter: OriPresenter
+    @State private var query = ""
+    @State private var editMode = EditMode.inactive
+
+    private func remove(_ removed: [Favourite]) {
+        let paths = Set(removed.map(\.path))
+        let status = removed.count == 1 ? "Removed \(removed[0].label) from favourites" : "Removed \(removed.count) favourites"
+        Task { await store.saveFavourites(store.favourites.filter { !paths.contains($0.path) }, status: status) }
+    }
+
+    var body: some View {
+        List {
+            Section("Favourites") {
+                ForEach(store.favourites) { favourite in
+                    Group {
+                        if let item = favourite.item {
+                            NavigationLink(value: OriRoute(item)) {
+                                Label { Text(item.label) } icon: { favouriteIcon(item) }
+                            }
+                        } else {
+                            Label { Text(favourite.label) } icon: { Image(systemName: "questionmark.folder") }
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .swipeActions {
+                        Button("Remove", role: .destructive) { remove([favourite]) }
+                    }
+                }
+                .onMove { from, to in
+                    var next = store.favourites
+                    next.move(fromOffsets: from, toOffset: to)
+                    Task { await store.saveFavourites(next, status: "Reordered favourites") }
+                }
+                .onDelete { offsets in remove(offsets.map { store.favourites[$0] }) }
+            }
+            Section("Workspace") {
+                NavigationLink(value: OriRoute.page("")) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(store.workspaceName)
+                            if !store.host.isEmpty { Text(store.host).font(.subheadline).foregroundStyle(.secondary) }
+                        }
+                    } icon: {
+                        Image(systemName: "externaldrive.fill").foregroundStyle(.tint)
+                    }
+                }
+                NavigationLink(value: OriRoute.trash) {
+                    Label { Text("Trash") } icon: { Image(systemName: "trash").foregroundStyle(.tint) }
+                }
+                NavigationLink(value: workspace.root) {
+                    Label { Text("Files on this iPhone") } icon: { Image(systemName: "iphone").foregroundStyle(.tint) }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .overlay { OriSearchLayer(query: query) }
+        .navigationTitle("Ori")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search items and commands")
+        .environment(\.editMode, $editMode)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if editMode.isEditing {
+                    Button("Done") { withAnimation { editMode = .inactive } }.bold()
+                } else {
+                    Menu {
+                        HistoryMenuItems()
+                        Button { withAnimation { editMode = .active } } label: { Label("Edit Favourites", systemImage: "pencil") }
+                            .disabled(store.favourites.isEmpty)
+                        Button { presenter.sheet = .settings } label: { Label("Workspace Settings", systemImage: "gearshape") }
+                        Button { presenter.sheet = .help } label: { Label("Help", systemImage: "questionmark.circle") }
+                    } label: {
+                        Label("More", systemImage: "ellipsis")
+                    }
+                }
+            }
+        }
+        .searchBar(page: nil, plus: true, fromHome: true, hidden: editMode.isEditing)
+        .refreshable { await store.loadHome() }
+        .task { await store.loadHome() }
+        .banner()
+    }
+
+    @ViewBuilder private func favouriteIcon(_ item: OriItem) -> some View {
+        if item.isTodo {
+            TodoGlyph(state: item.todoState)
+        } else if item.emoji == "☀️" {
+            Image(systemName: "sun.max.fill").foregroundStyle(.yellow)
+        } else if let emoji = item.emoji {
+            Text(emoji)
+        } else {
+            Image(systemName: item.isContainer ? "folder" : "doc").foregroundStyle(.tint)
+        }
+    }
+}

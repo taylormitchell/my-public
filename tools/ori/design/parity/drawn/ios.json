@@ -1,0 +1,243 @@
+{
+  "client": "ios",
+  "locator": "accessibilityIdentifier and element type from the ParityStories UI suite's accessibility tree",
+  "stories": {
+    "errands": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "blocked",
+          "ready",
+          "review"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Item search": {},
+      "Draft": {}
+    },
+    "agents": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "agent-failed",
+          "agent-permission",
+          "agent-question",
+          "agent-watching",
+          "agent-working",
+          "review"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Item search": {},
+      "Draft": {}
+    },
+    "saved-view": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "blocked",
+          "ready",
+          "review"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Item search": {},
+      "Draft": {}
+    },
+    "grouped": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "ready",
+          "review"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Item search": {},
+      "Draft": {}
+    },
+    "folder": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Item search": {},
+      "Draft": {}
+    },
+    "row-menu": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Item search": {},
+      "Draft": {}
+    },
+    "palette": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Palette": {},
+      "Command bar": {}
+    },
+    "todo-page": {
+      "Location": {},
+      "Metadata drawer": {},
+      "Field": {
+        "name": [
+          "button",
+          "status"
+        ]
+      },
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Comments": {},
+      "Item search": {},
+      "Draft": {}
+    },
+    "todo-fields": {
+      "Location": {},
+      "Metadata drawer": {},
+      "Field": {
+        "name": [
+          "blocked",
+          "button",
+          "schedule",
+          "status",
+          "url"
+        ]
+      },
+      "Item": {},
+      "Item search": {},
+      "Draft": {}
+    },
+    "selection": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Item search": {},
+      "Draft": {}
+    },
+    "trash": {
+      "Location": {},
+      "Item search": {}
+    },
+    "empty": {
+      "Location": {},
+      "Item": {},
+      "Item search": {},
+      "Draft": {}
+    },
+    "error": {
+      "Location": {},
+      "Item": {},
+      "Item search": {},
+      "Draft": {}
+    },
+    "toast": {
+      "Location": {},
+      "Item": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Item search": {},
+      "Draft": {}
+    }
+  }
+}

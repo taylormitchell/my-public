@@ -1,0 +1,322 @@
+//! Drives the real window headless through navigation against a scratch Ori service: opening a todo, Back, Forward and the
+//! breadcrumbs, expanding a row in place, a flat layout, search, and Undo through the service's history. The same walk runs
+//! over an Ori server and over the Rust engine in process.
+
+mod harness;
+
+use harness::{CMD, NONE, PAGE, Run};
+use ori_desktop::page::Kind;
+use rune::Key;
+
+#[test]
+fn navigation() {
+    for local in [false, true] {
+        println!("{}", if local { "\nRust engine in process" } else { "Ori server" });
+        walk(Run::start_with(4797, local));
+    }
+}
+
+fn walk(mut run: Run) {
+    let groceries = format!("{PAGE}/buy-groceries");
+
+    let uid = run.uid("Buy groceries");
+    run.tap(&format!("open:{uid}"));
+    let title = run.rt.state.tab().header.item["title"].as_str().map(str::to_owned);
+    run.check("Open on a todo row opens its page, with its entries and title", run.rt.state.tab().spec.path == groceries && run.texts().contains(&"Milk".to_owned()) && title.as_deref() == Some("Buy groceries"), format!("{} {title:?} rows {:?}", run.rt.state.tab().spec.path, run.texts()));
+
+    run.press("Cmd-[", Key::Command('['), CMD);
+    run.check("Cmd-[ goes back", run.rt.state.tab().spec.path == PAGE, run.rt.state.tab().spec.path.clone());
+    run.press("Cmd-]", Key::Command(']'), CMD);
+    run.check("Cmd-] goes forward", run.rt.state.tab().spec.path == groceries, run.rt.state.tab().spec.path.clone());
+    run.tap(&format!("crumb:{PAGE}"));
+    run.check("a breadcrumb opens its folder", run.rt.state.tab().spec.path == PAGE && run.rt.state.tab().back.last() == Some(&groceries), format!("{} back {:?}", run.rt.state.tab().spec.path, run.rt.state.tab().back));
+
+    let uid = run.uid("Buy groceries");
+    run.tap(&format!("disclose:{uid}"));
+    let milk = run.rt.state.tab().lines.iter().find(|line| line.edit.text == "Milk").map(|line| line.row.depth);
+    run.check("the disclosure triangle expands a todo in place", milk == Some(1), format!("Milk at depth {milk:?}, rows {:?}", run.texts()));
+
+    run.tap(&format!("page-menu:{}", run.rt.state.tab().id));
+    let _ = run.rt.resolve_popup(Some("layout:cards"));
+    run.settle();
+    let tiles = run.rt.elements().iter().filter(|element| element.key.as_deref().is_some_and(|key| key.starts_with("tile:"))).count();
+    run.check("Cards draws the page's entries as tiles", tiles >= 6, format!("{tiles} tiles"));
+    run.rt.update(|s, _| s.tab_mut().set_layout("document"));
+    run.settle();
+
+    run.tap("search");
+    run.typed("milk");
+    let listed: Vec<(String, ori_desktop::palette::Hit)> = run.rt.state.palette.as_ref().map(|palette| palette.hits()).unwrap_or_default();
+    let hits: Vec<String> = run.rt.state.palette.as_ref().map(|palette| palette.search.hits.iter().map(|hit| hit.path.clone()).collect()).unwrap_or_default();
+    run.check("the sidebar's Search opens the palette, which finds items as you type", hits.iter().any(|path| path.ends_with("buy-groceries/milk.md")), format!("{hits:?}"));
+    let found = hits.iter().position(|path| path.ends_with("milk.md")).unwrap_or(0);
+    let at = listed.iter().position(|(_, hit)| *hit == ori_desktop::palette::Hit::Item(found)).unwrap_or(0);
+    run.rt.update(|s, _| s.palette.as_mut().unwrap().search.selected = at);
+    run.press("Enter on a result", Key::Enter, NONE);
+    let content = run.rt.state.tab().header.content.as_ref().map(|file| file.edit.text.clone());
+    run.check("Enter opens the result; a file's page shows its text, as a preview", run.rt.state.tab().spec.path.ends_with("milk.md") && content.as_deref().map(str::trim) == Some("Milk") && run.rt.state.tab().previews_file(), format!("{} {content:?}", run.rt.state.tab().spec.path));
+    run.tap("file-mode");
+    run.rt.update(|s, _| { let file = s.tab_mut().header.content.as_mut().unwrap(); let end = file.edit.text.trim_end().len(); file.edit.set_caret(end); });
+    run.typed(", oat");
+    run.press("Cmd-S", Key::Command('s'), CMD);
+    let milk = std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/buy-groceries/milk.md", run.port)).unwrap_or_default();
+    run.check("Edit opens a file's editor; Cmd-S writes it", milk.trim() == "Milk, oat", format!("{milk:?} status {:?}", run.rt.state.tab().status));
+
+    // Five levels deep, the crumbs are the root, a menu of the middle levels, and the last two, as on the web.
+    let id = run.rt.state.active_id().unwrap();
+    let shown = (run.rt.find("crumb:").is_some(), run.rt.find(&format!("crumb:{PAGE}")).is_none(), run.rt.find(&format!("crumb:{PAGE}/buy-groceries")).is_some());
+    run.tap(&format!("crumb-more:{id}"));
+    let _ = run.rt.resolve_popup(Some(PAGE));
+    run.settle();
+    run.check("a deep page's middle crumbs are in a menu that opens them", shown == (true, true, true) && run.rt.state.tab().spec.path == PAGE, format!("{shown:?} {}", run.rt.state.tab().spec.path));
+    run.click("Short note", 10);
+    run.typed("!");
+    run.press("Escape", Key::Escape, NONE);
+    run.check("an edit is written", run.file("short-note.md").as_deref() == Some("Short note!"), format!("{:?}", run.file("short-note.md")));
+    run.press("Cmd-Z (undo)", Key::Command('z'), CMD);
+    let status = run.rt.state.tab().status.clone();
+    run.check("Cmd-Z outside a field undoes the last change through the service", run.file("short-note.md").as_deref() == Some("Short note") && run.texts().contains(&"Short note".to_owned()), format!("{:?} status {status:?}", run.file("short-note.md")));
+    run.press("Shift-Cmd-Z (redo)", Key::Command('z'), rune::Mods { shift: true, ..CMD });
+    run.check("Shift-Cmd-Z redoes it", run.file("short-note.md").as_deref() == Some("Short note!"), format!("{:?} status {:?}", run.file("short-note.md"), run.rt.state.tab().status));
+
+    // Placement: drags and Move to top, through ori-view's rules.
+    let row = |run: &Run, text: &str| run.rect(&format!("row:{}", run.uid(text)));
+    let target = row(&run, "Plan the desktop client");
+    let handle = |run: &Run, text: &str| { let key = format!("handle:{}", run.uid(text)); (key.clone(), run.rt.find(&key).unwrap().0) };
+    let (key, x) = handle(&run, "Short note!");
+    run.drag(&key, x, target[1] + 3.0);
+    let texts = run.texts();
+    let (short, plan) = (run.index("Short note!"), run.index("Plan the desktop client"));
+    let depth = run.rt.state.tab().lines[short].row.depth;
+    run.check("dragging a row's handle reorders it at its depth", short + 1 == plan && depth == 0, format!("depth {depth} rows {texts:?} status {:?}", run.rt.state.tab().status));
+
+    let groceries = row(&run, "Buy groceries");
+    let (key, x) = handle(&run, "Last line");
+    run.drag(&key, x + 24.0, groceries[1] + groceries[3] + 2.0);
+    let path = run.rt.state.tab().lines[run.index("Last line")].row.path.clone();
+    run.check("dragging a row under a todo and to the right nests it there", path.contains("buy-groceries/last-line"), format!("{path} status {:?}", run.rt.state.tab().status));
+
+    run.click("Last line", 0);
+    run.press("Cmd-Alt-Down (move to bottom)", Key::Down, rune::Mods { alt: true, ..CMD });
+    let i = run.index("Last line");
+    let last = run.rt.state.tab().lines.iter().rposition(|line| line.row.directory.ends_with("buy-groceries"));
+    run.check("Cmd-Alt-Down moves the row to the bottom of its list", last == Some(i) && i > run.index("Eggs"), format!("at {i}, last child at {last:?}, rows {:?} status {:?}", run.texts(), run.rt.state.tab().status));
+    run.press("Escape", Key::Escape, NONE);
+
+    run.rt.update(|s, _| s.tab_mut().set_grouping("status"));
+    run.settle();
+    let groups: Vec<String> = run.rt.state.tab().lines.iter().filter(|line| matches!(line.row.kind, ori_desktop::page::Kind::Group { .. })).map(|line| format!("{:?}", line.row.kind)).collect();
+    let trip = row(&run, "Plan the trip");
+    let (key, x) = handle(&run, "Call the bank");
+    run.drag(&key, x, trip[1] + trip[3] - 3.0);
+    let meta = std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/call-the-bank/.ori.json", run.port)).unwrap_or_default();
+    run.check("dragging a todo into another status group sets that status", meta.contains("\"active\""), format!("rows {:?} meta {:?} groups {groups:?} status {:?}", run.rt.state.tab().lines.iter().map(|line| (line.row.text.clone(), line.row.depth)).collect::<Vec<_>>(), meta.lines().find(|line| line.contains("status")), run.rt.state.tab().status));
+
+    fields(&mut run);
+    header(&mut run);
+    query_texts(&mut run);
+    view_editing(&mut run);
+    run.finish();
+}
+
+/// Runs a page command as the … menu does; its sheet opens on the next frames.
+fn page_command(run: &mut Run, id: &'static str) {
+    run.rt.update(|s, _| s.tab_mut().ask_commands(ori_desktop::commands::Targets::default(), false, move |tab, targets, answer| tab.run_command(&targets, id, &answer)));
+    run.settle();
+}
+
+/// A query's sort and expression from their sheet, the view's filter from the facet sheet and Clear filter, the layer
+/// commands, a heading's fold, and zooming into its section from its marker with Up and Back.
+fn view_editing(run: &mut Run) {
+    let item = |run: &Run| run.rt.state.tab().header.item["frontmatter"].clone();
+    page_command(run, "view.sort.add");
+    run.rt.update(|s, _| s.sheet_edit(0).replace_text("title".to_owned()));
+    run.tap("query-save");
+    run.settle();
+    run.check("Add sort on a query saves its sort", item(run)["sort"] == "title" && run.rt.state.sheet.is_none(), format!("{}", item(run)));
+    page_command(run, "query.expression");
+    run.rt.update(|s, _| s.sheet_edit(0).replace_text("type:todo".to_owned()));
+    run.tap("query-save");
+    run.settle();
+    run.check("Edit expression saves the query", item(run)["query"] == "type:todo", format!("{}", item(run)));
+
+    run.rt.update(|s, _| s.tab_mut().open(PAGE));
+    run.settle();
+    let settings = |run: &Run| serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/.ori/settings.json", run.port)).unwrap_or_default()).unwrap_or_default();
+    page_command(run, "view.filter");
+    run.tap("facet-hide:type:todo");
+    run.tap("facet-apply");
+    run.settle();
+    let folded = run.rt.state.tab().lines.iter().any(|line| matches!(line.row.kind, Kind::Filtered { .. }));
+    run.check("Filter… hides a facet; the page folds what it filters", settings(run)["filter"].as_str().is_some_and(|filter| filter.split(' ').any(|token| token == "-type:todo")) && folded && !run.texts().contains(&"Call the bank".to_owned()), format!("{} rows {:?}", settings(run)["filter"], run.rt.state.tab().lines.iter().map(|line| format!("{:?}", line.row.kind).chars().take(40).collect::<String>()).collect::<Vec<_>>()));
+    page_command(run, "view.filter-clear");
+    run.settle();
+    run.check("Clear filter shows them again", settings(run)["filter"] == "" && run.texts().contains(&"Call the bank".to_owned()), format!("{} rows {:?}", settings(run)["filter"], run.texts()));
+
+    let milk = |run: &Run| run.texts().contains(&"Eggs".to_owned());
+    page_command(run, "view.expand-all");
+    let expanded = milk(run);
+    page_command(run, "view.collapse-all");
+    let collapsed = !milk(run) && run.rt.state.tab().spec.expanded.is_empty();
+    page_command(run, "view.expand-to-layers.1");
+    run.check("Expand all, Collapse all and Show 1 layer open and close the page's folders and todos", expanded && collapsed && milk(run), format!("{expanded} {collapsed} {:?}", run.texts()));
+
+    let heading = run.uid("Section!");
+    let below = run.texts().len();
+    run.rt.update(|s, _| { let tab = s.tab_mut(); if let Some(i) = tab.index_of_uid(heading) { tab.toggle_expanded(i) } });
+    run.settle();
+    let folded = run.texts().len() == 1;
+    run.rt.update(|s, _| { let tab = s.tab_mut(); if let Some(i) = tab.index_of_uid(heading) { tab.toggle_expanded(i) } });
+    run.settle();
+    run.check("a heading folds and unfolds its section", folded && run.texts().len() == below, format!("{folded} {:?}", run.texts()));
+
+    run.tap(&format!("marker:{heading}"));
+    run.settle();
+    let zoomed = run.rt.state.tab().spec.zoom.len() == 1 && !run.texts().contains(&"Section!".to_owned()) && run.texts().contains(&"Short note!".to_owned()) && run.rt.find("crumb-zoom:0").is_some();
+    let after_tap = format!("{} {:?} {:?}", run.rt.state.tab().spec.path, run.rt.state.tab().spec.zoom, run.texts());
+    run.rt.update(|s, _| s.tab_mut().go_up());
+    run.settle();
+    let up = run.rt.state.tab().spec.zoom.is_empty() && run.rt.state.tab().spec.path == PAGE && run.texts().contains(&"Section!".to_owned());
+    run.rt.update(|s, _| s.tab_mut().go_back());
+    run.settle();
+    run.check("the heading's marker zooms into its section; Up leaves it and Back returns", zoomed && up && run.rt.state.tab().spec.zoom.len() == 1, format!("{zoomed} {up} after the tap {after_tap}; now {:?} {:?}", run.rt.state.tab().spec.zoom, run.texts()));
+}
+
+/// A query's own texts show as their text, as Today's do on the web: a heading, a text, a blank spacer, then its results.
+fn query_texts(run: &mut Run) {
+    run.rt.update(|s, _| s.tab_mut().open("drawer/today"));
+    run.settle();
+    let rows: Vec<(String, Kind)> = run.rt.state.tab().lines.iter().map(|line| (line.edit.text.clone(), line.row.kind.clone())).collect();
+    let text = |shown: &str, level: Option<usize>| rows.iter().any(|(text, kind)| text == shown && *kind == Kind::Text { heading: level, as_file: false });
+    let result = rows.iter().any(|(text, kind)| text == "Plan the trip" && matches!(kind, Kind::Item { .. }));
+    run.check("a query's content texts show as text, blanks as spacers, above its results", text("Maybe", Some(2)) && text("Christmas shopping", None) && text("", None) && result, format!("{rows:?}"));
+
+    // A todo another device writes reaches the open query through the change feed, as Tide delivers it, and leaves it when it is done there.
+    // Only over the server: the scratch server has a feed of its own (`scratch-server.ts`), a scratch folder in process has no Tide.
+    if !std::env::var("ORI_DESKTOP_WORKSPACE").is_ok_and(|workspace| workspace.starts_with("http")) { return; }
+    let folder = format!("/tmp/ori-rune-spike-{}/my/{PAGE}/water-the-plants", run.port);
+    let write = |status: &str| {
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(format!("{folder}/.ori.json"), format!(r#"{{"type": "todo", "status": "{status}", "title": "Water the plants", "id": "5f0c2d6e-0d4b-4c43-9d0e-1b7a3c9e2f10"}}"#)).unwrap();
+    };
+    let shown = |run: &Run| run.texts().iter().any(|text| text == "Water the plants");
+    write("active");
+    let arrived = wait(run, 5.0, shown);
+    run.check("a todo changed on disk joins the open query", shown(run), format!("after {arrived:.0} ms, rows {:?}", run.texts()));
+    write("done");
+    let left = wait(run, 5.0, |run| !shown(run));
+    run.check("a todo finished on disk leaves the open query", !shown(run), format!("after {left:.0} ms, rows {:?}", run.texts()));
+}
+
+/// Draws frames until `done` or `seconds` pass, and says how many milliseconds it took.
+fn wait(run: &mut Run, seconds: f64, done: impl Fn(&Run) -> bool) -> f64 {
+    let start = std::time::Instant::now();
+    while start.elapsed().as_secs_f64() < seconds && !done(run) {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        run.rt.frame(1.0 / 60.0);
+    }
+    start.elapsed().as_secs_f64() * 1000.0
+}
+
+/// The page header and the sidebar's New item: a heading's marker stays out of its field and in its file, the header's
+/// checkbox completes the todo, and its title renames it.
+fn header(run: &mut Run) {
+    run.rt.update(|s, _| s.tab_mut().open(PAGE));
+    run.settle();
+    run.tap("new-item");
+    run.typed("## Section");
+    run.press("Escape (leave the new row)", Key::Escape, NONE);
+    run.settle();
+    let line = run.rt.state.tab().lines.iter().find(|line| line.edit.text == "Section").map(|line| (line.row.kind.clone(), line.row.path.clone()));
+    let path = line.as_ref().map(|(_, path)| path.clone()).unwrap_or_default();
+    let written = |run: &Run| std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/{path}", run.port)).unwrap_or_default();
+    run.check("New item types a row at the top; a heading shows without its marker", matches!(line, Some((Kind::Text { heading: Some(2), .. }, _))) && written(run).trim_end() == "## Section", format!("{line:?} {:?}", written(run)));
+    run.click("Section", 7);
+    run.typed("!");
+    run.press("Escape (save the heading)", Key::Escape, NONE);
+    run.check("an edited heading keeps its marker in the file", written(run).trim_end() == "## Section!", format!("{:?}", written(run)));
+
+    let groceries = format!("{PAGE}/buy-groceries");
+    run.rt.update(|s, _| s.tab_mut().open(&groceries));
+    run.settle();
+    run.tap("header-check");
+    let status = run.rt.state.tab().header.item["frontmatter"]["status"].clone();
+    run.check("the header's checkbox completes the todo", status == "done", format!("{status}"));
+
+    let id = run.rt.state.active_id().unwrap();
+    run.tap(&format!("title:{id}"));
+    run.rt.update(|s, _| s.tab_mut().title.replace_text("Buy food".to_owned()));
+    run.press("Enter (rename)", Key::Enter, NONE);
+    run.settle();
+    let tab = run.rt.state.tab();
+    let (title, shown, crumb) = (tab.header.item["title"].clone(), tab.title.text.clone(), tab.conn.title_of(&tab.spec.path));
+    run.check("the header's title renames the item", title == "Buy food" && shown == "Buy food" && crumb == "Buy food", format!("{title} {shown:?} {crumb:?}"));
+
+    // Settings writes the workspace's settings; favourites added there show in the sidebar, where a favourite moves and goes.
+    let settings = |run: &Run| std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/.ori/settings.json", run.port)).unwrap_or_default();
+    run.tap("settings");
+    run.rt.update(|s, _| if let Some(ori_desktop::sheets::Sheet::Settings(form)) = &mut s.sheet { form.edits[1].replace_text(PAGE.to_owned()) });
+    run.tap("settings-save");
+    run.check("Settings saves a destination", settings(run).contains(&format!("\"todoParent\": \"{PAGE}\"")) && run.rt.state.sheet.is_none(), settings(run));
+    run.rt.update(|s, _| { let id = s.active_id().unwrap(); s.act(id, |tab| tab.save_favourites(vec![PAGE.to_owned(), groceries.clone()])); });
+    run.settle();
+    run.rt.update(|s, _| { let id = s.active_id().unwrap(); s.act(id, |tab| tab.shift_favourite(PAGE, 1)); });
+    run.settle();
+    run.tap(&format!("unfav:{PAGE}"));
+    let written = serde_json::from_str::<serde_json::Value>(&settings(run)).map(|settings| settings["favourites"].clone()).unwrap_or_default();
+    let icons = run.rt.state.home.as_ref().unwrap().favourite_items.borrow().contains_key(&groceries);
+    run.check("a favourite moves down and × removes it; each has its item for its icon", written == serde_json::json!([groceries]) && icons, format!("{written} items {icons}"));
+}
+
+/// Field editing on a todo's page and in an expanded todo's field rows, through `/todo/update`.
+fn fields(run: &mut Run) {
+    let groceries = format!("{PAGE}/buy-groceries");
+    let id = run.rt.state.active_id().unwrap();
+    let front = |run: &Run| run.rt.state.tab().header.item["frontmatter"].clone();
+    let shown = |run: &Run, name: &str| run.rt.state.tab().header.fields.iter().find_map(|field| match &field.kind { Kind::Field { name: n, value, .. } if n == name => Some(value.clone()), _ => None });
+    run.rt.update(|s, _| s.tab_mut().open(&groceries));
+    run.settle();
+
+    run.tap(&format!("fv:{id}:field:{groceries}:status"));
+    let offered: Vec<String> = run.rt.popup_menu().map(|menu| menu.entries().iter().filter_map(|entry| match entry { rune::PopupEntry::Item(item) => Some(item.title().to_owned()), _ => None }).collect()).unwrap_or_default();
+    let _ = run.rt.resolve_popup(Some("active"));
+    run.settle();
+    run.check("the header's status field picks a status from a menu", front(run)["status"] == "active" && shown(run, "status").as_deref() == Some("In progress"), format!("offered {offered:?}, {} status {:?}", front(run)["status"], run.rt.state.tab().status));
+
+    run.rt.update(|s, _| s.tab_mut().add_field("next"));
+    run.settle();
+    let editing = run.rt.state.tab().editor.as_ref().map(|editor| (editor.name.clone(), editor.edits[0].focused));
+    run.typed("Call the shop");
+    run.press("Enter (save the field)", Key::Enter, NONE);
+    run.check("Add field opens an editor in place; Enter saves it", front(run)["next"] == "Call the shop" && shown(run, "next").as_deref() == Some("Call the shop") && run.rt.state.tab().editor.is_none(), format!("editing {editing:?}, next {} status {:?}", front(run)["next"], run.rt.state.tab().status));
+
+    let key = format!("field:{groceries}:next");
+    run.tap(&format!("fv:{id}:{key}"));
+    run.rt.update(|s, _| { s.tab_mut().editor.as_mut().unwrap().edits[0].replace_text(String::new()); });
+    run.typed("Ignore this");
+    run.press("Escape (drop the edit)", Key::Escape, NONE);
+    run.check("Escape drops an edit", front(run)["next"] == "Call the shop", format!("{}", front(run)["next"]));
+
+    run.rt.update(|s, _| s.tab_mut().add_field("schedule"));
+    run.settle();
+    run.typed("tomorrow");
+    run.tap("schedule-save");
+    let tomorrow = (chrono::Local::now() + chrono::Duration::days(1)).format("%Y-%m-%d").to_string();
+    run.check("Add field's Schedule opens the schedule sheet; a typed date saves, read as the web reads it", front(run)["schedule"]["by"] == tomorrow.as_str(), format!("{} status {:?}", front(run)["schedule"], run.rt.state.tab().status));
+
+    run.tap(&format!("clear:{id}:{key}"));
+    run.check("× clears a field", front(run)["next"].is_null() && shown(run, "next").is_none(), format!("{} status {:?}", front(run)["next"], run.rt.state.tab().status));
+
+    run.tap(&format!("crumb:{PAGE}"));
+    run.rt.update(|s, _| s.tab_mut().set_grouping("none"));
+    run.settle();
+    let status_row = run.rt.state.tab().lines.iter().find(|line| matches!(&line.row.kind, Kind::Field { name, item, .. } if name == "status" && item["path"] == groceries.as_str())).map(|line| line.row.key.clone());
+    run.check("an expanded todo shows its fields as rows", status_row.is_some(), format!("{:?}", run.rt.state.tab().lines.iter().map(|line| line.row.key.clone()).collect::<Vec<_>>()));
+    if let Some(key) = status_row {
+        run.tap(&format!("fv:{id}:{key}"));
+        let _ = run.rt.resolve_popup(Some("backlog"));
+        run.settle();
+        let meta = std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/{groceries}/.ori.json", run.port)).unwrap_or_default();
+        run.check("a field row sets the status of its todo", meta.contains("\"backlog\""), format!("{:?}", meta.lines().find(|line| line.contains("status"))));
+    }
+}

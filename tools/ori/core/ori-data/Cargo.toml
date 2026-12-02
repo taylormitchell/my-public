@@ -1,0 +1,29 @@
+[package]
+name = "ori-data"
+edition.workspace = true
+version.workspace = true
+
+[features]
+default = ["fs"]
+fs = ["dep:ignore", "dep:serde_yaml", "dep:url", "dep:chrono", "dep:chrono-tz", "dep:regex", "dep:percent-encoding", "dep:uuid", "dep:unicode-normalization", "dep:rusqlite", "dep:pulldown-cmark", "dep:icu_collator", "dep:sha2"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror = "2"
+ignore = { version = "0.4", optional = true }
+serde_yaml = { version = "0.9", optional = true }
+url = { version = "2", optional = true }
+chrono = { version = "0.4", optional = true }
+chrono-tz = { version = "0.10", optional = true }
+regex = { version = "1", optional = true }
+percent-encoding = { version = "2", optional = true }
+uuid = { version = "1", features = ["v4"], optional = true }
+unicode-normalization = { version = "0.1", optional = true }
+sha2 = { version = "0.10", optional = true }
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+pulldown-cmark = { version = "0.13", default-features = false, optional = true }
+icu_collator = { version = "2", optional = true }
+
+[dev-dependencies]
+tempfile = "3"

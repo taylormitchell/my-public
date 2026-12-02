@@ -1,0 +1,311 @@
+import Foundation
+import Testing
+@testable import PanesCore
+
+private func window(_ id: Int, _ app: String, visible: Bool = true) -> WindowInfo {
+    WindowInfo(id: id, app: app, title: "t\(id)", visible: visible)
+}
+
+private let screen = Rect(x: 0, y: 0, width: 1000, height: 800)
+
+private func twoPanes() -> Model {
+    var model = Model(fractions: [0.25, 0.75])
+    model.sync([window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes")]) { $0.app == "OpenCode" ? 0 : 1 }
+    return model
+}
+
+@Test func startupPlacesLeftAppsInFirstPane() {
+    let model = twoPanes()
+    #expect(model.panes.map(\.windows) == [[1], [2, 3]])
+    #expect(model.root.node(at: [])?.panes.count == 2)
+}
+
+@Test func newWindowGoesToTopOfFocusedPane() {
+    var model = twoPanes()
+    model.focus(2)
+    model.sync([window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes"), window(4, "Mail")])
+    #expect(model.pane(1)?.windows == [4, 2, 3])
+}
+
+@Test func splitInlinesSameAxisAndRemoveCollapses() throws {
+    var model = twoPanes()
+    let side = try model.split(pane: 1, axis: .horizontal)
+    guard case .split(let flat) = model.root else { Issue.record("root should be a split"); return }
+    #expect(flat.children.count == 3)
+    #expect(flat.fractions == [0.25, 0.375, 0.375])
+
+    let below = try model.split(pane: side, axis: .vertical)
+    guard case .split(let nested)? = model.node(at: [2]) else { Issue.record("pane 3 should be a split"); return }
+    #expect(nested.axis == .vertical)
+    #expect(nested.fractions == [0.5, 0.5])
+    #expect(model.panes.map(\.id) == [0, 1, side, below])
+
+    try model.remove(pane: below)
+    try model.remove(pane: side)
+    #expect(model.panes.map(\.id) == [0, 1])
+    guard case .split(let back) = model.root else { Issue.record("root should be a split"); return }
+    #expect(back.fractions == [0.25, 0.75])
+}
+
+@Test func removingAPaneMovesWindowsToThePreviousSibling() throws {
+    var model = twoPanes()
+    model.focus(2)
+    try model.remove(pane: 1)
+    #expect(model.panes.map(\.id) == [0])
+    #expect(model.panes[0].windows == [2, 3, 1])
+    #expect(model.focusedPane == 0)
+    try model.remove(pane: 0)
+    #expect(model.panes.count == 1)
+}
+
+@Test func unassignedWindowsReturnToTheirPane() throws {
+    var model = twoPanes()
+    let all = [window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes")]
+    model.sync([window(1, "OpenCode"), window(2, "Chrome", visible: false), window(3, "Notes")])
+    #expect(model.unassigned == [2])
+    #expect(model.pane(1)?.windows == [3])
+    model.focus(1)
+    model.sync(all)
+    #expect(model.pane(1)?.windows == [2, 3])
+
+    try model.assign(windows: [3, 2], to: 1)
+    #expect(model.pane(1)?.windows == [3, 2])
+    model.unassignAll()
+    #expect(model.unassigned == [1, 2, 3])
+}
+
+@Test func windowsMissingFromAScanKeepTheirWorkspacesWhileAliveAndLeaveWhenGone() throws {
+    var model = twoPanes()
+    let other = try model.createWorkspace(name: "Other")
+    try model.switchWorkspace(other)
+    try model.assign(windows: [2], to: model.panes[0].id)
+    try model.switchWorkspace(0)
+    #expect(model.containingWorkspaces(of: 2).map(\.id).sorted() == [0, other])
+
+    model.sync([window(3, "Notes")], alive: [1, 2])
+    #expect(model.containingWorkspaces(of: 1).map(\.id) == [0])
+    #expect(model.containingWorkspaces(of: 2).map(\.id).sorted() == [0, other])
+    #expect(model.pane(0)?.windows == [1])
+
+    model.sync([window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes")])
+    #expect(model.containingWorkspaces(of: 2).map(\.id).sorted() == [0, other])
+
+    model.sync([window(1, "OpenCode"), window(3, "Notes")])
+    #expect(model.containingWorkspaces(of: 2).isEmpty)
+    #expect(model.windows[2] == nil)
+}
+
+@Test func parkedWindowsStayUnassignedWhileVisibleUntilFocusedOrAssigned() throws {
+    var model = twoPanes()
+    let all = [window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes")]
+    try model.unassign(windows: [2])
+    #expect(model.parkedWindows == [2])
+    model.sync(all)
+    model.sync(all)
+    #expect(model.unassigned == [2] && model.isParked(2))
+
+    model.focus(1)
+    model.reveal(2)
+    #expect(model.pane(0)?.windows == [2, 1])
+    #expect(model.parkedWindows == [])
+
+    try model.unassign(windows: [2])
+    try model.assign(windows: [2], to: 1)
+    model.sync(all)
+    #expect(model.pane(1)?.windows == [2, 3])
+
+    try model.unassign(windows: [3])
+    model.sync([window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes", visible: false)])
+    #expect(model.unassigned == [3] && !model.isParked(3))
+    model.sync(all)
+    #expect(model.paneID(containing: 3) != nil)
+}
+
+@Test func parkedWindowsSurviveSavingAndOldStateIsMigratedToOneWorkspace() throws {
+    var model = twoPanes()
+    try model.unassign(windows: [2])
+    let saved = try JSONEncoder().encode(model)
+    let loaded = try JSONDecoder().decode(Model.self, from: saved)
+    #expect(loaded.parkedWindows == [2])
+
+    var object = try #require(JSONSerialization.jsonObject(with: saved) as? [String: Any])
+    let main = try #require((object["workspaces"] as? [[String: Any]])?.first)
+    object["workspaces"] = nil
+    object["current"] = nil
+    object["nextWorkspaceId"] = nil
+    object["root"] = main["root"]
+    object["focusedPane"] = main["focusedPane"]
+    object["parked"] = nil
+    let old = try JSONDecoder().decode(Model.self, from: JSONSerialization.data(withJSONObject: object))
+    #expect(old.parkedWindows == [])
+    #expect(old.workspaces.map(\.name) == ["Main"])
+    #expect(old.panes.map(\.windows) == [[1], [3]])
+}
+
+@Test func aWindowInTwoWorkspacesIsParkedWhereverItIsNotShown() throws {
+    var model = twoPanes()
+    try model.unassign(windows: [3])
+    let docs = try model.createWorkspace(name: "Docs", root: .split(.horizontal, [
+        SpecChild(fraction: 0.25, node: .pane(PaneSpec(windows: [1]))),
+        SpecChild(node: .pane(PaneSpec(windows: [3]))),
+    ]))
+    #expect(model.current == 0)
+    #expect(model.elsewhere == [3])
+    #expect(model.parkedWindows == [3])
+    #expect(model.unassigned == [])
+
+    try model.switchWorkspace(docs)
+    #expect(model.parkedWindows == [2])
+    #expect(model.elsewhere == [2])
+    #expect(model.windowFrames(in: screen)[3] == Rect(x: 250, y: 0, width: 750, height: 800))
+    #expect(model.focusedWindow == 1)
+
+    try model.unassign(windows: [1])
+    #expect(model.unassigned == [])
+    #expect(model.containingWorkspaces(of: 1).map(\.name) == ["Main"])
+    try model.switchWorkspace(0)
+    #expect(model.panes.map(\.windows) == [[1], [2]])
+}
+
+@Test func focusingAWindowFromAnotherWorkspaceSwitchesToIt() throws {
+    var model = twoPanes()
+    let all = [window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes"), window(4, "Mail")]
+    try model.unassign(windows: [3])
+    let other = try model.createWorkspace(name: "Other", root: .pane(PaneSpec(windows: [3])))
+    model.sync(all)
+    #expect(model.paneID(containing: 3) == nil && model.elsewhere == [3])
+
+    model.reveal(3)
+    #expect(model.current == other && model.focusedWindow == 3)
+    model.sync(all)
+    #expect(model.panes.map(\.windows) == [[3]])
+    #expect(model.elsewhere == [1, 2, 4])
+}
+
+@Test func deletingAWorkspaceUnassignsWindowsNoOtherWorkspaceHolds() throws {
+    var model = twoPanes()
+    let spare = try model.createWorkspace(name: "Spare", root: .split(.horizontal, [
+        SpecChild(node: .pane(PaneSpec(windows: [1]))),
+        SpecChild(node: .pane(PaneSpec(windows: [3]))),
+    ]))
+    try model.deleteWorkspace(spare)
+    #expect(model.workspaces.map(\.name) == ["Main"])
+    #expect(model.unassigned == [])
+
+    let docs = try model.createWorkspace(name: "Docs", root: .pane(PaneSpec(windows: [2])))
+    try model.unassign(windows: [2])
+    #expect(model.unassigned == [])
+    try model.switchWorkspace(docs)
+    try model.deleteWorkspace(docs)
+    #expect(model.current == 0 && model.unassigned == [2] && model.parkedWindows == [2])
+    #expect(throws: ModelError.self) { try model.deleteWorkspace(0) }
+}
+
+@Test func neighboursAreFoundByGeometry() throws {
+    var model = twoPanes()
+    let below = try model.split(pane: 1, axis: .vertical)
+    #expect(model.neighbour(of: 0, direction: .right) == 1)
+    #expect(model.neighbour(of: below, direction: .left) == 0)
+    #expect(model.neighbour(of: 1, direction: .down) == below)
+    #expect(model.neighbour(of: below, direction: .up) == 1)
+    #expect(model.neighbour(of: 1, direction: .up) == nil)
+    #expect(model.neighbour(of: 0, direction: .left) == nil)
+}
+
+@Test func selectingAPaneFocusesItsTopWindow() throws {
+    var model = twoPanes()
+    let empty = try model.split(pane: 1, axis: .vertical)
+    try model.select(pane: empty)
+    #expect(model.focusedPane == empty)
+    #expect(model.focusedWindow == nil)
+    try model.select(pane: 0)
+    #expect(model.focusedWindow == model.pane(0)?.windows.first)
+    #expect(throws: ModelError.self) { try model.select(pane: 99) }
+}
+
+@Test func movingPastTheEdgeCreatesARootPane() {
+    var model = twoPanes()
+    model.focus(1)
+    model.moveFocusedWindow(.left)
+    #expect(model.panes.count == 3)
+    #expect(model.panes[0].windows == [1])
+    guard case .split(let row) = model.root else { Issue.record("root should be a split"); return }
+    #expect(row.fractions == [0.125, 0.125, 0.75])
+
+    model.moveFocusedWindow(.up)
+    guard case .split(let column) = model.root else { Issue.record("root should be a split"); return }
+    #expect(column.axis == .vertical)
+    #expect(model.panes.first?.windows == [1])
+    #expect(model.panes.count == 4)
+}
+
+@Test func nestedFramesCoverTheScreen() throws {
+    var model = twoPanes()
+    let below = try model.split(pane: 1, axis: .vertical)
+    let frames = model.windowFrames(in: screen)
+    #expect(frames[1] == Rect(x: 0, y: 0, width: 250, height: 800))
+    #expect(frames[2] == Rect(x: 250, y: 0, width: 750, height: 400))
+    #expect(model.paneFrames(in: screen)[below] == Rect(x: 250, y: 400, width: 750, height: 400))
+}
+
+@Test func declarativeLayoutSortsWindowsIntoPanes() throws {
+    var model = twoPanes()
+    let spec = try JSONDecoder().decode(
+        NodeSpec.self,
+        from: Data(#"{"split":"horizontal","children":[{"fraction":0.5,"node":{"pane":{"apps":["chrome"]}}},{"node":{"split":"vertical","children":[{"node":{"pane":{"windows":[1]}}},{"node":{"pane":{"rest":true}}}]}}]}"#.utf8)
+    )
+    try model.arrange(root: spec)
+    #expect(model.panes.map(\.windows) == [[2], [1], [3]])
+    #expect(model.windowFrames(in: screen)[3] == Rect(x: 500, y: 400, width: 500, height: 400))
+
+    try model.arrange(root: .pane(PaneSpec(apps: ["Notes"])))
+    #expect(model.panes.map(\.windows) == [[3]])
+    #expect(model.unassigned == [1, 2])
+
+    try model.arrange(root: .split(.horizontal, [SpecChild(node: .pane(PaneSpec(apps: ["Chrome"]))), SpecChild(node: .pane(PaneSpec(rest: true)))]))
+    #expect(model.panes.map(\.windows) == [[2], [3]])
+    #expect(model.unassigned == [1])
+}
+
+@Test func draggingAnEdgeResizesTheOwningSplit() throws {
+    var model = twoPanes()
+    let below = try model.split(pane: 1, axis: .vertical)
+    model.moveEdge(of: below, .left, to: 400, in: screen)
+    guard case .split(let row) = model.root else { Issue.record("root should be a split"); return }
+    #expect(row.fractions == [0.4, 0.6])
+    model.moveEdge(of: below, .up, to: 200, in: screen)
+    guard case .split(let column)? = model.node(at: [1]) else { Issue.record("pane 1 should be in a split"); return }
+    #expect(column.fractions == [0.25, 0.75])
+}
+
+@Test func dividersFollowTheTree() throws {
+    var model = twoPanes()
+    let below = try model.split(pane: 1, axis: .vertical)
+    let found = model.dividers(in: screen)
+    #expect(found.map(\.path) == [[], [1]])
+    #expect(found.map(\.position) == [250, 400])
+    #expect(found[1].span == Rect(x: 250, y: 0, width: 750, height: 800))
+
+    model.moveDivider(at: [1], index: 1, to: 200, in: screen)
+    #expect(model.paneFrames(in: screen)[below] == Rect(x: 250, y: 200, width: 750, height: 600))
+}
+
+@Test func zoomParksOtherPanesAndFocusingAnotherPaneUnzooms() {
+    var model = twoPanes()
+    let split = model.windowFrames(in: screen)
+    model.focus(2)
+    model.toggleZoom()
+    #expect(model.zoomedPane == 1)
+    #expect(model.windowFrames(in: screen) == [2: screen, 3: screen])
+    #expect(model.parkedWindows == [1])
+
+    model.toggleZoom()
+    #expect(model.zoomedPane == nil)
+    #expect(model.windowFrames(in: screen) == split)
+    #expect(model.parkedWindows.isEmpty)
+
+    model.toggleZoom()
+    model.focus(1)
+    #expect(model.zoomedPane == nil)
+    #expect(model.focusedPane == 0)
+}

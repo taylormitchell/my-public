@@ -1,0 +1,52 @@
+- sidebar-toggle (toggle)
+- item-search (search)
+- draft (create)
+- favourites
+  - favourite [path:home] (item.open)
+  - favourite [path:views/Open%20todos] (item.open)
+- main-area
+  - pane
+    - tab (select)
+    - history
+    - history
+    - location
+    - header-menu (menu)
+    - page [kind:folder state:ideal]
+      - identity-line
+      - metadata-drawer [place:page state:closed] (toggle)
+      - contents [kind:entries state:ideal]
+        - item [path:showcase/book-the-venue placement:result type:todo] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:blocked type:todo] (todo.toggle)
+          - label [type:todo] (rename)
+          - chip [kind:review] (open)
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:errands/renew-the-permit placement:result type:todo] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:blocked type:todo] (todo.toggle)
+          - label [type:todo] (rename)
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:views/Parked/untitled.md placement:placed type:text] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - label [type:text]
+          - open-control (item.open)
+        - item [path:views/Parked/venue-shortlist.md placement:placed type:file] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - open-control (item.open)
+        - item [path:views/Parked/parked.md placement:placed type:heading] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - label [type:heading]
+          - fold (toggle)
+          - open-control (item.open)

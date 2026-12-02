@@ -1,0 +1,12 @@
+{
+  "name": "@my/ori-core",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cargo build --release",
+    "test": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cargo test"
+  },
+  "dependencies": {
+    "@my/ori": "workspace:*"
+  }
+}

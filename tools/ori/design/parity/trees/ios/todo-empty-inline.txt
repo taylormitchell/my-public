@@ -1,0 +1,27 @@
+- item-search (search)
+- draft (create)
+- location (click)
+- item (click)
+- item
+- item (click)
+  - glyph [state:ready type:todo] (todo.toggle)
+  - disclosure [state:open] (toggle)
+- item (click)
+  - glyph [state:active type:todo] (todo.toggle)
+  - disclosure [state:closed] (toggle)
+- item
+  - glyph [state:ready type:todo] (todo.toggle)
+  - chip [kind:overdue] (click)
+  - chip [kind:overdue]
+  - disclosure [state:closed] (toggle)
+- item (click)
+  - glyph [state:ready type:todo] (todo.toggle)
+  - disclosure [state:closed] (toggle)
+- item (click)
+  - disclosure [state:closed] (toggle)
+- item (click)
+  - disclosure [state:closed] (toggle)
+- item (click)
+- item
+- item (click)
+- item

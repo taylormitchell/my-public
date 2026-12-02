@@ -1,0 +1,191 @@
+import Foundation
+import OriCore
+import os
+
+/// UI-test mode, chosen by `-oriTestWorkspace <run directory>` (made by `bun run ios:test`, under `/tmp/ori-ios-e2e/`): the replica, Tide's state and a folder store all live in that directory, so a test never reaches R2, the real workspace or my-pc.
+enum TestMode {
+    static let directory: URL? = UserDefaults.standard.string(forKey: "oriTestWorkspace").map { path in
+        precondition(path.contains("/ori-ios-e2e/"), "-oriTestWorkspace must name a run directory under /tmp/ori-ios-e2e/")
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+    static var enabled: Bool { directory != nil }
+    /// Where the service on my-pc sits in test mode: nothing listens here, so a launch without `-oriURL` (the test server) cannot reach my-pc.
+    static let unreachableBase = "http://127.0.0.1:9/api"
+}
+
+// The replica of ~/my on this phone: a Tide device that syncs both ways, so what Ori writes here reaches the other devices and what they write reaches Ori.
+@MainActor
+final class Workspace: ObservableObject {
+    @Published private(set) var syncing = false
+    @Published private(set) var status = "Not synced yet"
+    @Published private(set) var revision = 0
+
+    /// Called after each sync (or once it is set, for a sync that finished before) with whether the replica changed (Tide's change journal moved), so the local Ori index can catch up.
+    var onSynced: (@MainActor (Bool) -> Void)? {
+        didSet {
+            guard let onSynced, let moved = missed else { return }
+            missed = nil
+            onSynced(moved)
+        }
+    }
+    private var missed: Bool?
+    private var syncAgain = false
+    private var scanWanted = false
+    private var scanScheduled = false
+    private var lastScan = Date.distantPast
+    private var syncStarted = Date.distantPast
+    private static let scanFailed = OSAllocatedUnfairLock(initialState: false)
+
+    private static let support = TestMode.directory?.appendingPathComponent("app", isDirectory: true) ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    nonisolated static var replicaRoot: URL { support.appendingPathComponent("my", isDirectory: true) }
+
+    let root = Workspace.replicaRoot
+
+    init() {
+        #if targetEnvironment(simulator)
+        if !TestMode.enabled { Self.seedFromSnapshot() }
+        #endif
+        if let last = UserDefaults.standard.string(forKey: "lastStatus") {
+            status = last
+        }
+        Task { await sync() }
+    }
+
+    #if targetEnvironment(simulator)
+    /// The UI test runner reinstalls the app, which wipes its data, so an empty install starts from a snapshot of a synced replica and its Tide state in /tmp/ori-sim-snapshot (`my/` and `tide-state/`) when there is one, instead of pulling 440 MB again.
+    private static func seedFromSnapshot() {
+        let files = FileManager.default
+        let snapshot = URL(fileURLWithPath: "/tmp/ori-sim-snapshot")
+        guard files.fileExists(atPath: snapshot.appendingPathComponent("my").path), !files.fileExists(atPath: replicaRoot.path) else { return }
+        try? files.createDirectory(at: support, withIntermediateDirectories: true)
+        try? files.copyItem(at: snapshot.appendingPathComponent("my"), to: replicaRoot)
+        try? files.copyItem(at: snapshot.appendingPathComponent("tide-state"), to: support.appendingPathComponent("tide-state", isDirectory: true))
+    }
+    #endif
+
+    /// A sync asked for while one runs follows it, so a write made meanwhile is published. A sync pulls without walking the whole replica (about a second), so what arrived shows at once; a full scan, which finds files changed behind Tide's back, follows a few seconds later at launch, after a targeted scan failed and every ten minutes, or at once with `scan`.
+    func sync(scan: Bool = false) async {
+        if scan { scanWanted = true }
+        guard !syncing else { syncAgain = true; return }
+        syncing = true
+        repeat {
+            syncAgain = false
+            let scanning = scanWanted || UserDefaults.standard.bool(forKey: "oriFullScan")
+            scanWanted = false
+            if scanning { Self.scanFailed.withLock { $0 = false } }
+            status = "Syncing…"
+            syncStarted = Date()
+            Fresh.mark("sync start scan=\(scanning)")
+            let (reply, moved) = await Task.detached(priority: .userInitiated) { () -> ([String: Any], Bool) in
+                let before = Self.latestCursor()
+                let reply = Self.call(Self.request(scan: scanning))
+                return (reply, Self.latestCursor() != before)
+            }.value
+            if scanning || reply["fresh"] as? Bool == true { lastScan = Date() }
+            status = Self.describe(reply)
+            UserDefaults.standard.set(status, forKey: "lastStatus")
+            Fresh.mark("sync end moved=\(moved) " + String(decoding: (try? JSONSerialization.data(withJSONObject: ["timings": reply["timings"] ?? [:], "requests": reply["requests"] ?? []])) ?? Data(), as: UTF8.self))
+            revision += 1
+            if let onSynced { onSynced(moved) } else { missed = (missed ?? false) || moved }
+        } while syncAgain
+        syncing = false
+        if Self.scanFailed.withLock({ $0 }) || Date().timeIntervalSince(lastScan) > 600 { scheduleScan() }
+    }
+
+    /// The app came to the front: a sync that started a moment ago (at launch) already has what this one would fetch.
+    func syncOnForeground() async {
+        if syncing, Date().timeIntervalSince(syncStarted) < 2 { return }
+        await sync()
+    }
+
+    private func scheduleScan() {
+        guard !scanScheduled else { return }
+        scanScheduled = true
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            scanScheduled = false
+            await sync(scan: true)
+        }
+    }
+
+    /// The Tide device: two-way, named apart in the simulator so it never shares a name with the phone. `-oriTideMode follow` pulls only. The SQLite adapter loads the system SQLite, so databases sync as consistent images and restore into live ones.
+    nonisolated private static func tideConfig() -> [String: Any] {
+        #if targetEnvironment(simulator)
+        let device = TestMode.enabled ? "ios-test-app" : "my-iphone-sim"
+        #else
+        let device = "my-iphone"
+        #endif
+        let store: [String: Any] = TestMode.directory.map { ["kind": "fs", "dir": $0.appendingPathComponent("store").path] } ?? ["kind": "r2", "bucket": "taylors-assets", "prefix": "tide/"]
+        precondition(!TestMode.enabled || store["kind"] as? String == "fs", "UI-test mode must not open the R2 store")
+        return [
+            "device": device,
+            "workspace": TestMode.enabled ? "ori-ios-test" : "my",
+            "mode": UserDefaults.standard.string(forKey: "oriTideMode") ?? "sync",
+            "dir": replicaRoot.path,
+            "state": support.appendingPathComponent("tide-state", isDirectory: true).path,
+            "store": store,
+            "watch": false,
+            // Ori's index lives here and is written before the first sync, when the workspace's own ignore rules have not arrived; an empty replica that already holds files makes Tide refuse its first sync.
+            "ignore": [".ori/cache/"],
+        ]
+    }
+
+    nonisolated private static func request(scan: Bool = true) -> String {
+        let env = TestMode.enabled ? [:] : [
+            "TIDE_R2_ACCOUNT_ID": Secrets.r2AccountId,
+            "TIDE_R2_ACCESS_KEY_ID": Secrets.r2AccessKeyId,
+            "TIDE_R2_SECRET_ACCESS_KEY": Secrets.r2SecretAccessKey,
+        ]
+        let data = try! JSONSerialization.data(withJSONObject: ["config": tideConfig(), "env": env, "scan": scan])
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// Tide's change feed, as `tide changes --since <cursor> --json` prints it; empty when the state cannot be read yet, which Ori's feed source treats as a failed feed.
+    nonisolated static func changes(since cursor: Int) -> String {
+        let data = try! JSONSerialization.data(withJSONObject: ["config": tideConfig(), "cursor": cursor])
+        guard let reply = String(decoding: data, as: UTF8.self).withCString({ ori_changes($0) }) else { return "" }
+        defer { ori_free(reply) }
+        let text = String(cString: reply)
+        return text.contains("\"error\"") ? "" : text
+    }
+
+    /// Records `paths` in Tide's change journal without syncing, for writes made outside Ori's server. False when Tide could not (a sync holds the state), in which case the next full scan covers them.
+    nonisolated static func scan(_ paths: [String]) -> Bool {
+        guard var request = (try? JSONSerialization.jsonObject(with: Data(Self.request().utf8))) as? [String: Any] else { return false }
+        request["paths"] = paths
+        guard let data = try? JSONSerialization.data(withJSONObject: request), let reply = String(decoding: data, as: UTF8.self).withCString({ ori_scan($0) }) else { return false }
+        defer { ori_free(reply) }
+        let scanned = !String(cString: reply).contains("\"error\"")
+        if !scanned { scanFailed.withLock { $0 = true } }
+        return scanned
+    }
+
+    nonisolated private static func latestCursor() -> Int {
+        let reply = (try? JSONSerialization.jsonObject(with: Data(changes(since: 0).utf8))) as? [String: Any]
+        return reply?["cursor"] as? Int ?? -1
+    }
+
+    nonisolated private static func call(_ request: String) -> [String: Any] {
+        guard let reply = request.withCString({ ori_sync($0) }) else { return ["error": "no reply"] }
+        defer { ori_free(reply) }
+        let data = Data(String(cString: reply).utf8)
+        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? ["error": "bad reply"]
+    }
+
+    private static func describe(_ reply: [String: Any]) -> String {
+        let time = Date().formatted(date: .omitted, time: .shortened)
+        if let error = reply["error"] as? String {
+            return "Failed at \(time): \(error)"
+        }
+        let head = reply["head"] as? Int ?? 0
+        let sync = reply["sync"] as? [String: Any] ?? [:]
+        let written = sync["written"] as? Int ?? 0
+        let deleted = sync["deleted"] as? Int ?? 0
+        let failed = (sync["failed"] as? [Any])?.count ?? 0
+        var text = "Synced at \(time), changeset \(head)"
+        if written + deleted > 0 { text += ", \(written) written, \(deleted) deleted" }
+        if let published = sync["changes"] as? Int, published > 0 { text += ", \(published) published" }
+        if failed > 0 { text += ", \(failed) failed" }
+        return text
+    }
+}

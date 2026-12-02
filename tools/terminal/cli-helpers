@@ -1,0 +1,21 @@
+alias x="clear"
+alias vim="nvim"
+alias cc="claude --dangerously-skip-permissions"
+alias oc='opencode'
+alias ssh-pc='mosh my-pc tmux a'
+alias oc-pc='oc --server https://my-pc.tailc0f1bc.ts.net:4098 ~/my'
+
+export EDITOR="nvim"
+export VISUAL="nvim"
+
+mosh() {
+  if [[ "$(uname -s)" == Darwin ]]; then
+    local background=light
+    if [[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" == Dark ]]; then
+      background=dark
+    fi
+    command mosh --server="env TERMINAL_BACKGROUND=$background mosh-server" "$@"
+  else
+    command mosh "$@"
+  fi
+}

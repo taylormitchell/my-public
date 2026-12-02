@@ -1,0 +1,114 @@
+import SwiftUI
+
+/// An opened file (VW-07, FIL-05): Markdown rendered and text read through the service, so any file of the workspace opens. HTML pages and binary files need the real bytes and read them from the Tide replica on this phone. Every text file the service can edit (its whole source read, not truncated) has Edit (EDT-10), which opens its source; a quick note opens straight into the editor, and a database link shows its tables.
+struct OriFileView: View {
+    let path: String
+    var quickNote = false
+    @EnvironmentObject private var store: OriStore
+    @EnvironmentObject private var nav: OriNav
+    @EnvironmentObject private var workspace: Workspace
+    @State private var file: Result<OriFileContent, OriError>?
+    @State private var item: OriItem?
+    @State private var editing: Bool
+
+    init(path: String, quickNote: Bool = false) {
+        self.path = path
+        self.quickNote = quickNote
+        _editing = State(initialValue: quickNote)
+    }
+
+    private var editable: Bool {
+        guard item?.kind != .database, case .success(let file)? = file else { return false }
+        return file.content != nil && !file.truncated
+    }
+
+    var body: some View {
+        Group {
+            if editing {
+                FileEditor(path: path, quickNote: quickNote, editing: $editing, onSaved: { Task { await load() } })
+            } else if item?.kind == .database {
+                OriDatabaseView(path: path)
+            } else {
+                content
+            }
+        }
+            .toolbar {
+                if !editing, editable {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Edit") { editing = true }.accessibilityIdentifier("edit-file") }
+                }
+            }
+            .searchBar(page: path, hidden: editing)
+            .navigationTitle((path as NSString).lastPathComponent)
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationSubtitle(stops.map { store.label(of: $0) }.joined(separator: " › "))
+            .toolbarTitleMenu {
+                ForEach(stops, id: \.self) { stop in
+                    Button { nav.openPage(stop) } label: { Label(store.label(of: stop), systemImage: stop.isEmpty ? "externaldrive" : "folder") }
+                }
+            }
+            .task { await load() }
+            .refreshable { await load() }
+            .onAppear { OriRecents.note(path) }
+            .banner()
+    }
+
+    private var stops: [String] {
+        let parts = path.split(separator: "/").map(String.init)
+        return [""] + parts.indices.dropLast().map { parts[...$0].joined(separator: "/") }
+    }
+
+    private var replica: URL { URL(filePath: workspace.root.appending(path: path).path, directoryHint: .notDirectory) }
+    private var inReplica: Bool { FileManager.default.fileExists(atPath: replica.path) }
+
+    @ViewBuilder private var content: some View {
+        switch file {
+        case nil:
+            ProgressView()
+        case .failure(let error):
+            ContentUnavailableView {
+                Label("Could Not Open", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error.message)
+            } actions: {
+                Button("Retry") { Task { await load() } }.buttonStyle(.borderedProminent)
+            }
+        case .success(let file):
+            fileBody(file)
+        }
+    }
+
+    @ViewBuilder private func fileBody(_ file: OriFileContent) -> some View {
+        if OriFileKind.isMarkdown(path), let markdown = file.content, !file.truncated {
+            WebView(load: { $0.loadHTMLString(FileView.markdownPage(markdown), baseURL: nil) })
+        } else if OriFileKind.isHTML(path) {
+            if inReplica {
+                WebView(load: { $0.loadFileURL(replica, allowingReadAccessTo: workspace.root) })
+            } else {
+                WebView(load: { $0.loadHTMLString(file.content ?? "", baseURL: nil) })
+            }
+        } else if let text = file.content {
+            ScrollView([.vertical, .horizontal]) {
+                Text(text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding()
+            }
+        } else if inReplica {
+            QuickLookView(url: replica)
+        } else {
+            ContentUnavailableView("Not on This iPhone", systemImage: "icloud.and.arrow.down", description: Text("Tide has not synced this file yet."))
+        }
+    }
+
+    private func load() async {
+        item = try? await store.api.get(path)
+        do {
+            file = .success(try await store.api.readFile(path))
+        } catch where error.isCancellation {
+        } catch {
+            file = .failure((error as? OriError) ?? OriError(message: error.localizedDescription))
+        }
+    }
+}
+
+enum OriFileKind {
+    static func isMarkdown(_ path: String) -> Bool { ["md", "markdown"].contains((path as NSString).pathExtension.lowercased()) }
+    static func isHTML(_ path: String) -> Bool { ["html", "htm"].contains((path as NSString).pathExtension.lowercased()) }
+}

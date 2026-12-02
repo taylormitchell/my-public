@@ -1,0 +1,16 @@
+{
+  "name": "@my/aerospace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "up": "bun install",
+    "tree": "bun layout-tree.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun run typecheck"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.2"
+  }
+}

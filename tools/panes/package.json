@@ -1,0 +1,24 @@
+{
+  "name": "@my/panes",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "panes": "./cli/panes.ts"
+  },
+  "scripts": {
+    "build": "bash build-app.sh",
+    "install:rebuild-agent": "bash install-rebuild-agent.sh",
+    "test": "command -v swift >/dev/null || { echo 'swift is not installed on this host; PanesCore tests run on the Mac'; exit 0; }; swift test",
+    "mcp": "bun mcp/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "commander": "^14.0.2",
+    "zod": "^3.24.4"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.2"
+  }
+}

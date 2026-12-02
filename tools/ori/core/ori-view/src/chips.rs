@@ -1,0 +1,219 @@
+//! A row's chips (PRE-04): which show, their text, whether they stand or stay quiet until hover, and what a click does. Today is an input, so the answer is the same on every client.
+
+use crate::dates::schedule_date_label;
+use crate::json::{self, frontmatter, get, item_type, string, text};
+use crate::rows::{display_title, parent_label, Row};
+use crate::store::Store;
+use crate::todo::{blocked_by, blocked_reason, display_state, has_session_link, read_schedule, review_ask, schedule_state, state_label, unread_reply, Schedule};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ChipKind {
+    Error,
+    Reply,
+    Review,
+    Overdue,
+    Schedule,
+    Blocked,
+    Waiting,
+    Url,
+    Away,
+    Agent,
+    Symlink,
+    Result,
+}
+
+/// What clicking a chip does. A chip with no action is only a label.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum ChipAction {
+    /// Open a web page or another app's URI.
+    Url { url: String },
+    /// Open the session the item's `link` or `assignee` names, which marks its reply read.
+    Session { field: String },
+    /// The assignee's main action (AGT-13); `url` is where it opens for a client without agent actions.
+    Agent { url: String },
+    /// Reveal a symlink's target in its folder.
+    Reveal { path: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Chip {
+    pub kind: ChipKind,
+    /// What the chip reads; empty for an icon-only chip (URL, away link, agent).
+    pub text: String,
+    /// The tooltip.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Shows without hover (an error, a reply, an overdue date, a review ask the checkbox does not show).
+    pub standing: bool,
+    /// The accessible name of a chip that acts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<ChipAction>,
+    /// A schedule that repeats, which draws a repeat marker.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub repeat: bool,
+    /// An agent whose session is not reachable.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unavailable: bool,
+}
+
+impl Chip {
+    fn new(kind: ChipKind, text: impl Into<String>, standing: bool) -> Self {
+        Chip { kind, text: text.into(), title: None, standing, label: None, action: None, repeat: false, unavailable: false }
+    }
+
+    fn title(mut self, title: impl Into<String>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+
+    fn acts(mut self, label: impl Into<String>, action: ChipAction) -> Self {
+        self.label = Some(label.into());
+        self.action = Some(action);
+        self
+    }
+}
+
+/// SCH-03: one date when the todo starts and is due the same day, `by` a due date, a span, or `from` a later start.
+pub fn schedule_label(schedule: Option<&Schedule>, today: &str) -> String {
+    let state = schedule_state(schedule, today);
+    let label = |date: &str| schedule_date_label(date, today);
+    match (state.from.as_deref(), state.by.as_deref()) {
+        (Some(from), Some(by)) if from == by => label(by),
+        (Some(from), Some(by)) if from > today => format!("{} to {}", label(from), label(by)),
+        (_, Some(by)) => format!("by {}", label(by)),
+        (Some(from), None) if from > today => format!("from {}", label(from)),
+        _ => String::new(),
+    }
+}
+
+fn http(uri: &str) -> bool {
+    uri.get(..7).is_some_and(|start| start.eq_ignore_ascii_case("http://")) || uri.get(..8).is_some_and(|start| start.eq_ignore_ascii_case("https://"))
+}
+
+fn is_session_target(target: &Value) -> bool {
+    matches!(text(target, "kind"), Some("opencode-session"))
+}
+
+/// Where a session link opens: its URI.
+fn session_open_url(link: &Value) -> String {
+    string(link, "uri").to_string()
+}
+
+/// Where a review ask's link opens: the named session, or a web page.
+fn review_url(link: &Value) -> Option<String> {
+    if !link.is_object() {
+        return None;
+    }
+    if is_session_target(get(link, "target")) {
+        return Some(session_open_url(link));
+    }
+    let uri = string(link, "uri");
+    (get(link, "target").is_null() && http(uri)).then(|| uri.to_string())
+}
+
+/// The title of the todo `id` names: a loaded todo with that id, else the blocker the service sent.
+fn blocker_title(store: &Store, item: &Value, id: &str) -> Option<String> {
+    let loaded = store.items.values().find(|candidate| item_type(candidate) == "todo" && text(frontmatter(candidate), "id") == Some(id));
+    if let Some(loaded) = loaded {
+        return Some(display_title(loaded));
+    }
+    let sent = get(item, "blocker");
+    let path = text(sent, "path")?;
+    Some(text(sent, "title").map_or_else(|| json::base_name(path).to_string(), str::to_string))
+}
+
+/// The chips of the item a row shows. `symlink` is whether the row's entry is a symlink, `result_parent` a query result's home.
+pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Option<&str>, today: &str) -> Vec<Chip> {
+    let todo = item_type(item) == "todo";
+    let fields = frontmatter(item);
+    let done = todo && matches!(display_state(item, today), "done" | "closed");
+    let mut chips = vec![];
+    if let Some(error) = text(fields, "error").filter(|error| !error.is_empty()) {
+        chips.push(Chip::new(ChipKind::Error, format!("Error: {error}"), true));
+    }
+    if unread_reply(item, today) {
+        let field = if has_session_link(item) { "link" } else { "assignee" };
+        let link = get(item, field);
+        let activity = text(get(link, "session"), "activity").filter(|activity| !activity.is_empty()).unwrap_or("Replied");
+        let named = if todo { text(get(item, "assignee"), "title") } else { text(item, "title") };
+        let name = named.map(str::trim).filter(|name| !name.is_empty()).unwrap_or(string(link, "uri"));
+        chips.push(Chip::new(ChipKind::Reply, "Replied", true).title(activity).acts(format!("Open session {name}"), ChipAction::Session { field: field.into() }));
+    }
+    if let Some(ask) = review_ask(item).filter(|_| todo && !done) {
+        let title = format!("{}: {ask}", state_label("review"));
+        let chip = Chip::new(ChipKind::Review, "Review", display_state(item, today) != "review").title(&title);
+        chips.push(match review_url(get(item, "reviewLink")) {
+            Some(url) => chip.acts(format!("Open {title}"), ChipAction::Url { url }),
+            None => chip,
+        });
+    }
+    let schedule = if todo { read_schedule(item) } else { None };
+    let label = schedule_label(schedule.as_ref(), today);
+    if !label.is_empty() {
+        let overdue = !done && schedule_state(schedule.as_ref(), today).overdue;
+        let mut chip = Chip::new(if overdue { ChipKind::Overdue } else { ChipKind::Schedule }, &label, overdue);
+        if let Some(repeat) = text(get(fields, "schedule"), "repeat").filter(|repeat| !repeat.is_empty()) {
+            chip = chip.title(format!("{label}, repeats {repeat}"));
+            chip.repeat = true;
+        }
+        chips.push(chip);
+    }
+    let blocked = if todo { blocked_reason(item) } else { None };
+    if let Some(reason) = blocked {
+        chips.push(Chip::new(ChipKind::Blocked, reason, false).title(format!("Blocked: {reason}")));
+    }
+    if let Some(id) = blocked_by(item).filter(|_| todo && blocked.is_none() && get(fields, "__oriComputedBlocked") != &Value::Bool(false)) {
+        let waiting = blocker_title(store, item, id).unwrap_or_else(|| "another todo".into());
+        chips.push(Chip::new(ChipKind::Waiting, &waiting, false).title(format!("Waiting on: {waiting}")));
+    }
+    if let Some(url) = text(fields, "url").map(str::trim).filter(|url| todo && http(url)) {
+        chips.push(Chip::new(ChipKind::Url, "", false).title(url).acts(format!("Open {url}"), ChipAction::Url { url: url.to_string() }));
+    }
+    let link = get(item, "link");
+    let session = is_session_target(get(link, "target"));
+    let uri = string(link, "uri");
+    if session || (item_type(item) == "link" && (uri.starts_with("http://") || uri.starts_with("https://"))) {
+        let title = display_title(item);
+        let action = if session { ChipAction::Session { field: "link".into() } } else { ChipAction::Url { url: uri.to_string() } };
+        chips.push(Chip::new(ChipKind::Away, "", false).title(&title).acts(format!("Open {title}"), action));
+    }
+    let assignee = get(item, "assignee");
+    if todo && assignee.is_object() {
+        let name = text(assignee, "title").map(str::trim).filter(|name| !name.is_empty()).unwrap_or(string(assignee, "uri"));
+        let live = get(assignee, "session");
+        let away = if live.is_object() && text(live, "availability") != Some("available") { format!(" ({})", text(live, "activity").unwrap_or("unavailable").to_lowercase()) } else { String::new() };
+        let url = if is_session_target(get(assignee, "target")) { session_open_url(assignee) } else { string(assignee, "uri").to_string() };
+        let mut chip = Chip::new(ChipKind::Agent, "", false).title(format!("Agent: {name}{away}")).acts(format!("Open agent {name}{away}"), ChipAction::Agent { url });
+        chip.unavailable = !away.is_empty();
+        chips.push(chip);
+    }
+    if symlink && !todo {
+        let path = json::path(item);
+        let parent = if path.is_empty() { display_title(item) } else { parent_label(store, path) };
+        chips.push(Chip::new(ChipKind::Symlink, &parent, false).title(format!("Reveal target in {parent}")).acts(format!("Reveal target in {parent}"), ChipAction::Reveal { path: path.to_string() }));
+    }
+    if let Some(parent) = result_parent.filter(|_| !todo) {
+        chips.push(Chip::new(ChipKind::Result, parent, false).title("Query result"));
+    }
+    chips
+}
+
+/// Puts each item row's chips on it, once the rows are final (a grouping by parent has dropped the parent of its results).
+/// A comment shows its own tag, author and place instead (COM-12).
+pub fn attach(store: &Store, today: &str, rows: &mut [Row]) {
+    for row in rows {
+        if let Row::Item { value, symlink, result_parent, chips, comments_of: None, .. } = row {
+            if item_type(value) == "comment" {
+                continue;
+            }
+            *chips = item_chips(store, value, *symlink, result_parent.as_deref(), today);
+        }
+    }
+}

@@ -1,0 +1,18 @@
+- sidebar-toggle (toggle)
+- item-search (search)
+- draft
+- favourites
+  - favourite [path:home] (item.open)
+  - favourite [path:views/Open%20todos] (item.open)
+- main-area
+  - pane
+    - tab (select)
+    - history (nav.back)
+    - history
+    - location
+    - header-menu (menu)
+    - page [kind:trash state:ideal]
+- item [placement:trash]
+- item [placement:trash]
+- item [placement:trash]
+- item [placement:trash]

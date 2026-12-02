@@ -1,0 +1,49 @@
+# Ori Contributor Context
+
+Before changing Ori, however small the change, read
+[docs/PRODUCT.md](docs/PRODUCT.md), the product's principles and smells, and
+[glossary.md](design/behavior/glossary.md). The rest is an index: read a doc
+when your change touches what it covers.
+
+## Product and design
+
+- [design/AGENTS.md](design/AGENTS.md): the behaviour catalogue and the design
+  workbench, what each is the source of truth for, and how to look up a
+  contract. Update the contracts a change affects in the same commit as the code.
+
+## Technical docs
+
+[ARCHITECTURE](docs/ARCHITECTURE.md), [SCRIPTING](docs/SCRIPTING.md),
+[QUERIES](docs/QUERIES.md), [IOS](docs/IOS.md) (the native iOS client in
+`src/ios`), the desktop app's [README](src/desktop/README.md) (`src/desktop`),
+the Rust core's [README](core/README.md), and the other docs in `docs/` own
+source, storage, runtime, API, query-language, and test details, and cite
+behavior contracts by ID rather than restating them.
+
+## Developer guidance
+
+- [docs/CLIENTS.md](docs/CLIENTS.md): how to see a change in web, iOS, the
+  macOS app and the TUI, and the scratch workspaces each uses.
+- Tests: the full `bun run test` takes about 40 seconds and runs nightly, and
+  failures get a follow-up. It runs `scripts/test.ts`: the Bun tests in shards,
+  the typecheck, and the web journeys together, then the interaction benchmark
+  on a quiet machine. When to run it yourself is in the shared agent
+  instructions. The web client's Playwright journeys are in `src/web/e2e`
+  (`bun run test:e2e:web`); each Playwright worker starts its own API server on
+  a fresh sample workspace from `scripts/web-e2e-workspace.ts` and serves the
+  production web build, so several runs can share a machine. For the TUI, follow
+  [docs/TUI_TESTING.md](docs/TUI_TESTING.md).
+- Imports: `core/` and `src/desktop/` are their own workspaces, so scripts there
+  import Ori code as `@my/ori/...` (see `exports` in `package.json`), never
+  `../../src/...`. `bun run --cwd tools/layout test` fails on a relative import
+  that leaves its package; run it after adding files there.
+- Latency: interactions should respond within 100 ms, so request work must
+  scale with what it touches, never with the workspace; see "Interaction
+  latency" in [ARCHITECTURE](docs/ARCHITECTURE.md). Tests fail when a request
+  runs a full scan. When a change touches mutations, indexes, trash, history,
+  or the client store's reloads, run `bun run bench:interactions` (under a
+  minute) before and after. Interactive clients log per-minute
+  input-to-next-frame summaries to `.ori/cache/interactions.log`, and
+  event-loop stalls over a second and critical-path violations to
+  `.ori/cache/stalls.log`, both device-local. Check them when a change might
+  affect responsiveness.

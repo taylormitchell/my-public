@@ -1,0 +1,18 @@
+{
+  "name": "@my/opencode-kit",
+  "version": "1.0.0",
+  "description": "OpenCode coordinator CLI",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "commander": "^14.0.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^20.19.0",
+    "typescript": "^5.8.3"
+  }
+}

@@ -1,0 +1,15 @@
+#!/bin/sh
+
+session=work-popup
+if tmux has-session -t "=$session" 2>/dev/null; then
+  pane=$(tmux display-message -p -t "$session" '#{pane_id}')
+  if [ "$(tmux display-message -p -t "$pane" '#{pane_current_command}')" = zsh ]; then
+    tmux send-keys -R -t "$pane"
+    tmux clear-history -t "$pane"
+    tmux send-keys -t "$pane" C-l
+  else
+    tmux clear-history -t "$pane"
+  fi
+fi
+
+exec tmux new-session -A -s "$session" -c "$HOME/work"

@@ -1,0 +1,64 @@
+_my_source_first_existing() {
+  local candidate
+  for candidate in "$@"; do
+    if [ -f "$candidate" ]; then
+      source "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+if [ -d "$HOME/.fzf/bin" ]; then
+  case ":$PATH:" in
+    *":$HOME/.fzf/bin:"*) ;;
+    *) export PATH="$HOME/.fzf/bin:$PATH" ;;
+  esac
+fi
+
+if command -v fzf >/dev/null 2>&1; then
+  export FZF_CTRL_T_COMMAND='if command -v fd >/dev/null 2>&1; then
+  fd --hidden --follow --exclude .git --type f --type d .
+elif command -v fdfind >/dev/null 2>&1; then
+  fdfind --hidden --follow --exclude .git --type f --type d .
+else
+  command find -L . \( -path "*/.git" -o -path "*/node_modules/.git" \) -prune -o \( -type f -o -type d \) -print 2>/dev/null
+fi | sed -e "s#^\./##" -e "/^\.$/d"'
+  export FZF_CTRL_T_OPTS='--height=40% --reverse'
+
+  if [ -n "${BASH_VERSION:-}" ]; then
+    _my_source_first_existing \
+      "$HOME/.fzf/shell/completion.bash" \
+      "/usr/share/fzf/shell/completion.bash" \
+      "/usr/share/doc/fzf/examples/completion.bash"
+    _my_source_first_existing \
+      "$HOME/.fzf/shell/key-bindings.bash" \
+      "/usr/share/fzf/shell/key-bindings.bash" \
+      "/usr/share/doc/fzf/examples/key-bindings.bash"
+  fi
+
+  if [ -n "${ZSH_VERSION:-}" ]; then
+    setopt auto_pushd
+    setopt pushd_ignore_dups
+    DIRSTACKSIZE=50
+
+    alias cdf='zi'
+
+    cdr() {
+      local dir
+      dir=$(dirs -lp | awk '!seen[$0]++' | fzf --height=40% --reverse --prompt='recent dirs> ') || return
+      cd "$dir"
+    }
+
+    _my_source_first_existing \
+      "$HOME/.fzf/shell/completion.zsh" \
+      "/usr/share/fzf/shell/completion.zsh" \
+      "/usr/share/doc/fzf/examples/completion.zsh" \
+      "/opt/homebrew/opt/fzf/shell/completion.zsh"
+    _my_source_first_existing \
+      "$HOME/.fzf/shell/key-bindings.zsh" \
+      "/usr/share/fzf/shell/key-bindings.zsh" \
+      "/usr/share/doc/fzf/examples/key-bindings.zsh" \
+      "/opt/homebrew/opt/fzf/shell/key-bindings.zsh"
+  fi
+fi

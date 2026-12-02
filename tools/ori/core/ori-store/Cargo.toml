@@ -1,0 +1,18 @@
+[package]
+name = "ori-store"
+edition.workspace = true
+version.workspace = true
+
+# The WebAssembly build (`core/scripts/build-view.ts`) is this crate with `wasm`: the web's store and `ori-view`'s bindings in one module.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ori-view = { path = "../ori-view" }
+serde_json.workspace = true
+
+[features]
+wasm = ["ori-view/wasm", "dep:wasm-bindgen"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { version = "=0.2.100", optional = true }

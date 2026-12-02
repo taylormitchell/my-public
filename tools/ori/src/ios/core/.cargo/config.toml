@@ -1,0 +1,3 @@
+[env]
+# The same SQLite build flags as tools/tide/.cargo/config.toml, which Cargo does not read when building from here.
+LIBSQLITE3_FLAGS = "-USQLITE_ENABLE_MEMORY_MANAGEMENT -USQLITE_ENABLE_STAT4 -USQLITE_DEFAULT_FOREIGN_KEYS"

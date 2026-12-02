@@ -1,0 +1,100 @@
+// The look seed: one workspace that the look pass's snapshot pairs (`look-server.ts`) and the parity stories
+// (`scripts/parity-components.ts`) draw in each client. `withSessions` puts a fake live session on the `agents` page's todos.
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { createEmbeddedOriClient, disposeOriClient } from "@my/ori/sdk/runtime";
+import { todayLocalDate } from "@my/ori/shared/todo";
+
+const day = (offset: number) => {
+  const date = new Date(`${todayLocalDate()}T12:00:00`);
+  date.setDate(date.getDate() + offset);
+  return date.toISOString().slice(0, 10);
+};
+
+export const agentSessions: Record<string, [string, string]> = {
+  "Agent is working": ["working", "Running bun test"],
+  "Agent is watching": ["watching", "Watching gh pr checks --watch"],
+  "Agent needs permission": ["permission", "Permission required"],
+  "Agent has a question": ["question", "Which branch should I use?"],
+  "Agent failed": ["failed", "Build failed"],
+  "Agent is done": ["idle", "Idle"],
+};
+
+export type Answered = Record<string, unknown> & { title?: string };
+export const withSessions = (items: Answered[]) => {
+  for (const item of items) {
+    const found = agentSessions[item.title ?? ""];
+    if (!found) continue;
+    const [state, activity] = found;
+    item.assignee = { uri: "opencode://session/ses_look", target: { kind: "opencode-session", sessionId: "ses_look" }, title: "Look session", session: { availability: "available", state, activity, serverId: "look" } };
+  }
+};
+
+/** Fills an empty directory with the look seed. */
+export async function buildLookSeed(root: string) {
+  await mkdir(join(root, ".ori"), { recursive: true });
+  await writeFile(join(root, ".ori/schema.json"), JSON.stringify({ schemaVersion: 2 }));
+  await writeFile(join(root, ".ori/settings.json"), `${JSON.stringify({ defaultParent: "drawer", todoParent: "drawer", viewParent: "views", favourites: ["home", "views/Open todos"] }, null, 2)}\n`);
+
+  const client = createEmbeddedOriClient(root);
+  const ori = client.ori;
+  const options = { throwOnError: true as const };
+  try {
+    for (const name of ["drawer", "home", "views"]) await ori.directory.create({ parentPath: "", name, position: "end" }, options);
+    await ori.file.createMany({ parentPath: "home", texts: ["# Kitchen renovation", "Quotes are due by Friday; compare tile and labour separately."], position: "end" }, options);
+    await ori.todo.create({ parentPath: "home", title: "Call the plumber", schedule: { from: day(0), by: day(0) }, position: "end" }, options);
+    await ori.todo.create({ parentPath: "home", title: "Pick the tiles", status: "active", position: "end" }, options);
+    await ori.todo.create({ parentPath: "home", title: "Order the cabinets", schedule: { by: day(-2) }, position: "end" }, options);
+    const trip = await ori.todo.create({ parentPath: "home", title: "Plan the trip", position: "end" }, options);
+    await ori.todo.create({ parentPath: trip.path, title: "Book flights", position: "end" }, options);
+    await ori.file.createMany({ parentPath: trip.path, texts: ["Check the passport dates"], position: "end" }, options);
+    await ori.todo.create({ parentPath: "home", title: "Book the electrician", status: "done", position: "end" }, options);
+    const receipts = await ori.directory.create({ parentPath: "home", name: "receipts", position: "end" }, options);
+    await ori.file.create({ parentPath: receipts.path, name: "plumber-quote.txt", body: "Plumber quote\nLabour: 4 hours\nParts: 120\n", position: "end" }, options);
+    await ori.file.create({ parentPath: receipts.path, name: "tiles.md", body: "# Tiles\n\nTwo boxes of the grey ones.\n", position: "end" }, options);
+    await ori.file.create({ parentPath: "home", name: "notes.md", body: "# Notes\n\nThe **contractor** prefers mornings. See [[home/receipts]].\n\n- Measure the window\n- Ask about permits\n", position: "end" }, options);
+    await ori.file.createMany({ parentPath: "home", texts: ["## Later", "Repaint the hallway once the dust settles"], position: "end" }, options);
+    const open = await ori.query.create({ parentPath: "views", title: "Open todos", fields: { query: "type:todo -status:done" }, position: "end" }, options);
+    await ori.query.create({ parentPath: "views", title: "By status", fields: { query: "type:todo", group: "status" }, position: "end" }, options);
+    // A page of chips (PRE-04): overdue, a repeating schedule, blocked with a URL, a review ask the checkbox shows and one it does not, and a symlink.
+    await ori.directory.create({ parentPath: "", name: "errands", position: "end" }, options);
+    await ori.todo.create({ parentPath: "errands", title: "Return the drill", schedule: { by: day(-3) }, position: "end" }, options);
+    await ori.todo.create({ parentPath: "errands", title: "Renew the permit", schedule: { from: day(2), by: day(2), repeat: "weekly" }, blocked: { reason: "Waiting for the inspector" }, url: "https://example.com/permit", position: "end" }, options);
+    await ori.todo.create({ parentPath: "errands", title: "Approve the quote", review: { ask: "Check the totals" }, position: "end" }, options);
+    await ori.todo.create({ parentPath: "errands", title: "Sign the contract", blocked: { reason: "Lawyer is reading it" }, review: { ask: "Sign page 3" }, position: "end" }, options);
+    // A page of agent states (TDO-02, AGT-02): `agentSessions` above puts a live session on each of these when the API answers.
+    await ori.directory.create({ parentPath: "", name: "agents", position: "end" }, options);
+    for (const title of Object.keys(agentSessions)) await ori.todo.create({ parentPath: "agents", title, assignee: "opencode://session/ses_look", ...(title === "Agent is done" ? { review: { ask: "Approve the draft" } } : {}), position: "end" }, options);
+    await ori.symlink.create({ parentPath: "errands", targetPath: "home/notes.md", name: "notes.md", position: "end" }, options);
+    await ori.file.createMany({ parentPath: open.path, texts: ["## Maybe", "Christmas shopping", ""], position: "end" }, options);
+    // A todo with every field set and two comments, and two views of the weekly todos with texts: one with a heading to fold, one grouped by status.
+    await ori.directory.create({ parentPath: "", name: "showcase", position: "end" }, options);
+    const venue = await ori.todo.create({
+      parentPath: "showcase", title: "Book the venue", status: "active", description: "Three quotes in, the lakeside hall is the favourite.\nConfirm capacity before paying a deposit.",
+      schedule: { from: day(1), by: day(5), repeat: "weekly" }, reminder: { at: `${day(1)}T14:00:00Z` }, assignee: "opencode://session/ses_look",
+      review: { ask: "Check the deposit terms", url: "https://example.com/terms" }, blocked: { reason: "Waiting for the council permit" },
+      url: "https://example.com/venue", links: ["https://example.com/pr/7", "home/notes.md"], next: "Phone the hall on Monday", position: "end",
+    }, options);
+    await ori.comments.add({ path: venue.path, summary: "Deposit is refundable", body: "Until 30 days before the date." }, options);
+    await ori.comments.add({ path: venue.path, summary: "Go with the lakeside hall", body: "", tag: "decision" }, options);
+    const parked = await ori.query.create({ parentPath: "views", title: "Parked", fields: { query: "type:todo schedule.repeat:weekly" }, position: "end" }, options);
+    await ori.file.createMany({ parentPath: parked.path, texts: ["", "Venue shortlist\nLakeside hall\nTown hall", "## Parked", "Hidden under the fold"], position: "end" }, options);
+    const sorted = await ori.query.create({ parentPath: "views", title: "Parked by status", fields: { query: "type:todo schedule.repeat:weekly", group: "status" }, position: "end" }, options);
+    await ori.file.createMany({ parentPath: sorted.path, texts: ["", "Venue shortlist\nLakeside hall\nTown hall"], position: "end" }, options);
+    // A view whose query cannot run, for the error state (as the iOS fixture's `views/agents`).
+    await mkdir(join(root, "views/broken"), { recursive: true });
+    await writeFile(join(root, "views/broken/.ori.json"), JSON.stringify({ query: "type:todo session:true", order: [] }));
+    // Comments on a todo, and what the Trash page lists: a folder deleted with its file, two notes deleted together, and a cut todo.
+    await ori.comments.add({ path: trip.path, summary: "Flights are cheaper on Tuesdays", body: "Checked three sites; the 9 am one is best." }, options);
+    await ori.comments.add({ path: trip.path, summary: "Use the travel card", body: "", tag: "decision" }, options);
+    const old = await ori.directory.create({ parentPath: "home", name: "old plans", position: "end" }, options);
+    await ori.file.create({ parentPath: old.path, name: "layout.md", body: "# Layout\n\nThe first kitchen layout.\n", position: "end" }, options);
+    const scraps = await ori.file.createMany({ parentPath: "drawer", texts: ["Paint colours to try", "Skip tile option B"], position: "end" }, options);
+    const cut = await ori.todo.create({ parentPath: "errands", title: "Return the ladder", position: "end" }, options);
+    await ori.remove({ paths: [old.path] }, options);
+    await ori.remove({ paths: scraps.items.map((item) => item.path) }, options);
+    await ori.remove({ paths: [cut.path], command: "Cut" }, options);
+  } finally {
+    await disposeOriClient(client);
+  }
+}

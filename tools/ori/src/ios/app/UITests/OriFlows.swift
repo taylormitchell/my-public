@@ -1,0 +1,185 @@
+import XCTest
+
+/// Drives the app against a scratch workspace (`ios-test/`, which holds the todos `Native test todo` and `Native parent todo` with `Native child todo`, `sub folder`, `notes.md` and `page.html`) and writes a screenshot after each step to $MOCKUP_OUT. It completes, reopens and re-statuses `Native test todo`.
+/// Run: `bun run ios:test OriFlows` from `tools/ori` (several suites, `--backend rust|both`: docs/IOS.md). Its scratch workspace comes from `src/ios/test/fixture.ts`.
+final class OriFlows: XCTestCase {
+    private let out = ProcessInfo.processInfo.environment["MOCKUP_OUT"] ?? "/tmp/m"
+    private var app = XCUIApplication()
+
+    private func launch(open path: String? = nil) {
+        app = XCUIApplication()
+        app.launchArguments = (path.map { ["-oriOpen", $0] } ?? []) + OriService.launchArguments
+        app.launch()
+    }
+
+    private func shot(_ name: String) throws {
+        sleep(2)
+        try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/ori-\(name).png"))
+    }
+
+    private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let element = app.buttons[label].firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 20), "no \(label)", file: file, line: line)
+        element.tap()
+    }
+
+    /// Disclosure is shared and persists between runs, so a row may already be open.
+    private func expand(_ title: String) {
+        let closed = app.buttons["Expand \(title)"].firstMatch
+        if closed.waitForExistence(timeout: 20) { closed.tap() }
+        XCTAssertTrue(app.buttons["Collapse \(title)"].waitForExistence(timeout: 20))
+    }
+
+    private func back() { app.navigationBars.buttons.firstMatch.tap() }
+
+    func testHomeAndBrowsing() throws {
+        launch()
+        XCTAssertTrue(app.staticTexts["today"].waitForExistence(timeout: 20))
+        try shot("01-home")
+        app.staticTexts["today"].tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["today"].waitForExistence(timeout: 20))
+        try shot("02-today")
+        back()
+        app.staticTexts["created"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'glyph-'")).firstMatch.waitForExistence(timeout: 20))
+        back()
+        app.staticTexts["my"].firstMatch.tap()
+        tap("areas")
+        XCTAssertTrue(app.buttons["scaffolding"].waitForExistence(timeout: 20))
+        try shot("03-areas")
+    }
+
+    /// Edit Favourites on Home reorders the favourites by their handles and removes one (WSP-04). It runs after testHomeAndBrowsing, which needs both favourites.
+    func testHomeEditFavourites() throws {
+        launch()
+        let today = app.staticTexts["today"], created = app.staticTexts["created"]
+        XCTAssertTrue(today.waitForExistence(timeout: 60))
+        tap("More")
+        tap("Edit Favourites")
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+        try shot("04-edit-favourites")
+        let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'"))
+        handles.element(boundBy: 1).press(forDuration: 0.6, thenDragTo: handles.element(boundBy: 0), withVelocity: .slow, thenHoldForDuration: 1)
+        let deadline = Date().addingTimeInterval(15)
+        while created.frame.minY > today.frame.minY, Date() < deadline { usleep(300_000) }
+        XCTAssertLessThan(created.frame.minY, today.frame.minY, "created did not move above today")
+        app.images.matching(identifier: "minus.circle.fill").firstMatch.tap()
+        tap("Remove")
+        XCTAssertTrue(created.waitForNonExistence(timeout: 15))
+        tap("Done")
+        try shot("05-favourites-edited")
+        app.terminate()
+        launch()
+        XCTAssertTrue(today.waitForExistence(timeout: 60))
+        XCTAssertFalse(created.exists)
+    }
+
+    func testFolderFilesAndTodos() throws {
+        launch(open: "ios-test")
+        expand("Native parent todo")
+        expand("sub folder")
+        XCTAssertTrue(app.buttons["Native child todo"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Todo inside folder"].waitForExistence(timeout: 20))
+        try shot("10-folder-expanded")
+
+        // A done todo is filtered out of its folder, so show the filtered row first; it stays open for the session.
+        let show = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Show'")).firstMatch
+        if show.waitForExistence(timeout: 5) { show.tap() }
+        let glyph = app.descendants(matching: .any).matching(identifier: "glyph-Native test todo").firstMatch
+        XCTAssertTrue(glyph.waitForExistence(timeout: 20))
+        if glyph.label == "Done" {
+            glyph.tap()
+            XCTAssertTrue(waitForLabel(glyph, "Ready"))
+        }
+        glyph.tap()
+        if show.waitForExistence(timeout: 20) { show.tap() }
+        XCTAssertTrue(waitForLabel(glyph, "Done"))
+        try shot("11-completed")
+        glyph.tap()
+        XCTAssertTrue(waitForLabel(glyph, "Ready"))
+
+        glyph.press(forDuration: 1.2)
+        try shot("12-status-chooser")
+        app.buttons["In progress"].firstMatch.tap()
+        XCTAssertTrue(waitForLabel(glyph, "In progress"))
+        try shot("13-in-progress")
+        glyph.press(forDuration: 1.2)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(waitForLabel(glyph, "Done"))
+        glyph.tap()
+        XCTAssertTrue(waitForLabel(glyph, "Ready"))
+
+        tap("Native parent todo")
+        XCTAssertTrue(app.buttons["Native child todo"].waitForExistence(timeout: 20))
+        try shot("14-todo-page")
+        back()
+
+        tap("notes.md")
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
+        sleep(2)
+        try shot("15-markdown")
+        back()
+
+        tap("page.html")
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
+        try shot("16-html")
+        tap("Edit")
+        let source = app.textViews["file-editor"]
+        XCTAssertTrue(source.waitForExistence(timeout: 20))
+        XCTAssertTrue((source.value as? String)?.contains("<h1>Hello page</h1>") == true)
+        try shot("17-html-source")
+        tap("Cancel")
+        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 20))
+    }
+
+    func testHeadingsTextAndLinks() throws {
+        launch(open: "ios-test")
+        XCTAssertTrue(app.staticTexts["A plain text item under the heading"].waitForExistence(timeout: 20))
+        try shot("30-headings")
+        tap("Test section")
+        XCTAssertTrue(app.staticTexts["A plain text item under the heading"].waitForNonExistence(timeout: 10))
+        try shot("31-folded")
+        tap("Test section")
+        XCTAssertTrue(app.staticTexts["A plain text item under the heading"].waitForExistence(timeout: 20))
+
+        // A tap edits a text item in place, and Return at its end saves it (EDT-04).
+        app.staticTexts["A plain text item under the heading"].tap()
+        let field = app.descendants(matching: .any).matching(identifier: "text-editor").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.typeText(" edited\n")
+        XCTAssertTrue(app.staticTexts["A plain text item under the heading edited"].waitForExistence(timeout: 20))
+        try shot("32-text-edited")
+    }
+
+    /// Another client's change shows up without a manual refresh, and so does its removal. The change is made on the test host; the app's own copy of the workspace pulls it from the store, which takes up to a minute.
+    func testLiveRefresh() throws {
+        launch(open: "ios-test")
+        XCTAssertTrue(app.buttons["Native parent todo"].waitForExistence(timeout: 90))
+        let title = "Live refresh \(Int.random(in: 1000...9999))"
+        let created = OriService.post("/todo/create", ["title": title, "parentPath": "ios-test"]).json["path"] as? String
+        XCTAssertNotNil(created, "the test host did not create the todo")
+        XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 90))
+        try shot("40-live-added")
+        OriService.post("/remove", ["paths": [created ?? ""]])
+        XCTAssertTrue(app.buttons[title].waitForNonExistence(timeout: 90))
+    }
+
+    func testGroupedQueryAndError() throws {
+        launch(open: "views/created")
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 60))
+        try shot("20-created")
+        app.terminate()
+        launch(open: "views/agents")
+        XCTAssertTrue(app.buttons["Retry"].waitForExistence(timeout: 20))
+        try shot("21-query-error")
+    }
+
+    private func waitForLabel(_ element: XCUIElement, _ label: String) -> Bool {
+        let deadline = Date().addingTimeInterval(15)
+        while Date() < deadline {
+            if element.exists, element.label == label { return true }
+            usleep(300_000)
+        }
+        return false
+    }
+}

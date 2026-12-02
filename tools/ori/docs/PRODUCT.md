@@ -1,0 +1,50 @@
+# Ori: principles and smells
+
+This page is the product in one read. It does not list behaviors. It gives the few ideas every behavior should follow from, and the signs that a change has drifted from them. When a principle and a detailed contract in the [behavior catalogue](../design/behavior/README.md) disagree, suspect the contract. Why: ORI-90, ORI-116.
+
+## What Ori is
+
+Ori is a thin layer over files and folders. Every item is a file or a folder. A todo, a heading, a query, or a link is a file or folder that means something more. There are three clients: the TUI, the web on desktop, and the web on a phone. They are one product.
+
+## Principles
+
+**1. Files and folders first.** What you can do to a file or folder, such as open, rename, move, copy, remove, and select, you can do to every item, in the same places, whatever its type. A type adds what it means on top of that base and takes nothing away. Differences between types are the exception and each one has a stated reason.
+
+> The app is a thin layer over files and folders, and files and folders have a lot of overlap in terms of operations you can do on them. Same should be true for ori. That should be the default position.
+
+**2. General, not ad hoc.** A behavior follows from what a thing is: an item, a folder, a query, a layout. So it holds for every thing of that kind. A request names one case of something general. Find the general thing and build that. "It makes the case Taylor asked about work" is not a reason. When no general reason exists, the design is wrong or a principle is missing, and that is a question for Taylor.
+
+> you want primitives and product concepts that are consistent with each other and that are general. If you don't have that, then a user of the app can't easily build up an intuition for how the app behaves in different contexts if you have just a bunch of ad hoc rules.
+
+**3. One product, three clients.** A command has one name, one meaning, and one outcome everywhere. Clients differ only where the platform forces it: input device, screen size, or what a terminal or browser can do. The platform may change how you reach something. It does not change what you can do or what you can find out. A request made while using one client applies to all three unless a platform reason says otherwise.
+
+> the commands and shortcuts and things like that are consistent across them. There are going to be differences ... but ... they can be actually more similar than they are right now.
+
+**4. One set of commands, many surfaces.** Keys, the command bar, menus, slash commands, and phone sheets are different doors to the same commands. A surface may choose what to put first. It does not own a command that the others cannot reach.
+
+**5. Respect the intuition people bring.** Where Ori looks like something familiar, such as a document, a file manager, or a desktop app with a command bar, it behaves the way that thing does.
+
+> what you see as an empty draft to them is just an empty line ... if you blur or escape, that line doesn't go away. And so that's the intuition they're gonna come into that situation with.
+
+## Smells
+
+A smell is a reason to stop and look, not a rule. If the fix is small, fix it. If it needs a product decision, raise it with Taylor.
+
+In the product:
+
+- **One type has something the others lack.** Example: hover Open appeared only on todos.
+- **A general view knows the name of a specific one.** Example: a query page that says "Nothing due today".
+- **The reason for a behavior is the example that prompted it.**
+- **Clients differ and nobody can name the platform reason.** Example: Backspace on an empty new line cancels it in the TUI and keeps a blank item on the web.
+- **A small screen removes something instead of moving it.** Hiding is fine when the thing is one step away. It is a smell when the phone cannot see or do it at all.
+- **One thing has two names.** Example: "Open" on the web and "Open file" in the TUI for the same command.
+- **Something works from one surface only.** Example: a command in the menu that Cmd+K cannot run.
+
+In the code:
+
+- **A list of commands written by hand for one surface or one type.** The next command added will be missing from it.
+- **Logic about what a command does, or which rows a view shows, inside `src/tui` or `src/web`.** Client folders hold input and rendering. What happens belongs in `src/client`, written once.
+- **A check for phone, desktop, or TUI that changes an outcome.** Such checks should change layout and input only, and "phone" should be decided in one place.
+- **A check on an item's type where the rule is about every item.**
+- **A command found by its label text.**
+- **A difference between clients with no comment saying which platform property forces it.**

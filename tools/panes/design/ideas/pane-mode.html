@@ -1,0 +1,230 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Panes · pane mode, iteration 2</title>
+<style>
+  :root { --bg:#111317; --fg:#e8eaed; --dim:#8a9099; --accent:#5aa9ff; --line:#2a2e35; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; }
+  header { padding:18px 24px 8px; display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  .hint { color:var(--dim); }
+  .controls { display:flex; gap:6px; }
+  .controls button { background:#1c2027; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; }
+  .controls button.on { border-color:var(--accent); background:#1b2a3d; }
+  kbd { background:#262b33; border:1px solid #3a404a; border-bottom-width:2px; border-radius:4px; padding:0 5px; font:12px ui-monospace,Menlo,monospace; }
+  #screen { position:relative; margin:8px 24px 24px; height:calc(100vh - 110px); min-height:480px; border-radius:10px; overflow:hidden;
+    background:linear-gradient(135deg,#2b3a55,#3d2f4f 60%,#24333d); outline:none; border:1px solid var(--line); }
+  #screen:focus { border-color:#3b4656; }
+  .menubar { position:absolute; inset:0 0 auto 0; height:24px; background:rgba(20,22,26,.75); backdrop-filter:blur(10px); display:flex; align-items:center; gap:14px; padding:0 12px; font-size:12px; z-index:5; }
+  .menubar .ws { margin-left:auto; color:var(--dim); }
+  #panes { position:absolute; inset:24px 0 0 0; }
+  .pane { position:absolute; padding:3px; transition:all .18s ease; }
+  .win { position:absolute; inset:3px; border-radius:8px; overflow:hidden; background:#1d2128; border:1px solid #333944; box-shadow:0 6px 20px rgba(0,0,0,.35); }
+  .win .bar { height:26px; display:flex; align-items:center; gap:8px; padding:0 10px; font-size:12px; background:#262b33; }
+  .win .bar .dots { display:flex; gap:5px; } .win .bar .dots i { width:9px; height:9px; border-radius:50%; background:#4a505a; display:block; }
+  .win .bar .stack { margin-left:auto; color:var(--dim); font-size:11px; }
+  .win .body { padding:12px; display:grid; gap:7px; }
+  .win .body span { height:8px; border-radius:4px; background:#2c323c; display:block; }
+  .pane.empty .win { background:rgba(255,255,255,.03); border-style:dashed; box-shadow:none; display:flex; align-items:center; justify-content:center; color:var(--dim); }
+  .pane.focused .win { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent),0 6px 20px rgba(0,0,0,.35); }
+  .num { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:84px; font-weight:600; color:#fff; text-shadow:0 4px 20px rgba(0,0,0,.6); pointer-events:none; }
+  .mode .num { display:flex; }
+  .mode .win { filter:brightness(.55); }
+  .mode .pane.focused .win { filter:none; }
+  #hud { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); background:rgba(18,20,24,.88); backdrop-filter:blur(14px); border:1px solid #39404b; border-radius:12px; padding:10px 14px; display:none; gap:16px; z-index:20; font-size:12px; white-space:nowrap; }
+  .mode #hud { display:flex; }
+  #hud .k { display:flex; gap:6px; align-items:center; color:var(--dim); } #hud .k b { color:var(--fg); font-weight:500; }
+  #hud .title { color:var(--accent); font-weight:600; }
+  /* workspace switcher, two variants, both float above the panes */
+  #ws { position:absolute; z-index:30; display:none; }
+  #ws.open { display:block; }
+  #ws.sidebar { left:10px; top:34px; bottom:10px; width:250px; background:rgba(22,25,30,.82); backdrop-filter:blur(18px); border:1px solid #3a414c; border-radius:12px; padding:10px; box-shadow:0 20px 50px rgba(0,0,0,.5); animation:slide .16s ease; }
+  @keyframes slide { from { transform:translateX(-20px); opacity:0; } }
+  #ws.modal { inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; }
+  #ws.modal.open { display:flex; }
+  #ws.modal .card { background:rgba(22,25,30,.9); backdrop-filter:blur(18px); border:1px solid #3a414c; border-radius:14px; padding:16px; box-shadow:0 30px 70px rgba(0,0,0,.6); animation:pop .14s ease; }
+  @keyframes pop { from { transform:scale(.96); opacity:0; } }
+  .wsTitle { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); margin:2px 4px 8px; }
+  .wsList { display:grid; gap:6px; }
+  .modal .wsList { grid-template-columns:repeat(3,200px); gap:12px; }
+  .wsItem { border:1px solid transparent; border-radius:9px; padding:8px; cursor:pointer; }
+  .wsItem.sel { border-color:var(--accent); background:rgba(90,169,255,.1); }
+  .wsItem.cur .name::after { content:" · current"; color:var(--dim); font-weight:400; }
+  .wsItem .name { font-weight:600; display:flex; gap:8px; align-items:center; }
+  .wsItem .name .n { color:var(--dim); font:12px ui-monospace,Menlo,monospace; }
+  .wsItem .apps { color:var(--dim); font-size:12px; margin-top:3px; }
+  .mini { position:relative; height:64px; margin-top:7px; border-radius:5px; background:rgba(255,255,255,.04); }
+  .modal .mini { height:100px; }
+  .mini div { position:absolute; border-radius:3px; background:#2d3440; border:1px solid #3b4350; font-size:9px; color:#aab; padding:2px 4px; overflow:hidden; white-space:nowrap; }
+  .wsFoot { margin-top:10px; color:var(--dim); font-size:11px; display:flex; gap:10px; flex-wrap:wrap; }
+  .toast { position:absolute; top:40px; left:50%; transform:translateX(-50%); background:rgba(18,20,24,.9); border:1px solid #39404b; border-radius:8px; padding:6px 12px; z-index:40; font-size:12px; transition:opacity .3s; }
+  .notes { margin:0 24px 30px; color:var(--dim); max-width:900px; line-height:1.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pane mode, iteration 2</h1>
+  <span class="hint">Click the screen, then press <kbd>⌃Space</kbd> (or <kbd>`</kbd>) to enter pane mode.</span>
+  <span class="controls">Workspaces as:
+    <button id="vSidebar" class="on">Overlay sidebar</button>
+    <button id="vModal">Modal</button>
+  </span>
+</header>
+<div id="screen" tabindex="0">
+  <div class="menubar"><b></b><span>File</span><span>Edit</span><span>View</span><span class="ws" id="wsLabel"></span></div>
+  <div id="panes"></div>
+  <div id="hud"></div>
+  <div id="ws" class="sidebar"></div>
+</div>
+<p class="notes">
+  Pane mode is a temporary layer: numbers on every pane, a key strip at the bottom, nothing reserved on screen. Workspaces only appear from inside pane mode (<kbd>w</kbd>), floating above the panes in either variant, so windows never give up space. OpenCode is pinned: it sits in the left pane of every workspace. Leaving pane mode (<kbd>Esc</kbd>, or <kbd>⌃Space</kbd> again) also closes the workspace switcher.
+</p>
+<script>
+const COLORS = { OpenCode:"#7c5cff", Chrome:"#3c8cf0", Ori:"#e0a030", Ghostty:"#44b37a", Slack:"#d0457a", Notion:"#aaa", Gmail:"#e05a4a", Sheets:"#2fa35a" };
+let nextId = 100;
+const P = (...windows) => ({ type:"pane", id:nextId++, windows });
+const S = (axis, fr, ...children) => ({ type:"split", axis, fr, children });
+const workspaces = [
+  { name:"Ori",      root:S("h",[.25,.75], P("OpenCode"), S("v",[.6,.4], P("Ori","Chrome"), P("Ghostty"))) },
+  { name:"Panes",    root:S("h",[.25,.75], P("OpenCode"), P("Ghostty","Chrome")) },
+  { name:"Bills",    root:S("h",[.25,.4,.35], P("OpenCode"), P("Sheets"), P("Gmail")) },
+  { name:"Research", root:S("h",[.25,.75], P("OpenCode"), P("Chrome","Notion")) },
+  { name:"Chat",     root:P("Slack") },
+];
+let cur = 0, focused = null, mode = false, wsOpen = false, wsSel = 0, variant = "sidebar";
+const $ = s => document.querySelector(s), screen = $("#screen");
+
+function leaves(n, out=[]) { if (n.type==="pane") out.push(n); else n.children.forEach(c => leaves(c,out)); return out; }
+function layout(n, r, out=[]) {
+  if (n.type==="pane") { out.push({ pane:n, r }); return out; }
+  let off = 0;
+  n.children.forEach((c,i) => {
+    const f = n.fr[i];
+    const cr = n.axis==="h" ? { x:r.x+off*r.w, y:r.y, w:f*r.w, h:r.h } : { x:r.x, y:r.y+off*r.h, w:r.w, h:f*r.h };
+    off += f; layout(c, cr, out);
+  });
+  return out;
+}
+function parentOf(n, target) {
+  if (n.type!=="split") return null;
+  for (const c of n.children) { if (c===target) return n; const p = parentOf(c,target); if (p) return p; }
+  return null;
+}
+const ws = () => workspaces[cur];
+function ensureFocus() { const ls = leaves(ws().root); if (!ls.includes(focused)) focused = ls[ls.length>1?1:0]; }
+
+function render() {
+  ensureFocus();
+  screen.classList.toggle("mode", mode);
+  $(".menubar b").textContent = focused.windows[0] || "Finder";
+  $("#wsLabel").textContent = `${cur+1}  ${ws().name}`;
+  const box = $("#panes"); box.innerHTML = "";
+  layout(ws().root, { x:0, y:0, w:1, h:1 }).forEach(({pane, r}, i) => {
+    const el = document.createElement("div");
+    el.className = "pane" + (pane===focused?" focused":"") + (pane.windows.length?"":" empty");
+    Object.assign(el.style, { left:r.x*100+"%", top:r.y*100+"%", width:r.w*100+"%", height:r.h*100+"%" });
+    const top = pane.windows[0];
+    el.innerHTML = top
+      ? `<div class="win"><div class="bar" style="border-top:3px solid ${COLORS[top]}"><span class="dots"><i></i><i></i><i></i></span>${top}${pane.windows.length>1?`<span class="stack">+${pane.windows.length-1} stacked</span>`:""}</div><div class="body">${"<span></span>".repeat(6).replace(/<span>/g,()=>`<span style="width:${40+Math.random()*55}%">`)}</div></div>`
+      : `<div class="win">empty pane</div>`;
+    el.innerHTML += `<div class="num">${i+1}</div>`;
+    el.onclick = () => { focused = pane; render(); };
+    box.appendChild(el);
+  });
+  renderHud(); renderWs();
+}
+function renderHud() {
+  const keys = wsOpen
+    ? [["j k","select"],["⏎","switch"],["1-9","jump"],["n","new"],["w","close"],["esc","exit"]]
+    : [["h j k l","focus"],["|","split right"],["-","split down"],["x","close pane"],["1-9","pane"],["w","workspaces"],["esc","exit"]];
+  $("#hud").innerHTML = `<span class="title">PANE MODE</span>` + keys.map(([k,l]) => `<span class="k"><kbd>${k}</kbd><b>${l}</b></span>`).join("");
+}
+function mini(root) {
+  return layout(root, {x:0,y:0,w:1,h:1}).map(({pane,r}) => {
+    const a = pane.windows[0]||"";
+    return `<div style="left:${r.x*100}%;top:${r.y*100}%;width:calc(${r.w*100}% - 2px);height:calc(${r.h*100}% - 2px);border-top:2px solid ${COLORS[a]||"#444"}">${a}</div>`;
+  }).join("");
+}
+function renderWs() {
+  const el = $("#ws");
+  el.className = variant + (wsOpen?" open":"");
+  const items = workspaces.map((w,i) => {
+    const apps = [...new Set(leaves(w.root).flatMap(p => p.windows))].join(", ");
+    return `<div class="wsItem${i===wsSel?" sel":""}${i===cur?" cur":""}" data-i="${i}"><div class="name"><span class="n">${i+1}</span>${w.name}</div><div class="apps">${apps}</div><div class="mini">${mini(w.root)}</div></div>`;
+  }).join("");
+  const body = `<div class="wsTitle">Workspaces</div><div class="wsList">${items}</div><div class="wsFoot"><span><kbd>⏎</kbd> switch</span><span><kbd>n</kbd> new</span><span><kbd>w</kbd> close</span></div>`;
+  el.innerHTML = variant==="modal" ? `<div class="card">${body}</div>` : body;
+  el.querySelectorAll(".wsItem").forEach(it => it.onclick = e => { e.stopPropagation(); switchTo(+it.dataset.i); });
+  if (variant==="modal") el.onclick = e => { if (e.target===el) { wsOpen=false; render(); } };
+}
+function toast(t) {
+  const el = document.createElement("div"); el.className="toast"; el.textContent=t; screen.appendChild(el);
+  setTimeout(()=>el.style.opacity=0,900); setTimeout(()=>el.remove(),1300);
+}
+function switchTo(i) { cur = i; wsSel = i; wsOpen = false; focused = null; toast(`Workspace ${i+1}: ${ws().name}`); render(); }
+function split(axis) {
+  const fresh = P(), w = ws(), parent = parentOf(w.root, focused);
+  if (parent && parent.axis===axis) {
+    const i = parent.children.indexOf(focused), half = parent.fr[i]/2;
+    parent.children.splice(i+1,0,fresh); parent.fr.splice(i,1,half,half);
+  } else {
+    const node = S(axis,[.5,.5], focused, fresh);
+    if (!parent) w.root = node; else parent.children[parent.children.indexOf(focused)] = node;
+  }
+  focused = fresh;
+}
+function close() {
+  const w = ws(), parent = parentOf(w.root, focused);
+  if (!parent) return toast("Last pane");
+  const i = parent.children.indexOf(focused), f = parent.fr[i];
+  parent.children.splice(i,1); parent.fr.splice(i,1);
+  const j = Math.max(0,i-1); parent.fr[j] += f;
+  const moved = focused.windows; const target = leaves(parent.children[j])[0]; target.windows.unshift(...moved);
+  if (parent.children.length===1) {
+    const only = parent.children[0], gp = parentOf(w.root, parent);
+    if (!gp) w.root = only; else gp.children[gp.children.indexOf(parent)] = only;
+  }
+  focused = target;
+}
+function move(dx, dy) {
+  const cells = layout(ws().root,{x:0,y:0,w:1,h:1}), me = cells.find(c=>c.pane===focused).r;
+  const cx = me.x+me.w/2, cy = me.y+me.h/2;
+  const cand = cells.filter(({r}) => dx>0 ? r.x>=me.x+me.w-1e-6 : dx<0 ? r.x+r.w<=me.x+1e-6 : dy>0 ? r.y>=me.y+me.h-1e-6 : r.y+r.h<=me.y+1e-6)
+    .sort((a,b) => Math.hypot(a.r.x+a.r.w/2-cx,a.r.y+a.r.h/2-cy) - Math.hypot(b.r.x+b.r.w/2-cx,b.r.y+b.r.h/2-cy));
+  if (cand[0]) focused = cand[0].pane;
+}
+screen.addEventListener("keydown", e => {
+  const enter = (e.ctrlKey && e.code==="Space") || e.key==="`";
+  if (enter) { mode = !mode; wsOpen = false; e.preventDefault(); return render(); }
+  if (!mode) return;
+  e.preventDefault();
+  const k = e.key;
+  if (k==="Escape") { if (wsOpen) wsOpen=false; else mode=false; return render(); }
+  if (wsOpen) {
+    if (k==="j"||k==="ArrowDown"||k==="ArrowRight") wsSel=(wsSel+1)%workspaces.length;
+    else if (k==="k"||k==="ArrowUp"||k==="ArrowLeft") wsSel=(wsSel-1+workspaces.length)%workspaces.length;
+    else if (k==="Enter") return switchTo(wsSel);
+    else if (/^[1-9]$/.test(k) && +k<=workspaces.length) return switchTo(+k-1);
+    else if (k==="n") { workspaces.push({ name:"Workspace "+(workspaces.length+1), root:S("h",[.25,.75],P("OpenCode"),P()) }); return switchTo(workspaces.length-1); }
+    else if (k==="w") wsOpen=false;
+    return render();
+  }
+  if (k==="h"||k==="ArrowLeft") move(-1,0);
+  else if (k==="l"||k==="ArrowRight") move(1,0);
+  else if (k==="j"||k==="ArrowDown") move(0,1);
+  else if (k==="k"||k==="ArrowUp") move(0,-1);
+  else if (k==="|"||k==="\\") split("h");
+  else if (k==="-") split("v");
+  else if (k==="x") close();
+  else if (k==="w") { wsOpen=true; wsSel=cur; }
+  else if (/^[1-9]$/.test(k)) { const ls = layout(ws().root,{x:0,y:0,w:1,h:1}); if (ls[+k-1]) focused = ls[+k-1].pane; }
+  render();
+});
+$("#vSidebar").onclick = () => { variant="sidebar"; $("#vSidebar").classList.add("on"); $("#vModal").classList.remove("on"); render(); screen.focus(); };
+$("#vModal").onclick = () => { variant="modal"; $("#vModal").classList.add("on"); $("#vSidebar").classList.remove("on"); render(); screen.focus(); };
+render(); screen.focus();
+</script>
+</body>
+</html>

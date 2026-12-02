@@ -1,0 +1,54 @@
+import { join } from "node:path";
+import type { Context } from "hono";
+import { serveStatic } from "hono/bun";
+import { createOriServer } from "./http";
+import { loadOriConfig } from "./config";
+import { createRunningClients, remoteRunningClients } from "./clients";
+
+const webRoot = process.env.ORI_WEB_ROOT ?? join(import.meta.dir, "../../dist/web");
+// Clients report here unless ORI_CLIENTS_URL names the service they share, as on my-pc.
+const clientsUrl = process.env.ORI_CLIENTS_URL;
+const app = createOriServer({ ...loadOriConfig(), runningClients: clientsUrl ? remoteRunningClients(clientsUrl) : createRunningClients() });
+
+const staticOptions = {
+  root: webRoot,
+  onFound: (path: string, c: Context) => {
+    c.header(
+      "Cache-Control",
+      path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
+    );
+  },
+};
+
+// The web client is built into dist/web; the API stays under /api.
+app.use("/*", serveStatic(staticOptions));
+
+// Every other path is a workspace address that the web client resolves.
+const address = serveStatic({ ...staticOptions, path: "/index.html" });
+app.get("/*", (c, next) => (/^\/(?:api|assets|_media)(?:\/|$)/.test(c.req.path) ? next() : address(c, next)));
+
+// Outside App Server, other apps' APIs (/api/<app>/...) and shared media (/_media/) are App Server's, so a page opened here can call them as it would on my-server.
+const appServer = process.env.ORI_APP_SERVER_URL ?? "https://ori.taylors.tech";
+const forward = async (c: Context) => {
+  const url = new URL(c.req.url);
+  const headers = new Headers(c.req.raw.headers);
+  headers.delete("host");
+  const response = await fetch(`${appServer}${url.pathname}${url.search}`, {
+    method: c.req.method,
+    headers,
+    body: ["GET", "HEAD"].includes(c.req.method) ? undefined : c.req.raw.body,
+    redirect: "manual",
+  });
+  const responseHeaders = new Headers(response.headers);
+  responseHeaders.delete("content-encoding");
+  responseHeaders.delete("content-length");
+  return new Response(response.body, { status: response.status, headers: responseHeaders });
+};
+app.all("/api/*", forward);
+app.all("/_media/*", forward);
+
+export default {
+  hostname: process.env.HOST ?? "127.0.0.1",
+  port: Number(process.env.PORT ?? 3011),
+  fetch: app.fetch,
+};

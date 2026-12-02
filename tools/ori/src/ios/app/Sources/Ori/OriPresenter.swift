@@ -1,0 +1,51 @@
+import SwiftUI
+
+/// The one sheet a screen shows over the stack. Any view presents one with `presenter.sheet = ...`; each case's view lives in its own file.
+enum OriSheet: Identifiable {
+    case details(path: String, field: String? = nil)
+    case schedule(paths: [String])
+    case messageAgent(paths: [String])
+    case addComment(path: String)
+    case commands(paths: [String])
+    case move(paths: [String], operation: MoveOperation = .move)
+    case newQuery(parent: String)
+    case filter(path: String)
+    case settings
+    case help
+
+    var id: String { String(describing: self) }
+}
+
+@MainActor
+final class OriPresenter: ObservableObject {
+    @Published var sheet: OriSheet?
+    /// The palette the search pill opened, over the page it was opened on (nil on Home).
+    @Published var palette: PaletteOpening?
+    /// The opened page whose item the Move sheet is moving, which the stack then follows to its new path (NAV-11).
+    var followMove: String?
+}
+
+struct OriSheetView: View {
+    let sheet: OriSheet
+
+    var body: some View {
+        switch sheet {
+        case .details(let path, let field): OriDetailsSheet(path: path, field: field)
+        case .schedule(let paths): OriScheduleSheet(paths: paths)
+        case .messageAgent(let paths): OriMessageAgentSheet(paths: paths)
+        case .addComment(let path): OriAddCommentSheet(path: path)
+        case .commands(let paths): OriCommandSheet(paths: paths)
+        case .move(let paths, let operation): OriMoveSheet(paths: paths, operation: operation)
+        case .newQuery(let parent): OriNewQuerySheet(parent: parent)
+        case .filter(let path): OriFilterSheet(path: path)
+        case .settings: OriSettingsSheet()
+        case .help: OriHelpSheet()
+        }
+    }
+}
+
+/// What a sheet shows until its step builds it.
+struct NotBuiltYet: View {
+    let name: String
+    var body: some View { ContentUnavailableView(name, systemImage: "hammer", description: Text("Not built yet")) }
+}

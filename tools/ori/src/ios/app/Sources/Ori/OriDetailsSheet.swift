@@ -1,0 +1,230 @@
+import SwiftUI
+
+/// Where Details has pushed to: a field's editor.
+enum DetailsRoute: Hashable {
+    case field(TodoField)
+}
+
+/// A todo's fields as a form (DIS-09, TDO-05 to TDO-10). A row opens its editor, a swipe clears it, Add Field adds one (PA-50). Editors apply on Save and Back discards.
+struct OriDetailsSheet: View {
+    let path: String
+    @EnvironmentObject private var store: OriStore
+    @EnvironmentObject private var presenter: OriPresenter
+    @State private var detail: TodoDetail?
+    @State private var route: [DetailsRoute] = []
+    @State private var pending: [DetailsRoute]
+    @State private var failure: String?
+    @State private var messaging = false
+
+    /// `field` is a field name, or two joined by `/` (`schedule/reminder`) to push both, once the form has loaded.
+    init(path: String, field: String?) {
+        self.path = path
+        _pending = State(initialValue: (field ?? "").split(separator: "/").compactMap { TodoField(rawValue: String($0)).map(DetailsRoute.field) })
+    }
+
+    var body: some View {
+        NavigationStack(path: $route) {
+            Group {
+                if let detail {
+                    form(detail)
+                } else if let failure {
+                    ContentUnavailableView("Could Not Load", systemImage: "exclamationmark.triangle", description: Text(failure))
+                } else {
+                    ProgressView()
+                }
+            }
+            .navigationTitle("Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { presenter.sheet = nil }.fontWeight(.semibold) }
+            }
+            .navigationDestination(for: DetailsRoute.self) { route in
+                if let detail { editor(route, detail) }
+            }
+        }
+        .presentationDetents(route.isEmpty && pending.isEmpty ? [.fraction(0.75), .large] : [.large])
+        .task(id: store.listings[path]?.directory) { await load() }
+        .onChange(of: store.liveRevision) { Task { await load() } }
+        .onAppear { store.show(path) }
+        .onDisappear { store.hide(path) }
+        .sheet(isPresented: $messaging) { OriMessageAgentSheet(paths: [path]).environmentObject(store) }
+    }
+
+    private func load() async {
+        do {
+            detail = try await store.api.todo(path)
+            failure = nil
+            if !pending.isEmpty {
+                route = pending
+                pending = []
+            }
+        } catch where !error.isCancellation {
+            failure = error.localizedDescription
+        } catch {}
+    }
+
+    /// Writes a patch to the todo, then reads it again.
+    private func apply(_ patch: TodoPatch) async throws {
+        try await store.api.updateTodos([path], patch)
+        await load()
+        await store.refresh()
+    }
+
+    // MARK: The form
+
+    private func form(_ todo: TodoDetail) -> some View {
+        Form {
+            Section {
+                Picker(selection: Binding(
+                    get: { TodoField.status(of: todo.item) },
+                    set: { status in Task { await store.choose(status, for: todo.item); await load() } }
+                )) {
+                    ForEach(TodoState.settable, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) }
+                } label: {
+                    Label { Text("Status") } icon: { FieldBadge(symbol: TodoField.status.symbol, color: TodoField.status.color) }
+                }
+                .accessibilityIdentifier("details-status")
+                row(.description, todo)
+            }
+            let shown = [TodoField.schedule, .reminder, .blocked, .review, .next, .url, .links].filter { $0.value(of: todo) != nil }
+            if !shown.isEmpty {
+                Section { ForEach(shown, id: \.self) { row($0, todo) } }
+            }
+            if let assignee = todo.assignee { assigneeSection(assignee) }
+            Section {
+                let missing = TodoField.addable.filter { $0.value(of: todo) == nil }
+                if !missing.isEmpty {
+                    Menu {
+                        ForEach(missing, id: \.self) { field in
+                            Button { route.append(.field(field)) } label: { Label(field.title, systemImage: field.symbol) }
+                        }
+                    } label: {
+                        Label("Add Field", systemImage: "plus.circle.fill")
+                    }
+                    .accessibilityIdentifier("add-field")
+                }
+                if todo.assignee == nil {
+                    Button { messaging = true } label: { Label("Message Agent…", systemImage: "bubble.left.and.text.bubble.right") }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func row(_ field: TodoField, _ todo: TodoDetail) -> some View {
+        if let value = field.value(of: todo) {
+            NavigationLink(value: DetailsRoute.field(field)) {
+                if field == .schedule || field == .reminder {
+                    LabeledContent {
+                        Text(value)
+                    } label: {
+                        Label { Text(field.title) } icon: { FieldBadge(symbol: field.symbol, color: field.color) }
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: 12) {
+                        FieldBadge(symbol: field.symbol, color: field.color)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(field.title)
+                            Text(value).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                        }
+                    }
+                }
+            }
+            .accessibilityIdentifier("details-\(field.rawValue)")
+            .swipeActions {
+                if let clearing = field.clearing {
+                    Button(role: .destructive) { clear(clearing) } label: { Label("Clear", systemImage: "xmark") }
+                }
+            }
+        }
+    }
+
+    private func clear(_ patch: TodoPatch) {
+        Task {
+            do { try await apply(patch) } catch where !error.isCancellation { store.banner = error.localizedDescription }
+        }
+    }
+
+    // MARK: Assignee
+
+    private func assigneeSection(_ assignee: OriAssigneeDetail) -> some View {
+        Section("Assignee") {
+            Button { open(assignee) } label: {
+                HStack(spacing: 12) {
+                    FieldBadge(symbol: TodoField.assignee.symbol, color: TodoField.assignee.color)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(assignee.label).foregroundStyle(.primary).lineLimit(1)
+                        HStack(spacing: 5) {
+                            Circle().fill(sessionColor(assignee.state)).frame(width: 7, height: 7)
+                            Text(assignee.stateLabel)
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "arrow.up.forward.app").foregroundStyle(.tint)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("details-assignee")
+            .contextMenu {
+                Button { open(assignee) } label: { Label("Open in OpenCode", systemImage: "arrow.up.forward.app") }
+                Button { messaging = true } label: { Label("Message Agent…", systemImage: "bubble.left.and.text.bubble.right") }
+                Button { UIPasteboard.general.string = assignee.uri } label: { Label("Copy Link", systemImage: "link") }
+                Button(role: .destructive) { clear(["assignee": .null]) } label: { Label("Clear Assignee", systemImage: "xmark") }
+            }
+            .swipeActions {
+                Button(role: .destructive) { clear(["assignee": .null]) } label: { Label("Clear", systemImage: "xmark") }
+            }
+            Button { messaging = true } label: { Label("Message Agent…", systemImage: "bubble.left.and.text.bubble.right") }
+                .accessibilityIdentifier("details-message-agent")
+        }
+    }
+
+    private func open(_ assignee: OriAssigneeDetail) {
+        if let url = URL(string: assignee.uri) { UIApplication.shared.open(url) }
+    }
+
+    // MARK: Editors
+
+    @ViewBuilder private func editor(_ route: DetailsRoute, _ todo: TodoDetail) -> some View {
+        switch route {
+        case .field(let field):
+            switch field {
+            case .schedule:
+                ScheduleForm(
+                    todos: [todo],
+                    apply: apply,
+                    quick: { action in
+                        try await store.api.scheduleTodos([path], action)
+                        await load()
+                        await store.refresh()
+                    }
+                )
+            case .reminder:
+                ReminderForm(initial: todo.item.frontmatter["reminder"]?["at"]?.string.flatMap(CalendarDate.instant)) { date in
+                    try await apply(["reminder": date.map { .object(["at": .string(CalendarDate.iso($0))]) } ?? .null])
+                }
+            case .blocked:
+                BlockedForm(todo: todo) { try await apply(["blocked": $0]) }
+            case .description:
+                TextFieldEditor(field: .description, initial: field.value(of: todo) ?? "") { try await apply(["description": $0.map(PatchValue.string) ?? .null]) }
+            case .review:
+                TextFieldEditor(field: .review, initial: field.value(of: todo) ?? "") { text in
+                    var ask: [String: PatchValue] = text.map { ["ask": .string($0)] } ?? [:]
+                    if text != nil, let url = todo.item.frontmatter["review"]?["url"]?.string { ask["url"] = .string(url) }
+                    try await apply(["review": ask.isEmpty ? .null : .object(ask)])
+                }
+            case .next:
+                TextFieldEditor(field: .next, initial: field.value(of: todo) ?? "") { try await apply(["next": $0.map(PatchValue.string) ?? .null]) }
+            case .url:
+                TextFieldEditor(field: .url, initial: field.value(of: todo) ?? "") { try await apply(["url": $0.map(PatchValue.string) ?? .null]) }
+            case .links:
+                TextFieldEditor(field: .links, initial: field.value(of: todo) ?? "") { text in
+                    try await apply(["links": .strings((text ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })])
+                }
+            case .status, .assignee:
+                EmptyView()
+            }
+        }
+    }
+}

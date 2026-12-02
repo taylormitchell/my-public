@@ -1,0 +1,418 @@
+//! A page: what the window asks `ori-view` to build (`Spec`), the loading that feeds it on the worker (`load`, through
+//! `ori-store`, which reads only what it does not hold fresh), and the rows it returns, resolved to the items they name and cut
+//! to what the window draws (`Row`). Which rows a page has, in what order, grouped, folded or expanded, is all `ori-view`'s;
+//! what a page reads and when it reads it again is `ori-store`'s.
+
+use crate::client::{OriClient, Result};
+use crate::live::Live;
+use crate::service::Worker;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+
+pub const LAYOUTS: &[(&str, &str)] = &[("document", "Document"), ("list", "List"), ("cards", "Cards"), ("icons", "Icons")];
+pub const GROUPINGS: &[(&str, &str)] = &[("none", "None"), ("attention", "Attention"), ("status", "Status"), ("type", "Type"), ("parent", "Parent")];
+
+/// Everything a page build reads besides the workspace: the page and the disclosure the user chose on it.
+#[derive(Clone, Debug, Default)]
+pub struct Spec {
+    pub path: String,
+    pub today: String,
+    pub layout: String,
+    /// Expanded rows, by row key, with the path whose contents each reveals.
+    pub expanded: BTreeMap<String, String>,
+    /// The page's grouping on this device; `None` keeps the folder's own.
+    pub grouping: Option<String>,
+    pub collapsed_groups: BTreeSet<String>,
+    pub revealed: BTreeSet<String>,
+    pub collapsed_headings: BTreeSet<String>,
+    pub comments_open: bool,
+    /// The field block (its key prefix) and the field Add field is adding there, which `ori-view` shows with its editor open.
+    pub adding_field: Option<(String, String)>,
+    /// Whether the header's metadata drawer is flipped from its default: open on a todo, closed on a folder (web's seam).
+    pub metadata_flipped: bool,
+    /// Show hidden items (`H`), which carries over to the pages the tab opens next, as web's `showHidden`.
+    pub show_hidden: bool,
+    /// The headings zoomed into, outermost first (NAV-07): the page shows the innermost one's section.
+    pub zoom: Vec<Zoom>,
+}
+
+/// A zoomed heading's section, as `ori-view`'s `Zoom` and web's `DirectoryZoom`.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Zoom { pub directory_path: String, pub entry_path: String, pub level: usize, pub text: String }
+
+impl Spec {
+    /// What the page loads: its item and contents, each expanded row's, and its newest 20 comments.
+    pub fn page(&self, contents: &BTreeMap<String, String>) -> ori_store::Page {
+        let expanded = self.expanded.iter().chain(contents).map(|(key, path)| (key.clone(), path.clone())).collect();
+        ori_store::Page { path: self.path.clone(), expanded, comments: Some(20) }
+    }
+
+    /// The row options; the store adds the expanded rows' load errors and the shared closed metadata.
+    fn options(&self) -> Value {
+        let mut expanded: Vec<String> = self.expanded.keys().cloned().collect();
+        if self.comments_open { expanded.push(comments_fold_key(&self.path)); }
+        let mut groupings = json!({});
+        if self.grouping.is_some() || !self.collapsed_groups.is_empty() {
+            groupings[&self.path] = json!({ "by": self.grouping, "collapsed": self.collapsed_groups });
+        }
+        json!({
+            "mode": "page", "path": self.path, "today": self.today, "layout": self.layout,
+            "expandedRows": expanded, "revealedCollections": self.revealed, "collapsedHeadings": self.collapsed_headings,
+            "groupings": groupings, "todoProperties": true,
+            "addingField": self.adding_field.as_ref().map(|(base, name)| json!({ "base": base, "name": name })),
+            "scoped": true, "crossedSymlink": false, "selectionActive": false, "selectionRowKeys": [], "showHidden": self.show_hidden, "zoomStack": self.zoom,
+        })
+    }
+}
+
+pub fn row_key_for(path: &str) -> String {
+    let parent = path.rsplit_once('/').map_or("", |(parent, _)| parent);
+    format!("directory:{parent}:entry:{path}")
+}
+
+fn comments_fold_key(directory: &str) -> String {
+    format!("directory:{directory}:entry:{}.ori/comments", if directory.is_empty() { String::new() } else { format!("{directory}/") })
+}
+
+/// A todo's state as `ori-view` gives it: what its glyph draws, with `agent` (working, watching, permission, question or
+/// failed) when the assigned agent's state shows in place of the todo's own, and `title` as the glyph's tooltip.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Todo { pub display: String, pub label: String, pub agent: Option<String>, pub title: String, pub deferred: bool }
+
+impl Todo {
+    pub fn done(&self) -> bool { self.display == "done" || self.display == "closed" }
+
+    fn read(state: &Value) -> Todo {
+        let string = |key: &str| state[key].as_str().unwrap_or_default().to_owned();
+        Todo { display: string("display"), label: string("label"), agent: state["agent"].as_str().map(str::to_owned), title: string("title"), deferred: state["deferred"].as_bool().unwrap_or(false) }
+    }
+
+    /// The state of one todo item, for a glyph drawn outside the page's rows.
+    pub fn of(item: &Value, today: &str) -> Todo {
+        let states = ori_view::item_states(&Value::Array(vec![item.clone()]).to_string(), today).unwrap_or_default();
+        let states: Value = serde_json::from_str(&states).unwrap_or_default();
+        Todo::read(&states[0]["todo"])
+    }
+}
+
+/// A file that Document shows as its content: `markdown` or `text`, and its text once the store has read it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Content { pub markdown: bool, pub body: Option<String> }
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Kind {
+    /// A text item: a one-line Markdown file whose text is the row; `as_file` when Document shows it as its file instead.
+    Text { heading: Option<usize>, as_file: bool },
+    /// An entry, a query result or a comment; a todo's title is its text.
+    Item { item: Value, todo: Option<Todo>, symlink: bool, chips: Vec<ori_view::Chip>, comment: bool, content: Option<Content> },
+    Group { label: String, count: usize, collapsed: bool },
+    Filtered { collection: String, count: usize, revealed: bool },
+    CommentsHeading { count: usize, collapsed: bool },
+    CommentAdd,
+    CommentsOlder { count: usize },
+    /// A field of a todo or folder (`item`), with its value as the row shows it; `adding` when Add field put it there, and
+    /// `addable` when Insert below has a field to add beside it.
+    Field { name: String, label: String, value: String, item: Value, adding: bool, addable: bool },
+    FieldValue { label: String, value: String },
+    Detail { label: String, value: String },
+    Ghost { label: String },
+    Preview { line: String, number: usize },
+    ShowMore { count: usize },
+    Loading,
+    Error { message: String },
+    /// The foot of an expanded todo's field block: web's drawer seam, which opens or closes the todo's metadata.
+    Properties { path: String },
+    Other,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Row {
+    pub key: String,
+    pub kind: Kind,
+    /// The entry's path (a symlink's own), empty for rows that are not an entry.
+    pub path: String,
+    /// The directory the row is an entry of; empty for query results, comments and the rest.
+    pub directory: String,
+    pub depth: usize,
+    pub text: String,
+    pub expandable: bool,
+    pub expanded: bool,
+}
+
+impl Row {
+    pub fn todo(&self) -> Option<&Todo> {
+        match &self.kind { Kind::Item { todo, comment: false, .. } => todo.as_ref(), _ => None }
+    }
+
+    pub fn item(&self) -> Option<&Value> {
+        match &self.kind { Kind::Item { item, .. } => Some(item), _ => None }
+    }
+
+    /// Whether the row's text edits in place: a text item's text, or an item's title, which renames it (web's `canRenameRow`).
+    pub fn editable(&self) -> bool {
+        match &self.kind {
+            Kind::Text { as_file, .. } => !as_file,
+            Kind::Item { comment: false, symlink: false, item, .. } => item["type"] != "error",
+            _ => false,
+        }
+    }
+
+    /// Whether editing the row's text renames its item rather than writing text.
+    pub fn renames(&self) -> bool { matches!(self.kind, Kind::Item { .. }) && self.editable() }
+
+    /// Whether the row's item is a folder or todo, which a row can move into and a page can open.
+    pub fn is_container(&self) -> bool { self.item().is_some_and(is_directory) && !matches!(self.kind, Kind::Item { comment: true, .. }) }
+
+    /// The path the row opens as a page: its item's path, through a symlink.
+    pub fn target(&self) -> Option<String> {
+        if let Kind::Text { as_file: true, .. } = self.kind { return Some(self.path.clone()); }
+        let item = self.item()?;
+        let path = item["targetPath"].as_str().or(item["path"].as_str())?;
+        Some(path.to_owned())
+    }
+}
+
+pub fn is_directory(item: &Value) -> bool { item["entryKind"] == "directory" || item["target"]["entryKind"] == "directory" }
+
+
+/// What one build of a page produced.
+#[derive(Clone, Debug, Default)]
+pub struct Built {
+    pub spec_path: String,
+    pub spec_zoom: Vec<Zoom>,
+    pub item: Value,
+    pub rows: Vec<Row>,
+    /// The opened item's field rows (`field_block`), shown in its header.
+    pub fields: Vec<Row>,
+    /// The fields the opened item has no value for, which Add field offers.
+    pub unset: Vec<String>,
+    /// A file page's text, its hash for the stale-write guard, and whether it is editable text.
+    pub content: Option<(String, Option<String>, bool)>,
+    /// The items whose metadata is closed, as the workspace's shared view state has it (DIS-09).
+    pub collapsed_metadata: BTreeSet<String>,
+}
+
+const SESSION_FIELDS: [&str; 4] = ["link", "assignee", "reviewLink", "sessionLinks"];
+
+fn is_session(link: &Value) -> bool {
+    matches!(link["target"]["kind"].as_str(), Some("opencode-session"))
+}
+
+/// Whether an item names a session whose live state is worth asking `/live` for (web's `hasLiveSession`).
+pub fn has_live_session(item: &Value) -> bool {
+    ["link", "assignee", "reviewLink"].iter().any(|key| is_session(&item[*key])) || item["sessionLinks"].as_array().is_some_and(|links| !links.is_empty())
+}
+
+/// The sessions an item shows, which a `/live` answer may change.
+pub fn live_sessions(item: &Value) -> Value {
+    Value::Array(SESSION_FIELDS.iter().map(|key| if *key == "sessionLinks" { item[*key].clone() } else { item[*key]["session"].clone() }).collect())
+}
+
+/// Puts a `/live` answer's sessions into an item: the session of each link, and the session links whole; true when it changed.
+fn merge_live(item: &mut Value, fresh: &Value) -> bool {
+    let mut changed = false;
+    for key in SESSION_FIELDS {
+        if fresh[key].is_null() { continue; }
+        let (into, from) = if key != "sessionLinks" && item[key].is_object() { (&mut item[key]["session"], &fresh[key]["session"]) } else { (&mut item[key], &fresh[key]) };
+        if into != from { *into = from.clone(); changed = true; }
+    }
+    changed
+}
+
+/// Puts what `/live` last said into every item an answer holds: a listing's directory and entries (and their targets), a
+/// query's items and children, an item; true when it changed any.
+pub fn apply_live(live: &HashMap<String, Value>, value: &mut Value) -> bool {
+    if live.is_empty() { return false; }
+    if let Value::Array(values) = value {
+        return values.iter_mut().fold(false, |changed, value| apply_live(live, value) || changed);
+    }
+    let mut changed = false;
+    if let Some(fresh) = value["path"].as_str().and_then(|path| live.get(path)) {
+        let fresh = fresh.clone();
+        changed |= merge_live(value, &fresh);
+    }
+    for key in ["directory", "entries", "items", "children", "target", "item"] {
+        if let Some(inner) = value.get_mut(key) { changed |= apply_live(live, inner); }
+    }
+    changed
+}
+
+/// The workspace client as the store reads through it, with what `/live` last said put into each answer.
+struct Reader { client: Arc<dyn OriClient>, live: Arc<Live> }
+
+impl ori_store::Client for Reader {
+    fn call(&self, route: &str, body: Value) -> Result<Value> {
+        let mut answer = self.client.call(route, body)?;
+        apply_live(&self.live.sessions(), &mut answer);
+        Ok(answer)
+    }
+}
+
+/// Brings the page up to date in the store (another client's change makes what it holds stale; a `/live` answer goes into
+/// it) and returns the rows `ori-view` builds. Runs on the worker.
+pub fn load(worker: &mut Worker, spec: &Spec) -> Result<Built> {
+    let outside = worker.outside.load(Ordering::Relaxed);
+    if outside != worker.seen_outside {
+        worker.seen_outside = outside;
+        worker.store.changed();
+    }
+    let live = worker.live.revision();
+    if live != worker.seen_live {
+        worker.seen_live = live;
+        let sessions = worker.live.sessions().clone();
+        worker.store.patch(|value| apply_live(&sessions, value));
+    }
+    let reader = Reader { client: worker.client.clone(), live: worker.live.clone() };
+    let shown = worker.contents.clone();
+    ori_store::load(&mut worker.store, &reader, &spec.page(&shown));
+    let built = build(worker, spec)?;
+    if worker.contents == shown { return Ok(built); }
+    ori_store::load(&mut worker.store, &reader, &spec.page(&worker.contents));
+    build(worker, spec)
+}
+
+/// Shows tab `tab` the page from what the store holds, stale or not, ahead of `load`'s reads: a page the tab visited (Back,
+/// Forward, a crumb) draws at once, and the build after the reads changes only what changed.
+pub fn show_held(worker: &mut Worker, tab: crate::panes::TabId, spec: &Spec) {
+    let page = spec.page(&BTreeMap::new());
+    if worker.outside.load(Ordering::Relaxed) == worker.seen_outside && worker.store.ready(&page) { return; }
+    if !worker.store.holds_page(&page) { return; }
+    if let Ok(built) = build(worker, spec) { worker.show(tab, move |t| t.apply_built(built)); }
+}
+
+/// Whether the rows the worker built last are `spec`'s, from what the workspace holds now, so placement and commands can ask
+/// against them without loading.
+pub fn current(worker: &Worker, spec: &Spec) -> bool {
+    worker.built.as_deref() == Some(format!("{spec:?}").as_str()) && worker.store.ready(&spec.page(&worker.contents))
+}
+
+/// The rows, field rows and unset fields of a page from what the store holds.
+fn build(worker: &mut Worker, spec: &Spec) -> Result<Built> {
+    let built = worker.store.build(&spec.page(&worker.contents), spec.options())?;
+    worker.options = Some(built.options.clone());
+    worker.contents = built.rows.iter().filter(|row| matches!(row["content"].as_str(), Some("markdown" | "text"))).filter_map(|row| Some((row["key"].as_str()?.to_owned(), row["entryPath"].as_str()?.to_owned()))).collect();
+    worker.built = Some(format!("{spec:?}"));
+    let resolver = worker.store.resolver();
+    let rows: Vec<Row> = built.rows.iter().filter_map(|row| convert(&resolver, row, &Value::Null)).collect();
+    let fields: Vec<Row> = built.fields["rows"].as_array().into_iter().flatten().filter_map(|row| convert(&resolver, row, &built.item)).collect();
+    let (rows, fields) = (with_addable(worker, spec, &built.options, rows), with_addable(worker, spec, &built.options, fields));
+    let unset = built.fields["unset"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
+    let content = built.content.as_ref().and_then(|read| {
+        let text = read["content"].as_str()?.to_owned();
+        let editable = built.item["editableSource"] == true && read["truncated"] != true;
+        Some((text, read["contentHash"].as_str().map(str::to_owned), editable))
+    });
+    let collapsed_metadata = built.view_state["collapsedMetadata"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
+    Ok(Built { spec_path: spec.path.clone(), spec_zoom: spec.zoom.clone(), item: built.item, rows, fields, unset, content, collapsed_metadata })
+}
+
+/// Marks each field row `addable` when `ori-view` says Insert below applies to it, which the row's gutter shows as Add.
+fn with_addable(worker: &Worker, spec: &Spec, options: &str, mut rows: Vec<Row>) -> Vec<Row> {
+    for row in &mut rows {
+        let key = row.key.clone();
+        let Kind::Field { addable, .. } = &mut row.kind else { continue };
+        let request = json!({ "keys": [key], "client": { "platform": "desktop" }, "drawer": spec.path });
+        let answer: Value = worker.store.view().commands(options, &request.to_string()).ok().and_then(|answer| serde_json::from_str(&answer).ok()).unwrap_or_default();
+        *addable = answer["commands"].as_array().into_iter().flatten().any(|command| command["id"] == "item.insert-below" && command["available"] == true);
+    }
+    rows
+}
+
+/// Shows tab `tab` what `ori-view` predicts `request` makes of the page it last built (ASY-01), at once and without fetching,
+/// ahead of the running job's write; the store guards it until the write is done and settles it after. Nothing shows when
+/// another page was built since.
+pub fn predict(worker: &mut Worker, tab: crate::panes::TabId, spec: &Spec, request: Value) {
+    if worker.built.as_deref() != Some(format!("{spec:?}").as_str()) { return; }
+    let Some(write) = worker.write else { return };
+    // A move into a container the page has not loaded (Indent into a closed todo) would take the row off the page until the
+    // build after the write opens it, so the row and its focus wait for that build.
+    if request["kind"] == "move" && request["parentPath"].as_str().is_none_or(|parent| !worker.store.holds(&ori_store::Resource::Listing(parent.to_owned()))) { return; }
+    if worker.store.predict(write, &request).is_err() { return; }
+    if let Ok(built) = build(worker, spec) { worker.show(tab, move |t| t.apply_built(built)); }
+}
+
+/// The prediction request of a structure `ori-view` answered: a reorder or a move.
+pub fn structure_request(structure: &Value) -> Option<Value> {
+    match structure["kind"].as_str()? {
+        "reorder" => Some(json!({ "kind": "reorder", "hostKind": structure["hostKind"], "hostPath": structure["hostPath"], "paths": structure["paths"], "relativeTo": structure["relativeTo"], "position": structure["position"] })),
+        "move" => Some(json!({ "kind": "move", "paths": structure["paths"], "parentPath": structure["parentPath"], "relativeTo": structure["relativeTo"], "position": structure["position"] })),
+        _ => None,
+    }
+}
+
+/// A heading's Markdown marker for its level, which its text is written with.
+pub fn heading_marker(level: usize) -> String { format!("{} ", "#".repeat(level.max(1))) }
+
+/// What a row shows as its text: a todo's title, an item's title or name, a comment's first line.
+pub fn item_text(item: &Value) -> String {
+    let title = item["title"].as_str().filter(|title| !title.is_empty());
+    let name = item["name"].as_str().unwrap_or_default();
+    title.unwrap_or(name).to_owned()
+}
+
+fn comment_text(comment: &Value) -> String {
+    let text = comment["summary"].as_str().or(comment["title"].as_str()).or(comment["body"].as_str()).unwrap_or_default();
+    text.lines().find(|line| !line.trim().is_empty()).unwrap_or_default().to_owned()
+}
+
+/// A field's value as one line of text.
+pub fn field_text(value: &Value) -> String {
+    match value {
+        Value::Null => String::new(),
+        Value::String(text) => text.clone(),
+        Value::Array(values) => values.iter().map(field_text).filter(|text| !text.is_empty()).collect::<Vec<_>>().join(", "),
+        Value::Object(map) => map.iter().filter(|(_, value)| !value.is_null()).map(|(key, value)| format!("{key} {}", field_text(value))).collect::<Vec<_>>().join(" · "),
+        other => other.to_string(),
+    }
+}
+
+fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Row> {
+    let string = |key: &str| raw[key].as_str().unwrap_or_default().to_owned();
+    let count = |key: &str| raw[key].as_u64().unwrap_or(0) as usize;
+    let mut row = Row {
+        key: string("key"), kind: Kind::Other, path: string("entryPath"), directory: string("directoryPath"), depth: count("depth"),
+        text: String::new(), expandable: raw["expandable"].as_bool().unwrap_or(false), expanded: raw["expanded"].as_bool().unwrap_or(false),
+    };
+    row.kind = match raw["kind"].as_str()? {
+        "text-item" => {
+            let as_file = raw["asFile"].as_bool().unwrap_or(false);
+            let heading = raw["headingLevel"].as_u64().map(|level| level as usize);
+            row.text = if as_file { row.path.rsplit('/').next().unwrap_or_default().to_owned() } else { string("rawText").trim_end_matches('\n').to_owned() };
+            // A heading's marker draws in the glyph column, so the field edits only its text (`heading_marker` puts it back).
+            if heading.is_some() && !as_file { row.text = row.text.trim_start_matches('#').trim_start().to_owned(); }
+            Kind::Text { heading, as_file }
+        }
+        "item" => {
+            let item = store.resolve(&raw["item"], given)?;
+            let comment = raw["commentsOf"].is_string();
+            let todo = raw["todo"].is_object().then(|| Todo::read(&raw["todo"]));
+            row.text = if comment { comment_text(&item) } else { item_text(&item) };
+            if comment { row.directory = String::new(); }
+            let content = raw["content"].as_str().filter(|kind| matches!(*kind, "markdown" | "text")).map(|kind| Content { markdown: kind == "markdown", body: store.text(&row.path) });
+            Kind::Item { item, todo, symlink: raw["symlink"].as_bool().unwrap_or(false), chips: serde_json::from_value(raw["chips"].clone()).unwrap_or_default(), comment, content }
+        }
+        "group" => Kind::Group { label: string("label"), count: count("count"), collapsed: raw["collapsed"].as_bool().unwrap_or(false) },
+        "filtered" => Kind::Filtered { collection: string("collectionPath"), count: count("count"), revealed: raw["revealed"].as_bool().unwrap_or(false) },
+        "comments-heading" => Kind::CommentsHeading { count: count("count"), collapsed: raw["collapsed"].as_bool().unwrap_or(true) },
+        "comment-add" => Kind::CommentAdd,
+        "comments-older" => Kind::CommentsOlder { count: count("count") },
+        "field" => {
+            let name = string("name");
+            let item = store.resolve(&raw["item"], given).unwrap_or_default();
+            Kind::Field { label: string("label"), value: crate::fields::display(&name, &item), name, item, adding: raw["adding"] == true, addable: false }
+        }
+        "field-value" => Kind::FieldValue { label: string("label"), value: string("value") },
+        "detail" => Kind::Detail { label: string("label"), value: string("value") },
+        "ghost" => { row.directory = string("directoryPath"); Kind::Ghost { label: string("label") } }
+        "preview" => Kind::Preview { line: string("line"), number: count("number") },
+        "show-more" => Kind::ShowMore { count: count("count") },
+        "loading" => Kind::Loading,
+        "expansion-error" => Kind::Error { message: string("message") },
+        "properties" => Kind::Properties { path: raw["item"]["path"].as_str().unwrap_or_default().to_owned() },
+        _ => Kind::Other,
+    };
+    Some(row)
+}

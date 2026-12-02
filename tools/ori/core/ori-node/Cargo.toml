@@ -1,0 +1,19 @@
+[package]
+name = "ori-node"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+name = "ori_node"
+
+[dependencies]
+ori-data = { path = "../ori-data" }
+ori-host = { path = "../ori-host" }
+serde.workspace = true
+serde_json.workspace = true
+napi = { version = "2.16", default-features = false, features = ["napi6"] }
+napi-derive = "2.16"
+
+[build-dependencies]
+napi-build = "2.1"

@@ -1,0 +1,52 @@
+# Durable model
+
+Owns what Ori's durable data means: identity, classification, order, text, sections, references, trash, settings, and where each directory keeps its Ori data. Every client and headless surface shares one service; a client may present these rules differently but never produces a different durable outcome.
+
+## Shared rules
+
+**MOD-01 Filesystem authority.** The workspace filesystem is the only source of truth; indexes, hydrated details, and client caches are derived, rebuildable without loss, and lose to the filesystem on disagreement.
+
+**MOD-03 Classification.** Every entry has a filesystem kind (file, directory, or symlink) and an item type. A directory is a todo only when its metadata declares that type; otherwise it is a folder, whatever else its metadata holds. A query is not an item type: a folder or todo whose metadata has a `query` field has a query (MOD-10), and the retired type `query` reads as a folder with a query. `README.md` and other children never change a directory's type. A `.uri` file is a link entry; other files are named files typed by extension. A text is an ordinary Markdown file in content mode (MOD-18). A symlink's item type is symlink, with its own placement and a target type from what it resolves to; a rule about effective type counts it as its target type, but placement commands still act on the symlink (MOD-11). Invalid typed metadata makes an error entry: shown with its path and the problem, structural commands working, typed commands unavailable, siblings unaffected.
+
+**MOD-04 Identity.** A path identifies an item until a rename or move changes it. A text's identity is its file, not its content or position: editing it, adding or removing a heading marker, flipping its display, or moving it preserves it. A todo also has a todo ID that survives moves and renames and is used by blockers and reminders. A row is never an identity.
+
+**MOD-05 One directory order.** Each directory has one order across all its entries regardless of kind; a listing with a query uses it for result references ([queries.md](../features/queries.md) QRY-05). Reordering changes that order, not filenames or contents. Entries missing from the stored order follow the ordered ones by case-sensitive code-point comparison of names; stored names that no longer exist are ignored.
+
+**MOD-06 Placement intents.** Every change to directory order is a placement intent relative to an anchor sibling or the container's end, applied to the order as stored at that moment; concurrent placements from different clients both survive. A placement whose anchor is gone is rejected for moves and reorders and appended with a notice for creations ([placement-and-ranges.md](../patterns/placement-and-ranges.md)).
+
+**MOD-07 Text codec.** A text's raw text is authoritative. Saving content-mode text normalizes line endings to LF and stores one trailing LF, which editors never see; every other file keeps its exact bytes. A blank text persists and belongs to sections like any other ([editing.md](../patterns/editing.md) EDT-06 owns when an empty draft becomes one). A new text is named from its first words: up to six, lowercased, joined with `-`, without markers, prefixes, or link brackets, at most 60 bytes, `untitled` when nothing remains, collisions numbered case-insensitively ([creation.md](../features/creation.md) NEW-09). Later edits do not rename it. Why: ORI-06.
+
+**MOD-08 Heading recognition.** A text is a heading when its raw text is a single line of one to six `#` characters, optionally followed by whitespace and a label; the count is its level, and a heading with no label folds away what follows it (ORI-30). `# Title`, `# `, and `#` are headings; `#tag`, `####### Title`, and a heading followed by a second line are not. A Markdown file shown as a file is never a heading.
+
+**MOD-09 Sections.** A heading's section is the run of entries after it in its directory's full order, ending before the next heading of equal or lower level number, or at the directory's end; deeper headings lie inside it. In a listing with a query, an own heading's section follows the merged order, result references included, and a foreign heading result never ends it. Boundaries ignore visibility, filtering, folds, and expansion, and headings in a child directory never end a parent's section. A section owns nothing: moving or removing a heading moves or removes only that text, and the following entries join the preceding section. A folded heading's row stands for its section, so moving it carries the section ([placement-and-ranges.md](../patterns/placement-and-ranges.md) PLC-11).
+
+**MOD-10 Todos and queries on folders.** A todo is a typed directory with a title, status, optional fields (owned by [todos.md](../features/todos.md), [scheduling-and-reminders.md](../features/scheduling-and-reminders.md), [agents.md](../features/agents.md)), and physical children. Any folder, a todo included, may have a query, shown in its listing and never stored in it (QRY-16, QRY-17), a saved sort and group (QRY-04), and a `fieldOrder` for its drawer (TDO-05). A folder or Markdown file may set an `icon` emoji that replaces its type icon; a todo keeps its state shape and a session link its signal. A folder with a query has no title: it is shown by its name, and renaming it renames the folder (PRE-03). Changing a todo's title changes metadata only. Why: ORI-129.
+
+**MOD-11 Links and symlinks.** A symlink is a placement of another item. On its row, commands about placement (move, reorder, remove, copy, rename, except where the row shows its titled target's title) act on the symlink, and commands about content (open, expand, complete, schedule, edit metadata, edit source) act on the target. A page opened through a symlink shows the target. A missing or outside target makes it unavailable, not invisible. A link entry is a placement of a URI whose live details are hydrated and never written back ([links-and-symlinks.md](../features/links-and-symlinks.md)). Why: ORI-07.
+
+**MOD-12 Reference maintenance.** Renaming or moving an item rewrites every resolved reference to it or its descendants: Markdown links (`ori:` addresses included), wiki and inline item links, query path predicates, manual result order, symlink targets, heading link URIs, comment addresses, a comment's About ([comments.md](../features/comments.md) COM-10), and destination and favourite paths in settings. Prose that merely looks like a path, code, external URLs, ignored files, and unresolved references are left alone. If references cannot be rewritten, the move is rolled back and reported; a multi-entry operation that partly applies says which parts did. Why: ORI-126.
+
+**MOD-13 Text classification.** One shared classification decides whether a file is editable text: a recognized text type, valid UTF-8, and within the edit size limit. Anything else is shown as unsupported for preview and editing, with its type and size.
+
+**MOD-14 Recoverable deletion.** Deleting an entry moves it and its descendants to trash, recording its original path and when, and removes it from its directory's order. Every deletion (Delete, Remove link, Cut, Undo of a creation) goes to trash and never follows a symlink. Restoring returns the entry to its original path when free. The only permanent deletion is Delete permanently on trash entries, from the Trash page, after confirmation; it cannot be undone ([organizing-entries.md](../features/organizing-entries.md) ORG-09). Why: ORI-18, ORI-167.
+
+**MOD-15 Workspace settings.** Settings are durable shared state: the `hidden` and `filter` expressions, destinations, favourites, and agent servers; any client may change them and the change shows everywhere on the next refresh. A destination that no longer resolves falls back to the root with a notice.
+
+**MOD-16 Online service.** Every mutation goes through a reachable Ori service; edits made outside Ori, including by an external program Edit source hands a file to ([workspace-and-local.md](../features/workspace-and-local.md) WSP-05), are external changes. There is no offline queue: when the service is unreachable, clients keep what they show and unsaved drafts and refuse new mutations with a clear message ([async-and-recovery.md](../patterns/async-and-recovery.md)).
+
+**MOD-17 Synchronization.** Each machine runs its own service over its own checkout and exchanges changes through Git outside Ori, so changes appear elsewhere after synchronization and index catch-up; clients mention the delay only where it affects an outcome.
+
+**MOD-18 Item display.** A directory's `.ori/meta.json` may hold how its entries show in Document: a default for Markdown files and overrides by exact entry name. Display moves with its entry, is undoable content, is ignored for anything it no longer names, and never changes an entry's file, type, or order. Show as file on a heading ends its section until Show as content returns it. [layouts.md](../features/layouts.md) LAY-12 to LAY-18 own the rules.
+
+**MOD-19 Directory storage.** Each directory's Ori data lives in its `.ori/`: `meta.json` holds its order, typed metadata, item display, and drawer field order, and `comments/` its comments, one Markdown file each (COM-01). A directory with no Ori data has no `.ori/`. A `.ori/` folder is never an entry: not listed, ordered, shown by Show hidden, matched by queries, or found by item search; comments reach queries only as comments (COM-12). Moving, copying, removing, or restoring a directory carries its metadata and comments. Why: ORI-92.
+
+## Root and containers
+
+A folder and a todo are both containers, so placement rules apply to them equally, with or without a query. The root cannot be renamed, moved, or deleted, including through a symlink to it ([links-and-symlinks.md](../features/links-and-symlinks.md) LNK-04, ORI-142). Its `.ori/` also holds the settings, schema version, shared view state ([state-and-persistence.md](state-and-persistence.md) ST-05), trash, cache, and saved views; only `.ori/views` is an ordinary hidden directory users may browse. None of these appear as rows, in queries, or in item search, and the trash shows only through the Trash page ([organizing-entries.md](../features/organizing-entries.md) ORG-06). Legacy fields of retired features survive every edit and show nowhere ([todos.md](../features/todos.md) TDO-15).
+
+## Client profiles
+
+### TUI
+
+- MOD-10: Type glyphs stay instead of an `icon` emoji, because terminals disagree on emoji cell width.
+

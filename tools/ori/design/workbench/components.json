@@ -1,0 +1,1746 @@
+{
+  "_help": "One entry per inspectable component. key: the name shown. term: a glossary.md term (definition comes from there), or null with a 'definition'. web: true when Ori web stamps the component as data-component=\"<kebab-case name>\" (src/web/e2e/design.e2e.ts checks it), false when web desktop lacks it; skin: CSS selectors in the workbench's iPhone skin, an empty list when the skin lacks it (drawn dashed); clients: locators in the native clients, regexes over the macOS app's Rune element keys (desktop; a row's marker `component:<uid>:<tag>` names its components directly) and the iOS app's accessibility identifiers or `type:<element type>` (ios), read by scripts/parity-components.ts; the TUI is out of scope (design/parity/README.md). contracts: IDs that govern it; the panel also finds every passage naming the term or citing these IDs. pa: platform-adaptation rows to show beside it (rows whose contracts overlap are added automatically). note: shown under the definition. variants: dimension -> values (the catalogue) and skin (the iPhone skin's data attribute); web stamps them as data-variant=\"dimension:value …\". shows: object attribute (design/parity/objects.json) -> the variants of this component that show it ({} for any). kind \"action\": a component for an action, named by the dispatcher's action names in 'actions' (arrange:up for arrange with kind up), with 'triggers' saying how each platform invokes it; actionComponents maps more dispatcher actions to element components. via: a component shown only as a kind of another component (no selectors of its own). contentsKinds: the component each Contents kind links to. types: the glossary term each item type links to. scenes (bottom): PA row -> named state core.js can put both skins into. contains: the components this one holds directly, in the order a tree prints them (scripts/parity-trees.ts re-parents every node to its nearest containing ancestor); implicit: no client draws it as an element, so the tree synthesizes it where its parts sit; sequence: its children are rows in draw order, not parts. treeRoots: the order of top-level nodes.",
+  "components": {
+    "Main area": {
+      "term": "Main area",
+      "web": true,
+      "skin": [],
+      "contracts": [],
+      "aliases": [
+        "main area"
+      ],
+      "note": "iOS has no separate main area: the screen is the page, one at a time on a single stack.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      },
+      "contains": [
+        "pane"
+      ],
+      "implicit": true
+    },
+    "Page": {
+      "term": "Page",
+      "web": true,
+      "skin": [
+        ".ios-page"
+      ],
+      "contracts": [
+        "NAV-01",
+        "NAV-02"
+      ],
+      "aliases": [
+        "page",
+        "opened item"
+      ],
+      "note": "The opened item's header (location, identity line, metadata drawer) followed by its contents. Desktop: one per tab, in a centred column. iOS: the pushed screen.",
+      "variants": {
+        "kind": {
+          "values": [
+            "folder",
+            "todo",
+            "file",
+            "trash"
+          ]
+        },
+        "state": {
+          "values": [
+            "ideal",
+            "empty",
+            "error",
+            "loading"
+          ]
+        }
+      },
+      "clients": {
+        "desktop": [
+          "^page:"
+        ],
+        "ios": []
+      },
+      "contains": [
+        "glyph",
+        "identity-line",
+        "field",
+        "metadata-drawer",
+        "contents",
+        "comments"
+      ]
+    },
+    "Item": {
+      "term": "Item",
+      "web": true,
+      "skin": [
+        ".row[data-press]"
+      ],
+      "contracts": [
+        "INT-01",
+        "INT-02",
+        "INT-15"
+      ],
+      "aliases": [
+        "row",
+        "entry row",
+        "result row"
+      ],
+      "note": "Every row in the main area that represents something. Its type (todo, folder, text, file, link, symlink; a heading is a text) and whether it is placed here or a query result are details of the item, shown when you hover or click it.",
+      "variants": {
+        "type": {
+          "values": [
+            "todo",
+            "folder",
+            "query",
+            "text",
+            "heading",
+            "file",
+            "link",
+            "symlink"
+          ],
+          "skin": "data-type"
+        },
+        "placement": {
+          "values": [
+            "placed",
+            "result",
+            "trash"
+          ],
+          "skin": "data-placement"
+        }
+      },
+      "clients": {
+        "desktop": [
+          "^row:",
+          "^trash-row:"
+        ],
+        "ios": [
+          "type:cell"
+        ]
+      },
+      "shows": {
+        "text.presentationKind": {
+          "type": [
+            "heading",
+            "text"
+          ]
+        }
+      },
+      "contains": [
+        "gutter",
+        "glyph",
+        "label",
+        "fold",
+        "chip",
+        "open-control",
+        "disclosure"
+      ]
+    },
+    "Chip": {
+      "term": "Chip",
+      "web": true,
+      "skin": [
+        ".ios-chip"
+      ],
+      "contracts": [
+        "PRE-04",
+        "AGT-02",
+        "TDO-08",
+        "LNK-02"
+      ],
+      "pa": [
+        "PA-47"
+      ],
+      "aliases": [
+        "chip",
+        "chips"
+      ],
+      "note": "A pill after the label showing state. Standing chips (error, reply, review ask, overdue schedule) always show; quiet ones (schedule, blocked, link, agent, symlink, parent) show on desktop on hover beside the Open control. On desktop a todo result has no parent chip; its home is in its properties (PA-47). The demo: Return the library books is overdue on Today; views/folders (the left pane's second tab) shows parent chips. iOS rows show no chips but the Replied chip (PRE-04, PA-47).",
+      "variants": {
+        "kind": {
+          "values": [
+            "error",
+            "reply",
+            "review",
+            "overdue",
+            "schedule",
+            "blocked",
+            "waiting",
+            "url",
+            "away",
+            "agent",
+            "symlink",
+            "result"
+          ],
+          "skin": "data-chip"
+        }
+      },
+      "shows": {
+        "todo.schedule": {
+          "kind": [
+            "schedule",
+            "overdue"
+          ]
+        },
+        "todo.blocked": {
+          "kind": [
+            "blocked",
+            "waiting"
+          ]
+        },
+        "todo.review": {
+          "kind": [
+            "review"
+          ]
+        },
+        "todo.url": {
+          "kind": [
+            "url"
+          ]
+        },
+        "todo.assignee": {
+          "kind": [
+            "agent",
+            "reply",
+            "away"
+          ]
+        },
+        "symlink.targetPath": {
+          "kind": [
+            "symlink"
+          ]
+        },
+        "item.parent": {
+          "kind": [
+            "result"
+          ]
+        }
+      },
+      "clients": {
+        "desktop": [
+          "^chip:"
+        ],
+        "ios": [
+          "^chip-"
+        ]
+      }
+    },
+    "Open control": {
+      "term": "Open control",
+      "web": true,
+      "skin": [],
+      "contracts": [
+        "INT-15",
+        "NAV-02"
+      ],
+      "aliases": [
+        "Open",
+        "open pill"
+      ],
+      "note": "The Open pill at a desktop row's right end, on hover. Desktop only: iOS has no hover; a tap on the row or its chevron opens.",
+      "clients": {
+        "desktop": [
+          "^open:"
+        ],
+        "ios": []
+      }
+    },
+    "Gutter": {
+      "term": "Gutter",
+      "web": true,
+      "skin": [],
+      "contracts": [
+        "PLC-06",
+        "NEW-02"
+      ],
+      "aliases": [
+        "gutter"
+      ],
+      "note": "The hover margin left of a desktop row: the Add control and the drag handle (and a todo's or heading's disclosure beside them). Desktop only.",
+      "clients": {
+        "desktop": [
+          "^handle:"
+        ],
+        "ios": []
+      },
+      "contains": [
+        "add-control",
+        "drag-handle"
+      ],
+      "implicit": true
+    },
+    "Add control": {
+      "term": "Add control",
+      "web": true,
+      "skin": [],
+      "contracts": [
+        "NEW-01",
+        "NEW-02"
+      ],
+      "pa": [
+        "PA-36"
+      ],
+      "aliases": [
+        "+",
+        "add"
+      ],
+      "note": "The gutter's +: a draft below the row, or above with Alt. Desktop only: iOS adds from the + button or the row menu.",
+      "clients": {
+        "desktop": [
+          "^add:"
+        ],
+        "ios": []
+      }
+    },
+    "Disclosure": {
+      "term": "Disclosure",
+      "web": true,
+      "skin": [
+        ".chev[data-expand]"
+      ],
+      "contracts": [
+        "DIS-01",
+        "DIS-02",
+        "INT-08"
+      ],
+      "pa": [
+        "PA-04"
+      ],
+      "aliases": [
+        "disclosure",
+        "chevron"
+      ],
+      "note": "Expands or collapses a row's contents. Desktop: in the left gutter on hover. iOS: the trailing chevron.",
+      "clients": {
+        "desktop": [
+          "^disclose:"
+        ],
+        "ios": []
+      }
+    },
+    "Glyph": {
+      "term": "Glyph",
+      "web": true,
+      "skin": [
+        ".row[data-press] .glyph"
+      ],
+      "contracts": [
+        "AGT-02",
+        "INT-15",
+        "TDO-02",
+        "TDO-03",
+        "TDO-04"
+      ],
+      "aliases": [
+        "glyph",
+        "checkbox"
+      ],
+      "pa": [
+        "PA-05"
+      ],
+      "note": "A todo's checkbox, the folder icon, the file and link icons; texts have none. A todo's state is its shape; while an assigned agent is working, watching, needs permission, has a question, or failed, that state wins the glyph as a mark inside a plain box in the agent's colour (the demo: Book the furnace service is working, Renew passport has a question). Clicking or tapping it still completes or reopens the todo, on the web and iOS alike; the session opens from the robot chip or the Assignee field. Press and hold on iOS opens the status chooser.",
+      "variants": {
+        "type": {
+          "values": [
+            "todo",
+            "folder",
+            "file",
+            "link",
+            "query"
+          ],
+          "skin": "data-type"
+        },
+        "state": {
+          "values": [
+            "ready",
+            "backlog",
+            "active",
+            "review",
+            "blocked",
+            "scheduled",
+            "done",
+            "closed",
+            "agent-working",
+            "agent-watching",
+            "agent-permission",
+            "agent-question",
+            "agent-failed"
+          ],
+          "skin": "data-state"
+        }
+      },
+      "shows": {
+        "todo.status": {
+          "type": [
+            "todo"
+          ]
+        },
+        "folder.type": {
+          "type": [
+            "folder",
+            "query"
+          ]
+        },
+        "file.type": {
+          "type": [
+            "file"
+          ]
+        },
+        "link.type": {
+          "type": [
+            "link"
+          ]
+        }
+      },
+      "clients": {
+        "desktop": [
+          "^header-check$"
+        ],
+        "ios": [
+          "^glyph-"
+        ]
+      }
+    },
+    "Label": {
+      "term": "Label",
+      "web": true,
+      "skin": [
+        ".row[data-press] .label"
+      ],
+      "contracts": [
+        "INT-15"
+      ],
+      "aliases": [
+        "label",
+        "title"
+      ],
+      "note": "A todo's title, a folder's or file's name, a text's content. Breadcrumbs and tabs show the same label cut to one line.",
+      "variants": {
+        "type": {
+          "values": [
+            "todo",
+            "folder",
+            "query",
+            "text",
+            "heading",
+            "file",
+            "link",
+            "symlink"
+          ],
+          "skin": "data-type"
+        }
+      },
+      "shows": {
+        "todo.title": {
+          "type": [
+            "todo"
+          ]
+        },
+        "folder.name": {
+          "type": [
+            "folder"
+          ]
+        },
+        "text.text": {
+          "type": [
+            "text",
+            "heading"
+          ]
+        },
+        "file.name": {
+          "type": [
+            "file"
+          ]
+        },
+        "link.title": {
+          "type": [
+            "link"
+          ]
+        },
+        "symlink.name": {
+          "type": [
+            "symlink"
+          ]
+        }
+      },
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Contents": {
+      "term": "Contents",
+      "web": true,
+      "skin": [
+        ".list",
+        ".contents"
+      ],
+      "contracts": [
+        "DIS-01",
+        "DIS-02"
+      ],
+      "pa": [
+        "PA-04"
+      ],
+      "aliases": [
+        "contents",
+        "expanded"
+      ],
+      "note": "What an item holds: the indented area under an expanded row, and the page body under the header. Its kind is a detail: entries (and results) for a folder or todo, a preview for a file, details for a link.",
+      "variants": {
+        "kind": {
+          "values": [
+            "entries",
+            "preview",
+            "details"
+          ],
+          "skin": "data-contents"
+        },
+        "state": {
+          "values": [
+            "ideal",
+            "empty"
+          ]
+        }
+      },
+      "clients": {
+        "desktop": [
+          "^rows$"
+        ],
+        "ios": []
+      },
+      "contains": [
+        "item",
+        "field",
+        "metadata-drawer",
+        "ghost-row",
+        "group-heading",
+        "filtered-row",
+        "preview",
+        "comments",
+        "draft"
+      ],
+      "sequence": true
+    },
+    "Entries": {
+      "term": "Entry",
+      "via": "Contents",
+      "web": [],
+      "skin": [],
+      "contracts": [
+        "DIS-01",
+        "DIS-02"
+      ],
+      "aliases": [
+        "entries",
+        "entry"
+      ],
+      "note": "A folder's or todo's contents: its entries plus any query results. Shown as Contents of kind entries; each one is an Item.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Preview": {
+      "term": "Preview",
+      "web": true,
+      "skin": [
+        ".row.file-line"
+      ],
+      "contracts": [
+        "DIS-02"
+      ],
+      "pa": [
+        "PA-04"
+      ],
+      "aliases": [
+        "preview"
+      ],
+      "note": "A file's contents, shown as read-only lines under its row when expanded. The area around them is Contents of kind preview.",
+      "shows": {
+        "file.body": {}
+      },
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Group heading": {
+      "term": "Group heading",
+      "web": true,
+      "skin": [
+        ".row.group"
+      ],
+      "contracts": [],
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Filtered row": {
+      "term": "Filtered row",
+      "web": true,
+      "skin": [
+        ".row.filtered"
+      ],
+      "contracts": [],
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Ghost row": {
+      "term": null,
+      "definition": "The one row an expanded todo or folder with no contents shows, offering to add the first one.",
+      "web": true,
+      "skin": [
+        ".ghost-row"
+      ],
+      "contracts": [],
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Expansion": {
+      "term": "Expansion",
+      "web": false,
+      "skin": [],
+      "contracts": [
+        "INT-08",
+        "DIS-01",
+        "DIS-02"
+      ],
+      "aliases": [
+        "disclosure",
+        "expand"
+      ],
+      "pa": [
+        "PA-04"
+      ],
+      "note": "The act of revealing an item's contents under its row. Its control is the Disclosure; the Expand action shows the triggers.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Fold": {
+      "term": "Fold",
+      "web": true,
+      "skin": [
+        ".row.heading .chev"
+      ],
+      "contracts": [
+        "INT-08"
+      ],
+      "pa": [
+        "PA-04"
+      ],
+      "clients": {
+        "desktop": [
+          "^fold:"
+        ],
+        "ios": []
+      }
+    },
+    "Focus": {
+      "term": "Focus",
+      "web": true,
+      "skin": [],
+      "contracts": [
+        "INT-04"
+      ],
+      "aliases": [
+        "row cursor"
+      ],
+      "pa": [
+        "PA-01"
+      ],
+      "note": "iOS paints no cursor for touch.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Action target": {
+      "term": "Action target",
+      "web": true,
+      "skin": [
+        ".preview"
+      ],
+      "contracts": [
+        "INT-06",
+        "INT-09"
+      ],
+      "note": "iOS lifts a preview of the target above its context menu.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Contextual menu": {
+      "term": "Contextual menu",
+      "web": true,
+      "skin": [
+        ".cmenu"
+      ],
+      "contracts": [
+        "CMD-02"
+      ],
+      "pa": [
+        "PA-02"
+      ],
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Header menu": {
+      "term": "Contextual menu",
+      "web": true,
+      "skin": [
+        ".more-btn"
+      ],
+      "contracts": [
+        "CMD-02"
+      ],
+      "aliases": [
+        "header menu"
+      ],
+      "note": "The opened item's contextual menu, reached through its header (CMD-02).",
+      "clients": {
+        "desktop": [
+          "^page-menu:"
+        ],
+        "ios": []
+      }
+    },
+    "Drag handle": {
+      "term": "Drag handle",
+      "web": true,
+      "skin": [],
+      "contracts": [
+        "PLC-06",
+        "CMD-02"
+      ],
+      "aliases": [
+        "handle",
+        "drag handle"
+      ],
+      "pa": [
+        "PA-07"
+      ],
+      "note": "Drag to move the row, click for its row menu. Desktop only: iOS has no hover; press and hold the row instead.",
+      "clients": {
+        "desktop": [
+          "^handle:"
+        ],
+        "ios": []
+      }
+    },
+    "Draft": {
+      "term": "Draft",
+      "web": true,
+      "skin": [
+        ".fab"
+      ],
+      "contracts": [],
+      "aliases": [
+        "New Item"
+      ],
+      "note": "Where a new item starts. Desktop: one New Item button in the sidebar (no Add File, New Database or Quick Note there). iOS: the + button.",
+      "clients": {
+        "desktop": [
+          "^new-item$"
+        ],
+        "ios": [
+          "^new-item$"
+        ]
+      }
+    },
+    "Activation": {
+      "term": "Activation",
+      "web": false,
+      "skin": [],
+      "contracts": [
+        "INT-07",
+        "NAV-02"
+      ],
+      "aliases": [
+        "Open"
+      ],
+      "note": "Opening the item. Desktop: the Open control, Enter, or a click on the icon. iOS: tap the row; there is no separate control.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Location": {
+      "term": "Location",
+      "web": true,
+      "skin": [
+        ".titles .route"
+      ],
+      "contracts": [
+        "NAV-03",
+        "NAV-04"
+      ],
+      "aliases": [
+        "breadcrumb"
+      ],
+      "pa": [
+        "PA-18"
+      ],
+      "shows": {
+        "item.path": {}
+      },
+      "clients": {
+        "desktop": [
+          "^crumbs$"
+        ],
+        "ios": [
+          "type:navigationBar"
+        ]
+      }
+    },
+    "History": {
+      "term": "History",
+      "web": true,
+      "skin": [
+        ".back-btn"
+      ],
+      "contracts": [
+        "NAV-05"
+      ],
+      "aliases": [
+        "Back"
+      ],
+      "pa": [
+        "PA-17",
+        "PA-18"
+      ],
+      "note": "Desktop shows Back and Forward buttons left of the breadcrumbs (Taylor, 2026-11-29, ORI-186), as well as Cmd-[ and Cmd-] and the mouse's back button. Each desktop tab keeps its own history; iOS has one stack, which follows the focused desktop tab.",
+      "clients": {
+        "desktop": [
+          "^back$",
+          "^forward$"
+        ],
+        "ios": []
+      }
+    },
+    "Identity line": {
+      "term": "Identity line",
+      "web": true,
+      "skin": [
+        ".titles .title"
+      ],
+      "contracts": [
+        "NAV-01"
+      ],
+      "note": "iOS shows only the label in the bar; the glyph is gone.",
+      "shows": {
+        "todo.title": {},
+        "folder.name": {},
+        "file.name": {}
+      },
+      "clients": {
+        "desktop": [
+          "^title:"
+        ],
+        "ios": []
+      }
+    },
+    "Metadata drawer": {
+      "term": "Metadata drawer",
+      "web": true,
+      "skin": [
+        ".info-btn",
+        ".details-sheet"
+      ],
+      "contracts": [
+        "DIS-09",
+        "TDO-05"
+      ],
+      "pa": [
+        "PA-49"
+      ],
+      "aliases": [
+        "drawer",
+        "Details",
+        "metadata"
+      ],
+      "note": "One open-or-closed choice per item, shared by both skins. Desktop: field rows under the identity line, opened and closed from the seam below them, which shows on hover (as web desktop's DrawerSeam). iOS: the ⓘ button opens the Details sheet; closing the sheet closes the drawer. The web remembers the choice per item in the shared disclosure state; the workbench keeps it in the browser.",
+      "variants": {
+        "place": {
+          "values": [
+            "page",
+            "inline"
+          ]
+        },
+        "state": {
+          "values": [
+            "open",
+            "closed"
+          ]
+        }
+      },
+      "clients": {
+        "desktop": [
+          "^seam:"
+        ],
+        "ios": [
+          "^details-button$"
+        ]
+      }
+    },
+    "Layout": {
+      "term": "Layout",
+      "web": true,
+      "skin": [],
+      "contracts": [],
+      "note": "Both keep View As in the ··· menu, checked; the mock draws only the desktop one.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Grouping": {
+      "term": "Grouping",
+      "web": true,
+      "skin": [],
+      "contracts": [],
+      "aliases": [
+        "Group by"
+      ],
+      "note": "Both keep Group By in the ··· menu, checked; the mock draws only the desktop one.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Item search": {
+      "term": "Item search",
+      "web": true,
+      "skin": [
+        ".search"
+      ],
+      "contracts": [
+        "CMD-06"
+      ],
+      "aliases": [
+        "search"
+      ],
+      "note": "iOS: the search field on Home only.",
+      "clients": {
+        "desktop": [
+          "^search$"
+        ],
+        "ios": [
+          "^search-pill$"
+        ]
+      }
+    },
+    "Placement intent": {
+      "term": "Placement intent",
+      "web": true,
+      "skin": [
+        ".indicator"
+      ],
+      "contracts": [
+        "PLC-01",
+        "PLC-03",
+        "PLC-05",
+        "PLC-06"
+      ],
+      "aliases": [
+        "drop",
+        "drag"
+      ],
+      "pa": [
+        "PA-07"
+      ],
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Favourites": {
+      "term": null,
+      "definition": "Items pinned for quick reach, listed in the sidebar on desktop and on Home on iOS.",
+      "web": true,
+      "skin": [
+        ".home-favs"
+      ],
+      "contracts": [],
+      "aliases": [
+        "favourite"
+      ],
+      "clients": {
+        "desktop": [],
+        "ios": []
+      },
+      "contains": [
+        "favourite"
+      ],
+      "implicit": true
+    },
+    "Favourite": {
+      "term": null,
+      "definition": "One pinned item in the sidebar's favourites; a click opens it.",
+      "web": true,
+      "skin": [],
+      "contracts": [],
+      "aliases": [],
+      "note": "Desktop only; iOS lists favourites on Home.",
+      "clients": {
+        "desktop": [
+          "^fav:"
+        ],
+        "ios": []
+      }
+    },
+    "Swipe actions": {
+      "term": null,
+      "definition": "iOS shortcuts revealed by swiping a row: Delete, Move, Schedule. Each is also in the context menu.",
+      "web": false,
+      "skin": [
+        ".swipe-actions"
+      ],
+      "contracts": [
+        "CMD-03"
+      ],
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Tab": {
+      "term": null,
+      "definition": "One page in a desktop pane, with its own page, Back and Forward history, cursor, expansions and scroll. Cmd-click (or middle-click) opens a row, breadcrumb or favourite in a new tab after the current one; Cmd-T opens one at the root, Cmd-W closes it, Cmd-Shift-[ and ] step through a pane's tabs. Drag a tab along a strip, onto another pane, or near a pane's edge to split it.",
+      "web": true,
+      "skin": [],
+      "contracts": [],
+      "aliases": [
+        "tab"
+      ],
+      "note": "iOS has a single navigation stack and no tabs or panes; in this mock it shows the focused desktop pane's active tab.",
+      "clients": {
+        "desktop": [
+          "^tab:"
+        ],
+        "ios": []
+      }
+    },
+    "Pane": {
+      "term": null,
+      "definition": "A region of the desktop window holding a tab strip and the active tab's page; the window is a tree of side-by-side and stacked splits of panes. Cmd-\\ shows the active tab again in a new pane to the right, Cmd-Shift-\\ below; Cmd-Enter or Option-click opens a row to the side. A click makes a pane the focused one, and keys go to it. The same page in two panes stays live.",
+      "web": true,
+      "skin": [],
+      "contracts": [],
+      "aliases": [
+        "pane",
+        "split"
+      ],
+      "note": "iOS has a single navigation stack and no tabs or panes; in this mock it shows the focused desktop pane's active tab.",
+      "clients": {
+        "desktop": [
+          "^pane:"
+        ],
+        "ios": []
+      },
+      "contains": [
+        "sidebar-toggle",
+        "tab",
+        "history",
+        "location",
+        "header-menu",
+        "page"
+      ]
+    },
+    "Pane divider": {
+      "term": null,
+      "definition": "The line between two panes; drag it to resize them.",
+      "web": true,
+      "skin": [],
+      "contracts": [],
+      "note": "Desktop only.",
+      "clients": {
+        "desktop": [],
+        "ios": []
+      }
+    },
+    "Expand": {
+      "term": "Expansion",
+      "actions": [
+        "toggle expanded"
+      ],
+      "contracts": [
+        "DIS-01",
+        "DIS-02",
+        "INT-08"
+      ],
+      "pa": [
+        "PA-04"
+      ],
+      "aliases": [
+        "expand",
+        "collapse"
+      ],
+      "triggers": {
+        "desktop": "Click the disclosure in the left gutter (shown on hover), or → and ← on the cursor row.",
+        "ios": "Tap the trailing chevron."
+      },
+      "note": "Collapse is the same action undone; both reveal or hide the item's contents.",
+      "kind": "action"
+    },
+    "Open": {
+      "term": "Activation",
+      "actions": [
+        "open row",
+        "navigate"
+      ],
+      "contracts": [
+        "NAV-02",
+        "INT-07"
+      ],
+      "pa": [
+        "PA-35"
+      ],
+      "aliases": [
+        "Open"
+      ],
+      "triggers": {
+        "desktop": "Click the row's Open pill, Enter or ⌥↩ on the cursor row, or click a breadcrumb or favourite.",
+        "ios": "Tap the row, a favourite on Home, or Up from the title."
+      },
+      "kind": "action"
+    },
+    "Back": {
+      "term": "History",
+      "actions": [
+        "back"
+      ],
+      "contracts": [
+        "NAV-05"
+      ],
+      "pa": [
+        "PA-17",
+        "PA-18"
+      ],
+      "aliases": [
+        "Back"
+      ],
+      "triggers": {
+        "desktop": "The Back button left of the breadcrumbs, ⌘[, or the mouse's back button.",
+        "ios": "The back button or swipe from the left edge."
+      },
+      "kind": "action"
+    },
+    "Complete": {
+      "term": null,
+      "definition": "Mark a todo done, or reopen a done todo (TDO-03).",
+      "actions": [
+        "complete"
+      ],
+      "contracts": [
+        "TDO-03",
+        "TDO-04"
+      ],
+      "pa": [
+        "PA-05"
+      ],
+      "aliases": [
+        "Complete",
+        "Reopen"
+      ],
+      "triggers": {
+        "desktop": "Click the todo's checkbox, or X on the cursor row.",
+        "ios": "Tap the todo's checkbox."
+      },
+      "kind": "action"
+    },
+    "Open row menu": {
+      "term": "Contextual menu",
+      "actions": [
+        "open row menu",
+        "open more commands"
+      ],
+      "contracts": [
+        "CMD-02"
+      ],
+      "pa": [
+        "PA-02"
+      ],
+      "aliases": [
+        "row menu"
+      ],
+      "triggers": {
+        "desktop": "Click the row handle, right-click the row, or the context-menu key.",
+        "ios": "Press and hold the row."
+      },
+      "kind": "action"
+    },
+    "Reorder": {
+      "term": null,
+      "definition": "Move a row up or down among its siblings (PLC-03), keeping its parent.",
+      "actions": [
+        "arrange:up",
+        "arrange:down"
+      ],
+      "contracts": [
+        "PLC-03",
+        "PLC-06"
+      ],
+      "pa": [
+        "PA-07"
+      ],
+      "aliases": [
+        "Move up",
+        "Move down",
+        "reorder"
+      ],
+      "triggers": {
+        "desktop": "⌥↑ / ⌥↓ (⌥K / ⌥J), or More › Move Up / Move Down.",
+        "ios": "More… › Move Up / Move Down."
+      },
+      "kind": "action"
+    },
+    "Indent": {
+      "term": null,
+      "definition": "Move a row into the folder or todo above it, as its last entry (PLC-05).",
+      "actions": [
+        "arrange:indent"
+      ],
+      "contracts": [
+        "PLC-05"
+      ],
+      "pa": [
+        "PA-07"
+      ],
+      "aliases": [
+        "Indent"
+      ],
+      "triggers": {
+        "desktop": "Tab on the cursor row, or More › Indent.",
+        "ios": "More… › Indent."
+      },
+      "kind": "action"
+    },
+    "Outdent": {
+      "term": null,
+      "definition": "Move a row out of its parent, to just below it (PLC-05).",
+      "actions": [
+        "arrange:outdent"
+      ],
+      "contracts": [
+        "PLC-05"
+      ],
+      "pa": [
+        "PA-07"
+      ],
+      "aliases": [
+        "Outdent"
+      ],
+      "triggers": {
+        "desktop": "Shift-Tab on the cursor row, or More › Outdent.",
+        "ios": "More… › Outdent."
+      },
+      "kind": "action"
+    },
+    "Drag to place": {
+      "term": "Placement intent",
+      "actions": [
+        "drag start",
+        "drop",
+        "drag cancel"
+      ],
+      "contracts": [
+        "PLC-01",
+        "PLC-06"
+      ],
+      "pa": [
+        "PA-07"
+      ],
+      "aliases": [
+        "drag",
+        "drop"
+      ],
+      "triggers": {
+        "desktop": "Drag the row handle; the line shows where it lands, further right to nest.",
+        "ios": "Press and hold the row, then drag."
+      },
+      "kind": "action"
+    },
+    "Move focus": {
+      "term": "Focus",
+      "actions": [
+        "set cursor",
+        "move cursor"
+      ],
+      "contracts": [
+        "INT-04"
+      ],
+      "pa": [
+        "PA-01"
+      ],
+      "aliases": [
+        "cursor"
+      ],
+      "triggers": {
+        "desktop": "Click a row, or J / K and the arrow keys.",
+        "ios": "None: touch has no cursor."
+      },
+      "kind": "action"
+    },
+    "Palette": {
+      "term": "Palette",
+      "definition": "A floating, modal text input with a list of options beneath it: type to filter, pick one. Item search, command search and the choosers (Move to, Add to, Link to item, Link to session, Choose blocker, Send to, agents) all use it.",
+      "web": true,
+      "contracts": [
+        "CMD-04",
+        "CMD-06"
+      ],
+      "aliases": [
+        "palette",
+        "search panel"
+      ],
+      "note": "Web: the SearchPanel component, centred over a dimmed page on desktop and full-screen on a phone. The native desktop app builds the same panel.",
+      "clients": {
+        "desktop": [
+          "^palette$"
+        ],
+        "ios": [
+          "^palette$"
+        ]
+      }
+    },
+    "Command bar": {
+      "term": null,
+      "definition": "A searchable list of the commands available for the current target, the focused row or selection, else the open page, each with its key. Running one closes the bar and runs it (CMD-06). The TUI's command bar is also its contextual menu (PA-02); on the web and the native desktop it is the palette's command search.",
+      "web": true,
+      "skin": [
+        ".cmd-sheet"
+      ],
+      "contracts": [
+        "CMD-02",
+        "CMD-03",
+        "CMD-06",
+        "CMD-09"
+      ],
+      "pa": [
+        "PA-02"
+      ],
+      "aliases": [
+        "command bar",
+        "command search",
+        "search panel"
+      ],
+      "note": "Desktop: ⌘K or Ctrl-K (the browser may take ⌘K), a Spotlight-style panel over the focused pane. iOS: the More… sheet (OriCommandSheet), the row's commands grouped and searchable, opened from the context menu; no key opens it, and the page's commands stay in the ··· menu. The list follows Ori web's src/client/commands.ts and search panel today; it will come from ori-view's row_commands (step 2b) when that lands.",
+      "clients": {
+        "desktop": [
+          "^palette$"
+        ],
+        "ios": [
+          "^palette$"
+        ]
+      }
+    },
+    "More commands": {
+      "term": "Command search",
+      "web": true,
+      "skin": [
+        ".sheet:not(.cmd-sheet)"
+      ],
+      "contracts": [
+        "CMD-02",
+        "CMD-03",
+        "CMD-06"
+      ],
+      "aliases": [
+        "More"
+      ],
+      "note": "Desktop: a More submenu; iOS: a More… sheet.",
+      "clients": {
+        "desktop": [
+          "^palette$"
+        ],
+        "ios": []
+      }
+    },
+    "Command search": {
+      "term": "Command search",
+      "kind": "action",
+      "actions": [
+        "open command bar",
+        "close command bar"
+      ],
+      "contracts": [
+        "CMD-06",
+        "CMD-03"
+      ],
+      "pa": [
+        "PA-02"
+      ],
+      "aliases": [
+        "command search"
+      ],
+      "triggers": {
+        "desktop": "⌘K or Ctrl-K, then type: commands whose label equals or starts with the query come first, then fuzzy matches; ↩ runs the selected one.",
+        "ios": "Press and hold a row › More…, then the Search Commands field."
+      },
+      "note": "Opens the Command bar; the command that runs is named on the last-action line."
+    },
+    "Sidebar toggle": {
+      "term": null,
+      "definition": "The toolbar button that hides or shows the desktop sidebar; ⌃⌘S does the same. The choice is remembered. With the sidebar hidden, the traffic lights and the button move to the top-left of the main area and the first tab strip makes room for them.",
+      "web": true,
+      "skin": [],
+      "contracts": [],
+      "aliases": [
+        "sidebar"
+      ],
+      "note": "Desktop only: iOS has no sidebar. The web uses ⌘\\ for this, which the workbench gives to Split right, as the native desktop app does.",
+      "clients": {
+        "desktop": [
+          "^sidebar-toggle$"
+        ],
+        "ios": []
+      }
+    },
+    "Toggle sidebar": {
+      "term": null,
+      "definition": "Hide or show the desktop sidebar.",
+      "actions": [
+        "toggle sidebar"
+      ],
+      "contracts": [],
+      "aliases": [
+        "sidebar"
+      ],
+      "triggers": {
+        "desktop": "Click the sidebar button, or ⌃⌘S.",
+        "ios": "None: iOS has no sidebar."
+      },
+      "kind": "action"
+    },
+    "Toggle metadata": {
+      "term": "Metadata drawer",
+      "actions": [
+        "toggle metadata"
+      ],
+      "contracts": [
+        "DIS-09"
+      ],
+      "pa": [
+        "PA-49"
+      ],
+      "aliases": [
+        "Details",
+        "metadata"
+      ],
+      "triggers": {
+        "desktop": "Click the seam under the identity line (it shows on hover).",
+        "ios": "Tap ⓘ to open Details; close the sheet to hide them."
+      },
+      "kind": "action"
+    },
+    "Field": {
+      "term": null,
+      "definition": "One field of an item's metadata (status, schedule, assignee, a query's expression…), as a row of the metadata drawer or of an expanded todo's properties.",
+      "web": true,
+      "skin": [
+        ".details-sheet .field"
+      ],
+      "contracts": [
+        "TDO-05",
+        "DIS-13"
+      ],
+      "aliases": [
+        "field row",
+        "property"
+      ],
+      "variants": {
+        "name": {
+          "values": [
+            "location",
+            "status",
+            "schedule",
+            "reminder",
+            "calendar",
+            "description",
+            "next",
+            "url",
+            "links",
+            "blocked",
+            "review",
+            "assignee",
+            "upvotes",
+            "expression",
+            "sort",
+            "group",
+            "order",
+            "filters"
+          ]
+        }
+      },
+      "shows": {
+        "todo.location": {
+          "name": [
+            "location"
+          ]
+        },
+        "todo.status": {
+          "name": [
+            "status"
+          ]
+        },
+        "todo.schedule": {
+          "name": [
+            "schedule"
+          ]
+        },
+        "todo.reminder": {
+          "name": [
+            "reminder"
+          ]
+        },
+        "todo.calendar": {
+          "name": [
+            "calendar"
+          ]
+        },
+        "todo.description": {
+          "name": [
+            "description"
+          ]
+        },
+        "todo.next": {
+          "name": [
+            "next"
+          ]
+        },
+        "todo.url": {
+          "name": [
+            "url"
+          ]
+        },
+        "todo.links": {
+          "name": [
+            "links"
+          ]
+        },
+        "todo.blocked": {
+          "name": [
+            "blocked"
+          ]
+        },
+        "todo.review": {
+          "name": [
+            "review"
+          ]
+        },
+        "todo.assignee": {
+          "name": [
+            "assignee"
+          ]
+        },
+        "todo.upvotes": {
+          "name": [
+            "upvotes"
+          ]
+        },
+        "folder.expression": {
+          "name": [
+            "expression"
+          ]
+        },
+        "folder.sort": {
+          "name": [
+            "sort"
+          ]
+        },
+        "folder.group": {
+          "name": [
+            "group"
+          ]
+        },
+        "folder.order": {
+          "name": [
+            "order"
+          ]
+        },
+        "folder.filters": {
+          "name": [
+            "filters"
+          ]
+        }
+      },
+      "clients": {
+        "desktop": [
+          "^hfield:"
+        ],
+        "ios": [
+          "^details-"
+        ]
+      },
+      "contains": [
+        "gutter"
+      ]
+    },
+    "Sync dot": {
+      "term": null,
+      "definition": "A small dot at the top right of the window that shows only while the app cannot vouch that what is on screen is current: at launch, when the window regains focus or the machine wakes, and while change polls fail. It waits a short grace period after focus so a quick confirmation shows nothing, goes as soon as a poll succeeds and any reload it asked for has landed, is amber while catching up and muted red when the workspace cannot be reached, and its tooltip says which (\"Catching up with my-pc\u2026\", \"Can't reach my-pc\"). Routine syncs while the window is focused and connected never show it.",
+      "web": false,
+      "skin": [],
+      "contracts": [],
+      "aliases": [
+        "sync dot",
+        "sync indicator"
+      ],
+      "note": "Desktop only: the web and iOS clients show no sync state. The native desktop app draws it (src/desktop/src/sync.rs, view.rs).",
+      "clients": {
+        "desktop": [
+          "^sync-dot"
+        ],
+        "ios": []
+      }
+    },
+    "Toast": {
+      "term": null,
+      "definition": "A transient message above the foot of the window: an error, or a notice with an action.",
+      "web": true,
+      "skin": [
+        ".toast"
+      ],
+      "aliases": [
+        "toast",
+        "notice"
+      ],
+      "contracts": [],
+      "variants": {
+        "kind": {
+          "values": [
+            "error",
+            "notice"
+          ]
+        }
+      },
+      "clients": {
+        "desktop": [
+          "^status$"
+        ],
+        "ios": [
+          "^notice$"
+        ]
+      }
+    },
+    "Comments": {
+      "term": null,
+      "definition": "The Comments section under a folder's or todo's entries.",
+      "web": true,
+      "skin": [],
+      "aliases": [
+        "comments"
+      ],
+      "contracts": [],
+      "shows": {
+        "todo.comments": {},
+        "folder.comments": {}
+      },
+      "clients": {
+        "desktop": [],
+        "ios": [
+          "^comments-header$"
+        ]
+      }
+    },
+    "Selection pill": {
+      "term": null,
+      "definition": "The floating toolbar with the selection's count and actions.",
+      "web": true,
+      "skin": [],
+      "aliases": [
+        "selection pill",
+        "selection toolbar"
+      ],
+      "contracts": [],
+      "clients": {
+        "desktop": [
+          "^selection-pill$"
+        ],
+        "ios": []
+      }
+    }
+  },
+  "scenes": {
+    "PA-01": "focus",
+    "PA-02": "row-menu",
+    "PA-04": "expanded",
+    "PA-07": "dragging",
+    "PA-17": "deep-route",
+    "PA-18": "deep-route"
+  },
+  "types": {
+    "todo": {
+      "term": "Titled item"
+    },
+    "folder": {
+      "term": "Folder"
+    },
+    "text": {
+      "term": "Text"
+    },
+    "heading": {
+      "term": "Heading"
+    },
+    "file": {
+      "term": "Named file"
+    },
+    "link": {
+      "term": "Link entry"
+    },
+    "symlink": {
+      "term": "Symlink entry"
+    }
+  },
+  "contentsKinds": {
+    "entries": {
+      "component": "Entries"
+    },
+    "entries and results": {
+      "component": "Entries"
+    },
+    "preview": {
+      "component": "Preview"
+    },
+    "details": {
+      "component": null,
+      "term": "Link entry"
+    }
+  },
+  "actionComponents": {
+    "Tab": [
+      "new tab",
+      "close tab",
+      "select tab",
+      "move tab"
+    ],
+    "Pane": [
+      "split",
+      "open to side",
+      "resize"
+    ],
+    "Swipe actions": [
+      "swipe row"
+    ]
+  },
+  "treeRoots": [
+    "sidebar-toggle",
+    "item-search",
+    "draft",
+    "favourites",
+    "main-area",
+    "location",
+    "page",
+    "contents",
+    "item"
+  ]
+}

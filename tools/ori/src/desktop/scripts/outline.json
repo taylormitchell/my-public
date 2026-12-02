@@ -1,0 +1,19 @@
+{"events": [
+  {"t": 0.30, "type": "tap", "key": "f:drawer.rune-spike.short-note.md"},
+  {"t": 0.60, "type": "key", "name": "End"},
+  {"t": 0.90, "type": "key", "name": "Enter"},
+  {"t": 1.10, "type": "type", "text": "Typed in Rune", "every": 0.05},
+  {"t": 2.00, "type": "mark", "name": "typed"},
+  {"t": 2.20, "type": "key", "name": "Up"},
+  {"t": 2.50, "type": "key", "name": "Up"},
+  {"t": 2.80, "type": "key", "name": "Up"},
+  {"t": 3.10, "type": "mark", "name": "wrapped"},
+  {"t": 3.30, "type": "tap", "key": "f:drawer.rune-spike.plan-the-desktop-client.md"},
+  {"t": 3.60, "type": "key", "name": "Tab"},
+  {"t": 4.00, "type": "mark", "name": "indented"},
+  {"t": 4.20, "type": "key", "name": "Escape"},
+  {"t": 4.40, "type": "key", "name": "Down"},
+  {"t": 4.60, "type": "key", "name": "Down"},
+  {"t": 4.90, "type": "mark", "name": "cursor"},
+  {"t": 5.20, "type": "mark", "name": "end"}
+]}
