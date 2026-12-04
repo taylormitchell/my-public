@@ -31,7 +31,6 @@ pub struct Engine {
     /// Set while `index_rebuild` walks the workspace, which it does without holding the index lock.
     pub(crate) building: std::sync::atomic::AtomicBool,
     pub(crate) root: PathBuf,
-    canonical_root: PathBuf,
     settings: std::sync::Mutex<(Stamp, std::sync::Arc<Settings>)>,
 }
 
@@ -124,8 +123,7 @@ pub(crate) struct Backed {
 
 impl Engine {
     pub fn open(root: impl AsRef<Path>) -> Result<Engine> {
-        let root = root.as_ref().to_path_buf();
-        let canonical_root = fs::canonicalize(&root).map_err(io)?;
+        let root = fs::canonicalize(root.as_ref()).map_err(io)?;
         let stamp = settings_stamp(&root);
         let settings = std::sync::Arc::new(read_settings(&root)?);
         Ok(Engine {
@@ -135,7 +133,6 @@ impl Engine {
             building: std::sync::atomic::AtomicBool::new(false),
             settings: std::sync::Mutex::new((stamp, settings)),
             root,
-            canonical_root,
         })
     }
 
@@ -426,7 +423,7 @@ impl Engine {
         let Ok(stat) = fs::symlink_metadata(&absolute) else { return Ok(None) };
         if !path.is_empty() {
             let parent = fs::canonicalize(absolute.parent().unwrap()).map_err(io)?;
-            if !parent.starts_with(&self.canonical_root) {
+            if !parent.starts_with(&self.root) {
                 return Err(Error::Invalid(format!("Item path escapes configured root: {path}")));
             }
             if self.ignored(path, stat.is_dir()) {
@@ -616,7 +613,7 @@ impl Engine {
 
     fn symlink_target(&self, absolute: &Path) -> Option<String> {
         let target = fs::canonicalize(absolute).ok()?;
-        let relative = target.strip_prefix(&self.canonical_root).ok()?;
+        let relative = target.strip_prefix(&self.root).ok()?;
         Some(relative.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"))
     }
 
