@@ -7,7 +7,7 @@ import { commitEditorsBeforeLeave } from "./editor-recovery";
 import { recordRecent } from "./recent";
 import { entryRowKey } from "../../client/rows";
 import { viewReadKey, type ViewRead } from "../../client/store";
-import { hasFinePointer } from "./desktop";
+import { isDesktop } from "./desktop";
 import { MOUNT_ROW_EVENT, rowAtViewportY } from "./row-cursor";
 import { commentDirectoryPath, isCommentPath } from "../../client/comments";
 import type { Place } from "../../client/actions";
@@ -305,7 +305,7 @@ export function focusEntryPath(path: string): void {
     const row = keyedRow?.closest<HTMLElement>(".row-with-actions, .row, .section-title")
       ?? Array.from(document.querySelectorAll<HTMLElement>("[data-entry-path]"))
         .find((element) => element.dataset.entryPath === path);
-    const target = row?.classList.contains("text-item") || (keyedRow && hasFinePointer()) ? keyedRow ?? row
+    const target = row?.classList.contains("text-item") || (keyedRow && isDesktop()) ? keyedRow ?? row
       : row?.querySelector<HTMLElement>(".item-main, textarea, input")
         ?? row?.querySelector<HTMLElement>(".text-item")
         ?? row?.querySelector<HTMLElement>("[data-row-key]");
@@ -541,7 +541,7 @@ function sameZooms(left: DirectoryZoom[], right: DirectoryZoom[]): boolean {
 
 function focusRow(row: HTMLElement | null): void {
   if (!row) return;
-  const target = hasFinePointer() ? row : row.querySelector<HTMLElement>(".item-main, textarea, input")
+  const target = isDesktop() ? row : row.querySelector<HTMLElement>(".item-main, textarea, input")
     ?? (row.classList.contains("text-item") ? row : null);
   if (!target) return;
   if (target.dataset.rowKey !== undefined) target.tabIndex = -1;

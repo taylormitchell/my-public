@@ -3,7 +3,7 @@ import { actionTargetRows, type SelectionRow } from "../../../client/interaction
 import { displayTitle } from "../../../client/types";
 import { isFlatLayout, isGridLayout } from "../../../shared/layout";
 import { store } from "../../lib/api";
-import { hasFinePointer } from "../../lib/desktop";
+import { isDesktop } from "../../lib/desktop";
 import { isSwitchingEditors, useCompose } from "../../lib/compose";
 import type { DraftRow } from "../../../client/drafts";
 import { commitEditorsBeforeLeave } from "../../lib/editor-recovery";
@@ -169,7 +169,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
   const rowElements = () => Array.from(container.querySelectorAll<HTMLElement>("[data-row-key]"));
   const rowElement = (key: string) => container.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(key)}"]`);
   const hasEditor = (element: HTMLElement) => element.querySelector("input:not([type=checkbox]), textarea") !== null;
-  const fine = hasFinePointer;
+  const fine = isDesktop;
   const fieldElements = () => fine() ? Array.from(container.querySelectorAll<HTMLElement>(".page-header [data-row-key][data-field]")).filter((element) => !element.closest("[hidden]")) : [];
   const inGrid = () => isGridLayout(store.getState().layout);
   const unfocused = () => {

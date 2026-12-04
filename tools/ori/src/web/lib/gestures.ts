@@ -37,6 +37,8 @@ type Options = {
   /** A held row that was released without moving. */
   onHold(row: Row): void;
   onDrop(row: EntryRow, target: DropTarget): void;
+  /** The keys of the rows a drag of `row` carries: the selection it belongs to, or itself. */
+  carried(row: Row): string[];
   /** Whether Alt-dragging the row may place a link to what it shows. */
   canLink(row: Row): boolean;
   onLink(row: Row, target: DropTarget): void;
@@ -267,18 +269,22 @@ export class RowGestures {
     ghost.classList.remove("row-held");
     ghost.classList.add("drag-ghost");
     ghost.dataset.linkLabel = "Link";
+    const carried = new Set(this.options.carried(row));
+    if (carried.size > 1) ghost.dataset.count = `${carried.size} items`;
     ghost.style.width = `${rect.width}px`;
     ghost.style.left = `${rect.left}px`;
     document.body.append(ghost);
     press.element.classList.remove("row-held");
-    // The dragged row and its visible contents dim in place while it moves.
+    // The carried rows and their visible contents dim in place while they move.
     const source: HTMLElement[] = [];
     const sourceKeys = new Set<string>();
-    const start = rows.findIndex((candidate) => candidate.key === row.key);
-    for (let index = start; index < rows.length; index++) {
-      if (index > start && rows[index]!.depth <= row.depth) break;
-      sourceKeys.add(rows[index]!.key);
-      const element = elements.get(rows[index]!.key);
+    let carriedDepth: number | null = null;
+    for (const candidate of rows) {
+      if (carriedDepth !== null && candidate.depth <= carriedDepth) carriedDepth = null;
+      if (carriedDepth === null && carried.has(candidate.key)) carriedDepth = candidate.depth;
+      if (carriedDepth === null) continue;
+      sourceKeys.add(candidate.key);
+      const element = elements.get(candidate.key);
       if (element) source.push(element);
     }
     document.body.classList.add("dragging");

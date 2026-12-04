@@ -659,6 +659,11 @@ test.describe("selection", () => {
     await tapAction(page, "Move up", "Arrange");
     await poll(shown).toEqual([own[1]!.path, own[2]!.path, result.path, own[3]!.path, own[0]!.path]);
     await expect(page.locator(".row-with-actions.selected")).toHaveCount(4);
+
+    await dragOver(page, entryRow(page, own[2]!.path), entryRow(page, own[0]!.path), 0.9);
+    await expect(page.locator(".drag-ghost")).toHaveAttribute("data-count", "4 items");
+    await page.mouse.up();
+    await poll(shown).toEqual([own[0]!.path, own[1]!.path, own[2]!.path, result.path, own[3]!.path]);
   });
 });
 

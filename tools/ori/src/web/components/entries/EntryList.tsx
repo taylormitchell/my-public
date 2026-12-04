@@ -15,7 +15,7 @@ import { RowGestures, RubberBand } from "../../lib/gestures";
 import { PaneMirror } from "../../lib/pane-mirror";
 import { useSheet } from "../../lib/sheet";
 import { runRowAction, sheetActions } from "../../lib/actions";
-import { addInsideDraft, canLinkRow, linkRowsAt, moveEntry, openRowActions, queryOrderDrag } from "../../lib/row-actions";
+import { addInsideDraft, canLinkRow, draggedRowKeys, linkRowsAt, moveEntry, openRowActions, queryOrderDrag } from "../../lib/row-actions";
 import { SelectionToolbar, type ToolbarAction } from "../ui/SelectionToolbar";
 import { isCommentSectionRow, reuseRows, selectionRowFor, type Row, type RowState } from "../../../client/rows";
 import { CommentRowView, CommentSectionRowView } from "../comments/CommentRows";
@@ -174,6 +174,7 @@ export function EntryList({ pagePath, rowsOf }: { pagePath: string; rowsOf: RowS
           pagePath: () => pagePath,
           onHold: (row) => openRowActions(row, rowsOf(store.getState())),
           onDrop: (row, target) => void moveEntry(row, target, target.into),
+          carried: draggedRowKeys,
           canLink: canLinkRow,
           onLink: (row, target) => void linkRowsAt(row, target, target.into, rowsOf(store.getState())),
           flatDrag: queryOrderDrag,

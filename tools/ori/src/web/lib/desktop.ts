@@ -3,14 +3,14 @@ import { useSyncExternalStore } from "react";
 /**
  * The one place the web decides what device it is on. Each fact changes
  * layout or input only, never what a command does (PRODUCT.md). styles.css
- * uses the same two media queries.
+ * uses the same media query.
  */
 
-/** A mouse or trackpad, which gets hover affordances and the keyboard row cursor. */
-const FINE_POINTER_MEDIA = "(hover: hover) and (pointer: fine)";
-
-/** A fine pointer on a wide screen: the desktop layout, as opposed to the phone's. */
-export const DESKTOP_MEDIA = `${FINE_POINTER_MEDIA} and (min-width: 768px)`;
+/**
+ * A mouse or trackpad: the desktop layout, hover affordances and the keyboard
+ * row cursor, at any window width. Touch screens get the phone layout.
+ */
+const DESKTOP_MEDIA = "(hover: hover) and (pointer: fine)";
 
 /** Every row asks, and a query list is costly to make; its `matches` stays live. */
 const queries = new Map<string, MediaQueryList>();
@@ -22,10 +22,6 @@ function query(media: string): MediaQueryList {
     queries.set(media, list);
   }
   return list;
-}
-
-export function hasFinePointer(): boolean {
-  return query(FINE_POINTER_MEDIA).matches;
 }
 
 export function isDesktop(): boolean {

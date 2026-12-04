@@ -1,5 +1,5 @@
 import type { Row } from "../../client/rows";
-import { hasFinePointer } from "./desktop";
+import { isDesktop } from "./desktop";
 
 /** Dispatched on a row that is still a placeholder to mount it, synchronously, with the rows around it. */
 export const MOUNT_ROW_EVENT = "ori:mount-row";
@@ -53,7 +53,7 @@ export function returnFocus(opener: HTMLElement | null | undefined): void {
   const active = document.activeElement;
   if (active && active !== document.body && active !== document.documentElement) return;
   const hidden = !opener?.isConnected || opener.classList.contains("row-handle") || opener.closest("[data-field]") !== null;
-  if (hidden && hasFinePointer() && focusRowCursor()) return;
+  if (hidden && isDesktop() && focusRowCursor()) return;
   // The keyboard proxy only held focus for the gesture that opened the layer; refocusing it would raise the keyboard again.
   if (opener?.isConnected && !opener.classList.contains("keyboard-proxy")) opener.focus({ preventScroll: true });
 }

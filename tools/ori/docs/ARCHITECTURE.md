@@ -504,10 +504,10 @@ These are implementation mechanics, not exceptions to the recovery contract.
 Web edits land in the selected service's checkout; other hosts receive them through `my-sync`.
 
 [`src/web/lib/desktop.ts`](../src/web/lib/desktop.ts) is the one place the web
-decides what device it is on: a fine pointer (hover affordances and the
-keyboard row cursor), the desktop layout (a fine pointer on a wide screen), and
-a Mac keyboard for shortcut labels. These change layout and input only;
-`styles.css` uses the same media queries.
+decides what device it is on: a fine pointer, which gets the desktop layout,
+hover affordances and the keyboard row cursor at any window width, and a Mac
+keyboard for shortcut labels. These change layout and input only;
+`styles.css` uses the same media query.
 
 [`src/web/lib/backend.ts`](../src/web/lib/backend.ts) owns build-time backend
 configuration, URL resolution, and the browser's `ori:backend` localStorage

@@ -48,6 +48,12 @@ export async function moveEntry(row: EntryRow, destination: Destination, into: D
   return movedPath ?? null;
 }
 
+/** The keys of the rows a drag of `row` carries: the selection it belongs to, or itself (PLC-06). */
+export function draggedRowKeys(row: Row): string[] {
+  const { selectionHost, selectionRowKeys } = store.getState();
+  return selectionHost && selectionRowKeys.includes(row.key) ? selectionRowKeys : [row.key];
+}
+
 export function canLinkRow(row: Row): boolean {
   return canCopyRowsAsLink([row]);
 }
@@ -58,10 +64,8 @@ export function canLinkRow(row: Row): boolean {
  */
 export async function linkRowsAt(row: Row, destination: Destination, into: DropTarget["into"], visibleRows: Row[]): Promise<void> {
   const state = store.getState();
-  const { selectionHost, selectionRowKeys } = state;
-  const rows = selectionHost && selectionRowKeys.includes(row.key)
-    ? visibleRows.filter((candidate) => selectionRowKeys.includes(candidate.key))
-    : [row];
+  const keys = draggedRowKeys(row);
+  const rows = keys.length > 1 ? visibleRows.filter((candidate) => keys.includes(candidate.key)) : [row];
   const items = linkPasteItems(rows.filter(canLinkRow));
   if (!items.length) {
     state.setStatus("These rows cannot be linked");

@@ -17,7 +17,7 @@ Ori is a thin layer over files and folders. [PRODUCT.md](../../docs/PRODUCT.md) 
 | --- | --- | --- |
 | Principles | `foundations/`, `patterns/` | Invariants every feature and client keeps. They never name a client, a control's place, or a key. |
 | Feature specs | `features/` | What each feature does, in client-neutral terms. |
-| Client profiles | Each document's `## Client profiles` | How each client reaches the contracts: `### TUI`, `### Web` (phone and desktop alike), `### Web desktop` (a fine pointer and a window at least 768px wide), `### Web phone`, `### iOS` (the native iPhone app), `### macOS` (the native desktop app). |
+| Client profiles | Each document's `## Client profiles` | How each client reaches the contracts: `### TUI`, `### Web` (phone and desktop alike), `### Web desktop` (a fine pointer, at any window width), `### Web phone`, `### iOS` (the native iPhone app), `### macOS` (the native desktop app). |
 
 A contract is a paragraph that starts with its bold ID and title, states current behavior in the present tense, and ends with `Why: <decision IDs>.` when a decision explains it. IDs look like `NAV-04`, adaptations `PA-11`, decisions `ORI-82` and `DEC-14`, open questions `OD-12`.
 

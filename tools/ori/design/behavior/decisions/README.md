@@ -297,6 +297,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-184 | 2026-11-29 | Phone rows show only the overdue chip of the standing chips | current | [2026-11.md](2026-11.md) |
 | ORI-185 | 2026-11-29 | Desktop-only components are absent on phones | current | [2026-11.md](2026-11.md) |
 | ORI-186 | 2026-11-29 | Back and Forward buttons return, left of the breadcrumbs on desktop | current | [2026-11.md](2026-11.md) |
+| ORI-188 | 2026-12-04 | Dragging a selected row's handle carries the whole selection on every page | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |
