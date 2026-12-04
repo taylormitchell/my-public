@@ -37,10 +37,6 @@ if (values.metafile && result.metafile) {
   await Bun.write(`${outfile.replace(/\.m?js$/, "")}.meta.json`, JSON.stringify(result.metafile));
 }
 for (const output of result.outputs) console.log(output.path, output.size);
-// The bundle runs Ori's Rust engine, which it loads from beside itself.
+// The bundle loads the Rust engine from beside itself when this checkout has one, else downloads it (`engine.json`).
 const native = join(root, "core/dist/ori-node.node");
-if (!existsSync(native)) {
-  console.error(`Missing ${native}; run \`bun core/scripts/build-node.ts\` first`);
-  process.exit(1);
-}
-copyFileSync(native, join(dirname(outfile), "ori-node.node"));
+if (existsSync(native)) copyFileSync(native, join(dirname(outfile), "ori-node.node"));

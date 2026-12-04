@@ -7,7 +7,8 @@ import { z } from "zod";
 import * as contracts from "../contracts";
 import { SHARED_TABLE_ROUTES } from "../routes";
 import { OriViewStateSchema } from "../view-state";
-import { nativeLibraryPath, RustEngine } from "./engine";
+import { RustEngine } from "./engine";
+import { nativeLibraryPath } from "./native-library";
 
 const available = existsSync(nativeLibraryPath());
 

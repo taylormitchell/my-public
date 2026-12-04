@@ -28,6 +28,7 @@
     "build:view": "bun core/scripts/build-view.ts",
     "check:view": "bun core/scripts/build-view.ts --check",
     "build:node-cli": "bun scripts/build-node-cli.ts",
+    "publish:engine": "bun scripts/publish-engine.ts",
     "build:standalone": "bun scripts/build-standalone.ts",
     "generate": "bun scripts/generate-sdk.ts",
     "bench:interactions": "bun scripts/bench-interactions.ts",

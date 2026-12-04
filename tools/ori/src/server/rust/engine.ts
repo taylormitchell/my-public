@@ -1,9 +1,8 @@
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { OriRepositoryError } from "../repository-error";
 import type { OriItem } from "../contracts";
+import { nativeLibraryPath } from "./native-library";
 
 interface NativeEngine {
   call(method: string, input: string): Promise<string>;
@@ -17,17 +16,7 @@ type Answer = { ok: unknown } | { error: string; kind: "not-found" | "invalid" |
 
 const STATUS = { "not-found": 404, invalid: 400, conflict: 409, io: 400 } as const;
 
-/** Where `core/scripts/build-node.ts` puts the Node-API library. */
-export const NATIVE_LIBRARY = join(dirname(fileURLToPath(import.meta.url)), "../../../core/dist/ori-node.node");
-
 let native: NativeModule | null = null;
-
-/** `ORI_NATIVE_PATH`, the build in `core/dist`, or for a bundle (`build:node-cli`) the copy beside it. */
-export function nativeLibraryPath(): string {
-  if (process.env.ORI_NATIVE_PATH) return process.env.ORI_NATIVE_PATH;
-  const beside = join(dirname(fileURLToPath(import.meta.url)), "ori-node.node");
-  return !existsSync(NATIVE_LIBRARY) && existsSync(beside) ? beside : NATIVE_LIBRARY;
-}
 
 function loadNative(): NativeModule {
   if (native) return native;

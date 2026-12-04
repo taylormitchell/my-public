@@ -4,6 +4,7 @@ import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { Hono } from "hono";
 import { createOriApplication } from "../server/app";
+import { ensureNativeLibrary } from "../server/rust/native-library";
 import { ORI_CLIENT_HEADER } from "../shared/changes";
 import { createOriClient as createSdkClient, type OriClient } from "./client";
 import type { OpenCodeConnect } from "../server/opencode-session";
@@ -28,6 +29,7 @@ export async function connectEmbeddedOriClient(
   root: string,
   options: EmbeddedOriClientOptions = {},
 ): Promise<OriClient> {
+  await ensureNativeLibrary();
   return createEmbeddedOriClient(await realpath(root), options);
 }
 

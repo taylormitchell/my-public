@@ -11,7 +11,7 @@ import { createGoogleCalendar, type OriCalendar } from "./calendar";
 import { OriChangeTracker } from "./change-tracker";
 import { WorkspaceMigrations } from "./migrations";
 import { changeFeedCommand, isSoleWriterWorkspace } from "../sdk/workspace";
-import { nativeLibraryPath } from "./rust/engine";
+import { nativeLibraryPath } from "./rust/native-library";
 import { RustHost, type OriHistoryExecution } from "./rust/host";
 import { RustFiles } from "./rust/files";
 import { RustMutationService } from "./rust/mutations";

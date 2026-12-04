@@ -186,7 +186,7 @@ bun run build:node-cli --outfile /path/to/ori.mjs
 
 `build:node-cli` bundles `src/cli/main.ts` into one minified ES module for Node
 22.13 or later, at `dist/ori-node.mjs` unless `--outfile` names another path. It
-loads Ori's Rust engine from `ori-node.node`, which the build copies beside the bundle from `core/dist` (build that first with `bun core/scripts/build-node.ts`; the module is per platform), and
+loads Ori's Rust engine from `ori-node.node`, which the build copies beside the bundle from `core/dist` when this checkout has built one (`bun core/scripts/build-node.ts`; the module is per platform). Without one, the first run downloads the prebuilt engine for the platform (about 4 MB) into `~/.cache/ori` and checks its sha256, so a machine with Node and no Rust toolchain runs it; see "Binding" in [ARCHITECTURE](ARCHITECTURE.md#rust-engine). The bundle
 has every command above except `mcp` and the TUI, uses `node:sqlite` for the
 index, and has no OpenCode connection, so session links show as unavailable.
 The bundle carries no service registry or host names;
