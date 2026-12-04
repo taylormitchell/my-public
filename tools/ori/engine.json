@@ -1,6 +1,7 @@
 {
   "url": "https://github.com/taylormitchell/my-public/releases/download/ori-engine",
   "engines": {
+    "darwin-arm64": "c29ae7b25a17e487a63351651bdaae43eff17d49ea00e89620307c65c0fb1f0d",
     "linux-x64": "7b7a13e9885da0182f59199964316bb404930a36d98286a7bad92378c35fa592"
   }
 }
