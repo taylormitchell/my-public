@@ -105,3 +105,7 @@ Scripts call the API through the typed client: `import { panes } from "../lib/cl
 - Global shortcuts use Carbon `RegisterEventHotKey`. Option-only combinations were restricted in macOS 15.0 and later relaxed; if some do not fire, that is why.
 - Windows on other Spaces are not visible to Accessibility and are forgotten until they return.
 - A 5 second timer also reconciles, to catch windows whose events were missed.
+
+## Reporting issues
+
+File problems as issues on the [my-public](https://github.com/taylormitchell/my-public/issues) repo.
