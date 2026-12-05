@@ -1,8 +1,9 @@
-// Builds the app on a Mac: the Rust core as an xcframework and the Xcode project, then the app for the simulator or a phone. The app holds no R2 key; it gets its own token at setup (`token.ts`).
+// Builds the app on a Mac: the Rust core as an xcframework and the Xcode project, then the app for the simulator or a phone. The app signs with its own token once set (`token.ts`), else the shared key written to `app/Generated/Secrets.swift`.
 // bun run sim       build and run in the iPhone 17 Pro simulator (ORI_SIM names another), booting it if needed
 // ios:test           build the app and the UI tests for the simulator; `test/run.ts` runs the suites
 // bun run device    build, install and launch on the connected iPhone (sign in to Xcode with an Apple ID first)
 // bun run testflight archive and upload to TestFlight with the App Store Connect API key in the secrets store (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID)
+// --no-share         leave out the share extension and its App Group (until the group is assigned in the developer portal)
 // --no-core          reuse build/OriCore.xcframework and the engine's generated Swift instead of building the Rust core, as in a Tide fork whose copied sources look changed to Cargo
 import { $ } from "bun"
 
@@ -28,9 +29,15 @@ async function core() {
   await $`xcodebuild -create-xcframework ${libraries} -output build/OriCore.xcframework`.cwd(here).quiet()
 }
 
+// The shared R2 key, which the app signs with until it has its own token (SyncToken.swift); remove with tools/ori/todos/take-the-shared-r2-key-out-of-the-ios-app.
 async function secrets() {
   const file = process.env.MY_SECRETS_FILE || `${process.env.HOME}/my/tools/secrets/data/secrets.json.gpg`
-  return await $`gpg --decrypt --quiet ${file}`.quiet().json()
+  const all = await $`gpg --decrypt --quiet ${file}`.quiet().json()
+  const [account, key, secret] = [all.CF_ACCOUNT_ID, all.R2_ACCESS_KEY_ID, all.R2_SECRET_ACCESS_KEY]
+  const swift = `enum Secrets {\n    static let r2AccountId = ${JSON.stringify(account)}\n    static let r2AccessKeyId = ${JSON.stringify(key)}\n    static let r2SecretAccessKey = ${JSON.stringify(secret)}\n}\n`
+  await $`mkdir -p app/Generated`.cwd(here)
+  await Bun.write(`${here}/app/Generated/Secrets.swift`, swift)
+  return all
 }
 
 // The personal team of the Apple ID signed in to Xcode, from its Apple Development certificate.
@@ -46,12 +53,21 @@ if (process.argv.includes("--no-core")) {
 } else {
   await core()
 }
-// Older builds wrote the shared R2 key here.
-await $`rm -rf app/Generated`.cwd(here)
-const all = target === "testflight" ? await secrets() : {}
+const all = await secrets()
 const teamId = target === "device" ? await team() : target === "testflight" ? all.APPLE_TEAM_ID : ""
 if (target === "testflight" && !teamId) throw new Error("APPLE_TEAM_ID is missing from the secrets store")
-await $`xcodegen generate --quiet`.cwd(`${here}/app`).env({ ...process.env, ORI_TEAM: teamId })
+// --no-share leaves out the share extension and the App Group, for a build whose export cannot sign the group yet (it needs assigning in the developer portal, IOS.md).
+const share = !process.argv.includes("--no-share")
+let spec = "project.yml"
+if (!share) {
+  const project = Bun.YAML.parse(await Bun.file(`${here}/app/project.yml`).text()) as any
+  delete project.targets.OriShare
+  delete project.targets.Ori.entitlements
+  project.targets.Ori.dependencies = project.targets.Ori.dependencies.filter((d: any) => d.target !== "OriShare")
+  spec = "project.noshare.json"
+  await Bun.write(`${here}/app/${spec}`, JSON.stringify(project, null, 2))
+}
+await $`xcodegen generate --quiet --spec ${spec}`.cwd(`${here}/app`).env({ ...process.env, ORI_TEAM: teamId })
 
 const derived = `${here}/build/derived`
 if (target === "sim") {
@@ -87,8 +103,10 @@ if (target === "sim") {
     await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Release -destination generic/platform=iOS -archivePath ${archive} ${auth} CURRENT_PROJECT_VERSION=${buildNumber} CODE_SIGNING_ALLOWED=NO archive`.cwd(`${here}/app`).quiet()
     // The export keeps only the entitlements the archived binaries are signed with, so they get an ad-hoc signature carrying the App Group; the profiles that allow it need the group assigned to both App IDs in the developer portal.
     const app = `${archive}/Products/Applications/Ori.app`
-    await $`codesign --force --sign - --entitlements OriShare.entitlements ${app}/PlugIns/OriShare.appex`.cwd(`${here}/app`).quiet()
-    await $`codesign --force --sign - --entitlements Ori.entitlements ${app}`.cwd(`${here}/app`).quiet()
+    if (share) {
+      await $`codesign --force --sign - --entitlements OriShare.entitlements ${app}/PlugIns/OriShare.appex`.cwd(`${here}/app`).quiet()
+      await $`codesign --force --sign - --entitlements Ori.entitlements ${app}`.cwd(`${here}/app`).quiet()
+    }
     // Packaging runs rsync from PATH, and Homebrew's rsync rejects the options Apple's takes.
     await $`xcodebuild -exportArchive -archivePath ${archive} -exportOptionsPlist ${options} -exportPath ${here}/build/export ${auth}`.cwd(`${here}/app`).env({ ...process.env, PATH: "/usr/bin:/bin:/usr/sbin:/sbin" })
     console.log(`Uploaded build ${buildNumber}; it shows in TestFlight after Apple processes it, usually 5 to 15 minutes`)

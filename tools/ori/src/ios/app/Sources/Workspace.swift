@@ -19,8 +19,10 @@ final class Workspace: ObservableObject {
     @Published private(set) var syncing = false
     @Published private(set) var status = "Not synced yet"
     @Published private(set) var revision = 0
-    /// Whether this phone has its R2 token (`SyncToken`); test mode needs none, since it syncs with a folder store.
-    @Published private(set) var tokenSet = TestMode.enabled || SyncToken.stored != nil
+    /// Whether this phone can sign R2 requests; with the shared key as the fallback (`SyncToken.current`) it always can. Test mode needs no key, since it syncs with a folder store.
+    @Published private(set) var tokenSet = true
+    /// Whether this phone has its own R2 token, rather than the shared key.
+    @Published private(set) var ownToken = SyncToken.stored != nil
 
     /// Called after each sync (or once it is set, for a sync that finished before) with whether the replica changed (Tide's change journal moved), so the local Ori index can catch up.
     var onSynced: (@MainActor (Bool) -> Void)? {
@@ -58,7 +60,7 @@ final class Workspace: ObservableObject {
     /// Stores the token from an `ori://sync-token` link and syncs with it; false when the link is not one.
     func setToken(link: String) -> Bool {
         guard let token = SyncToken(link: link), token.save() else { return false }
-        tokenSet = true
+        ownToken = true
         Telemetry.shared.log("sync token set")
         Task { await sync("token", scan: true) }
         return true
@@ -66,8 +68,7 @@ final class Workspace: ObservableObject {
 
     func removeToken() {
         SyncToken.remove()
-        tokenSet = false
-        status = Self.notSetUp
+        ownToken = false
     }
 
     private static let notSetUp = "Sync is not set up: add this iPhone's token"
@@ -199,7 +200,7 @@ final class Workspace: ObservableObject {
     nonisolated private static func request(scan: Bool = true) -> String? {
         var env: [String: String] = [:]
         if !TestMode.enabled {
-            guard let token = SyncToken.stored else { return nil }
+            let token = SyncToken.current
             env = ["TIDE_R2_ACCOUNT_ID": token.account, "TIDE_R2_ACCESS_KEY_ID": token.accessKeyId, "TIDE_R2_SECRET_ACCESS_KEY": token.secretAccessKey]
         }
         let data = try! JSONSerialization.data(withJSONObject: ["config": tideConfig(), "env": env, "scan": scan])

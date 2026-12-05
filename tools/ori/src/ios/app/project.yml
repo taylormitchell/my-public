@@ -15,6 +15,7 @@ targets:
     sources:
       - Sources
       - Shared
+      - Generated
       - path: Resources
         buildPhase: resources
     dependencies:

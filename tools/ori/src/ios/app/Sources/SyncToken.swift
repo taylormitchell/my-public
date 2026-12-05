@@ -1,7 +1,7 @@
 import Security
 import SwiftUI
 
-/// The phone's own R2 token, which Tide signs its bucket requests with. It arrives once as an `ori://sync-token?account=…&key=…&secret=…` link, pasted or opened from the QR code `bun run ios:token` prints on my-pc, and lives in the Keychain; the app ships with no key.
+/// The phone's own R2 token, which Tide signs its bucket requests with. It arrives once as an `ori://sync-token?account=…&key=…&secret=…` link, pasted or opened from the QR code `bun run ios:token` prints on my-pc, and lives in the Keychain. Until it is set, the app signs with the shared key the build writes to `Generated/Secrets.swift` (a stopgap; tools/ori/todos/take-the-shared-r2-key-out-of-the-ios-app).
 struct SyncToken: Equatable {
     let account: String
     let accessKeyId: String
@@ -13,6 +13,15 @@ struct SyncToken: Equatable {
         guard let account = value("account"), let key = value("key"), let secret = value("secret") else { return nil }
         (self.account, accessKeyId, secretAccessKey) = (account, key, secret)
     }
+
+    private init(account: String, accessKeyId: String, secretAccessKey: String) {
+        (self.account, self.accessKeyId, self.secretAccessKey) = (account, accessKeyId, secretAccessKey)
+    }
+
+    static let shared = SyncToken(account: Secrets.r2AccountId, accessKeyId: Secrets.r2AccessKeyId, secretAccessKey: Secrets.r2SecretAccessKey)
+
+    /// What Tide signs with: this phone's token, else the shared key.
+    static var current: SyncToken { stored ?? shared }
 
     private var link: String {
         var parts = URLComponents()

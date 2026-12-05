@@ -30,7 +30,7 @@ struct OriSettingsSheet: View {
                 }
                 Section {
                     Button { presenter.sheet = .syncSetup } label: {
-                        LabeledContent("Sync Token", value: workspace.tokenSet ? "Set" : "Not set")
+                        LabeledContent("Sync Token", value: workspace.ownToken ? "Set" : "Shared key")
                     }
                 } footer: {
                     Text(workspace.status)

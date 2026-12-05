@@ -7,3 +7,4 @@ app/Ori.xcodeproj/
 app/ShareInfo.plist
 app/Ori.entitlements
 app/OriShare.entitlements
+app/project.noshare.json
