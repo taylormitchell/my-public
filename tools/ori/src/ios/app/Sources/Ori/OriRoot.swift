@@ -130,10 +130,12 @@ struct OriRoot: View {
         .onOpenURL(perform: open)
         .onReceive(ReminderNotifications.shared.$opening.compactMap { $0 }) { path in
             ReminderNotifications.shared.opening = nil
-            presenter.sheet = nil
-            nav.path = NavigationPath()
-            let parts = path.split(separator: "/").map(String.init)
-            for index in parts.indices { nav.openPage(parts[...index].joined(separator: "/")) }
+            show(path)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await applyShared(opening: nil)
+            await SharedItems.shared.writeTargets()
         }
         .onAppear {
             if !workspace.tokenSet { presenter.sheet = .syncSetup }
@@ -150,8 +152,32 @@ struct OriRoot: View {
         }
     }
 
-    // ori://open/areas/home/note.md pushes each folder of the replica on the way, then the file; ori://sync-token sets this phone's R2 token.
+    private func show(_ path: String) {
+        presenter.sheet = nil
+        nav.path = NavigationPath()
+        let parts = path.split(separator: "/").map(String.init)
+        for index in parts.indices { nav.openPage(parts[...index].joined(separator: "/")) }
+    }
+
+    /// Applies what the share extension queued; `ori://share?open=<folder>`, the extension's Open in Ori, then opens the folder, and otherwise a notice offers it.
+    private func applyShared(opening: String?) async {
+        let parents = await SharedItems.shared.apply()
+        if !parents.isEmpty { await store.refresh() }
+        if let opening {
+            show(opening)
+        } else if let last = parents.last {
+            let place = last.isEmpty ? "the workspace root" : last
+            Notices.shared.show(parents.count == 1 ? "Added a shared item to \(place)" : "Added \(parents.count) shared items", action: "Open") { show(last) }
+        }
+    }
+
+    // ori://open/areas/home/note.md pushes each folder of the replica on the way, then the file; ori://sync-token sets this phone's R2 token; ori://share applies what was shared.
     private func open(_ link: URL) {
+        if link.host() == "share" {
+            let opening = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "open" }?.value
+            Task { await applyShared(opening: opening) }
+            return
+        }
         if link.host() == "sync-token" {
             if workspace.setToken(link: link.absoluteString) {
                 if case .syncSetup = presenter.sheet { presenter.sheet = nil }

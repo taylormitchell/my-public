@@ -14,13 +14,19 @@ targets:
     platform: iOS
     sources:
       - Sources
+      - Shared
       - path: Resources
         buildPhase: resources
     dependencies:
       - framework: ../build/OriCore.xcframework
         embed: false
       - target: OriEngine
+      - target: OriShare
       - sdk: libc++.tbd
+    entitlements:
+      path: Ori.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.taylormitchell.ori]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.taylormitchell.ori
@@ -45,6 +51,37 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: org.taylormitchell.ori
             CFBundleURLSchemes: [ori]
+  OriShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ShareExtension
+      - Shared
+    entitlements:
+      path: OriShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.taylormitchell.ori]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.taylormitchell.ori.share
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Ori
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: ShareInfo.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsImageWithMaxCount: 10
+              NSExtensionActivationSupportsMovieWithMaxCount: 10
+              NSExtensionActivationSupportsFileWithMaxCount: 10
   OriEngine:
     type: library.static
     platform: iOS

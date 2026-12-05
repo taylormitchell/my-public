@@ -40,7 +40,8 @@ struct OriApp: App {
         }
         .backgroundTask(.appRefresh("org.taylormitchell.ori.sync")) {
             scheduleRefresh()
-            await workspace.sync("background-refresh")
+            let shared = await SharedItems.shared.apply()
+            await workspace.sync("background-refresh", scan: !shared.isEmpty)
             await ReminderNotifications.shared.refresh()
             await Telemetry.shared.flush()
         }
@@ -56,6 +57,7 @@ struct OriApp: App {
                 workspace.onSynced = { backends.workspaceSynced(changed: $0) }
                 backends.syncNow = { Task { await workspace.sync("write") } }
                 ReminderNotifications.shared.start(api: backends.api(.rust)) { await workspace.sync("reminders", scan: $0) }
+                SharedItems.shared.start(api: backends.api(.rust))
                 if UserDefaults.standard.bool(forKey: "oriBench") { await runBenchmark() }
             }
     }

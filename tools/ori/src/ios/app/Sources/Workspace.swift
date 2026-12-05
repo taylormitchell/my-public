@@ -168,10 +168,10 @@ final class Workspace: ObservableObject {
         }
     }
 
-    /// The Tide device: two-way, named apart in the simulator so it never shares a name with the phone. `-oriTideMode follow` pulls only. The SQLite adapter loads the system SQLite, so databases sync as consistent images and restore into live ones.
+    /// The Tide device: two-way, named apart in the simulator so it never shares a name with the phone, and with the `oriTideDevice` default (`simctl spawn <sim> defaults write org.taylormitchell.ori oriTideDevice <name>`) a simulator of its own apart from the others. `-oriTideMode follow` pulls only. The SQLite adapter loads the system SQLite, so databases sync as consistent images and restore into live ones.
     nonisolated static var device: String {
         #if targetEnvironment(simulator)
-        TestMode.enabled ? "ios-test-app" : "my-iphone-sim"
+        TestMode.enabled ? "ios-test-app" : UserDefaults.standard.string(forKey: "oriTideDevice") ?? "my-iphone-sim"
         #else
         "my-iphone"
         #endif
@@ -190,6 +190,8 @@ final class Workspace: ObservableObject {
             "watch": false,
             // Ori's index lives here and is written before the first sync, when the workspace's own ignore rules have not arrived; an empty replica that already holds files makes Tide refuse its first sync.
             "ignore": [".ori/cache/"],
+            // What the hosts leave out too (tools/tide/config): the camera uploads are tens of gigabytes.
+            "only": ["/*", "!/sources/", "/sources/*", "!/sources/camera-uploads/"],
         ]
     }
 

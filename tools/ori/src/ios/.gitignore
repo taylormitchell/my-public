@@ -4,3 +4,6 @@ app/Generated/
 app/Engine/
 app/Info.plist
 app/Ori.xcodeproj/
+app/ShareInfo.plist
+app/Ori.entitlements
+app/OriShare.entitlements
