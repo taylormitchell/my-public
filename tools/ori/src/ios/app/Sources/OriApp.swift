@@ -11,6 +11,7 @@ struct OriApp: App {
     init() {
         Fresh.mark("launch")
         OriBackend.migrateStoredChoice()
+        Telemetry.shared.log("launch", context: ["backend": OriBackend.chosen.rawValue])
     }
 
     var body: some Scene {
@@ -25,14 +26,19 @@ struct OriApp: App {
             switch phase {
             case .active:
                 Fresh.mark("foreground")
+                Telemetry.shared.log("foreground", context: ["status": workspace.status])
                 Task { await workspace.syncOnForeground() }
-            case .background: scheduleRefresh()
+            case .background:
+                scheduleRefresh()
+                Telemetry.shared.log("background")
+                Telemetry.shared.flushInBackground()
             default: break
             }
         }
         .backgroundTask(.appRefresh("org.taylormitchell.ori.sync")) {
             scheduleRefresh()
-            await workspace.sync()
+            await workspace.sync("background-refresh")
+            await Telemetry.shared.flush()
         }
     }
 
@@ -44,7 +50,7 @@ struct OriApp: App {
             .environmentObject(backends)
             .task {
                 workspace.onSynced = { backends.workspaceSynced(changed: $0) }
-                backends.syncNow = { Task { await workspace.sync() } }
+                backends.syncNow = { Task { await workspace.sync("write") } }
                 if UserDefaults.standard.bool(forKey: "oriBench") { await runBenchmark() }
             }
     }

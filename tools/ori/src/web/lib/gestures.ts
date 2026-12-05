@@ -305,10 +305,10 @@ export class RowGestures {
     this.update();
   }
 
-  /** The row elements by key; a row still waiting to mount is stood in for by its placeholder. */
+  /** The row and group heading elements by key; a row still waiting to mount is stood in for by its placeholder. */
   private collectElements(elements: Map<string, HTMLElement>): void {
-    for (const element of this.container.querySelectorAll<HTMLElement>("[data-row-key], [data-placeholder-key]")) {
-      const key = element.dataset.rowKey ?? element.dataset.placeholderKey;
+    for (const element of this.container.querySelectorAll<HTMLElement>("[data-row-key], [data-placeholder-key], [data-group-key]")) {
+      const key = element.dataset.rowKey ?? element.dataset.placeholderKey ?? element.dataset.groupKey;
       if (key) elements.set(key, element);
     }
   }

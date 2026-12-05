@@ -34,6 +34,8 @@ final class Workspace: ObservableObject {
     private var scanScheduled = false
     private var lastScan = Date.distantPast
     private var syncStarted = Date.distantPast
+    private var triggers: Set<String> = []
+    private var lastHead: Int?
     private static let scanFailed = OSAllocatedUnfairLock(initialState: false)
 
     private static let support = TestMode.directory?.appendingPathComponent("app", isDirectory: true) ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -48,7 +50,7 @@ final class Workspace: ObservableObject {
         if let last = UserDefaults.standard.string(forKey: "lastStatus") {
             status = last
         }
-        Task { await sync() }
+        Task { await sync("launch") }
     }
 
     #if targetEnvironment(simulator)
@@ -64,27 +66,32 @@ final class Workspace: ObservableObject {
     #endif
 
     /// A sync asked for while one runs follows it, so a write made meanwhile is published. A sync pulls without walking the whole replica (about a second), so what arrived shows at once; a full scan, which finds files changed behind Tide's back, follows a few seconds later at launch, after a targeted scan failed and every ten minutes, or at once with `scan`.
-    func sync(scan: Bool = false) async {
+    func sync(_ trigger: String, scan: Bool = false) async {
         if scan { scanWanted = true }
+        triggers.insert(trigger)
         guard !syncing else { syncAgain = true; return }
         syncing = true
         repeat {
             syncAgain = false
             let scanning = scanWanted || UserDefaults.standard.bool(forKey: "oriFullScan")
             scanWanted = false
+            let cause = triggers.sorted()
+            triggers = []
             if scanning { Self.scanFailed.withLock { $0 = false } }
             status = "Syncing…"
             syncStarted = Date()
             Fresh.mark("sync start scan=\(scanning)")
-            let (reply, moved) = await Task.detached(priority: .userInitiated) { () -> ([String: Any], Bool) in
+            let (reply, before, after) = await Task.detached(priority: .userInitiated) { () -> ([String: Any], Int, Int) in
                 let before = Self.latestCursor()
                 let reply = Self.call(Self.request(scan: scanning))
-                return (reply, Self.latestCursor() != before)
+                return (reply, before, Self.latestCursor())
             }.value
+            let moved = after != before
             if scanning || reply["fresh"] as? Bool == true { lastScan = Date() }
             status = Self.describe(reply)
             UserDefaults.standard.set(status, forKey: "lastStatus")
             Fresh.mark("sync end moved=\(moved) " + String(decoding: (try? JSONSerialization.data(withJSONObject: ["timings": reply["timings"] ?? [:], "requests": reply["requests"] ?? []])) ?? Data(), as: UTF8.self))
+            report(reply, triggers: cause, scanning: scanning, cursors: (before, after))
             revision += 1
             if let onSynced { onSynced(moved) } else { missed = (missed ?? false) || moved }
         } while syncAgain
@@ -92,10 +99,43 @@ final class Workspace: ObservableObject {
         if Self.scanFailed.withLock({ $0 }) || Date().timeIntervalSince(lastScan) > 600 { scheduleScan() }
     }
 
+    /// Sends one sync to telemetry. The 15-second timer's syncs only when they moved something, failed or were slow, so an idle app in front stays quiet.
+    private func report(_ reply: [String: Any], triggers: [String], scanning: Bool, cursors: (before: Int, after: Int)) {
+        let seconds = Date().timeIntervalSince(syncStarted)
+        let sync = reply["sync"] as? [String: Any] ?? [:]
+        let written = sync["written"] as? Int ?? 0
+        let deleted = sync["deleted"] as? Int ?? 0
+        let published = sync["changes"] as? Int ?? 0
+        let error = reply["error"] as? String
+        let head = reply["head"] as? Int
+        defer { if let head { lastHead = head } }
+        let quiet = written + deleted + published == 0 && cursors.before == cursors.after && cursors.before >= 0 && error == nil && seconds < 5
+        if triggers == ["timer"], quiet { return }
+        var context: [String: Any] = [
+            "triggers": triggers,
+            "scan": scanning,
+            "ms": Int(seconds * 1000),
+            "headBefore": lastHead.map { $0 as Any } ?? NSNull(),
+            "head": head.map { $0 as Any } ?? NSNull(),
+            "written": written,
+            "deleted": deleted,
+            "published": published,
+            "failed": (sync["failed"] as? [Any])?.count ?? 0,
+            "feedCursorBefore": cursors.before,
+            "feedCursorAfter": cursors.after,
+            "moved": cursors.after != cursors.before,
+            "timings": reply["timings"] ?? [:],
+            "fresh": reply["fresh"] as? Bool ?? false,
+        ]
+        if let error { context["error"] = error }
+        let summary = error.map { "sync failed: \($0)" } ?? "sync \(triggers.joined(separator: "+")) to changeset \(head ?? 0), \(written) written, \(deleted) deleted, \(published) published"
+        Telemetry.shared.log(summary, level: error == nil && cursors.before >= 0 && cursors.after >= 0 ? "info" : "warn", context: context)
+    }
+
     /// The app came to the front: a sync that started a moment ago (at launch) already has what this one would fetch.
     func syncOnForeground() async {
         if syncing, Date().timeIntervalSince(syncStarted) < 2 { return }
-        await sync()
+        await sync("foreground")
     }
 
     private func scheduleScan() {
@@ -104,7 +144,7 @@ final class Workspace: ObservableObject {
         Task {
             try? await Task.sleep(for: .seconds(3))
             scanScheduled = false
-            await sync(scan: true)
+            await sync("scan", scan: true)
         }
     }
 

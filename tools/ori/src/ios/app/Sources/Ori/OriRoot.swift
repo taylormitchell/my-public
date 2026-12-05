@@ -123,7 +123,7 @@ struct OriRoot: View {
             guard scenePhase == .active, local else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
-                await workspace.sync()
+                await workspace.sync("timer")
             }
         }
         .onOpenURL(perform: open)

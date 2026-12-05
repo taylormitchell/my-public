@@ -27,3 +27,5 @@ __my_terminal_prompt() {
 
 PROMPT_COMMAND=__my_terminal_prompt
 PS1='\n\[\e[35m\]${__my_prompt_host}\[\e[0m\] \[\e[34m\]\w\[\e[0m\] \[\e[32m\]${__my_prompt_branch}\[\e[0m\]\n% '
+
+export OPENCODE_BROWSER_AUTOSTART=0

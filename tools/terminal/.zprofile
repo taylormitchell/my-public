@@ -16,3 +16,5 @@ fi
 
 # opencode
 export OPENCODE_ENABLE_EXA=true
+
+export OPENCODE_BROWSER_AUTOSTART=0

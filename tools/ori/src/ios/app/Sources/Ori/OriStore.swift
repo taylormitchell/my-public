@@ -275,6 +275,7 @@ final class OriStore: ObservableObject {
     }
 
     private var polling = false
+    private var pollFailing = false
     private var pollAgain = false
 
     /// One poll, and a reload when it says something changed. A request that arrives during a poll makes it run once more.
@@ -287,14 +288,22 @@ final class OriStore: ObservableObject {
         defer { polling = false }
         repeat {
             pollAgain = false
-            guard let poll = try? await api.poll(after: cursor) else { return }
+            let poll: (revision: Int, changed: Bool)
+            do { poll = try await api.poll(after: cursor) } catch {
+                if !pollFailing { Telemetry.shared.log("poll failed: \(error)", level: "warn") }
+                pollFailing = true
+                return
+            }
+            pollFailing = false
             let changed = poll.changed && cursor != nil
             cursor = poll.revision
             Fresh.mark("poll answered changed=\(changed)")
             if changed {
+                let started = Date()
                 await refresh()
                 try? await loadFavourites()
                 Fresh.mark("refresh done")
+                Telemetry.shared.log("pages reloaded", context: ["ms": Int(Date().timeIntervalSince(started) * 1000), "revision": poll.revision, "pages": shownPages])
             }
         } while pollAgain
     }

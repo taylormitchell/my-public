@@ -753,6 +753,20 @@ test("a query shows its own entries with its results, keeps a manual order, and 
     const order = await resultOrder(grouped.path);
     return order.indexOf(`/${charlie.path}`) < order.indexOf(`/${bravo.path}`);
   }).toBe(true);
+  const backlog = page.locator(".group-label", { hasText: "Backlog" });
+  await dragOver(page, rowWithText(page, "Bravo result"), backlog, 0.1);
+  await expect(page.locator(".drop-indicator")).toBeVisible();
+  await page.mouse.up();
+  await poll(async () => (await api.get({ path: bravo.path }, options)).frontmatter.status).toBe("ready");
+  await afterDrop(page);
+  await dragOver(page, rowWithText(page, "Alpha result"), backlog, 0.9);
+  await expect(page.locator(".drop-indicator")).toBeVisible();
+  await page.mouse.up();
+  await poll(async () => (await api.get({ path: alpha.path }, options)).frontmatter.status).toBe("backlog");
+  await poll(async () => {
+    const order = await resultOrder(grouped.path);
+    return order.indexOf(`/${alpha.path}`) < order.indexOf(`/${charlie.path}`);
+  }).toBe(true);
 
   const trip = await api.todo.create({ parentPath: "", title: `Trip ${stamp}`, status: "ready", position: "end" }, options);
   const leg = await api.todo.create({ parentPath: trip.path, title: "Book flights", status: "ready", position: "end" }, options);

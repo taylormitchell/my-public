@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { chmod, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { chmod, lstat, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  ALT_K, BACKSPACE, CTRL_K, CTRL_R, ENTER, ESCAPE, RIGHT, TAB, command, directoryOrder, order, screen, searchVisibleList, send, showAsContent, todo, todoFile, waitForRoute, waitForCreated, withOri, workspace,
+  ALT_J, ALT_K, BACKSPACE, CTRL_K, CTRL_R, ENTER, ESCAPE, RIGHT, TAB, command, directoryOrder, order, screen, searchVisibleList, send, showAsContent, todo, todoFile, waitForRoute, waitForCreated, withOri, workspace,
 } from "./harness";
 
 test("T6 conflict and recovery: stale edits keep the draft and external changes", async () => {
@@ -244,6 +244,28 @@ test("T7 queries: save a filter, own entries with results, insertion, manual ord
     await send(session, ENTER);
     await session.screen.waitUntil(async ({ text }) => text.includes("Leg one") && !await saved());
     expect(JSON.parse(await readFile(join(root, "alpha", ".ori.json"), "utf8"))).not.toHaveProperty("query");
+  });
+
+  // A grouped query fills what is made in a group and writes a group's value on a row moved into it (QRY-13, LAY-23, LAY-24).
+  await writeFile(join(root, "beta", ".ori.json"), `${JSON.stringify({ type: "todo", id: "beta-id", title: "Beta task", status: "active" })}\n`);
+  await rm(join(root, "alpha", "leg"), { recursive: true });
+  await rm(join(root, ".ori", "cache"), { recursive: true, force: true });
+  await mkdir(join(root, "views", "by-status"));
+  await writeFile(join(root, "views", "by-status", ".ori.json"), JSON.stringify({ query: "type:todo", group: "status" }));
+  await withOri(root, "views/by-status", "07-group-fill", async (session) => {
+    await session.screen.waitForText("Alpha task");
+    await searchVisibleList(session, "Beta task");
+    await send(session, "o");
+    await session.screen.waitUntil(({ frame }) => frame.cursor !== null);
+    await send(session, "Gamma task", ESCAPE);
+    await waitForCreated(session, async () => (await todo(root, "gamma-task")).status === "active");
+
+    await searchVisibleList(session, "Alpha task");
+    const text = await screen(session);
+    await send(session, text.indexOf("Alpha task") > text.indexOf("Beta task") ? ALT_K : ALT_J);
+    await session.screen.waitUntil(async () => (await todo(root, "alpha")).status === "active");
+    await send(session, "u");
+    await session.screen.waitUntil(async () => (await todo(root, "alpha")).status === "ready");
   });
 
   await mkdir(join(root, "loose"));

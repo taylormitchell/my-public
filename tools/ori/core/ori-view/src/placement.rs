@@ -675,7 +675,21 @@ impl<'a> Placement<'a> {
         Structure::Reorder { host_kind: HostKind::Listing, host_path: directory.to_string(), paths, relative_to, position: target.position }
     }
 
-    /// What a drag of a query's list or a grouped page's row moves among: its host's row keys, and whether it stays inside its group.
+    /// The keys a flat drag moves among: the host's rows, each group's rows led by the group's heading, so the gap above a heading ends the group before it and the gap below starts that group.
+    fn flat_keys(host: &Host) -> Vec<&str> {
+        let mut keys = vec![];
+        let mut group: Option<&str> = None;
+        for candidate in &host.rows {
+            if let Some(heading) = candidate.group.as_deref().filter(|heading| Some(*heading) != group) {
+                keys.push(heading);
+                group = Some(heading);
+            }
+            keys.push(candidate.row.key());
+        }
+        keys
+    }
+
+    /// What a drag of a query's list or a grouped page's row moves among: its host's row and group heading keys, and whether it stays inside its group.
     fn flat_drag(&self, key: &str) -> Option<serde_json::Value> {
         let row = self.row(key).filter(is_placed)?;
         let host = self.reorder_host(&row)?;
@@ -683,46 +697,60 @@ impl<'a> Placement<'a> {
         if host.kind != HostKind::Query && current.group.is_none() {
             return None;
         }
-        Some(serde_json::json!({ "keys": host.rows.iter().map(|candidate| candidate.row.key()).collect::<Vec<_>>(), "confined": !host.merged || current.group.is_some() }))
+        Some(serde_json::json!({ "keys": Self::flat_keys(&host), "confined": !host.merged || current.group.is_some() }))
     }
 
-    /// The request dropping the row, or its selected run, between `above` and `below` makes: a move within its group, or a write of another group's value.
+    /// The request dropping the row, or its selected run, between `above` and `below` makes: a move within its group, or a write of another group's value. What is above the gap decides the group: a row's own group, or the group a heading leads (LAY-23).
     fn flat_drop(&self, key: &str, above: Option<&str>, below: Option<&str>) -> Structure {
         let Some((row, host)) = self.row(key).filter(is_placed).and_then(|row| self.reorder_host(&row).map(|host| (row, host))) else { return Structure::None };
         let Some(moving) = self.dragged_rows(&row) else { return refused("A scattered selection moves with Move to… from the selection bar") };
-        let group_of = |key: Option<&str>| key.and_then(|key| host.rows.iter().find(|candidate| candidate.row.key() == key)).and_then(|candidate| candidate.group.clone());
-        let current = group_of(Some(key));
-        if moving.iter().any(|candidate| group_of(Some(candidate.key())) != current) {
+        let candidate_of = |key: &str| host.rows.iter().find(|candidate| candidate.row.key() == key);
+        let group_of = |key: &str| match candidate_of(key) {
+            Some(candidate) => candidate.group.clone(),
+            None => host.rows.iter().find_map(|candidate| candidate.group.clone().filter(|group| group == key)),
+        };
+        let current = group_of(key);
+        if moving.iter().any(|candidate| group_of(candidate.key()) != current) {
             return refused("Rows can only be reordered within one group");
         }
         // A gap beside a carried row is the gap beside the run.
         let carried = |key: &&str| moving.iter().any(|candidate| candidate.key() == *key);
-        let keys: Vec<&str> = host.rows.iter().map(|candidate| candidate.row.key()).collect();
+        let keys = Self::flat_keys(&host);
         let above = above.and_then(|above| keys.iter().position(|key| *key == above)).and_then(|at| keys[..=at].iter().rev().find(|key| !carried(key))).copied();
         let below = below.and_then(|below| keys.iter().position(|key| *key == below)).and_then(|at| keys[at..].iter().find(|key| !carried(key))).copied();
+        let target = match (above, below) {
+            (Some(above), _) => group_of(above),
+            (None, Some(below)) => group_of(below),
+            (None, None) => current.clone(),
+        };
+        let above_row = above.and_then(candidate_of).map(|candidate| &candidate.row);
+        let below_row = below.and_then(candidate_of).filter(|candidate| candidate.group == target).map(|candidate| &candidate.row);
+        let (anchor, position) = match (above_row, below_row) {
+            (Some(row), _) => (Some(row), Position::Below),
+            (None, Some(row)) => (Some(row), Position::Above),
+            (None, None) => (None, Position::End),
+        };
         let paths = self.carried_paths(&moving, true);
-        let target = [group_of(below), group_of(above)].into_iter().flatten().find(|group| Some(group) != current.as_ref()).or(current.clone());
         if target != current {
-            let anchor = host.rows.iter().find(|candidate| Some(candidate.row.key()) == below.or(above)).map(|candidate| &candidate.row);
-            return match self.group_drop(paths, &host, target.as_deref(), anchor, if below.is_some() { Position::Above } else { Position::Below }, Some(&moving[0])) {
+            return match self.group_drop(paths, &host, target.as_deref(), anchor, position, Some(&moving[0])) {
                 Ok(drop) => Structure::Group { drop },
                 Err(reason) => refused(reason),
             };
         }
+        let Some(anchor) = anchor else { return Structure::None };
         let rows: Vec<&Row> = host.rows.iter().filter(|candidate| candidate.group == current).map(|candidate| &candidate.row).collect();
         let index_of = |row: &Row| rows.iter().position(|candidate| candidate.key() == row.key());
         let (Some(first), Some(last)) = (index_of(&moving[0]), moving.last().and_then(index_of)) else { return Structure::None };
-        let neighbor = if below.is_some() { rows.get(last + 1) } else { first.checked_sub(1).and_then(|index| rows.get(index)) };
-        if neighbor.map(|neighbor| neighbor.key()) == below.or(above) {
+        let neighbor = if position == Position::Above { rows.get(last + 1) } else { first.checked_sub(1).and_then(|index| rows.get(index)) };
+        if neighbor.map(|neighbor| neighbor.key()) == Some(anchor.key()) {
             return Structure::None;
         }
-        let Some(anchor) = rows.iter().find(|candidate| Some(candidate.key()) == below.or(above)) else { return Structure::None };
         Structure::Reorder {
             host_kind: host.kind,
             host_path: host.path.clone(),
             paths,
-            relative_to: Some(if below.is_some() { placement_path(anchor).to_string() } else { self.row_below_anchor(anchor, Some(&moving[0]), true) }),
-            position: if below.is_some() { Position::Above } else { Position::Below },
+            relative_to: Some(if position == Position::Above { placement_path(anchor).to_string() } else { self.row_below_anchor(anchor, Some(&moving[0]), true) }),
+            position,
         }
     }
 }

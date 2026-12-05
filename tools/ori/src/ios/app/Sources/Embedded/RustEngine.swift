@@ -89,11 +89,18 @@ final class RustEngine: OriTransport, @unchecked Sendable {
         Task.detached(priority: .utility) { [self] in
             var failure: String?
             var again = true
+            var rounds: [[String: Any]] = []
             while again {
                 let checkpoint = (try? JSONSerialization.jsonObject(with: Data(engine.indexCheckpointJson().utf8))) as? [String: Any]
-                let text = feed(checkpoint?["feedCursor"] as? Int ?? 0)
+                let cursor = checkpoint?["feedCursor"] as? Int ?? 0
+                let text = feed(cursor)
                 Fresh.mark("catch-up feed read \(text.count) bytes")
-                do { _ = try engine.indexCatchUp(feed: text.isEmpty ? "{}" : text) } catch { failure = "\(error)" }
+                var changed: Any = NSNull()
+                do {
+                    let reply = try engine.indexCatchUp(feed: text.isEmpty ? "{}" : text)
+                    changed = ((try? JSONSerialization.jsonObject(with: Data(reply.utf8))) as? [String: Any])?["changed"] ?? NSNull()
+                } catch { failure = "\(error)" }
+                rounds.append(["fromCursor": cursor, "feedBytes": text.count, "changed": changed])
                 Fresh.mark("catch-up done")
                 lock.lock()
                 again = catchUpAgain
@@ -101,7 +108,11 @@ final class RustEngine: OriTransport, @unchecked Sendable {
                 if !again { catchingUp = false }
                 lock.unlock()
             }
-            Timings.shared.recordBuild(mode: "rust", seconds: Date().timeIntervalSince(started), error: failure)
+            let seconds = Date().timeIntervalSince(started)
+            Timings.shared.recordBuild(mode: "rust", seconds: seconds, error: failure)
+            var context: [String: Any] = ["ms": Int(seconds * 1000), "rounds": rounds]
+            if let failure { context["error"] = failure }
+            Telemetry.shared.log(failure.map { "index catch-up failed: \($0)" } ?? "index caught up", level: failure == nil ? "info" : "warn", context: context)
             Task { @MainActor in
                 LocalIndexState.shared.finished(failure, pending: false)
                 NotificationCenter.default.post(name: .oriIndexCaughtUp, object: nil)

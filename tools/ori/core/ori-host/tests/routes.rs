@@ -108,3 +108,51 @@ fn placement_in_queries_views_headings_and_links() {
     assert!(denied.err().unwrap().error.to_string().contains("changed kind or location"));
     std::fs::remove_dir_all(&root).ok();
 }
+
+#[test]
+fn undoing_a_todo_made_in_a_view_removes_the_destination_it_created() {
+    let root = std::env::temp_dir().join(format!("ori-host-view-undo-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let host = Host::open(&root).unwrap();
+    post(&host, "/query/create", json!({ "parentPath": "", "title": "Upcoming", "fields": { "query": "type:todo scheduled:true" } }));
+    post(&host, "/directory/create", json!({ "parentPath": "", "title": "Inbox" }));
+    post(&host, "/directory/create", json!({ "parentPath": "Inbox", "title": "Todos" }));
+    post(&host, "/settings/update", json!({ "patch": { "todoParent": "Inbox/Todos" }, "expected": {} }));
+    std::fs::remove_dir_all(root.join("Inbox")).unwrap();
+    let before = std::fs::read_dir(&root).unwrap().map(|entry| entry.unwrap().file_name()).collect::<std::collections::BTreeSet<_>>();
+
+    let made = post(&host, "/todo/create", json!({
+        "parentPath": "Upcoming", "title": "Call the bank", "asOf": "2026-11-27", "timeZone": "America/Toronto",
+        "view": { "queryPath": "Upcoming", "group": { "field": "schedule.by", "key": "2026-11-28" } },
+    }));
+    assert_eq!(made["parentPath"], "Inbox/Todos");
+    assert_eq!(made["schedule"]["by"], "2026-11-28");
+
+    let receipt = post(&host, "/history/latest", json!({}))["receipt"]["id"].as_str().unwrap().to_string();
+    let undone = post(&host, "/history/undo", json!({ "receiptId": receipt }));
+    assert_eq!(undone["conflicts"].as_array().map_or(0, Vec::len), 0, "{undone}");
+    assert!(!root.join("Inbox").exists());
+    let after = std::fs::read_dir(&root).unwrap().map(|entry| entry.unwrap().file_name()).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(before, after);
+
+    post(&host, "/history/redo", json!({ "receiptId": undone["nextReceipt"]["id"] }));
+    assert!(root.join(made["path"].as_str().unwrap()).exists());
+    let receipt = post(&host, "/history/latest", json!({}))["receipt"]["id"].as_str().unwrap().to_string();
+    post(&host, "/history/undo", json!({ "receiptId": receipt }));
+    assert!(!root.join("Inbox").exists());
+
+    let text = post(&host, "/file/create-many", json!({ "parentPath": "Upcoming", "texts": ["Pay rent"], "position": "end" }))["items"][0].clone();
+    let hash = post(&host, "/fs/read", json!({ "path": text["path"] }))["contentHash"].clone();
+    let converted = post(&host, "/file/convert-to-todos", json!({
+        "entries": [{ "path": text["path"], "expectedHash": hash }], "asOf": "2026-11-27", "timeZone": "America/Toronto",
+        "view": { "queryPath": "Upcoming", "group": { "field": "schedule.by", "key": "2026-11-30" } },
+    }));
+    let todo = converted["converted"][0]["todoPath"].as_str().unwrap_or_else(|| panic!("{converted}")).to_string();
+    assert!(todo.starts_with("Inbox/Todos/"), "{converted}");
+    let receipt = post(&host, "/history/latest", json!({}))["receipt"]["id"].as_str().unwrap().to_string();
+    let undone = post(&host, "/history/undo", json!({ "receiptId": receipt }));
+    assert_eq!(undone["conflicts"].as_array().map_or(0, Vec::len), 0, "{undone}");
+    assert!(!root.join("Inbox").exists());
+    assert!(root.join(text["path"].as_str().unwrap()).exists());
+    std::fs::remove_dir_all(&root).ok();
+}

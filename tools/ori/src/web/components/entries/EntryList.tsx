@@ -475,7 +475,7 @@ const RowView = memo(function RowView({ row }: { row: Row | DraftRow }) {
       return <button type="button" className="row show-more-row" style={indentStyle(row.depth)} onClick={() => store.getState().revealFileRows(row.key.replace(/^show-more:/, ""))}>Show {row.count} more lines</button>;
     case "group":
       return (
-        <button type="button" className="group-label" data-component="group-heading" data-action="toggle" style={indentStyle(row.depth)} aria-expanded={!row.collapsed} onClick={() => store.getState().toggleGroup(row.pagePath, row.key)}>
+        <button type="button" className="group-label" data-component="group-heading" data-group-key={row.key} data-action="toggle" style={indentStyle(row.depth)} aria-expanded={!row.collapsed} onClick={() => store.getState().toggleGroup(row.pagePath, row.key)}>
           <span className="fold"><Icon name="expand" size={14} /></span>
           {row.label || "(none)"}
           <span className="count">{row.count}</span>
