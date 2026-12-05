@@ -144,7 +144,7 @@ import type { RustTrashService } from "./rust/trash";
 import type { RustFiles } from "./rust/files";
 import { resolvePlacement } from "./placement";
 import { addFile, createDatabase } from "./add-file";
-import { validateQuery, validateQueryField } from "./query-validation";
+import { validateGroup, validateQuery, validateQueryField } from "./query-validation";
 import { OriRepositoryError } from "./repository-error";
 import type { OriWorkspaceSettings } from "./settings";
 import { readViewState, type OriViewState } from "./view-state";
@@ -1412,7 +1412,7 @@ export function createOriRoutes({
           if (!field) throw new OriRepositoryError("Sort needs a query field");
           validateQueryField(field);
         }
-        if (input.field === "group" && input.value?.trim()) validateQueryField(input.value.trim());
+        if (input.field === "group" && input.value?.trim()) validateGroup(input.value.trim());
         const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", input.field === "query" ? "Update saved query" : `Update ${input.field}`, async () => {
           return mutations.updateListingField(input);
         });

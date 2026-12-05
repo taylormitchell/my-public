@@ -152,6 +152,33 @@ pub fn agent_state(item: &Value, today: &str) -> Option<&'static str> {
     }
 }
 
+/// The Agent grouping's group for an item: its session link's or assignee's live session, whatever the todo's own state.
+pub fn agent_group(item: &Value, today: &str) -> &'static str {
+    let link = if has_session_link(item) {
+        get(item, "link")
+    } else if item_type(item) == "todo" && is_session_target(get(get(item, "assignee"), "target")) {
+        get(item, "assignee")
+    } else {
+        return "none";
+    };
+    let session = get(link, "session");
+    match text(session, "availability") {
+        Some("missing") => return "none",
+        Some("available") => {}
+        _ => return "unknown",
+    }
+    if unread_reply(item, today) {
+        return "needs";
+    }
+    match read_session(session).0 {
+        "working" | "watching" => "working",
+        "permission" | "blocked" | "question" => "needs",
+        "failed" => "failed",
+        "idle" => "idle",
+        _ => "unknown",
+    }
+}
+
 /// What a reachable session is doing that is worth showing.
 pub fn session_signal(live: &Value) -> Option<&'static str> {
     if text(live, "availability") != Some("available") {

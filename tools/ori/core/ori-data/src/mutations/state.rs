@@ -289,7 +289,7 @@ impl Engine {
                 }
                 validate_field(name)?;
             }
-            ("group", Some(value)) => drop(validate_field(value)?),
+            ("group", Some(value)) => crate::query::validate_group(value)?,
             ("sort" | "group", None) => {}
             (other, _) => return Err(invalid(format!("Invalid listing field: {other}"))),
         }

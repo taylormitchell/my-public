@@ -271,6 +271,7 @@ pub fn grouping_label_of(zoom_active: bool, chosen: Option<&str>, page_item: Opt
     Some(match by.as_str() {
         "none" => "None".into(),
         "attention" => "Attention".into(),
+        "agent" => "Agent".into(),
         "status" => "Status".into(),
         "type" => "Type".into(),
         "parent" => "Parent".into(),
@@ -785,6 +786,7 @@ pub fn scope_rows(rows: Vec<Row>, scopes: &[Zoom]) -> Vec<Row> {
 }
 
 const ATTENTION: [(&str, &str); 5] = [("needs", "Needs you"), ("working", "Working"), ("due", "Due"), ("waiting", "Waiting"), ("rest", "Everything else")];
+const AGENT: [(&str, &str); 6] = [("working", "Working"), ("needs", "Needs you"), ("failed", "Failed"), ("idle", "Idle"), ("unknown", "Unknown"), ("none", "No session")];
 const STATUS: [&str; 8] = ["active", "review", "ready", "blocked", "scheduled", "backlog", "done", "closed"];
 const TYPE: [(&str, &str); 6] = [("todo", "Todos"), ("folder", "Folders"), ("link", "Links"), ("file", "Files"), ("text", "Text"), ("other", "Other")];
 
@@ -834,6 +836,10 @@ fn named_slot(ctx: &Ctx, by: &str, row: &Row) -> Slotted {
         "attention" => {
             let key = row_item(row).map_or("rest", |item| attention_of(ctx, item));
             Slotted { key: key.into(), label: ATTENTION.iter().find(|(name, _)| *name == key).map_or("", |(_, label)| label).into(), rank: rank_in(&ATTENTION.map(|(name, _)| name), key) }
+        }
+        "agent" => {
+            let key = row_item(row).map_or("none", |item| todo::agent_group(item, &ctx.options.today));
+            Slotted { key: key.into(), label: AGENT.iter().find(|(name, _)| *name == key).map_or("", |(_, label)| label).into(), rank: rank_in(&AGENT.map(|(name, _)| name), key) }
         }
         "status" => {
             let key = row_item(row).filter(|item| item_type(item) == "todo").map_or("none", |item| todo::display_state(item, &ctx.options.today));
@@ -1011,7 +1017,7 @@ fn grouped_page_rows(ctx: &Ctx, page_path: &str, rows: Vec<Row>) -> Vec<Row> {
     let mut rows = rows;
     let tail = rows.split_off(filtered.unwrap_or(rows.len()));
     let runs = row_runs(rows, depth);
-    let groups = if matches!(by.as_str(), "attention" | "status" | "type" | "parent") { named_groups(ctx, runs, &by) } else { field_groups(ctx, page_path, runs, &by) };
+    let groups = if matches!(by.as_str(), "attention" | "agent" | "status" | "type" | "parent") { named_groups(ctx, runs, &by) } else { field_groups(ctx, page_path, runs, &by) };
     let mut out = vec![];
     for group in groups {
         let key = format!("group:{page_path}:{by}:{}", group.key);

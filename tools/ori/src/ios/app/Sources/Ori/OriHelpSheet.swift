@@ -25,7 +25,7 @@ struct OriHelpSheet: View {
         Entry(symbol: "square.and.pencil", title: "Quick Note", detail: "Creates a dated note in the notes folder and opens it."),
         Entry(symbol: "line.3.horizontal.decrease.circle", title: "New Query", detail: "Saves a search as a view."),
         Entry(symbol: "rectangle.grid.1x2", title: "View As", detail: "Lists the entries as a document, a list, cards or icons."),
-        Entry(symbol: "square.stack.3d.up", title: "Group By", detail: "Groups entries by attention, status, type or parent."),
+        Entry(symbol: "square.stack.3d.up", title: "Group By", detail: "Groups entries by attention, agent state, status, type or parent."),
         Entry(symbol: "eye", title: "Show Hidden Items", detail: "Shows what the workspace’s hidden setting hides."),
         Entry(symbol: "trash", title: "Open Trash", detail: "Lists removed items to restore or delete permanently."),
     ]

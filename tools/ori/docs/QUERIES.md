@@ -88,7 +88,18 @@ matches todos with no owner. Owner values containing whitespace are stored
 unchanged but cannot be expressed as one query token in this language.
 
 Presence is indexed from metadata; live agent state is hydrated on results but
-is not queryable. `assignee:<URI>` matches a specific agent identity.
+is not queryable. `assignee:<URI>` matches a specific agent identity. To see open
+agent work by what each agent is doing, group by it instead: a saved
+`group: "agent"` with `sort: "-activityAt"` (see Order And Grouping).
+
+There is no `agent:` predicate, by choice (ORI-189). The engine evaluates a query
+over the index on whichever host answers it (my-server for the web and the
+desktop app, the phone's own engine through `RoutingTransport`), and live state
+exists only after hydration by whoever reaches OpenCode, mostly my-pc. Filtering
+on the client after hydration would make a saved query mean something different
+in each client, the CLI and the SDK, and would break facet counts, manual order
+and fill (QRY-13); evaluating it on the host would make every such query wait on
+OpenCode. Grouping is presentation, so it can use the hydrated state.
 
 Two more derived booleans describe an item's place in the tree. `dot` is true
 when any segment of the path starts with `.`; for a directory entry that is a
@@ -173,7 +184,14 @@ folder's or todo's `query` and its result slots in one undo step, keeping `sort`
 It does not change the query's one list or its `order`: a client regroups the list under
 group headings for display, following `sort` when it sorts on the same field. Group
 headings are UI projections, not filesystem entries. `group: "createdAt"` groups timestamps by local calendar
-day; use `sort: "-createdAt"` to show the newest days and todos first. `activityAt` groups and sorts the same way. Group
+day; use `sort: "-createdAt"` to show the newest days and todos first. `activityAt` groups and sorts the same way. The
+saved group may also name one of the clients' own groupings, `attention`,
+`agent`, `status`, `type` or `parent`, which group the same way as Group by's
+of that name ([LAY-20](../design/behavior/features/layouts.md)); the server
+returns no groups for those. `agent` groups by the live state of each row's
+session (Working, Needs you, Failed, Idle, Unknown, No session), which
+`ori-view` reads from the hydrated items, so a page regroups when the clients'
+live refresh reloads them. Group
 projection, actor-zone creation-day conversion, and confining a reorder to one
 group are client responsibilities; the server returns the validated field and
 pinned result order and accepts any reorder within the one list.

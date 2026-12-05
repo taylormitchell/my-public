@@ -236,7 +236,7 @@ impl Request<'_> {
                     match key.as_str() {
                         "query" => drop(data::query::Query::parse(value)?),
                         "sort" => drop(data::query::validate_field(value.trim_start_matches('-'))?),
-                        "group" => drop(data::query::validate_field(value)?),
+                        "group" => data::query::validate_group(value)?,
                         _ => {}
                     }
                 }

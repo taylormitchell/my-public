@@ -13,7 +13,7 @@ enum PageLayout: String, CaseIterable, Identifiable {
 
 /// What sorts a page's entries into groups, besides headings (LAY-19).
 enum PageGrouping: String, CaseIterable, Identifiable {
-    case none, attention, status, type, parent
+    case none, attention, agent, status, type, parent
 
     var id: String { rawValue }
     var label: String { rawValue.capitalized }

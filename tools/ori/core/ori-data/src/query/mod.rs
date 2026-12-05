@@ -8,7 +8,7 @@ mod groups;
 mod order;
 mod parse;
 
-pub use engine::{ListOptions, QueryOptions, INDEX_BUILDING};
+pub use engine::{validate_group, ListOptions, QueryOptions, INDEX_BUILDING};
 pub(crate) use engine::{has_query, stored_order};
 pub use clock::{parse_instant, Clock, DateContext};
 pub use collate::compare as collate_compare;

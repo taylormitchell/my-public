@@ -535,7 +535,7 @@ export const OriDirectorySchema = z.object({
   /** Entry paths the workspace `filter` expression folds. */
   filteredPaths: z.array(z.string()),
   truncated: z.boolean(),
-  /** The entries sorted by the listing's saved group field, when it saves one that is not a named grouping (Attention, Status, Type, Parent), which clients arrange themselves. */
+  /** The entries sorted by the listing's saved group field, when it saves one that is not a named grouping (Attention, Agent, Status, Type, Parent), which clients arrange themselves. */
   group: OriListingGroupsSchema.optional(),
 });
 

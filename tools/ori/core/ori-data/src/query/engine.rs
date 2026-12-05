@@ -44,7 +44,15 @@ pub(crate) struct Page {
 }
 
 /// Groupings the clients make themselves; a saved group on one of these is not a field to group by.
-const CLIENT_GROUPINGS: [&str; 5] = ["none", "attention", "status", "type", "parent"];
+const CLIENT_GROUPINGS: [&str; 6] = ["none", "attention", "agent", "status", "type", "parent"];
+
+/// Checks a saved group: one of the clients' groupings or a query field.
+pub fn validate_group(group: &str) -> Result<()> {
+    if !CLIENT_GROUPINGS.contains(&group) {
+        Field::parse(group)?;
+    }
+    Ok(())
+}
 
 pub(crate) fn stored_order(metadata: &Fields) -> Vec<String> {
     metadata.get("order").and_then(Value::as_array).map(|items| items.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default()
@@ -406,7 +414,7 @@ impl Engine {
         let expression = directory.frontmatter.get("query").and_then(Value::as_str).unwrap_or_default();
         let sort = Sort::parse(directory.frontmatter.get("sort").and_then(Value::as_str))?;
         if let Some(group) = directory.frontmatter.get("group").and_then(Value::as_str).filter(|group| !group.is_empty()) {
-            Field::parse(group)?;
+            validate_group(group)?;
         }
         let order = stored_order(metadata);
         let pinned: Vec<&str> = order.iter().filter_map(|key| key.strip_prefix('/')).collect();

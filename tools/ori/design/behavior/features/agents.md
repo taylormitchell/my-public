@@ -38,7 +38,7 @@ A session link's glyph shows the session's state, and a todo's glyph shows its a
 
 ## Context variants
 
-A todo assigned to an identity that is not an OpenCode session shows its URI without live state and has no session commands. A query can match assignment but not live state (QRY-01). If starting a session or sending a message fails, nothing is assigned and the message names the server and reason; if assignment fails after a session was created, the message names the session.
+A todo assigned to an identity that is not an OpenCode session shows its URI without live state and has no session commands. A query can match assignment but not live state (QRY-01); Group by Agent groups a page by it (LAY-20). If starting a session or sending a message fails, nothing is assigned and the message names the server and reason; if assignment fails after a session was created, the message names the session.
 
 ## Client profiles
 

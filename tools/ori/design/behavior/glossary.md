@@ -73,7 +73,7 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | Contents | What an item holds: entries (and query results) for a folder or todo, a preview for a file, details for a link; shown under the row when expanded and as the page body when opened. Why: ORI-169. |
 | Preview | A file shown read-only: its first lines under its row when expanded, with a show-more row, and the whole file on its page (Markdown rendered, HTML running, text as it reads) until Edit opens the document editor. Why: ORI-178. |
 | Layout | How a container's entries are arranged: Document, List, Cards, or Icons; one per client installation per device, never in the workspace. |
-| Grouping | How a page's rows are grouped by Group by: None, Attention, Status, Type, or Parent; one choice per page per device (LAY-19). Why: ORI-75. |
+| Grouping | How a page's rows are grouped by Group by: None, Attention, Agent, Status, Type, or Parent; one choice per page per device (LAY-19). Why: ORI-75. |
 | History | The session's navigation history, walked by Back and Forward; unrelated to undo history. |
 
 ## Rows

@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 pub const LAYOUTS: &[(&str, &str)] = &[("document", "Document"), ("list", "List"), ("cards", "Cards"), ("icons", "Icons")];
-pub const GROUPINGS: &[(&str, &str)] = &[("none", "None"), ("attention", "Attention"), ("status", "Status"), ("type", "Type"), ("parent", "Parent")];
+pub const GROUPINGS: &[(&str, &str)] = &[("none", "None"), ("attention", "Attention"), ("agent", "Agent"), ("status", "Status"), ("type", "Type"), ("parent", "Parent")];
 
 /// Everything a page build reads besides the workspace: the page and the disclosure the user chose on it.
 #[derive(Clone, Debug, Default)]

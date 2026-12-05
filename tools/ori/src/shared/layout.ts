@@ -23,7 +23,7 @@ export function isGridLayout(layout: Layout): boolean {
   return layout === "cards" || layout === "icons";
 }
 
-export const GROUPINGS = ["none", "attention", "status", "type", "parent"] as const;
+export const GROUPINGS = ["none", "attention", "agent", "status", "type", "parent"] as const;
 
 /** What sorts a page's entries into groups: headings in a list, and whatever else a layout makes of them. */
 export type Grouping = (typeof GROUPINGS)[number];
@@ -31,6 +31,7 @@ export type Grouping = (typeof GROUPINGS)[number];
 export const GROUPING_LABELS: Record<Grouping, string> = {
   none: "None",
   attention: "Attention",
+  agent: "Agent",
   status: "Status",
   type: "Type",
   parent: "Parent",
