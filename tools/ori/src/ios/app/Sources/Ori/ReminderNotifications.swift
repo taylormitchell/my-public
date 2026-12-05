@@ -3,7 +3,7 @@ import UserNotifications
 
 /// Todo reminders as notifications on this iPhone (SCH-07, SCH-12). At launch, in front, after each index catch-up, after Ori writes here and in a background refresh, it reads the open todos with a reminder from the Rust engine and schedules the nearest ones as local notifications, replacing what is pending so the set always matches the replica. iOS keeps at most 64 pending, so later ones wait for a later pass.
 ///
-/// What it schedules it also writes to `.ori/reminder-claims/<device>.json`, which Tide syncs to my-server; the reminder runner skips a claimed reminder instead of sending it through Pushover (docs/REMINDERS.md). A claim stays a week after its time, so the runner sees it after the phone delivered it. Without notification permission the claims are empty and Pushover delivers everything.
+/// What it schedules it also writes to `.ori/reminder-claims/<device>.json`, which Tide syncs to my-server; the reminder runner skips a claimed reminder instead of sending it through Pushover while the claim holds: the file was refreshed in the last 6 hours and the reminder was pending at a refresh before its time (docs/REMINDERS.md). A claim stays a week after its time, so the runner sees it after the phone delivered it. Without notification permission the claims are empty, even of reminders that came due, and Pushover delivers everything.
 @MainActor
 final class ReminderNotifications: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     static let shared = ReminderNotifications()
@@ -25,12 +25,15 @@ final class ReminderNotifications: NSObject, ObservableObject, UNUserNotificatio
         let at: String
         let path: String
         var title: String?
+        /// The last refresh at which this reminder was still pending, for claims.
+        var claimedAt: String?
         var identifier: String { "\(ReminderNotifications.prefix)\(id)|\(at)" }
         var date: Date? { CalendarDate.instant(at) }
     }
 
-    private struct Claims: Codable, Equatable {
+    private struct Claims: Codable {
         let device: String
+        let refreshedAt: String
         let reminders: [Reminder]
     }
 
@@ -75,7 +78,8 @@ final class ReminderNotifications: NSObject, ObservableObject, UNUserNotificatio
         }
         let status = await center.notificationSettings().authorizationStatus
         var upcoming: [Reminder] = []
-        if [.authorized, .provisional, .ephemeral].contains(status) {
+        let allowed = [.authorized, .provisional, .ephemeral].contains(status)
+        if allowed {
             // The index answers 503 while it is first built; its catch-up runs this again.
             guard let items = try? await api.evaluate("type:todo reminder:true") else { return }
             upcoming = Self.upcoming(items)
@@ -95,7 +99,7 @@ final class ReminderNotifications: NSObject, ObservableObject, UNUserNotificatio
             let trigger = UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date), repeats: false)
             try? await center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
         }
-        await claim(upcoming)
+        await claim(upcoming, allowed: allowed)
     }
 
     /// Open todos whose reminder is ahead, nearest first, as many as iOS keeps.
@@ -116,22 +120,25 @@ final class ReminderNotifications: NSObject, ObservableObject, UNUserNotificatio
         .map { $0 }
     }
 
-    /// What is scheduled, plus what was and has come due in the last week, so the runner sees the claim after the phone delivered it. Written only when it changed. The simulator claims nothing unless `-oriReminderClaims 1`, since a claim stops Pushover and only the phone notifies Taylor.
-    private func claim(_ scheduled: [Reminder]) async {
+    /// What is scheduled, plus what was and has come due in the last week, so the runner sees the claim after the phone delivered it, with when each was last pending. Written when the reminders changed or the last write is half an hour old, since the runner stops honouring a file not refreshed for 6 hours. The simulator claims nothing unless `-oriReminderClaims 1`, since a claim stops Pushover and only the phone notifies Taylor.
+    private func claim(_ scheduled: [Reminder], allowed: Bool) async {
         #if targetEnvironment(simulator)
         guard TestMode.enabled || UserDefaults.standard.bool(forKey: "oriReminderClaims") else { return }
         #endif
         let now = Date()
-        let earlier = ((try? JSONDecoder().decode([Reminder].self, from: UserDefaults.standard.data(forKey: Self.claimsKey) ?? Data())) ?? [])
+        let stamp = CalendarDate.iso(now)
+        let earlier = !allowed ? [] : ((try? JSONDecoder().decode([Reminder].self, from: UserDefaults.standard.data(forKey: Self.claimsKey) ?? Data())) ?? [])
             .filter { guard let date = $0.date else { return false }; return date <= now && now.timeIntervalSince(date) < Self.claimDays * 86_400 }
-        let reminders = Array(Set(earlier + scheduled.map { Reminder(id: $0.id, at: $0.at, path: $0.path) }))
+        let reminders = (earlier + scheduled.map { Reminder(id: $0.id, at: $0.at, path: $0.path, claimedAt: stamp) })
             .sorted { ($0.date ?? .distantPast, $0.id) < ($1.date ?? .distantPast, $1.id) }
-        UserDefaults.standard.set(try? JSONEncoder().encode(reminders), forKey: Self.claimsKey)
         let relative = ".ori/reminder-claims/\(Workspace.device).json"
         let url = Workspace.replicaRoot.appending(path: relative)
         let existing = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(Claims.self, from: $0) }
-        let claims = Claims(device: Workspace.device, reminders: reminders)
-        guard existing != claims, !(existing == nil && reminders.isEmpty) else { return }
+        let same = existing.map { $0.reminders.map(\.identifier) == reminders.map(\.identifier) } ?? reminders.isEmpty
+        let recent = existing.flatMap { CalendarDate.instant($0.refreshedAt) }.map { now.timeIntervalSince($0) < 1_800 } ?? false
+        guard !same || (!recent && !reminders.isEmpty) else { return }
+        UserDefaults.standard.set(try? JSONEncoder().encode(reminders), forKey: Self.claimsKey)
+        let claims = Claims(device: Workspace.device, refreshedAt: stamp, reminders: reminders)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         guard let data = try? encoder.encode(claims) else { return }
