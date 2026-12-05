@@ -42,7 +42,6 @@
     "ios:test": "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/test/run.ts",
     "ios:device": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts device",
     "ios:testflight": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts testflight",
-    "ios:token": "bun src/ios/token.ts",
     "test:e2e:capture": "bun scripts/tui-capture.ts",
     "up": "bun run scripts/up.ts",
     "typecheck": "tsgo --noEmit --incremental --tsBuildInfoFile .e2e/tsbuild/ori.tsbuildinfo && tsgo --noEmit -p src/web --incremental --tsBuildInfoFile .e2e/tsbuild/web.tsbuildinfo"
