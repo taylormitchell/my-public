@@ -1,4 +1,4 @@
-// Builds the app on a Mac: the Rust core as an xcframework, the generated secrets and Xcode project, then the app for the simulator or a phone.
+// Builds the app on a Mac: the Rust core as an xcframework and the Xcode project, then the app for the simulator or a phone. The app holds no R2 key; it gets its own token at setup (`token.ts`).
 // bun run sim       build and run in the iPhone 17 Pro simulator (ORI_SIM names another), booting it if needed
 // ios:test           build the app and the UI tests for the simulator; `test/run.ts` runs the suites
 // bun run device    build, install and launch on the connected iPhone (sign in to Xcode with an Apple ID first)
@@ -30,12 +30,7 @@ async function core() {
 
 async function secrets() {
   const file = process.env.MY_SECRETS_FILE || `${process.env.HOME}/my/tools/secrets/data/secrets.json.gpg`
-  const all = await $`gpg --decrypt --quiet ${file}`.quiet().json()
-  const [account, key, secret] = [all.CF_ACCOUNT_ID, all.R2_ACCESS_KEY_ID, all.R2_SECRET_ACCESS_KEY]
-  const swift = `enum Secrets {\n    static let r2AccountId = ${JSON.stringify(account)}\n    static let r2AccessKeyId = ${JSON.stringify(key)}\n    static let r2SecretAccessKey = ${JSON.stringify(secret)}\n}\n`
-  await $`mkdir -p app/Generated`.cwd(here)
-  await Bun.write(`${here}/app/Generated/Secrets.swift`, swift)
-  return all
+  return await $`gpg --decrypt --quiet ${file}`.quiet().json()
 }
 
 // The personal team of the Apple ID signed in to Xcode, from its Apple Development certificate.
@@ -51,7 +46,9 @@ if (process.argv.includes("--no-core")) {
 } else {
   await core()
 }
-const all = await secrets()
+// Older builds wrote the shared R2 key here.
+await $`rm -rf app/Generated`.cwd(here)
+const all = target === "testflight" ? await secrets() : {}
 const teamId = target === "device" ? await team() : target === "testflight" ? all.APPLE_TEAM_ID : ""
 if (target === "testflight" && !teamId) throw new Error("APPLE_TEAM_ID is missing from the secrets store")
 await $`xcodegen generate --quiet`.cwd(`${here}/app`).env({ ...process.env, ORI_TEAM: teamId })

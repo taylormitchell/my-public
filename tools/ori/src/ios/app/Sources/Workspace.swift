@@ -19,6 +19,8 @@ final class Workspace: ObservableObject {
     @Published private(set) var syncing = false
     @Published private(set) var status = "Not synced yet"
     @Published private(set) var revision = 0
+    /// Whether this phone has its R2 token (`SyncToken`); test mode needs none, since it syncs with a folder store.
+    @Published private(set) var tokenSet = TestMode.enabled || SyncToken.stored != nil
 
     /// Called after each sync (or once it is set, for a sync that finished before) with whether the replica changed (Tide's change journal moved), so the local Ori index can catch up.
     var onSynced: (@MainActor (Bool) -> Void)? {
@@ -53,6 +55,23 @@ final class Workspace: ObservableObject {
         Task { await sync("launch") }
     }
 
+    /// Stores the token from an `ori://sync-token` link and syncs with it; false when the link is not one.
+    func setToken(link: String) -> Bool {
+        guard let token = SyncToken(link: link), token.save() else { return false }
+        tokenSet = true
+        Telemetry.shared.log("sync token set")
+        Task { await sync("token", scan: true) }
+        return true
+    }
+
+    func removeToken() {
+        SyncToken.remove()
+        tokenSet = false
+        status = Self.notSetUp
+    }
+
+    private static let notSetUp = "Sync is not set up: add this iPhone's token"
+
     #if targetEnvironment(simulator)
     /// The UI test runner reinstalls the app, which wipes its data, so an empty install starts from a snapshot of a synced replica and its Tide state in /tmp/ori-sim-snapshot (`my/` and `tide-state/`) when there is one, instead of pulling 440 MB again.
     private static func seedFromSnapshot() {
@@ -70,6 +89,7 @@ final class Workspace: ObservableObject {
         if scan { scanWanted = true }
         triggers.insert(trigger)
         guard !syncing else { syncAgain = true; return }
+        guard tokenSet else { status = Self.notSetUp; return }
         syncing = true
         repeat {
             syncAgain = false
@@ -83,7 +103,7 @@ final class Workspace: ObservableObject {
             Fresh.mark("sync start scan=\(scanning)")
             let (reply, before, after) = await Task.detached(priority: .userInitiated) { () -> ([String: Any], Int, Int) in
                 let before = Self.latestCursor()
-                let reply = Self.call(Self.request(scan: scanning))
+                let reply = Self.request(scan: scanning).map(Self.call) ?? ["error": Self.notSetUp]
                 return (reply, before, Self.latestCursor())
             }.value
             let moved = after != before
@@ -170,12 +190,13 @@ final class Workspace: ObservableObject {
         ]
     }
 
-    nonisolated private static func request(scan: Bool = true) -> String {
-        let env = TestMode.enabled ? [:] : [
-            "TIDE_R2_ACCOUNT_ID": Secrets.r2AccountId,
-            "TIDE_R2_ACCESS_KEY_ID": Secrets.r2AccessKeyId,
-            "TIDE_R2_SECRET_ACCESS_KEY": Secrets.r2SecretAccessKey,
-        ]
+    /// Nil without a token, outside test mode.
+    nonisolated private static func request(scan: Bool = true) -> String? {
+        var env: [String: String] = [:]
+        if !TestMode.enabled {
+            guard let token = SyncToken.stored else { return nil }
+            env = ["TIDE_R2_ACCOUNT_ID": token.account, "TIDE_R2_ACCESS_KEY_ID": token.accessKeyId, "TIDE_R2_SECRET_ACCESS_KEY": token.secretAccessKey]
+        }
         let data = try! JSONSerialization.data(withJSONObject: ["config": tideConfig(), "env": env, "scan": scan])
         return String(decoding: data, as: UTF8.self)
     }
@@ -191,7 +212,7 @@ final class Workspace: ObservableObject {
 
     /// Records `paths` in Tide's change journal without syncing, for writes made outside Ori's server. False when Tide could not (a sync holds the state), in which case the next full scan covers them.
     nonisolated static func scan(_ paths: [String]) -> Bool {
-        guard var request = (try? JSONSerialization.jsonObject(with: Data(Self.request().utf8))) as? [String: Any] else { return false }
+        guard let text = Self.request(), var request = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return false }
         request["paths"] = paths
         guard let data = try? JSONSerialization.data(withJSONObject: request), let reply = String(decoding: data, as: UTF8.self).withCString({ ori_scan($0) }) else { return false }
         defer { ori_free(reply) }

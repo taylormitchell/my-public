@@ -14,7 +14,6 @@ targets:
     platform: iOS
     sources:
       - Sources
-      - Generated
       - path: Resources
         buildPhase: resources
     dependencies:

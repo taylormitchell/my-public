@@ -4,6 +4,8 @@ import SwiftUI
 struct OriSettingsSheet: View {
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var backends: Backends
+    @EnvironmentObject private var workspace: Workspace
+    @EnvironmentObject private var presenter: OriPresenter
     @AppStorage("oriBackend") private var backend = OriBackend.rust.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var original: OriWorkspaceSettings?
@@ -25,6 +27,13 @@ struct OriSettingsSheet: View {
                     }
                 } footer: {
                     Text("This iPhone reads and writes the synced copy of the workspace with the Rust engine; agent sessions and databases come from my-pc. my-pc is the service. Switching reopens Ori.")
+                }
+                Section {
+                    Button { presenter.sheet = .syncSetup } label: {
+                        LabeledContent("Sync Token", value: workspace.tokenSet ? "Set" : "Not set")
+                    }
+                } footer: {
+                    Text(workspace.status)
                 }
                 if let binding = Binding($settings) {
                     Section {

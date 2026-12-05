@@ -102,6 +102,7 @@ struct OriRoot: View {
         .animation(.default, value: Notices.shared.current?.id)
         .sheet(item: $presenter.sheet) { sheet in
             OriSheetView(sheet: sheet)
+                .environmentObject(workspace)
                 .environmentObject(store)
                 .environmentObject(store.history)
                 .environmentObject(nav)
@@ -128,6 +129,7 @@ struct OriRoot: View {
         }
         .onOpenURL(perform: open)
         .onAppear {
+            if !workspace.tokenSet { presenter.sheet = .syncSetup }
             // `xcrun simctl launch booted org.taylormitchell.ori -open <path>` opens a path in the Tide replica and `-oriOpen <path>` in Ori, for checking a view in the simulator.
             if let path = UserDefaults.standard.string(forKey: "open"), let link = URL(string: "ori://open/\(path)") { open(link) }
             if let path = UserDefaults.standard.string(forKey: "oriOpen") {
@@ -141,8 +143,17 @@ struct OriRoot: View {
         }
     }
 
-    // ori://open/areas/home/note.md pushes each folder of the replica on the way, then the file.
+    // ori://open/areas/home/note.md pushes each folder of the replica on the way, then the file; ori://sync-token sets this phone's R2 token.
     private func open(_ link: URL) {
+        if link.host() == "sync-token" {
+            if workspace.setToken(link: link.absoluteString) {
+                if case .syncSetup = presenter.sheet { presenter.sheet = nil }
+                Notices.shared.show("Sync token saved")
+            } else {
+                presenter.sheet = .syncSetup
+            }
+            return
+        }
         guard link.scheme == "ori", link.host() == "open" else { return }
         var url = workspace.root
         nav.path = NavigationPath()
@@ -173,6 +184,16 @@ struct HomeView: View {
 
     var body: some View {
         List {
+            if !workspace.tokenSet {
+                Section {
+                    Button { presenter.sheet = .syncSetup } label: {
+                        Label { Text("Set Up Sync") } icon: { Image(systemName: "key.fill").foregroundStyle(.orange) }
+                    }
+                    .accessibilityIdentifier("sync-setup")
+                } footer: {
+                    Text("This iPhone has no sync token, so it does not sync. Add the token from `bun run ios:token` on my-pc.")
+                }
+            }
             Section("Favourites") {
                 ForEach(store.favourites) { favourite in
                     Group {

@@ -12,6 +12,7 @@ enum OriSheet: Identifiable {
     case filter(path: String)
     case settings
     case help
+    case syncSetup
 
     var id: String { String(describing: self) }
 }
@@ -40,6 +41,7 @@ struct OriSheetView: View {
         case .filter(let path): OriFilterSheet(path: path)
         case .settings: OriSettingsSheet()
         case .help: OriHelpSheet()
+        case .syncSetup: SyncSetupSheet()
         }
     }
 }
