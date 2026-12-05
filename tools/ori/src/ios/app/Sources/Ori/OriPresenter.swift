@@ -22,7 +22,7 @@ final class OriPresenter: ObservableObject {
     /// The palette the search pill opened, over the page it was opened on (nil on Home).
     @Published var palette: PaletteOpening?
     /// The opened page whose item the Move sheet is moving, which the stack then follows to its new path (NAV-11).
-    var followMove: String?
+    var followMove: (path: String, file: Bool)?
 }
 
 struct OriSheetView: View {

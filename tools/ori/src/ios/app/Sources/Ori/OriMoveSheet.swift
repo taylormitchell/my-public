@@ -114,8 +114,10 @@ struct OriMoveSheet: View {
             var recent = recents.filter { $0 != path }
             recent.insert(path, at: 0)
             UserDefaults.standard.set(Array(recent.prefix(6)), forKey: Self.recentsKey)
-            if operation != .linkInto, let page = presenter.followMove, paths.contains(page) {
-                nav.follow(to: path.isEmpty ? (page as NSString).lastPathComponent : "\(path)/\((page as NSString).lastPathComponent)")
+            if operation != .linkInto, let page = presenter.followMove, paths.contains(page.path) {
+                let moved = path.isEmpty ? (page.path as NSString).lastPathComponent : "\(path)/\((page.path as NSString).lastPathComponent)"
+                await store.load(moved)
+                nav.follow(to: moved, file: page.file)
             }
             presenter.followMove = nil
             await store.refresh()

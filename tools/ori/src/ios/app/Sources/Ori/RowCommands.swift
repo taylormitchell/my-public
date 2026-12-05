@@ -81,22 +81,24 @@ extension OriRow {
         case .heading(let item, _, _, let key): return make(item, entryPath: item.path, kind: .heading, symlink: false, host: key, key: key)
         case .text(let item, let key): return make(item, entryPath: item.path, kind: .text, symlink: false, host: key, key: nil)
         case .item(let row):
-            let kind: CommandTarget.Kind
-            switch row.item.kind {
-            case .todo: kind = .todo
-            case .folder: kind = .folder
-            case .markdown: kind = .markdown
-            case .link: kind = .link
-            case .database: kind = .database
-            case .file: kind = .file
-            }
-            return make(row.item, entryPath: row.entryPath, kind: kind, symlink: row.symlink, host: row.key, key: row.key)
+            return make(row.item, entryPath: row.entryPath, kind: row.item.targetKind, symlink: row.symlink, host: row.key, key: row.key)
         default: return nil
         }
     }
 }
 
 extension OriItem {
+    var targetKind: CommandTarget.Kind {
+        switch kind {
+        case .todo: .todo
+        case .folder: .folder
+        case .markdown: .markdown
+        case .link: .link
+        case .database: .database
+        case .file: .file
+        }
+    }
+
     /// The lines a menu's preview lists under the title (PA-44).
     var summary: [(symbol: String, text: String)] {
         var lines: [(String, String)] = []

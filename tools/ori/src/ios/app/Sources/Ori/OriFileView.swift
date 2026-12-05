@@ -42,10 +42,14 @@ struct OriFileView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationSubtitle(stops.map { store.label(of: $0) }.joined(separator: " › "))
             .toolbarTitleMenu {
-                ForEach(stops, id: \.self) { stop in
-                    Button { nav.openPage(stop) } label: { Label(store.label(of: stop), systemImage: stop.isEmpty ? "externaldrive" : "folder") }
+                PageCommandItems(path: path, item: item)
+                Section {
+                    ForEach(stops, id: \.self) { stop in
+                        Button { nav.openPage(stop) } label: { Label(store.label(of: stop), systemImage: stop.isEmpty ? "externaldrive" : "folder") }
+                    }
                 }
             }
+            .task { await store.open(path) }
             .task { await load() }
             .refreshable { await load() }
             .onAppear { OriRecents.note(path) }
