@@ -4,12 +4,12 @@ import Foundation
 enum OriService {
     private static let environment = ProcessInfo.processInfo.environment
 
-    /// Every launch runs in test mode on the suite's scratch workspace and starts in the Document layout with the lift off (`RowLift.enabled`; a later `-oriLift YES` turns it on), and `TEST_RUNNER_ORI_BACKEND=rust` runs a suite on the Rust engine (`local` and `remote` likewise).
+    /// Every launch runs in test mode on the suite's scratch workspace and starts in the Document layout with the lift off (`RowLift.enabled`; a later `-oriLift YES` turns it on) and never asks for notification permission (`ReminderNotifications.askPermission`), and `TEST_RUNNER_ORI_BACKEND=rust` runs a suite on the Rust engine (`local` and `remote` likewise).
     static let launchArguments: [String] = {
         guard let directory = environment["ORI_TEST_DIR"], let helper = environment["ORI_HELPER_URL"] else {
             fatalError("These suites run through `bun run ios:test`, which makes the scratch workspace and the test host")
         }
-        return ["-oriTestWorkspace", directory, "-oriURL", "\(helper)/api", "-ori:layout", "document", "-oriLift", "NO"]
+        return ["-oriTestWorkspace", directory, "-oriURL", "\(helper)/api", "-ori:layout", "document", "-oriLift", "NO", "-oriNotifications", "NO"]
             + (environment["ORI_BACKEND"].map { ["-oriBackend", $0] } ?? [])
     }()
 

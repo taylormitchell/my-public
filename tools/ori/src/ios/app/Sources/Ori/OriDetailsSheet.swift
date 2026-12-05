@@ -53,6 +53,7 @@ struct OriDetailsSheet: View {
     private func load() async {
         do {
             detail = try await store.api.todo(path)
+            if let at = detail?.item.frontmatter["reminder"]?["at"]?.string, let date = CalendarDate.instant(at), date > Date() { ReminderNotifications.shared.askPermission() }
             failure = nil
             if !pending.isEmpty {
                 route = pending

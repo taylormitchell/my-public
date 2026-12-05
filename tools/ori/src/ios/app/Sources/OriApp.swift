@@ -1,5 +1,6 @@
 import BackgroundTasks
 import SwiftUI
+import UserNotifications
 
 @main
 struct OriApp: App {
@@ -12,6 +13,7 @@ struct OriApp: App {
         Fresh.mark("launch")
         OriBackend.migrateStoredChoice()
         Telemetry.shared.log("launch", context: ["backend": OriBackend.chosen.rawValue])
+        UNUserNotificationCenter.current().delegate = ReminderNotifications.shared
     }
 
     var body: some Scene {
@@ -28,6 +30,7 @@ struct OriApp: App {
                 Fresh.mark("foreground")
                 Telemetry.shared.log("foreground", context: ["status": workspace.status])
                 Task { await workspace.syncOnForeground() }
+                ReminderNotifications.shared.reschedule()
             case .background:
                 scheduleRefresh()
                 Telemetry.shared.log("background")
@@ -38,6 +41,7 @@ struct OriApp: App {
         .backgroundTask(.appRefresh("org.taylormitchell.ori.sync")) {
             scheduleRefresh()
             await workspace.sync("background-refresh")
+            await ReminderNotifications.shared.refresh()
             await Telemetry.shared.flush()
         }
     }
@@ -51,6 +55,7 @@ struct OriApp: App {
             .task {
                 workspace.onSynced = { backends.workspaceSynced(changed: $0) }
                 backends.syncNow = { Task { await workspace.sync("write") } }
+                ReminderNotifications.shared.start(api: backends.api(.rust)) { await workspace.sync("reminders", scan: $0) }
                 if UserDefaults.standard.bool(forKey: "oriBench") { await runBenchmark() }
             }
     }

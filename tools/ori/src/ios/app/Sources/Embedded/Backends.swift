@@ -84,6 +84,7 @@ final class Backends: ObservableObject {
     /// The Rust engine wrote `paths`. Its own index is current; Tide records them in its change journal now, and the sync that publishes them follows as for any write.
     private func rustWrote(_ paths: [String]) {
         wrote()
+        ReminderNotifications.shared.reschedule()
         Task.detached { _ = Workspace.scan(paths) }
     }
 

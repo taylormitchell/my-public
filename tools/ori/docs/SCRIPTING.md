@@ -402,7 +402,8 @@ lives in the todo directory's metadata. Non-repeating completion clears it;
 repeating completion advances it by the same calendar days as the schedule anchor,
 keeping its acting-zone local time across daylight saving changes (SCH-09).
 
-Push delivery runs independently on `my-server` through Pushover. A reminder
+Push delivery runs independently on `my-server` through Pushover, except for
+reminders the iOS app has claimed as its own local notifications (SCH-12). A reminder
 created on another machine becomes eligible after its files sync to the server.
 Delivery bookkeeping is durable server-local state, separate from the todo and
 the disposable Ori indexes.

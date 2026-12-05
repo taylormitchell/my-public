@@ -149,7 +149,10 @@ struct ReminderForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                SaveButton(error: $error) { try await save(date) }
+                SaveButton(error: $error) {
+                    try await save(date)
+                    ReminderNotifications.shared.askPermission()
+                }
             }
         }
     }

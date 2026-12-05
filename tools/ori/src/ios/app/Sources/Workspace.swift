@@ -169,12 +169,15 @@ final class Workspace: ObservableObject {
     }
 
     /// The Tide device: two-way, named apart in the simulator so it never shares a name with the phone. `-oriTideMode follow` pulls only. The SQLite adapter loads the system SQLite, so databases sync as consistent images and restore into live ones.
-    nonisolated private static func tideConfig() -> [String: Any] {
+    nonisolated static var device: String {
         #if targetEnvironment(simulator)
-        let device = TestMode.enabled ? "ios-test-app" : "my-iphone-sim"
+        TestMode.enabled ? "ios-test-app" : "my-iphone-sim"
         #else
-        let device = "my-iphone"
+        "my-iphone"
         #endif
+    }
+
+    nonisolated private static func tideConfig() -> [String: Any] {
         let store: [String: Any] = TestMode.directory.map { ["kind": "fs", "dir": $0.appendingPathComponent("store").path] } ?? ["kind": "r2", "bucket": "taylors-assets", "prefix": "tide/"]
         precondition(!TestMode.enabled || store["kind"] as? String == "fs", "UI-test mode must not open the R2 store")
         return [

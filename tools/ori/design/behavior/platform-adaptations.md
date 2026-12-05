@@ -70,6 +70,7 @@ The register of intentional differences between the TUI, web desktop, and web ph
 | PA-52 | NAV-03, NAV-05, VIS-08 | After an item search result opens with its physical route, iOS, whose Back walks the navigation stack, makes the stack the workspace root, each folder above the result and the result, so Back goes up to its parent; the web keeps browser history, so swipe-back returns to the page left and the Location sheet goes up. Why: ORI-177. | Browsers own history. |
 | PA-53 | PRE-04 | Web phone and iOS rows show only two standing chips, an overdue schedule and an agent's unread reply; a schedule that is not overdue, a blocker, a review ask, a URL, an assignee, a symlink and a parent show on the item's page, not on the row. Why: ORI-104, ORI-143, ORI-184. | Every line costs a phone a row. |
 | PA-54 | NAV-01, NAV-05, NAV-09, PRE-11, INT-05 | Tabs, split panes and their dividers, the sidebar toggle, the location bar and the selection pill are desktop only. Web phone and iOS show one page at a time, go back by swipe and Up through the page's location sheet or title menu, and act on a selection from a bottom toolbar. Why: ORI-172, ORI-185. | A phone's screen holds one page. |
+| PA-55 | SCH-12 | iOS delivers reminders as notifications on the phone, scheduled from its replica, with Complete and Remind in 1 Hour; the TUI and the web leave delivery to the server's push (SCH-07). | Only a native app can schedule notifications on its device that fire while it is closed. |
 
 ## Known gaps
 

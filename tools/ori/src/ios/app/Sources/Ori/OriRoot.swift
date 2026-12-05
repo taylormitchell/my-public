@@ -128,6 +128,13 @@ struct OriRoot: View {
             }
         }
         .onOpenURL(perform: open)
+        .onReceive(ReminderNotifications.shared.$opening.compactMap { $0 }) { path in
+            ReminderNotifications.shared.opening = nil
+            presenter.sheet = nil
+            nav.path = NavigationPath()
+            let parts = path.split(separator: "/").map(String.init)
+            for index in parts.indices { nav.openPage(parts[...index].joined(separator: "/")) }
+        }
         .onAppear {
             if !workspace.tokenSet { presenter.sheet = .syncSetup }
             // `xcrun simctl launch booted org.taylormitchell.ori -open <path>` opens a path in the Tide replica and `-oriOpen <path>` in Ori, for checking a view in the simulator.

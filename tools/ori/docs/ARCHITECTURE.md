@@ -335,7 +335,8 @@ The lifecycle contract is in [Scheduling and reminders](../design/behavior/featu
 A separate scheduled runner on `my-server` delivers due reminders through
 Pushover without requiring a TUI. It catches the index up and reads only the
 todos that set a reminder, then rereads each due todo before sending. Only that host
-sends notifications. Definitions arrive through ordinary workspace Git sync;
+sends push notifications; the iOS app schedules local ones and claims them in
+`.ori/reminder-claims/`, which the runner skips (SCH-12, [REMINDERS](REMINDERS.md)). Definitions arrive through ordinary workspace Git sync;
 delivery receipts are durable server-local SQLite state outside `.ori/cache`.
 Sending a push does not rewrite the todo. The delivery key uses the workspace,
 todo ID, and reminder instant, so a path rename does not resend a reminder.

@@ -32,6 +32,17 @@ pass embeds Ori, catches the shared index up from git, and reads only the todos
 that set a reminder, so it does not walk the workspace. Other machines edit
 reminders but do not send them.
 
+A device that delivers reminders itself claims them: the iOS app writes what it
+has scheduled as local notifications to `.ori/reminder-claims/<device>.json`
+(`{ device, reminders: [{ id, at, path }] }`), which Tide syncs here. Before
+sending, the runner reads every claims file; a due reminder whose todo ID and
+normalized instant are claimed is recorded in the ledger as accepted and counted
+as `claimed` instead of sent, so the phone and Pushover do not both notify. A
+claim stays in the file a week past its instant, so a pass after the phone
+delivered it still finds it. A claim that never reached this host (the phone
+was offline when it scheduled) means one duplicate; a stale claim left by a
+deleted app means a missed push, so remove that device's file when retiring it.
+
 Changes made elsewhere must sync to `my-server` before this runner sees them,
 including cancellations. Sending leaves todo metadata unchanged. The ledger's
 delivery key combines workspace, stable todo ID, and reminder instant: a new
