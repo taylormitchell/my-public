@@ -94,9 +94,9 @@ export async function buildLookSeed(root: string) {
     await ori.todo.create({ parentPath: "chores", title: "Water the plants", schedule: { from: day(-1), by: day(-1), repeat: "daily" }, position: "end" }, options);
     const today = await ori.query.create({ parentPath: "views", title: "Today", fields: { query: "type:todo directory:chores due<=today -status:done", sort: "due" }, position: "end" }, options);
     await ori.file.createMany({ parentPath: today.path, texts: ["Work on the puzzle", "## Maybe"], position: "end" }, options);
-    // A view whose query cannot run, for the error state (as the iOS fixture's `views/agents`).
+    // A view whose query cannot run, for the error state.
     await mkdir(join(root, "views/broken"), { recursive: true });
-    await writeFile(join(root, "views/broken/.ori.json"), JSON.stringify({ query: "type:todo session:true", order: [] }));
+    await writeFile(join(root, "views/broken/.ori.json"), JSON.stringify({ query: "type:todo tags:errand", order: [] }));
     // Comments on a todo, and what the Trash page lists: a folder deleted with its file, two notes deleted together, and a cut todo.
     await ori.comments.add({ path: trip.path, summary: "Flights are cheaper on Tuesdays", body: "Checked three sites; the 9 am one is best." }, options);
     await ori.comments.add({ path: trip.path, summary: "Use the travel card", body: "", tag: "decision" }, options);
