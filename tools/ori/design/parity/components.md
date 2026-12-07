@@ -29,6 +29,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 - `trash` (`trash`): The Trash, with a folder, two notes and a cut todo
 - `empty` (`drawer`): An empty folder
 - `error` (`views/broken`): A view whose query cannot run
+- `offline-launch` (`home`): A launch whose first read of the settings failed, as at login before the network is up, then the workspace answered: the sidebar shows the favourites
 - `toast` (`home`): An error toast over a folder
 - `draft-escape` (`home`): Add below a todo, then Escape: the empty draft stays as a blank text
 - `draft-enter` (`home`): Add below a todo, type, Enter, type, Escape: two todos, the second from Enter's continuation

@@ -1139,6 +1139,68 @@
       },
       "Item search": {}
     },
+    "offline-launch": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed"
+        ],
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Fold": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Disclosure": {},
+      "Filtered row": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
     "toast": {
       "Main area": {},
       "Page": {
