@@ -2154,7 +2154,7 @@ export class Fs extends HeyApiClient {
     }
 
     /**
-     * Add a file to a folder from the raw request body: editable text becomes a workspace file, a SQLite database goes to Ori's database home, anything else goes to Dropbox, and the folder gets a link file for the last two
+     * Add a file to a folder from the raw request body: editable text becomes a workspace file, a SQLite database goes to Ori's database home with a link file in the folder, anything else becomes a plain workspace file of any size
      */
     public add<ThrowOnError extends boolean = true>(parameters: {
         parentPath?: string;

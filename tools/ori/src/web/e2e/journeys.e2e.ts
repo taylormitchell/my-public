@@ -74,6 +74,8 @@ test("writing notes: split and merge text items, change types with slash, search
   await editor(page).press("Enter");
   await expect(editor(page)).toBeFocused();
   await page.keyboard.type("Inserted");
+  // An untouched continuation leaves nothing, so a blank line takes Enter, Enter, Escape (EDT-06).
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
   await poll(() => texts(dir.path)).toEqual(["First edited", "Inserted", "", "Second"]);
@@ -1687,7 +1689,7 @@ test.describe("row cursor keys", () => {
     await page.keyboard.press("Shift+O");
     await expect(page.locator(`[data-row-key^="field:directory:${host.path}:entry:${listed.path}:links:"] input`)).toBeFocused();
     await page.keyboard.type("https://example.com/inline");
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
     await poll(listedLinks).toEqual(["https://example.com/inline", "https://example.com/c", "https://example.com/a", "https://example.com/b"]);
 
     const full = await api.todo.create({ parentPath: host.path, title: "Full todo", position: "end" }, options);

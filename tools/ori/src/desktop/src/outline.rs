@@ -9,6 +9,7 @@ use crate::placement;
 use crate::app::State;
 use serde_json::json;
 use rune::{Key, KeyEvent, TextEdit, Tx};
+use ori_view::selection::{Answer, Event};
 
 fn parent_of(path: &str) -> String { path.rsplit_once('/').map_or(String::new(), |(parent, _)| parent.to_owned()) }
 
@@ -41,8 +42,7 @@ impl Tab {
             if line.edit.focused { line.edit.set_caret(caret); }
         }
         self.took_focus = true;
-        self.cursor = None;
-        self.selected.clear();
+        if let Some(i) = self.index_of(field) { let id = self.sid(i); self.select(Event::Edit { id }); }
     }
 
     pub(crate) fn editable(&self, from: usize, step: isize) -> Option<usize> {
@@ -57,44 +57,15 @@ impl Tab {
     /// Queues a write of the line's text if it changed: a draft is created, a todo renamed, a text item written. Returns how
     /// later calls name its entry.
     pub fn commit(&mut self, i: usize) -> String {
+        if self.lines[i].draft.as_ref().is_some_and(|draft| !draft.creating) {
+            // A draft with no text waits; only leaving it decides whether it becomes a blank text (`exit_field`).
+            if self.lines[i].edit.text.trim().is_empty() { return self.lines[i].id(); }
+            return self.create_draft(i);
+        }
         let line = &mut self.lines[i];
         let text = line.edit.text.clone();
         let id = line.id();
         let uid = line.uid;
-        if let Some(draft) = &mut line.draft && !draft.creating {
-            if text.trim().is_empty() { return id; }
-            draft.creating = true;
-            let (at, kind, replaces) = (draft.at.clone(), draft.kind.clone(), draft.replaces.clone());
-            line.saved = text.clone();
-            line.pending += 1;
-            let name = id.clone();
-            let spec = self.spec.clone();
-            let replaced = replaces.clone();
-            self.run("create", move |worker| {
-                let at = worker.resolve_placement(&at);
-                let path = match &replaces {
-                    Some(blank) => crate::creation::replace_blank(worker, &spec, blank, &kind, crate::creation::named(&kind, &text), &at),
-                    None => crate::creation::create(worker, &spec, &kind, &text, &at),
-                };
-                if let Ok(path) = &path { worker.alias(&name, path); }
-                path
-            }, move |s, path, _| {
-                s.settled(uid);
-                if let (Ok(_), Some(blank)) = (&path, &replaced) { s.unmark_removing(blank); }
-                match path {
-                    Ok(path) => match s.line_mut(uid) {
-                        Some(line) => { line.draft = None; rekey(&mut line.row, &path); }
-                        None => s.mark_removing(&path),
-                    },
-                    Err(error) => {
-                        if let Some(Line { draft: Some(draft), .. }) = s.line_mut(uid) { draft.creating = false; }
-                        s.status = Status::error(error);
-                    }
-                }
-                s.reload();
-            });
-            return id;
-        }
         if text == line.saved { return id; }
         let renames = line.row.renames();
         if renames && text.trim().is_empty() {
@@ -131,37 +102,111 @@ impl Tab {
         id
     }
 
+    /// Queues the draft's create call with its text, empty or not, and returns how later calls name its entry.
+    fn create_draft(&mut self, i: usize) -> String {
+        let line = &mut self.lines[i];
+        let text = line.edit.text.clone();
+        let id = line.id();
+        let uid = line.uid;
+        let Some(draft) = line.draft.as_mut() else { return id };
+        draft.creating = true;
+        let (at, kind, replaces) = (draft.at.clone(), draft.kind.clone(), draft.replaces.clone());
+        line.saved = text.clone();
+        line.pending += 1;
+        let name = id.clone();
+        let spec = self.spec.clone();
+        let replaced = replaces.clone();
+        self.run("create", move |worker| {
+            let at = worker.resolve_placement(&at);
+            let path = match &replaces {
+                Some(blank) => crate::creation::replace_blank(worker, &spec, blank, &kind, crate::creation::named(&kind, &text), &at),
+                None => crate::creation::create(worker, &spec, &kind, &text, &at),
+            };
+            if let Ok(path) = &path { worker.alias(&name, path); }
+            path
+        }, move |s, path, _| {
+            s.settled(uid);
+            if let (Ok(_), Some(blank)) = (&path, &replaced) { s.unmark_removing(blank); }
+            match path {
+                Ok(path) => match s.line_mut(uid) {
+                    Some(line) => { line.draft = None; rekey(&mut line.row, &path); }
+                    None => s.mark_removing(&path),
+                },
+                Err(error) => {
+                    if let Some(Line { draft: Some(draft), .. }) = s.line_mut(uid) { draft.creating = false; }
+                    s.status = Status::error(error);
+                }
+            }
+            s.reload();
+        });
+        id
+    }
+
+    /// Leaving a field by any route commits it (EDT-04); a draft ends as `ori-view`'s `exit` rule says (EDT-06).
     pub(crate) fn commit_field(&mut self, field: &str) {
         let Some(i) = self.index_of(field) else { return };
-        let line = &self.lines[i];
-        if line.draft.as_ref().is_some_and(|draft| !draft.creating) && line.edit.text.trim().is_empty() {
-            self.forget_draft(i);
-            return;
+        let Some(draft) = self.lines[i].draft.as_ref().filter(|draft| !draft.creating) else { self.commit(i); return };
+        let step = crate::creation::exit(draft, &self.lines[i].edit.text, self.spec.layout != "document");
+        match step["kind"].as_str() {
+            Some("close") => self.forget_draft(i),
+            Some("submit") => {
+                let (kind, text) = (step["submit"]["type"].as_str().unwrap_or_default().to_owned(), step["submit"]["text"].as_str().unwrap_or_default().to_owned());
+                let line = &mut self.lines[i];
+                if let Some(draft) = line.draft.as_mut() && !kind.is_empty() { draft.kind = kind; }
+                if line.edit.text != text { line.edit.replace_text(text); }
+                self.create_draft(i);
+            }
+            _ => if let Some(message) = step["message"].as_str() { self.status = Status::error(message) },
         }
-        self.commit(i);
     }
 
     /// Enter: the text after the caret goes to a new row below; at the start of a nonempty row the new row goes above (NEW-04).
+    /// In a draft, `ori-view`'s `enter` rule decides (BLK-03, EDT-06).
     fn enter(&mut self, i: usize) {
         if self.lines[i].row.directory.is_empty() { return; }
         let (start, end) = self.lines[i].edit.range();
         let text = self.lines[i].edit.text.clone();
+        if let Some(draft) = self.lines[i].draft.as_ref().filter(|draft| !draft.creating) {
+            let step = crate::creation::enter(draft, &text, start, self.spec.layout != "document");
+            let field = self.lines[i].field();
+            if step["kind"] != "submit" {
+                if let Some(message) = step["message"].as_str() { self.status = Status::error(message); }
+                let (kind, text) = (step["draft"]["type"].as_str().unwrap_or_default(), step["draft"]["text"].as_str().unwrap_or_default());
+                self.retype_draft(&field, kind, text);
+                self.lines[i].edit.set_caret(crate::creation::byte_at(text, step["caret"].as_u64().unwrap_or(0) as usize));
+                return;
+            }
+            let (kind, keep) = (step["submit"]["type"].as_str().unwrap_or_default(), step["submit"]["text"].as_str().unwrap_or_default());
+            if let Some(draft) = self.lines[i].draft.as_mut() { draft.kind = kind.to_owned(); }
+            if keep != text { self.lines[i].edit.replace_text(keep.to_owned()); }
+            let next = &step["next"];
+            let (above, next_kind, next_text) = (next["anchor"]["position"] == "above", next["type"].as_str().unwrap_or("text").to_owned(), next["text"].as_str().unwrap_or_default().to_owned());
+            let caret = crate::creation::byte_at(&next_text, step["caret"].as_u64().unwrap_or(0) as usize);
+            let id = self.create_draft(i);
+            self.open_draft(i, id, above, next_kind, next_text, caret);
+            return;
+        }
         let above = start == 0 && end == 0 && !text.is_empty();
         let (keep, next) = if above { (text.clone(), String::new()) } else { (text[..start].to_owned(), text[end..].to_owned()) };
         if keep != text { self.lines[i].edit.replace_text(keep); }
         let id = self.commit(i);
+        // A todo's title continues as a todo, anything else as text (NEW-04).
+        let kind = if self.lines[i].row.todo().is_some() && !above { "todo" } else { "text" };
+        self.open_draft(i, id, above, kind.to_owned(), next, 0);
+    }
+
+    /// A draft of `kind` holding `text`, beside line `i` whose entry later calls name `id`, with the caret at `caret`.
+    fn open_draft(&mut self, i: usize, id: String, above: bool, kind: String, text: String, caret: usize) {
         let row = self.lines[i].row.clone();
-        // A draft continues as its own type, a todo's title as a todo, anything else as text (NEW-04).
-        let kind = match &self.lines[i].draft { Some(draft) => draft.kind.clone(), None if row.todo().is_some() && !above => "todo".to_owned(), None => "text".to_owned() };
         let uid = new_uid();
-        let draft_row = Row { key: format!("draft:{uid}"), kind: Kind::Text { heading: None, as_file: false }, path: String::new(), text: next.clone(), expandable: false, expanded: false, ..row.clone() };
+        let draft_row = Row { key: format!("draft:{uid}"), kind: Kind::Text { heading: None, as_file: false }, path: String::new(), text, expandable: false, expanded: false, ..row.clone() };
         let mut draft = Line::new(uid, draft_row);
         draft.saved = String::new();
         let at = Placement { parent: row.directory.clone(), relative_to: Some(id), position: if above { Position::Above } else { Position::Below } };
-        draft.draft = Some(Draft { at, anchor: self.lines[i].uid, above, creating: false, kind, replaces: None });
+        draft.draft = Some(Draft { at, anchor: self.lines[i].uid, above, creating: false, kind, replaces: None, untouched: true });
         let field = draft.field();
         self.lines.insert(if above { i } else { i + 1 }, draft);
-        self.focus_field(&field, 0);
+        self.focus_field(&field, caret);
     }
 
     /// Backspace at the start of a row: an empty row goes and the caret goes to the end of the row above; otherwise the row
@@ -328,9 +373,17 @@ pub fn field_keys(s: &mut Tab, field: &str, ev: &KeyEvent, tx: &mut Tx, nav: &Na
             Some(j) => { let field = s.lines[j].field(); s.focus_field(&field, 0); true }
             None => false,
         },
-        Key::Escape => { s.cursor = Some(i); s.select_only(i); tx.blur(); true }
-        Key::Up | Key::Down if m.shift && !m.cmd && !m.alt && !m.ctrl && if ev.key == Key::Up { start == 0 } else { end == len } => { s.cursor = Some(i); s.select_only(i); tx.blur(); true }
-        Key::Command('a') if m.cmd && !m.shift && !m.alt && start == 0 && end == len => { s.cursor = Some(i); s.select_only(i); tx.blur(); true }
+        Key::Escape => {
+            // Escape commits the field (EDT-04), and an empty draft stays as a blank text (EDT-06); the row it leaves is selected, or the cursor goes to the row above when it is gone (INT-04).
+            let uid = s.lines[i].uid;
+            s.commit_field(field);
+            let answer = s.select_editing(Event::Escape, Some(uid));
+            if s.index_of_uid(uid).is_none() { s.cursor = s.lines.len().checked_sub(1).map(|last| i.saturating_sub(1).min(last)); }
+            if answer.blur { tx.blur(); }
+            true
+        }
+        Key::Up | Key::Down if m.shift && !m.cmd && !m.alt && !m.ctrl && if ev.key == Key::Up { start == 0 } else { end == len } => { let uid = s.lines[i].uid; if s.select_editing(Event::Escape, Some(uid)).blur { tx.blur(); } true }
+        Key::Command('a') if m.cmd && !m.shift && !m.alt && start == 0 && end == len => { let uid = s.lines[i].uid; if s.select_editing(Event::Escape, Some(uid)).blur { tx.blur(); } true }
         _ => false,
     }
 }
@@ -408,20 +461,22 @@ pub fn tab_keys(s: &mut Tab, ev: &KeyEvent, tx: &mut Tx, elsewhere: bool) -> boo
     if s.lines.is_empty() || s.has_focus() || elsewhere { return false; }
     let cursor = s.cursor.unwrap_or(0).min(s.lines.len() - 1);
     fn reveal(s: &mut Tab, tx: &mut Tx, to: usize) {
-        s.cursor = Some(to);
-        tx.scroll_into_view(format!("row:{}", s.lines[to].uid));
+        let id = s.sid(to);
+        scroll_to(tx, s.select(Event::Move { id }));
+    }
+    fn scroll_to(tx: &mut Tx, answer: Answer) {
+        if let Some(uid) = answer.focus { tx.scroll_into_view(format!("row:{uid}")); }
     }
     match ev.key {
         Key::Down if m.cmd && !m.shift && !m.alt => s.activate(cursor),
         Key::Enter if m.cmd && !m.shift && !m.alt => s.activate_with(cursor, Open::Side),
-        Key::Down if !m.alt && !m.shift => { s.clear_selection(); reveal(s, tx, (cursor + 1).min(s.lines.len() - 1)) }
-        Key::Up if !m.alt && !m.shift => { s.clear_selection(); reveal(s, tx, cursor.saturating_sub(1)) }
+        Key::Down if !m.alt && !m.shift => { reveal(s, tx, (cursor + 1).min(s.lines.len() - 1)) }
+        Key::Up if !m.alt && !m.shift => { reveal(s, tx, cursor.saturating_sub(1)) }
         Key::Down | Key::Up if m.shift && !m.alt && !m.cmd => {
-            if s.cursor.is_none() { s.cursor = Some(cursor); }
-            s.extend_selection(if ev.key == Key::Down { 1 } else { -1 });
-            if let Some(to) = s.cursor { tx.scroll_into_view(format!("row:{}", s.lines[to].uid)); }
+            let answer = s.extend_selection(if ev.key == Key::Down { 1 } else { -1 });
+            scroll_to(tx, answer);
         }
-        Key::Escape if !s.selected.is_empty() => s.clear_selection(),
+        Key::Escape if !s.selected.is_empty() => drop(s.select(Event::Escape)),
         Key::Enter if !m.cmd && !m.alt && s.lines[cursor].row.editable() => { let (field, caret) = (s.lines[cursor].field(), s.lines[cursor].edit.text.len()); s.focus_field(&field, caret) }
         Key::Enter if !m.cmd && !m.alt => s.activate(cursor),
         _ => {
@@ -429,7 +484,7 @@ pub fn tab_keys(s: &mut Tab, ev: &KeyEvent, tx: &mut Tx, elsewhere: bool) -> boo
             let pending = s.pending_key.take();
             match crate::keys::pressed(ev, pending.as_deref(), tx) {
                 crate::keys::Pressed::Command(id) => match move_target(id, cursor, s.lines.len()) {
-                    Some(to) => { s.clear_selection(); reveal(s, tx, to) }
+                    Some(to) => reveal(s, tx, to),
                     None => s.run_key(id),
                 },
                 crate::keys::Pressed::Pending(first) => s.pending_key = Some(first),

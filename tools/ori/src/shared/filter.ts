@@ -11,7 +11,7 @@ export interface VisibilitySettings {
 
 export const QUERY_FIELDS = new Set([
   "type", "path", "name", "title", "id", "description", "status",
-  "createdAt", "completedAt", "activityAt", "upvotes", "assignee", "owner", "next", "url", "links",
+  "createdAt", "completedAt", "activityAt", "touchedAt", "upvotes", "assignee", "owner", "next", "url", "links",
   "author", "tag", "about",
   "schedule", "schedule.from", "schedule.by", "schedule.next", "schedule.repeat", "schedule.description", "schedule.laterCount",
   "reminder.at", "blocked.reason", "blocked.by", "review.ask",

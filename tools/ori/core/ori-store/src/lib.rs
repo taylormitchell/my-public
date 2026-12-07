@@ -79,6 +79,8 @@ pub struct Page {
 pub struct Built {
     pub item: Value,
     pub rows: Vec<Value>,
+    /// The tree of the page's regions (`ori-view`'s `screen`), when the options asked for it with `screen`.
+    pub screen: Option<ori_view::Node>,
     pub fields: Value,
     pub content: Option<Value>,
     pub view_state: Value,
@@ -616,10 +618,19 @@ impl Store {
 
     /// Builds `page` from what is held, with the client's row options (`ori-view`'s `Options`), to which the store adds each
     /// expanded row's load error (`expansionErrors`) and, unless given, the shared closed metadata (`collapsedMetadata`).
-    pub fn build(&mut self, page: &Page, options: Value) -> Result<Built> {
+    /// `screen` in the options is the request of `ori-view`'s `screen` (`client`, `ui`): it makes the build answer the tree in `Built::screen`.
+    pub fn build(&mut self, page: &Page, mut options: Value) -> Result<Built> {
+        let request = options.as_object_mut().and_then(|options| options.remove("screen"));
         let (item, options, wanted) = self.prepare(page, options)?;
         let parse = |text: Result<String>| -> Result<Value> { serde_json::from_str(&text?).map_err(|error| error.to_string()) };
-        let rows = match parse(self.view.rows(&options))?["rows"].take() {
+        let (mut answer, screen) = match request {
+            Some(request) => {
+                let (rows, screen) = self.view.screen_parts(&options, &request.to_string())?;
+                (parse(Ok(rows))?, Some(screen))
+            }
+            None => (parse(self.view.rows(&options))?, None),
+        };
+        let rows = match answer["rows"].take() {
             Value::Array(rows) => rows,
             _ => Vec::new(),
         };
@@ -630,7 +641,7 @@ impl Store {
         };
         let view_state = self.answer(&Resource::ViewState).cloned().unwrap_or_default();
         self.evict(&wanted);
-        Ok(Built { item, rows, fields, content, view_state, options })
+        Ok(Built { item, rows, screen, fields, content, view_state, options })
     }
 
     /// `build`'s rows alone, as `ori-view` answers them (`{"rows": [...]}`), for a client that decodes them itself (iOS).

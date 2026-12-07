@@ -66,6 +66,12 @@ export async function buildLookSeed(root: string) {
     await ori.directory.create({ parentPath: "", name: "agents", position: "end" }, options);
     for (const title of Object.keys(agentSessions)) await ori.todo.create({ parentPath: "agents", title, assignee: "opencode://session/ses_look", ...(title === "Agent is done" ? { review: { ask: "Approve the draft" } } : {}), position: "end" }, options);
     await ori.symlink.create({ parentPath: "errands", targetPath: "home/notes.md", name: "notes.md", position: "end" }, options);
+    // A page shared from Safari with text selected and a note, its metadata as comments in the link file (LNK-12).
+    await ori.directory.create({ parentPath: "", name: "reading", position: "end" }, options);
+    await ori.file.create({
+      parentPath: "reading", name: "Quote Leap | Andy Matuschak on Patreon.uri", position: "end",
+      body: "https://www.patreon.com/posts/quote-leap-12345\n# title: Quote Leap | Andy Matuschak on Patreon\n# description: A note on quoting a passage to think with it\n# selection: Quoting is a way of leaping\n# selection: into someone else's frame.\n# note: Read before Friday\n# shared: 2026-12-05T15:06:21Z\n",
+    }, options);
     await ori.file.createMany({ parentPath: open.path, texts: ["## Maybe", "Christmas shopping", ""], position: "end" }, options);
     // A todo with every field set and two comments, and two views of the weekly todos with texts: one with a heading to fold, one grouped by status.
     await ori.directory.create({ parentPath: "", name: "showcase", position: "end" }, options);
@@ -81,6 +87,13 @@ export async function buildLookSeed(root: string) {
     await ori.file.createMany({ parentPath: parked.path, texts: ["", "Venue shortlist\nLakeside hall\nTown hall", "## Parked", "Hidden under the fold"], position: "end" }, options);
     const sorted = await ori.query.create({ parentPath: "views", title: "Parked by status", fields: { query: "type:todo schedule.repeat:weekly", group: "status" }, position: "end" }, options);
     await ori.file.createMany({ parentPath: sorted.path, texts: ["", "Venue shortlist\nLakeside hall\nTown hall"], position: "end" }, options);
+    // A Today-like view (the `today-chips` story): query results with an overdue `by` chip and an overdue repeating chip, both
+    // standing after the title, beside a text and a heading.
+    await ori.directory.create({ parentPath: "", name: "chores", position: "end" }, options);
+    await ori.todo.create({ parentPath: "chores", title: "Fix the drawer", schedule: { by: day(-1) }, position: "end" }, options);
+    await ori.todo.create({ parentPath: "chores", title: "Water the plants", schedule: { from: day(-1), by: day(-1), repeat: "daily" }, position: "end" }, options);
+    const today = await ori.query.create({ parentPath: "views", title: "Today", fields: { query: "type:todo directory:chores due<=today -status:done", sort: "due" }, position: "end" }, options);
+    await ori.file.createMany({ parentPath: today.path, texts: ["Work on the puzzle", "## Maybe"], position: "end" }, options);
     // A view whose query cannot run, for the error state (as the iOS fixture's `views/agents`).
     await mkdir(join(root, "views/broken"), { recursive: true });
     await writeFile(join(root, "views/broken/.ori.json"), JSON.stringify({ query: "type:todo session:true", order: [] }));

@@ -81,6 +81,7 @@ struct OriRoot: View {
         }
         .modifier(ShakeToUndo())
         .modifier(PageRenameAlert())
+        .dismissesKeyboardOnTapOutside()
         .environmentObject(store)
         .environmentObject(store.history)
         .environmentObject(nav)
@@ -143,7 +144,10 @@ struct OriRoot: View {
             if let path = UserDefaults.standard.string(forKey: "open"), let link = URL(string: "ori://open/\(path)") { open(link) }
             if let path = UserDefaults.standard.string(forKey: "oriOpen") {
                 let parts = path.split(separator: "/").map(String.init)
-                for index in parts.indices { nav.openPage(parts[...index].joined(separator: "/")) }
+                for index in parts.indices.dropLast() { nav.openPage(parts[...index].joined(separator: "/")) }
+                var directory: ObjCBool = false
+                let isFile = FileManager.default.fileExists(atPath: Workspace.replicaRoot.appending(path: path).path, isDirectory: &directory) && !directory.boolValue
+                if isFile { nav.path.append(OriRoute.file(path)) } else { nav.openPage(path) }
             }
             // `-oriZoom "<page>|<heading path>"` opens a heading's section in the simulator.
             if let zoom = UserDefaults.standard.string(forKey: "oriZoom")?.split(separator: "|").map(String.init), zoom.count == 2 {
@@ -171,11 +175,30 @@ struct OriRoot: View {
         }
     }
 
-    // ori://open/areas/home/note.md pushes each folder of the replica on the way, then the file; ori://sync-token sets this phone's R2 token; ori://share applies what was shared.
+    // ori://open/areas/home/note.md pushes each folder of the replica on the way, then the file; ori://sync-token sets this phone's R2 token; ori://share applies what was shared; ori://show and ori://new are the Today widget's.
     private func open(_ link: URL) {
         if link.host() == "share" {
             let opening = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "open" }?.value
             Task { await applyShared(opening: opening) }
+            return
+        }
+        // The Today widget's links: a todo opens over Today, and Add opens Today with a new draft.
+        if link.host() == "show" || link.host() == "new" {
+            let path = String(link.path.dropFirst())
+            presenter.sheet = nil
+            nav.path = NavigationPath()
+            nav.openPage(TodaySnapshot.page)
+            if link.host() == "new" {
+                Task {
+                    await store.load(path)
+                    // A draft that starts while the app is still coming to the front, or while Today slides in, loses its focus and ends at once.
+                    for _ in 0..<20 where UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(100)) }
+                    try? await Task.sleep(for: .milliseconds(500))
+                    OriComposer.shared.start(store.defaultDraftKind(path), in: DraftPlacement(page: path), store: store)
+                }
+            } else if path != TodaySnapshot.page {
+                nav.openPage(path)
+            }
             return
         }
         if link.host() == "sync-token" {

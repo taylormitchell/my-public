@@ -492,7 +492,7 @@ function LinkEditor({ row }: { row: FieldValueRow }) {
         if (event.nativeEvent.isComposing) return;
         if (event.key === "Enter" || event.key === "Escape") {
           event.preventDefault();
-          void finish(event.key === "Enter", true);
+          void finish(true, true);
         }
       }}
       onBlur={() => void finish(true, false)}

@@ -24,21 +24,11 @@ struct FolderView: View {
         .searchable(text: $query)
         .refreshable { await workspace.sync("pull") }
         .overlay {
-            if entries.isEmpty {
-                ContentUnavailableView(workspace.syncing ? "Syncing" : "Empty", systemImage: "folder")
-            }
+            if entries.isEmpty { EmptyFolder(status: workspace.status) }
         }
-        .safeAreaInset(edge: .bottom) {
-            HStack(spacing: 8) {
-                if workspace.syncing { ProgressView() }
-                Text(workspace.status).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(8)
-            .background(.bar)
-        }
+        .safeAreaInset(edge: .bottom) { SyncStatusBar(status: workspace.status) }
         .onAppear(perform: load)
-        .onChange(of: workspace.revision) { load() }
+        .onReceive(workspace.changed) { load() }
     }
 
     private var shown: [Entry] {
@@ -54,4 +44,32 @@ struct FolderView: View {
             }
             .sorted { ($0.isFolder ? 0 : 1, $0.name.lowercased()) < ($1.isFolder ? 0 : 1, $1.name.lowercased()) }
     }
+}
+
+private struct EmptyFolder: View {
+    @ObservedObject var status: SyncStatus
+
+    var body: some View {
+        ContentUnavailableView(status.syncing ? "Syncing" : "Empty", systemImage: "folder")
+    }
+}
+
+private struct SyncStatusBar: View {
+    @ObservedObject var status: SyncStatus
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if status.syncing { ProgressView() }
+            SyncStatusText(status: status).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(8)
+        .background(.bar)
+    }
+}
+
+struct SyncStatusText: View {
+    @ObservedObject var status: SyncStatus
+
+    var body: some View { Text(status.text) }
 }

@@ -3,7 +3,7 @@
 // expected tree under design/parity/trees/. Web desktop and the macOS app share `trees/desktop/<story>.txt`; iOS has
 // `trees/ios/<story>.txt`.
 //
-//   bun scripts/parity-trees.ts <story> [--client web-desktop|desktop|ios]... [--promote] [--from-native]
+//   bun scripts/parity-trees.ts <story> [--client web-desktop|web-phone|desktop|ios]... [--promote] [--from-native]
 //
 // Without --client, every client this host can run: web desktop anywhere (after `bun run build:web`), the macOS app and iOS on
 // a Mac (after `cargo build --release` in src/desktop; iOS runs the ParityStories UI suite). The actual trees land in
@@ -18,21 +18,39 @@
 // verb that a click runs. Web stamps `data-action` (`click` when a control has a handler and no stamp); the macOS app
 // names the press handler's action in a zero-size `action:<name>` child (`pressable` in src/desktop/src/view.rs), and an
 // element with no handler prints none; iOS prints a button's action by identifier, a heuristic because the accessibility
-// tree shows no traits. Every client's nodes are then re-parented to the nearest ancestor that `contains` them in
+// tree shows no traits. The desktop run also checks that `ori-view`'s screen tree is what the app drew, and lists the `action:` markers
+// of controls drawn locally with a handler that no tree node vouches for (`desktop realisation: N local actions`). Every client's nodes are then re-parented to the nearest ancestor that `contains` them in
 // components.json, missing `implicit` containers (gutter, main area, favourites) are synthesized, and parts are sorted in
 // `contains` order, so one nesting is agreed whatever each client's own element tree looks like.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Browser } from "@playwright/test";
 import { addressUrl } from "../src/shared/address";
-import { byId, componentId, components, glyphStates, lookServer, ori, parseTag, read, runWebSteps, stories, treeRoots, variantPath, type Story } from "./parity-lib";
+import { byId, componentId, components, glyphStates, lookServer, ori, parseTag, read, runDesktop, runWebSteps, stories, treeRoots, variantPath, type Story } from "./parity-lib";
 
-type Node = { component: string; variants: Record<string, string>; action: string; children: Node[]; synthesized?: boolean };
-type Client = "web-desktop" | "desktop" | "ios";
+type Node = { component: string; variants: Record<string, string>; action: string; children: Node[]; synthesized?: boolean; fromTree?: boolean };
+export type Client = "web-desktop" | "desktop" | "ios";
+type Runnable = Client | "web-phone";
 
 const outDir = "/tmp/ori-parity-trees";
 const shotPath = (client: string, id: string) => `${outDir}/${client}/${id}.png`;
 
+/**
+ * Where a standing chip sits (PRE-04): `after-label` when it starts no further from its title's start than the title's text can
+ * reach (each character at most 0.75 em, then a 16 px gap), else `apart`. Measured from the title's start and text, not its box,
+ * because a title field that fills the row (as the macOS app's did before this check) puts its box's end right before a chip drawn
+ * at the row's end.
+ */
+const PLACE = { em: 0.75, gap: 16 };
+const chipPlace = (chipLeft: number, labelLeft: number, text: string, size: number) => (chipLeft - labelLeft <= text.length * size * PLACE.em + PLACE.gap ? "after-label" : "apart");
+
 const node = (component: string, variants: Record<string, string> = {}, action = ""): Node => ({ component, variants, action, children: [] });
+
+/**
+ * States a client moves through, not parts of the tree: web moves `focus` and `action-target` between rows (src/web/lib/components.ts),
+ * and the macOS app's sync dot shows from launch until its first poll lands, which a headless render catches.
+ */
+const TRANSIENT = ["focus", "action-target", "sync-dot"];
 
 // Nesting ----------------------------------------------------------------------------------------------------------------
 
@@ -114,13 +132,24 @@ const story = (id: string): Story => {
 
 // Web desktop ------------------------------------------------------------------------------------------------------------
 
-async function webDesktop(s: Story): Promise<string> {
-  if (!existsSync(join(ori, "dist/web/index.html"))) throw new Error("run `bun run build:web` first");
+/** Web desktop's tree of a story, on a fresh look server; `shared` passes a running browser and the look server's environment (scripts/parity-web.ts). */
+export async function webDesktop(s: Story, shared?: { browser: Browser; lookEnv: Record<string, string> }): Promise<string> {
+  return webTree(s, "web-desktop", shared);
+}
+
+/** Web phone's tree of a story: a 390x844 touch screen. */
+export function webPhone(s: Story): Promise<string> {
+  return webTree(s, "web-phone");
+}
+
+async function webTree(s: Story, client: "web-desktop" | "web-phone", shared?: { browser: Browser; lookEnv: Record<string, string> }): Promise<string> {
+  const phone = client === "web-phone";
+  if (!shared && !existsSync(join(ori, "dist/web/index.html"))) throw new Error("run `bun run build:web` first");
   const { chromium } = await import("@playwright/test");
-  const server = await lookServer(4795);
-  const browser = await chromium.launch();
+  const server = await lookServer(0, shared?.lookEnv);
+  const browser = shared?.browser ?? await chromium.launch();
+  const context = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } });
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     // The Trash opens from the sidebar on a page, as the macOS app's scene does, so Back has somewhere to go.
     const url = addressUrl(s.page === "trash" ? "home" : s.page, new URLSearchParams([["design", "on"]]));
@@ -128,15 +157,14 @@ async function webDesktop(s: Story): Promise<string> {
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(800);
     if (s.page === "trash") { await page.getByRole("button", { name: "Trash" }).first().click(); await page.waitForTimeout(500); }
-    await runWebSteps(page, s.web);
+    await runWebSteps(page, s.steps, phone);
     await page.waitForTimeout(500);
-    mkdirSync(join(shotPath("web-desktop", s.id), ".."), { recursive: true });
-    await page.screenshot({ path: shotPath("web-desktop", s.id) });
-    // `focus` and `action-target` are states the web moves between rows (src/web/lib/components.ts), not parts of the tree.
-    const known = [...byId.keys()].filter((id) => id !== "focus" && id !== "action-target");
-    const tree = await page.evaluate((ids: string[]) => {
+    mkdirSync(join(shotPath(client, s.id), ".."), { recursive: true });
+    await page.screenshot({ path: shotPath(client, s.id) });
+    const known = [...byId.keys()].filter((id) => !TRANSIENT.includes(id));
+    const tree = await page.evaluate(([ids, place]: [string[], typeof PLACE]) => {
       const known = new Set(ids);
-      type Out = { component: string; variants: Record<string, string>; action: string; children: Out[] };
+      type Out = { component: string; variants: Record<string, string>; action: string; children: Out[]; fromTree?: boolean };
       const componentsOf = (el: Element) => (el.getAttribute("data-component") ?? "").split(" ").filter((id) => known.has(id));
       const reactProps = (el: Element): Record<string, unknown> => {
         const key = Object.keys(el).find((k) => k.startsWith("__reactProps$"));
@@ -155,7 +183,12 @@ async function webDesktop(s: Story): Promise<string> {
             walk(child.shadowRoot ?? child, into);
           } else if (ids.length) {
             const variants = Object.fromEntries((child.getAttribute("data-variant") ?? "").split(/\s+/).filter((t) => t.includes(":")).map((t) => [t.slice(0, t.indexOf(":")), t.slice(t.indexOf(":") + 1)]));
-            const out: Out = { component: ids[0]!, variants, action: actionOf(child), children: [] };
+            // A standing chip follows its row's title (PRE-04); one drawn apart from it, at the row's end, is a diff.
+            if (ids[0] === "chip" && variants.presence === "standing") {
+              const label = child.closest("[data-component~='item']")?.querySelector("[data-component~='label']");
+              if (label) variants.place = child.getBoundingClientRect().left - label.getBoundingClientRect().left <= (label.textContent ?? "").length * parseFloat(getComputedStyle(label).fontSize) * place.em + place.gap ? "after-label" : "apart";
+            }
+            const out: Out = { component: ids[0]!, variants, action: actionOf(child), children: [], ...(child.hasAttribute("data-screen-row") ? { fromTree: true } : {}) };
             // An element that is several components nests the rest as children with no text.
             let leaf = out;
             for (const extra of ids.slice(1)) { const next: Out = { component: extra, variants: {}, action: "", children: [] }; leaf.children.push(next); leaf = next; }
@@ -169,22 +202,27 @@ async function webDesktop(s: Story): Promise<string> {
       const roots: Out[] = [];
       walk(document.body, roots);
       return roots;
-    }, known);
-    return print(canonical(tree as Node[]));
+    }, [known, PLACE] as [string[], typeof PLACE]);
+    const drawn = canonical(tree as Node[]);
+    const written = await page.evaluate(() => (window as { __oriScreen?: unknown }).__oriScreen) as { screen: ScreenNode; drawn: string[] } | undefined;
+    const hovered = await page.evaluate(() => { const rows = document.querySelectorAll("[data-row-key]:hover"); return rows[rows.length - 1]?.getAttribute("data-row-key") ?? null; });
+    webRealisation = realiseWeb(drawn, written, hovered, s.id, client);
+    return print(drawn);
   } finally {
-    await browser.close();
+    await context.close();
+    if (!shared) await browser.close();
     server.stop();
   }
 }
 
 // macOS ------------------------------------------------------------------------------------------------------------------
 
-type El = { path: string; key?: string; role?: string; text?: string; help?: string; children: El[] };
+type El = { path: string; key?: string; role?: string; text?: string; help?: string; rect?: number[]; textStyle?: { size: number }; children: El[] };
 
 /** What a press on an element does, in the zero-size `action:<name>` child its press handler adds (`pressable` in `src/desktop/src/view.rs`). */
 const markerName = (el: El, prefix: string) => el.children.find((c) => c.key?.startsWith(prefix) && !c.key.includes("@"))?.key?.slice(prefix.length);
 
-function desktopTree(elements: { path: string; key?: string; role?: string; text?: string; help?: string }[]): Node[] {
+function desktopTree(elements: Omit<El, "children">[]): Node[] {
   const byPath = new Map<string, El>();
   const roots: El[] = [];
   for (const e of elements) {
@@ -193,7 +231,7 @@ function desktopTree(elements: { path: string; key?: string; role?: string; text
     const parent = byPath.get(e.path.slice(0, e.path.lastIndexOf("/")));
     (parent ? parent.children : roots).push(el);
   }
-  const locators = Object.entries(components).filter(([, c]) => !c.implicit).flatMap(([name, c]) => (c.clients?.desktop ?? []).map((pattern) => [componentId(name), new RegExp(pattern)] as const));
+  const locators = Object.entries(components).filter(([name, c]) => !c.implicit && !TRANSIENT.includes(componentId(name))).flatMap(([name, c]) => (c.clients?.desktop ?? []).map((pattern) => [componentId(name), new RegExp(pattern)] as const));
   const locate = (key: string) => locators.find(([, pattern]) => pattern.test(key))?.[0];
   /** The other components the same key locates, which web stamps on the one element (a palette is also a command bar). */
   const alsoLocated = (key: string, first: string) => [...new Set(locators.filter(([id, pattern]) => id !== first && pattern.test(key)).map(([id]) => id))];
@@ -262,6 +300,10 @@ function desktopTree(elements: { path: string; key?: string; role?: string; text
     if (!id) { for (const c of el.children) build(c, into); return; }
     const variants: Record<string, string> = variantMarkers(el);
     if (id === "chip") variants.kind = key.split(":")[3] ?? "";
+    if (id === "chip" && variants.presence === "standing") {
+      const label = elements.find((e) => e.key === `f:${key.split(":")[1]}`);
+      if (label?.rect && el.rect) variants.place = chipPlace(el.rect[0]!, label.rect[0]!, label.text ?? "", label.textStyle?.size ?? 14);
+    }
     if (id === "field" && key.startsWith("hfield:")) variants.name = key.split(":").at(-1) ?? "";
     if (id === "favourite") variants.path = variantPath(key.slice("fav:".length));
     if (id === "contents") variants.state ||= el.text === "Nothing here" ? "empty" : el.children.length === 0 ? "loading" : "ideal";
@@ -274,10 +316,73 @@ function desktopTree(elements: { path: string; key?: string; role?: string; text
   };
   const out: Node[] = [];
   for (const r of roots) build(r, out);
+  localActions = localActionsOf(elements, byPath, locate);
   return canonical(out);
 }
 
-async function desktop(s: Story): Promise<string> {
+/** `action:` markers of the page the tree cannot vouch for: on an element that is not a component (a control drawn locally with a handler). */
+let localActions: string[] = [];
+
+function localActionsOf(elements: Omit<El, "children">[], byPath: Map<string, El>, locate: (key: string) => string | undefined): string[] {
+  const page = [...byPath.values()].find((el) => locate(el.key ?? "") === "page");
+  if (!page) return [];
+  const parentOf = (el: El) => byPath.get(el.path.slice(0, el.path.lastIndexOf("/")));
+  return elements.filter((e) => e.key?.startsWith("action:") && e.path.startsWith(`${page.path}/`)).flatMap((e) => {
+    const marker = byPath.get(e.path)!;
+    const target = marker.key!.includes("@") ? marker.key!.slice(marker.key!.indexOf("@") + 1) : undefined;
+    const owner = target ? [...byPath.values()].find((el) => el.key === target) : parentOf(marker);
+    const accounted = !owner || !!locate(owner.key ?? "") || /^(row|check|glyph|f):/.test(owner.key ?? "") || (!owner.key && /^row:/.test(parentOf(owner)?.key ?? ""));
+    return accounted ? [] : [`${marker.key!.slice("action:".length)}${target || !owner?.key ? "" : `@${owner.key}`}`];
+  });
+}
+
+type ScreenNode = { component?: string; variants?: Record<string, string>; action?: { kind: string; verb: string }; key?: string; reveal?: string; children?: ScreenNode[] };
+
+/** `ori-view`'s tree as this script's nodes: a node with no component is walked through, and a quiet chip stays only inside the hovered row. */
+function screenNodes(n: ScreenNode, hovered: string | null, inside = false): Node[] {
+  const within = inside || (hovered !== null && n.key === hovered);
+  if (n.reveal === "hover" && !within) return [];
+  const children = (n.children ?? []).flatMap((c) => screenNodes(c, hovered, within));
+  return n.component ? [{ ...node(n.component, n.variants ?? {}, n.action?.verb ?? ""), children }] : children;
+}
+
+const pageOf = (nodes: Node[]): Node | undefined => {
+  for (const n of nodes) { const found = n.component === "page" ? n : pageOf(n.children); if (found) return found; }
+  return undefined;
+};
+
+/** The realisation check's verdict: the `page` of what `ori-view`'s tree says (`--screen`) against the `page` the macOS app drew. */
+let realisation = "";
+
+/** The same check for web desktop and phone: the `contents` rows web drew from their nodes against the tree's nodes for them. */
+let webRealisation = "";
+
+const contentsOf = (nodes: Node[]): Node | undefined => {
+  for (const n of nodes) { const found = n.component === "contents" ? n : contentsOf(n.children); if (found) return found; }
+  return undefined;
+};
+
+/** The tree with the page's `contents` cut to the rows web drew from it. */
+const onlyRows = (n: ScreenNode, keys: Set<string>): ScreenNode => ({ ...n, children: (n.children ?? []).filter((c) => !(n.component === "contents" && n.key === undefined) || (c.key !== undefined && keys.has(c.key))).map((c) => onlyRows(c, keys)) });
+
+function realiseWeb(drawn: Node[], written: { screen: ScreenNode; drawn: string[] } | undefined, hovered: string | null, id: string, client: string): string {
+  if (!written?.screen) return `${client} realisation: no screen tree (window.__oriScreen)`;
+  const shown = contentsOf(canonical(screenNodes(onlyRows(written.screen, new Set(written.drawn)), hovered)));
+  const page = contentsOf(drawn);
+  if (!shown || !page) return `${client} realisation: ${!page ? "web drew no contents" : "no contents in the screen tree"}`;
+  const [want, got] = [print([shown]), print([{ ...page, children: page.children.filter((c) => c.fromTree) }])];
+  mkdirSync(`${outDir}/${client}`, { recursive: true });
+  const wantPath = `${outDir}/${client}/${id}.screen.txt`;
+  const gotPath = `${outDir}/${client}/${id}.page.txt`;
+  writeFileSync(wantPath, want);
+  writeFileSync(gotPath, got);
+  const count = `${written.drawn.length} rows drawn from nodes`;
+  if (want === got) return `${client} realisation: screen matches what web drew (${count})`;
+  const diff = Bun.spawnSync(["diff", "-u", "-w", "--label", "screen", "--label", "drawn contents", wantPath, gotPath], { stdout: "pipe" }).stdout.toString();
+  return `${client} realisation: screen differs from what web drew (${count}; the full diff is \`diff -u ${wantPath} ${gotPath}\`)\n${diff || "in nesting only"}`;
+}
+
+export async function desktop(s: Story): Promise<string> {
   const binary = join(ori, "src/desktop/target/release/ori-desktop");
   if (!existsSync(binary)) throw new Error("build the app first: `cargo build --release` in src/desktop");
   const server = await lookServer(4796);
@@ -285,23 +390,35 @@ async function desktop(s: Story): Promise<string> {
   mkdirSync(out, { recursive: true });
   try {
     const tree = join(out, `${s.id}.json`);
-    const run = Bun.spawnSync([binary, "--tree", tree, "--scene", s.desktop.scene, "--size", "1100x720"], {
-      env: { ...process.env, ORI_DESKTOP_WORKSPACE: `${server.url}/api`, ORI_DESKTOP_PAGE: s.page === "trash" ? "home" : s.page, ORI_DESKTOP_NO_UPDATE: "1" },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    if (!existsSync(tree)) throw new Error(`${s.id}: no tree\n${run.stderr.toString()}`);
+    rmSync(tree, { force: true });
     mkdirSync(join(shotPath("desktop", s.id), ".."), { recursive: true });
-    const snap = Bun.spawnSync([binary, "--snap", shotPath("desktop", s.id), "--scene", s.desktop.scene, "--size", "1100x720", "--scale", "2", "--theme", "light"], {
-      env: { ...process.env, ORI_DESKTOP_WORKSPACE: `${server.url}/api`, ORI_DESKTOP_PAGE: s.page === "trash" ? "home" : s.page, ORI_DESKTOP_NO_UPDATE: "1" },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    if (!existsSync(shotPath("desktop", s.id))) console.error(`${s.id}: no screenshot\n${snap.stderr.toString()}`);
-    return print(desktopTree(JSON.parse(readFileSync(tree, "utf8")).elements));
+    // One run writes the tree and the screenshot, so a story's writes happen once on the look server.
+    const screen = join(out, `${s.id}.screen.json`);
+    rmSync(screen, { force: true });
+    const run = runDesktop(binary, s, `${server.url}/api`, ["--tree", tree, "--screen", screen, "--snap", shotPath("desktop", s.id), "--scale", "2", "--theme", "light"]);
+    if (!existsSync(tree)) throw new Error(`${s.id}: no tree\n${run.stderr}`);
+    if (!existsSync(shotPath("desktop", s.id))) console.error(`${s.id}: no screenshot\n${run.stderr}`);
+    const drawn = desktopTree(JSON.parse(readFileSync(tree, "utf8")).elements);
+    realisation = existsSync(screen) ? realise(drawn, JSON.parse(readFileSync(screen, "utf8")), s.id) : "";
+    return print(drawn);
   } finally {
     server.stop();
   }
+}
+
+function realise(drawn: Node[], written: { screen: ScreenNode | null; hovered: string | null }, id: string): string {
+  const page = pageOf(drawn);
+  const shown = written.screen && pageOf(canonical(screenNodes(written.screen, written.hovered)));
+  if (!page || !shown) return `desktop realisation: ${!page ? "the app drew no page" : "no screen tree"}`;
+  const [want, got] = [print([shown]), print([page])];
+  const wantPath = `${outDir}/desktop/${id}.screen.txt`;
+  const gotPath = `${outDir}/desktop/${id}.page.txt`;
+  writeFileSync(wantPath, want);
+  writeFileSync(gotPath, got);
+  const local = localActions.length ? `\ndesktop realisation: ${localActions.length} local actions: ${localActions.join(", ")}` : "";
+  if (want === got) return `desktop realisation: screen matches what the app drew${local}`;
+  const diff = Bun.spawnSync(["diff", "-u", "-w", "--label", "screen", "--label", "drawn page", wantPath, gotPath], { stdout: "pipe" }).stdout.toString();
+  return `desktop realisation: screen differs from what the app drew (indentation ignored below; the full diff is \`diff -u ${wantPath} ${gotPath}\`)\n${diff || "in nesting only"}${local}`;
 }
 
 // iOS --------------------------------------------------------------------------------------------------------------------
@@ -355,11 +472,15 @@ function iosTree(description: string): Node[] {
   return canonical(out);
 }
 
-async function ios(s: Story): Promise<string> {
-  const out = "/tmp/ori-parity-trees/ios-raw";
+export const iosRaw = "/tmp/ori-parity-trees/ios-raw";
+
+/** iOS's tree of a story; with `reuse`, from the accessibility tree a ParityStories run already wrote to `iosRaw`. */
+export async function ios(s: Story, reuse = process.argv.includes("--reuse")): Promise<string> {
+  const out = iosRaw;
   const file = join(out, `${s.id}.txt`);
-  if (!process.argv.includes("--reuse") || !existsSync(file)) {
+  if (!reuse || !existsSync(file)) {
     mkdirSync(out, { recursive: true });
+    rmSync(file, { force: true });
     const only = join(out, "stories.json");
     writeFileSync(only, JSON.stringify({ stories: [s] }));
     const run = Bun.spawnSync(["bun", "run", "ios:test", "ParityStories"], { cwd: ori, env: { ...process.env, ORI_PARITY_OUT: out, ORI_PARITY_STORIES: only }, stdout: "inherit", stderr: "inherit" });
@@ -398,24 +519,46 @@ async function desktopPair(id: string): Promise<string | undefined> {
 
 // Runner -----------------------------------------------------------------------------------------------------------------
 
-const expectedPath = (client: Client, id: string) => `design/parity/trees/${client === "ios" ? "ios" : "desktop"}/${id}.txt`;
+export const expectedPath = (client: Client, id: string) => `design/parity/trees/${client === "ios" ? "ios" : "desktop"}/${id}.txt`;
+
+/** The unified diff of a client's actual tree against the expected one, indentation ignored, or "" when they match; undefined when there is no expected tree. */
+export function treeDiff(client: Client, id: string, actual: string): string | undefined {
+  const actualPath = `${outDir}/${client}/${id}.txt`;
+  mkdirSync(join(actualPath, ".."), { recursive: true });
+  writeFileSync(actualPath, actual);
+  const expected = expectedPath(client, id);
+  if (!existsSync(join(ori, expected))) return undefined;
+  if (read(expected) === actual) return "";
+  // Shown without indentation, so a container that nests differently does not turn every line below it into a change.
+  const diff = Bun.spawnSync(["diff", "-u", "-w", "--label", `expected ${expected}`, "--label", `actual ${client}`, join(ori, expected), actualPath], { stdout: "pipe" }).stdout.toString();
+  return diff || `differs from ${expected} in nesting only; see \`diff -u ${expected} ${actualPath}\``;
+}
+
+/** Web phone has no expected tree: the rows it drew from `ori-view`'s tree (touch input) must match that tree. Returns whether they differ. */
+async function phoneCheck(s: Story): Promise<boolean> {
+  const drawn = await webPhone(s);
+  mkdirSync(`${outDir}/web-phone`, { recursive: true });
+  writeFileSync(`${outDir}/web-phone/${s.id}.txt`, drawn);
+  console.log(webRealisation);
+  return !webRealisation.includes("matches");
+}
 
 async function main() {
   const args = process.argv.slice(2);
   const id = args.find((a) => !a.startsWith("--"));
-  if (!id) throw new Error("usage: bun scripts/parity-trees.ts <story> [--client web-desktop|desktop|ios]... [--promote] [--from-native] [--reuse]");
+  if (!id) throw new Error("usage: bun scripts/parity-trees.ts <story> [--client web-desktop|web-phone|desktop|ios]... [--promote] [--from-native] [--reuse]");
   const s = story(id);
-  const asked = args.flatMap((a, i) => (a === "--client" ? [args[i + 1] as Client] : []));
-  const clients: Client[] = asked.length ? asked : process.platform === "darwin" ? ["web-desktop", "desktop", "ios"] : ["web-desktop"];
+  const asked = args.flatMap((a, i) => (a === "--client" ? [args[i + 1] as Runnable] : []));
+  const clients: Runnable[] = asked.length ? asked : process.platform === "darwin" ? ["web-desktop", "desktop", "ios"] : ["web-desktop"];
   const promote = args.includes("--promote");
-  const runners: Record<Client, (s: Story) => Promise<string>> = { "web-desktop": webDesktop, desktop, ios };
+  const runners: Record<Runnable, (s: Story) => Promise<string>> = { "web-desktop": webDesktop, "web-phone": webPhone, desktop, ios };
   let failed = false;
   for (const client of clients) {
-    if (client === "ios" && typeof s.ios.skip === "string") { console.log(`ios: skipped, ${s.ios.skip}`); continue; }
+    if (client === "web-phone") { failed = await phoneCheck(s) || failed; continue; }
+    if (client === "ios" && s.ios?.skip) { console.log(`ios: skipped, ${s.ios.skip}`); continue; }
     const actual = await runners[client](s);
-    const actualPath = `/tmp/ori-parity-trees/${client}/${s.id}.txt`;
-    mkdirSync(join(actualPath, ".."), { recursive: true });
-    writeFileSync(actualPath, actual);
+    const actualPath = `${outDir}/${client}/${s.id}.txt`;
+    const diff = treeDiff(client, s.id, actual);
     const expected = expectedPath(client, s.id);
     const expectedFile = join(ori, expected);
     if (promote && (client !== "desktop" || args.includes("--from-native"))) {
@@ -425,17 +568,18 @@ async function main() {
       continue;
     }
     if (promote) console.log(`${client}: not promoted; web is the reference (ORI-171). Pass --from-native to promote from the macOS app.`);
-    if (!existsSync(expectedFile)) { console.log(`${client}: no expected tree at ${expected}; run with --promote from ${client === "ios" ? "ios" : "web-desktop"}. Actual: ${actualPath}`); failed = true; continue; }
-    if (read(expected) === actual) { console.log(`${client}: matches ${expected}`); continue; }
-    failed = true;
-    // Shown without indentation, so a container that nests differently does not turn every line below it into a change.
-    const diff = Bun.spawnSync(["diff", "-u", "-w", "--label", `expected ${expected}`, "--label", `actual ${client}`, expectedFile, actualPath], { stdout: "pipe" });
-    const shown = diff.stdout.toString();
-    console.log(`${client}: differs from ${expected}${shown ? ` (indentation ignored below; the full diff is \`diff -u ${expected} ${actualPath}\`)\n${shown}` : " in nesting only; see the full diff"}`);
+    if (diff === undefined) { console.log(`${client}: no expected tree at ${expected}; run with --promote from ${client === "ios" ? "ios" : "web-desktop"}. Actual: ${actualPath}`); if (client === "web-desktop" && webRealisation) console.log(webRealisation); failed = true; continue; }
+    if (diff === "") console.log(`${client}: matches ${expected}`);
+    else {
+      failed = true;
+      console.log(`${client}: differs from ${expected} (indentation ignored below; the full diff is \`diff -u ${expected} ${actualPath}\`)\n${diff}`);
+    }
+    if (client === "desktop" && realisation) console.log(realisation);
+    if (client === "web-desktop" && webRealisation) console.log(webRealisation);
   }
   const shots = [...clients.map((c) => shotPath(c, s.id)), await desktopPair(s.id)].filter((p): p is string => !!p && existsSync(p));
   if (shots.length) console.log(`screenshots (for viewing, not diffed):\n${shots.map((p) => `  ${p}`).join("\n")}`);
   if (failed) process.exitCode = 1;
 }
 
-await main();
+if (import.meta.main) await main();

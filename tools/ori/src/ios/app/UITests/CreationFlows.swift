@@ -8,6 +8,15 @@ final class CreationFlows: XCTestCase {
     private let folder = "ios-test/step4"
     private var app = XCUIApplication()
 
+    /// What a failing step saw: the screen and the accessibility tree, beside the step screenshots (`--keep` keeps them).
+    override func record(_ issue: XCTIssue) {
+        guard issue.type == .assertionFailure || issue.type == .thrownError else { return super.record(issue) }
+        let name = self.name.filter { $0.isLetter || $0.isNumber }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/failure-\(name).png"))
+        try? app.debugDescription.write(toFile: "\(out)/failure-\(name).txt", atomically: true, encoding: .utf8)
+        super.record(issue)
+    }
+
     private func launch(open path: String? = nil, arguments: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = (path.map { ["-oriOpen", $0] } ?? []) + OriService.launchArguments + arguments
@@ -96,6 +105,65 @@ final class CreationFlows: XCTestCase {
                 XCTAssertFalse(had.contains(stand) && !shows.contains(stand) && !shows.contains(real), "the pending row left before \(real) arrived at frame \(frames[index].frame)\n\(report)")
             }
         }
+    }
+
+    /// Every editor has a visible way to put the keyboard away: the keyboard bar's Done and a tap elsewhere on the page, for
+    /// a draft on Today and a text item edited in place. Typing `/` in an empty draft or an existing blank text opens the type
+    /// menu (NEW-05): Todo turns a text draft into a todo draft, and on the blank text stages a todo that replaces it.
+    func testKeyboardDismissAndTypeMenu() throws {
+        let folder = OriService.post("/directory/create", ["title": "Blank texts", "parentPath": "ios-test"]).json["path"] as? String ?? ""
+        OriService.post("/file/create-many", ["parentPath": folder, "texts": ["", "Kept text"], "position": "top"])
+        launch(open: "views/today")
+        wait(app.buttons["glyph-Water the plants"], "Today's rows")
+        let editingEnds = { (field: XCUIElement, what: String) in
+            let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: field)
+            XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10), .completed, "still editing after \(what)")
+        }
+
+        tap("new-item")
+        let field = app.textFields["draft-field"]
+        wait(field, "draft field")
+        wait(app.buttons["Done"], "the keyboard bar's Done")
+        try shot("10-draft-keyboard-bar")
+        app.buttons["Done"].tap()
+        editingEnds(field, "Done")
+
+        tap("new-item")
+        wait(field, "draft field")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)).tap()
+        editingEnds(field, "a tap elsewhere")
+
+        launch(open: folder)
+        wait(app.staticTexts["Kept text"], "the folder's texts")
+        tap("new-item")
+        typeInDraft("/", then: "to")
+        wait(app.buttons["slash-Todo"], "the type menu")
+        try shot("11-type-menu")
+        app.buttons["slash-Todo"].tap()
+        let todoDraft = XCTNSPredicateExpectation(predicate: NSPredicate(format: "placeholderValue == 'New Todo'"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [todoDraft], timeout: 10), .completed, "the draft did not become a todo")
+        field.typeText("Typed after slash\n")
+        wait(app.buttons["glyph-Typed after slash"], "the todo from the type menu", timeout: 30)
+        app.buttons["Done"].tap()
+
+        let blank = app.staticTexts["Blank text item"].firstMatch
+        wait(blank, "the blank text")
+        blank.tap()
+        let editor = app.textFields["text-editor"]
+        wait(editor, "the text editor")
+        wait(app.buttons["Done"], "the keyboard bar's Done while editing a text")
+        try shot("12-text-keyboard-bar")
+        editor.typeText("/")
+        wait(app.buttons["slash-Todo"], "the type menu on a blank text")
+        app.buttons["slash-Todo"].tap()
+        editor.typeText("Replaced blank\n")
+        wait(app.buttons["glyph-Replaced blank"], "the todo that replaced the blank text", timeout: 30)
+        XCTAssertFalse(app.staticTexts["Blank text item"].exists, "the blank text stayed")
+
+        app.staticTexts["Kept text"].tap()
+        wait(editor, "the text editor")
+        app.buttons["Done"].tap()
+        editingEnds(editor, "Done while editing a text")
     }
 
     /// Types a type prefix, lets the draft change type (which rewrites its text), then the rest; keys sent while it rewrites are lost.

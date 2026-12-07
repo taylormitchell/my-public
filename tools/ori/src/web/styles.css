@@ -2125,6 +2125,10 @@ body.dragging-tab * {
   .row-hover .symlink-chip {
     max-width: 28ch;
   }
+
+  .row:not(:hover, :focus-within) [data-reveal="hover"] {
+    display: none;
+  }
 }
 
 .symlink-chip {

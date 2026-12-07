@@ -1,4 +1,5 @@
 import Foundation
+import OriEngine
 
 /// Applies what the share extension queued (`ShareInbox`) through the Rust engine, at launch, in front, from an `ori://share` link and in a background refresh before its sync, so a share reaches the replica and the other devices even when Ori is not opened. An entry is removed once applied, and each file as it is added, so a pass that fails part way (my-pc out of reach for a photo) leaves only the rest for the next. It also writes the folders the extension's picker offers.
 @MainActor
@@ -64,13 +65,9 @@ final class SharedItems {
         switch entry.kind {
         case .link:
             guard let url = entry.url else { return }
-            // A link alone is a link entry named by its title (LNK-12, LNK-20); with a note it is a text holding the note and the link, as a pasted URL becomes.
-            if let note {
-                try await text([note, title.map { "[\($0)](\(url))" } ?? url])
-            } else {
-                let name = fileName(title ?? defaultLinkName(url)) + ".uri"
-                _ = try await api.transport.call("/file/create", body: JSONEncoder().encode(Create(parentPath: parent, name: name, body: url + "\n")))
-            }
+            // A link entry named by its title, with the page's metadata and the note as comments (LNK-12, LNK-20).
+            let name = fileName(title ?? defaultLinkName(url)) + ".uri"
+            _ = try await api.transport.call("/file/create", body: JSONEncoder().encode(Create(parentPath: parent, name: name, body: linkFile(url, entry: entry))))
         case .text:
             try await text([title.map { "# \($0)" }, entry.text?.trimmed, note])
         case .files:
@@ -90,7 +87,7 @@ final class SharedItems {
         }
     }
 
-    /// LNK-17: text Ori can edit becomes a file here; anything else goes through my-pc's `/fs/add`, which keeps the bytes in Dropbox (or a database in Ori's database home), since the engine on the phone has no Dropbox.
+    /// LNK-17: text Ori can edit becomes a file here; anything else goes through my-pc's `/fs/add`, which writes the bytes into the workspace on that host (or a database in Ori's database home), since the engine on the phone writes only text.
     private static func add(_ file: URL, name: String, parent: String, api: OriAPI) async throws {
         let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
         if size < 1_000_000, let body = editableText(try Data(contentsOf: file)) {
@@ -115,6 +112,23 @@ final class SharedItems {
     private static func editableText(_ data: Data) -> String? {
         guard !data.starts(with: Data("SQLite format 3".utf8)), !data.contains(0) else { return nil }
         return String(data: data, encoding: .utf8)
+    }
+
+    /// The link file's text: the URL, then the page's title, description and selection, the note, the rest of what the page says, and when it was shared.
+    private static func linkFile(_ url: String, entry: ShareInbox.Entry) -> String {
+        let page = entry.page
+        let fields: [(String, String?)] = [
+            ("title", page?.title ?? entry.title?.trimmed),
+            ("description", page?.description),
+            ("selection", page?.selection),
+            ("note", entry.note?.trimmed),
+            ("author", page?.author),
+            ("published", page?.published),
+            ("canonical", page?.canonical.flatMap { $0 == url ? nil : $0 }),
+            ("image", page?.image),
+            ("shared", ISO8601DateFormatter().string(from: entry.created)),
+        ]
+        return linkFileText(uri: url, metadata: fields.compactMap { key, value in value.map { LinkMetadata(key: key, value: $0) } })
     }
 
     /// The last part of the URL's path, or its host (LNK-20).

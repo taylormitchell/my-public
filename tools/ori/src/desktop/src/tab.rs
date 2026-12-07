@@ -29,6 +29,8 @@ pub struct Draft {
     pub kind: String,
     /// The blank text item it replaces when it commits, which stays hidden until then (NEW-05).
     pub replaces: Option<String>,
+    /// Enter started it and its type has not changed since: empty, it leaves nothing on any exit (EDT-06).
+    pub untouched: bool,
 }
 
 pub struct Line {
@@ -43,17 +45,29 @@ pub struct Line {
     /// Calls about this line that have not answered yet; the line draws dimmed and reloads leave its text alone.
     pub pending: usize,
     pub styled: crate::markdown::Cache,
+    /// What the page's tree says this row draws, as an index into `Tab::nodes`; none for a draft, which the tree does not know.
+    pub node: Option<usize>,
 }
 
 impl Line {
     pub fn new(uid: u64, row: Row) -> Self {
-        Line { uid, edit: TextEdit::new(row.text.clone()), saved: row.text.clone(), row, draft: None, pending: 0, styled: Default::default() }
+        Line { uid, edit: TextEdit::new(row.text.clone()), saved: row.text.clone(), row, draft: None, pending: 0, styled: Default::default(), node: None }
     }
     pub fn field(&self) -> String { field_key(self.uid) }
     /// How a queued call names the line's entry: its path, or its draft key before the file exists.
     pub fn id(&self) -> String {
         match &self.draft { Some(_) => format!("draft:{}", self.uid), None => self.row.path.clone() }
     }
+}
+
+/// Takes the nodes of the page's rows out of its tree (the contents' rows, then the comments section's) and how many are the contents'; the lines
+/// keep an index into them, and `Tab::screen_tree` puts them back.
+fn take_row_nodes(screen: Option<&mut ori_view::Node>) -> (Vec<ori_view::Node>, usize) {
+    let (mut nodes, mut contents, mut seen) = (vec![], 0, false);
+    for child in screen.into_iter().flat_map(|page| page.children.iter_mut()) {
+        if child.component == Some(ori_view::Component::Contents) { nodes = std::mem::take(&mut child.children); contents = nodes.len(); seen = true; } else if seen { nodes.push(std::mem::take(child)); }
+    }
+    (nodes, contents)
 }
 
 pub fn field_key(uid: u64) -> String { format!("f:{uid}") }
@@ -63,6 +77,12 @@ pub fn new_uid() -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     NEXT.fetch_add(1, Ordering::Relaxed) + 1
 }
+
+/// Where the workspace's `/config` (the favourites, destinations and servers) stands. It is due when the workspace opens, when
+/// another client or an undo changed it, and after a read failed, as at login before the network is up; the window asks for a
+/// due read once the change stream answers (`State::follow_config`), as web refreshes it on each change.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum ConfigRead { Due, Asking, Current }
 
 /// A workspace some tabs show: the service, its worker, and the thread that watches its change stream, shared by those tabs.
 pub struct Conn {
@@ -78,6 +98,7 @@ pub struct Conn {
     pub titles: RefCell<HashMap<String, String>>,
     /// The settings `/config` gave, which the Settings sheet edits.
     pub config: RefCell<Value>,
+    pub config_read: Cell<ConfigRead>,
     /// Whether the workspace has an OpenCode server configured, so a todo can be given an agent (`addableFields`, a stub).
     pub agents: Cell<bool>,
     /// Set by the watcher when another client changed the workspace.
@@ -105,7 +126,7 @@ impl Conn {
         let live = Arc::new(choice.live(&client));
         let service = Service::start(client.clone(), live.clone(), outside.clone(), waker);
         let client: Arc<dyn OriClient> = Arc::new(crate::client::Elsewhere { client, outside });
-        Ok(Rc::new(Conn { live, live_due: Cell::new(None), choice, client, service, favourites: RefCell::default(), favourite_items: RefCell::default(), root_name: RefCell::default(), titles: RefCell::default(), config: RefCell::default(), agents: Cell::new(false), clipboard: RefCell::default(), changed, sync, stop }))
+        Ok(Rc::new(Conn { live, live_due: Cell::new(None), choice, client, service, favourites: RefCell::default(), favourite_items: RefCell::default(), root_name: RefCell::default(), titles: RefCell::default(), config: RefCell::default(), config_read: Cell::new(ConfigRead::Due), agents: Cell::new(false), clipboard: RefCell::default(), changed, sync, stop }))
     }
 }
 
@@ -170,6 +191,11 @@ pub struct Tab {
     /// Each visited page's disclosure, so going back finds it as it was.
     specs: HashMap<String, Spec>,
     pub header: Header,
+    /// The tree of the page's regions from the last build, which `--screen` writes.
+    pub screen: Option<ori_view::Node>,
+    /// The nodes of the page's rows, which its lines index, and how many of them are the contents' rows (the rest are the comments section's).
+    pub nodes: Vec<ori_view::Node>,
+    contents_rows: usize,
     /// The items whose metadata is closed, shared with every client through the workspace's view state (DIS-09).
     pub collapsed_metadata: std::collections::BTreeSet<String>,
     /// Whether a new tab's first page has not been built yet.
@@ -264,7 +290,7 @@ impl Tab {
 
     fn with(id: TabId, conn: Rc<Conn>, path: &str, unshown: bool) -> Tab {
         let mut tab = Tab {
-            id, conn, pinned: false, spec: Spec::default(), pending: None, shared_spec: Arc::default(), specs: HashMap::new(), header: Header::default(), collapsed_metadata: Default::default(), loading: false, unshown,
+            id, conn, pinned: false, spec: Spec::default(), pending: None, shared_spec: Arc::default(), specs: HashMap::new(), header: Header::default(), screen: None, nodes: Vec::new(), contents_rows: 0, collapsed_metadata: Default::default(), loading: false, unshown,
             lines: Vec::new(), cursor: None, status: Status::default(), back: Vec::new(), forward: Vec::new(),
             redo: Vec::new(), log: Vec::new(), in_flight: 0, busy_since: None, slow: false, hovered: None, removing: HashSet::new(), queued_build: None,
             scroll: Rc::default(), scrolls: HashMap::new(), restore_scroll: None, restore_cursor: None,
@@ -356,11 +382,21 @@ impl Tab {
         });
     }
 
-    /// Opens the workspace's service history and reads its favourites, once per workspace.
+    /// Opens the workspace's service history, once per workspace, and makes its config due.
     pub fn connected(&mut self) {
         self.run("history", |worker| worker.client.call("/history/open", json!({})), |_, _, _| {});
+        self.conn.config_read.set(ConfigRead::Due);
+    }
+
+    /// Reads the workspace's config; a failed read leaves it due, and a change while it was asked keeps it due.
+    pub fn read_config(&mut self) {
+        self.conn.config_read.set(ConfigRead::Asking);
         self.run("config", |worker| worker.client.call("/config", json!({})), |t, config, _| {
-            if let Ok(config) = config { t.configured(config); }
+            let asked = t.conn.config_read.get() == ConfigRead::Asking;
+            match config {
+                Ok(config) => { t.configured(config); if asked { t.conn.config_read.set(ConfigRead::Current); } }
+                Err(_) => if asked { t.conn.config_read.set(ConfigRead::Due); },
+            }
         });
     }
 
@@ -420,6 +456,9 @@ impl Tab {
             (_, None) => content = None,
         }
         self.collapsed_metadata = built.collapsed_metadata;
+        let mut screen = built.screen;
+        let (nodes, contents_rows) = take_row_nodes(screen.as_mut());
+        self.screen = screen;
         self.header = Header { item: built.item, fields: built.fields, unset: built.unset, content };
         self.learn_titles();
         self.saving.retain(|_, saving| !saving.answered);
@@ -428,9 +467,11 @@ impl Tab {
         let mut old: Vec<Line> = std::mem::take(&mut self.lines);
         let drafts: Vec<Line> = old.extract_if(.., |line| line.draft.is_some()).collect();
         let mut old: HashMap<String, Line> = old.into_iter().rev().map(|line| (line.row.key.clone(), line)).collect();
+        let at: HashMap<&str, usize> = nodes.iter().enumerate().filter_map(|(i, node)| Some((node.key.as_deref()?, i))).collect();
         for row in built.rows {
             if !row.path.is_empty() && self.removing.contains(&row.path) { continue; }
-            let line = match old.remove(&row.key) {
+            let node = at.get(row.key.as_str()).copied();
+            let mut line = match old.remove(&row.key) {
                 Some(mut line) => {
                     if !line.edit.focused && line.pending == 0 && line.edit.text == line.saved && line.saved != row.text {
                         line.edit.replace_text(row.text.clone());
@@ -444,8 +485,13 @@ impl Tab {
                     None => Line::new(new_uid(), row),
                 },
             };
+            line.node = node;
             self.lines.push(line);
         }
+        // Freeing thousands of small nodes takes milliseconds, which the frame need not wait for.
+        let previous = std::mem::replace(&mut self.nodes, nodes);
+        std::thread::spawn(move || drop(previous));
+        self.contents_rows = contents_rows;
         for draft in drafts {
             let at = draft.draft.as_ref().unwrap();
             let index = match self.index_of_uid(at.anchor) {
@@ -467,6 +513,23 @@ impl Tab {
         let key = old.iter().find(|(_, line)| tracked.contains(&line.uid) && line.row.path.rsplit('/').next() == name && line.row.text == row.text)?.0.clone();
         old.remove(&key)
     }
+
+    /// The page's tree whole: its header and drawer, then its rows' nodes.
+    pub fn screen_tree(&self) -> Option<ori_view::Node> {
+        let mut page = self.screen.clone()?;
+        if let Some(at) = page.children.iter().position(|child| child.component == Some(ori_view::Component::Contents)) {
+            page.children.truncate(at + 1);
+            page.children[at].children = self.nodes[..self.contents_rows].to_vec();
+            page.children.extend_from_slice(&self.nodes[self.contents_rows..]);
+        }
+        Some(page)
+    }
+
+    /// The node the tree gives a line, or none for a draft.
+    pub fn node_of(&self, line: &Line) -> Option<&ori_view::Node> { line.node.and_then(|at| self.nodes.get(at)) }
+
+    /// Whether the line is in the comments section after the page's contents.
+    pub fn after(&self, line: &Line) -> bool { line.node.is_some_and(|at| at >= self.contents_rows) }
 
     pub fn index_of_uid(&self, uid: u64) -> Option<usize> { self.lines.iter().position(|line| line.uid == uid) }
 
@@ -659,6 +722,7 @@ impl Tab {
             Ok(None) => { self.status = "Nothing to undo".into(); return }
             Err(error) => { self.status = Status::error(error); return }
         };
+        self.conn.config_read.set(ConfigRead::Due);
         let label = result["receipt"]["label"].as_str().unwrap_or("the last change").to_owned();
         let conflicts = result["conflicts"].as_array().map_or(0, Vec::len);
         self.status = match (direction, conflicts) {

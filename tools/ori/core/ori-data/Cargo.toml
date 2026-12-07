@@ -8,6 +8,7 @@ default = ["fs"]
 fs = ["dep:ignore", "dep:serde_yaml", "dep:url", "dep:chrono", "dep:chrono-tz", "dep:regex", "dep:percent-encoding", "dep:uuid", "dep:unicode-normalization", "dep:rusqlite", "dep:pulldown-cmark", "dep:icu_collator", "dep:sha2"]
 
 [dependencies]
+ori-view = { path = "../ori-view" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror = "2"

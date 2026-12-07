@@ -83,7 +83,6 @@ pub fn schedule_date_label(date: &str, today: &str) -> String {
 
 /// A calendar date in one of the clients' label forms (`formatCalendarDate`): `weekday`, `day`, `year`, `weekday-day`,
 /// `weekday-year`.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn format_calendar_date(date: &str, kind: &str) -> String {
     parse_date(date).map_or_else(|| date.to_string(), |parsed| format(parsed, kind))
 }

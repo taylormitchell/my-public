@@ -46,3 +46,7 @@ PA-11 records why the two clients differ.
 ### Web desktop
 
 - FIL-05: A double click on rendered text switches to the raw editor with the caret at the clicked word.
+
+### iOS
+
+- FIL-05: The running HTML page fills the space below the navigation bar, as on the web, and reaches the same services at the same paths: its own files come from the phone's copy of the workspace and Ori's operations from Ori on the phone, so a page that reads only those works offline; an app's own API (`/api/<app>/...`) and files whose bytes live elsewhere come from my-server over the tailnet. When my-server can't be reached, a bar above the page says so, with Retry.

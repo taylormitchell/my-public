@@ -1,11 +1,12 @@
 // Builds the app on a Mac: the Rust core as an xcframework and the Xcode project, then the app for the simulator or a phone. The app signs with its own token once set (`token.ts`), else the shared key written to `app/Generated/Secrets.swift`.
-// bun run sim       build and run in the iPhone 17 Pro simulator (ORI_SIM names another), booting it if needed
+// bun run sim       build and run in the ori-sim simulator (ORI_SIM names another), booting it if needed and leaving it running
 // ios:test           build the app and the UI tests for the simulator; `test/run.ts` runs the suites
 // bun run device    build, install and launch on the connected iPhone (sign in to Xcode with an Apple ID first)
 // bun run testflight archive and upload to TestFlight with the App Store Connect API key in the secrets store (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID)
-// --no-share         leave out the share extension and its App Group (until the group is assigned in the developer portal)
+// --no-share         leave out the share extension, the Today widget and their App Group (until the group is assigned in the developer portal)
 // --no-core          reuse build/OriCore.xcframework and the engine's generated Swift instead of building the Rust core, as in a Tide fork whose copied sources look changed to Cargo
 import { $ } from "bun"
+import { useSimulator } from "@my/libraries/ios-simulator"
 
 const target = process.argv[2]
 if (!["sim", "test", "device", "testflight"].includes(target)) throw new Error("usage: bun build.ts sim|test|device|testflight")
@@ -56,14 +57,15 @@ if (process.argv.includes("--no-core")) {
 const all = await secrets()
 const teamId = target === "device" ? await team() : target === "testflight" ? all.APPLE_TEAM_ID : ""
 if (target === "testflight" && !teamId) throw new Error("APPLE_TEAM_ID is missing from the secrets store")
-// --no-share leaves out the share extension and the App Group, for a build whose export cannot sign the group yet (it needs assigning in the developer portal, IOS.md).
+// --no-share leaves out the share extension, the widget and the App Group, for a build whose export cannot sign the group yet (it needs assigning in the developer portal, IOS.md).
 const share = !process.argv.includes("--no-share")
 let spec = "project.yml"
 if (!share) {
   const project = Bun.YAML.parse(await Bun.file(`${here}/app/project.yml`).text()) as any
   delete project.targets.OriShare
+  delete project.targets.OriWidget
   delete project.targets.Ori.entitlements
-  project.targets.Ori.dependencies = project.targets.Ori.dependencies.filter((d: any) => d.target !== "OriShare")
+  project.targets.Ori.dependencies = project.targets.Ori.dependencies.filter((d: any) => d.target !== "OriShare" && d.target !== "OriWidget")
   spec = "project.noshare.json"
   await Bun.write(`${here}/app/${spec}`, JSON.stringify(project, null, 2))
 }
@@ -73,12 +75,11 @@ const derived = `${here}/build/derived`
 if (target === "sim") {
   await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Debug -sdk iphonesimulator -destination generic/platform=iOS\ Simulator -derivedDataPath ${derived} ARCHS=arm64 build`.cwd(`${here}/app`).quiet()
   const app = `${derived}/Build/Products/Debug-iphonesimulator/Ori.app`
-  const simulator = process.env.ORI_SIM || "iPhone 17 Pro"
-  await $`xcrun simctl bootstatus ${simulator} -b`.quiet()
+  const simulator = (await useSimulator("ori", { name: process.env.ORI_SIM, boot: true, keep: true })).name
   await $`xcrun simctl install ${simulator} ${app}`
   await $`xcrun simctl launch ${simulator} ${bundleId}`
 } else if (target === "test") {
-  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Debug -destination ${"platform=iOS Simulator,name=" + (process.env.ORI_SIM || "iPhone 17 Pro")} -derivedDataPath ${derived} ARCHS=arm64 build-for-testing`.cwd(`${here}/app`).quiet()
+  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Debug -destination ${"platform=iOS Simulator,name=" + (await useSimulator("ori", { name: process.env.ORI_SIM })).name} -derivedDataPath ${derived} ARCHS=arm64 build-for-testing`.cwd(`${here}/app`).quiet()
 } else if (target === "testflight") {
   const keyFile = `${here}/build/asc-key.p8`
   await Bun.write(keyFile, all.ASC_KEY_P8)
@@ -101,10 +102,11 @@ if (target === "sim") {
   try {
     await $`rm -rf ${archive} ${here}/build/export`
     await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Release -destination generic/platform=iOS -archivePath ${archive} ${auth} CURRENT_PROJECT_VERSION=${buildNumber} CODE_SIGNING_ALLOWED=NO archive`.cwd(`${here}/app`).quiet()
-    // The export keeps only the entitlements the archived binaries are signed with, so they get an ad-hoc signature carrying the App Group; the profiles that allow it need the group assigned to both App IDs in the developer portal.
+    // The export keeps only the entitlements the archived binaries are signed with, so they get an ad-hoc signature carrying the App Group; the profiles that allow it need the group assigned to all three App IDs in the developer portal.
     const app = `${archive}/Products/Applications/Ori.app`
     if (share) {
       await $`codesign --force --sign - --entitlements OriShare.entitlements ${app}/PlugIns/OriShare.appex`.cwd(`${here}/app`).quiet()
+      await $`codesign --force --sign - --entitlements OriWidget.entitlements ${app}/PlugIns/OriWidget.appex`.cwd(`${here}/app`).quiet()
       await $`codesign --force --sign - --entitlements Ori.entitlements ${app}`.cwd(`${here}/app`).quiet()
     }
     // Packaging runs rsync from PATH, and Homebrew's rsync rejects the options Apple's takes.

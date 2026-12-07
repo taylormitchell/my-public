@@ -21,7 +21,7 @@ Own entries and results share one `order`: own filenames and slash-prefixed work
 
 `tools.ori.fs.read` and `tools.ori.fs.write` read and replace raw text-file source; pass the read's `contentHash` as `expectedHash` to reject stale writes.
 
-Add a local file (an image, PDF, audio, or any binary) to a folder from a shell with `ori add <file...> --to <folder>`, run in the workspace; it prints the created paths. Ori decides where the bytes live: editable text becomes a plain file, a SQLite database goes to Ori's database home and anything else goes to Dropbox under `/Ori/`, and the folder gets a `<name>.uri` link file that Ori shows as the file, with a cloud glyph. Never write a `.uri` link or upload to Dropbox yourself.
+Add a local file (an image, PDF, audio, or any binary) to a folder from a shell with `ori add <file...> --to <folder>`, run in the workspace; it prints the created paths. Ori decides where the bytes live: editable text becomes a plain file, a SQLite database goes to Ori's database home and anything else becomes an ordinary file in the folder, of any size. A file you can write into the workspace directly needs no `ori add`; never run it on a workspace file. Large files stay out of Git by themselves (my-sync) and may not be downloaded on clients; see the app-state skill.
 
 To read a file that shows a cloud glyph, or whose name ends in `.uri` and whose text is a `dropbox:` line, run `ori local <path>` (or `tools.ori.fs.local({ path })`), which returns `localPath`: a real file with the right extension whose bytes you can read, open, or pass to other tools. It also works on ordinary files and returns their own path. Do not write to `localPath`. `fs.read` and `ori read` on such a link return the one-line link text, not the file.
 

@@ -6370,6 +6370,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -6531,6 +6549,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             },
                             "title": {
                               "type": [
@@ -6700,6 +6736,24 @@
                                 "updatedAt"
                               ]
                             },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
+                            },
                             "title": {
                               "type": [
                                 "string",
@@ -6867,6 +6921,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -6918,6 +6990,12 @@
                           ]
                         },
                         "activityAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "touchedAt": {
                           "type": [
                             "string",
                             "null"
@@ -7887,6 +7965,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -8048,6 +8144,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -8217,6 +8331,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -8384,6 +8516,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -8435,6 +8585,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -8753,6 +8909,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -8914,6 +9088,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -9083,6 +9275,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -9250,6 +9460,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -9301,6 +9529,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -9673,6 +9907,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -9834,6 +10086,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -10003,6 +10273,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -10170,6 +10458,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -10221,6 +10527,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -10650,6 +10962,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -10811,6 +11141,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -10980,6 +11328,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -11147,6 +11513,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -11198,6 +11582,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -11632,6 +12022,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -11793,6 +12201,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -11962,6 +12388,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -12129,6 +12573,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -12180,6 +12642,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -13271,6 +13739,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -13432,6 +13918,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             },
                             "title": {
                               "type": [
@@ -13601,6 +14105,24 @@
                                 "updatedAt"
                               ]
                             },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
+                            },
                             "title": {
                               "type": [
                                 "string",
@@ -13768,6 +14290,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -13819,6 +14359,12 @@
                           ]
                         },
                         "activityAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "touchedAt": {
                           "type": [
                             "string",
                             "null"
@@ -14105,6 +14651,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -14266,6 +14830,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -14435,6 +15017,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -14602,6 +15202,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -14653,6 +15271,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -14926,6 +15550,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -15087,6 +15729,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   },
                                   "title": {
                                     "type": [
@@ -15256,6 +15916,24 @@
                                       "updatedAt"
                                     ]
                                   },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
+                                  },
                                   "title": {
                                     "type": [
                                       "string",
@@ -15423,6 +16101,24 @@
                                         "updatedAt"
                                       ]
                                     },
+                                    "metadata": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "key": {
+                                            "type": "string"
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "value"
+                                        ]
+                                      }
+                                    },
                                     "title": {
                                       "type": [
                                         "string",
@@ -15474,6 +16170,12 @@
                                 ]
                               },
                               "activityAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "touchedAt": {
                                 "type": [
                                   "string",
                                   "null"
@@ -15786,6 +16488,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -15947,6 +16667,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -16116,6 +16854,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -16283,6 +17039,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -16334,6 +17108,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -16418,6 +17198,12 @@
                       }
                     },
                     "filteredPaths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "notices": {
                       "type": "array",
                       "items": {
                         "type": "string"
@@ -16802,6 +17588,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -16963,6 +17767,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             },
                             "title": {
                               "type": [
@@ -17132,6 +17954,24 @@
                                 "updatedAt"
                               ]
                             },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
+                            },
                             "title": {
                               "type": [
                                 "string",
@@ -17299,6 +18139,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -17350,6 +18208,12 @@
                           ]
                         },
                         "activityAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "touchedAt": {
                           "type": [
                             "string",
                             "null"
@@ -17617,6 +18481,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -17778,6 +18660,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -17947,6 +18847,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -18114,6 +19032,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -18165,6 +19101,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -18438,6 +19380,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -18599,6 +19559,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   },
                                   "title": {
                                     "type": [
@@ -18768,6 +19746,24 @@
                                       "updatedAt"
                                     ]
                                   },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
+                                  },
                                   "title": {
                                     "type": [
                                       "string",
@@ -18935,6 +19931,24 @@
                                         "updatedAt"
                                       ]
                                     },
+                                    "metadata": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "key": {
+                                            "type": "string"
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "value"
+                                        ]
+                                      }
+                                    },
                                     "title": {
                                       "type": [
                                         "string",
@@ -18986,6 +20000,12 @@
                                 ]
                               },
                               "activityAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "touchedAt": {
                                 "type": [
                                   "string",
                                   "null"
@@ -19158,6 +20178,12 @@
                         "groups",
                         "keys"
                       ]
+                    },
+                    "notices": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -20250,6 +21276,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -20411,6 +21455,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -20580,6 +21642,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -20747,6 +21827,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -20798,6 +21896,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -21214,6 +22318,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -21375,6 +22497,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -21544,6 +22684,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -21711,6 +22869,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -21762,6 +22938,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -22123,6 +23305,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -22284,6 +23484,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -22453,6 +23671,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -22620,6 +23856,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -22671,6 +23925,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -24112,6 +25372,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -24273,6 +25551,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -24442,6 +25738,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -24609,6 +25923,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -24660,6 +25992,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -25054,6 +26392,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -25215,6 +26571,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -25384,6 +26758,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -25551,6 +26943,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -25602,6 +27012,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -25990,6 +27406,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -26151,6 +27585,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -26320,6 +27772,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -26487,6 +27957,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -26538,6 +28026,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -26930,6 +28424,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -27091,6 +28603,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -27260,6 +28790,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -27427,6 +28975,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -27478,6 +29044,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -27877,6 +29449,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -28038,6 +29628,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             },
                             "title": {
                               "type": [
@@ -28207,6 +29815,24 @@
                                 "updatedAt"
                               ]
                             },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
+                            },
                             "title": {
                               "type": [
                                 "string",
@@ -28374,6 +30000,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -28425,6 +30069,12 @@
                           ]
                         },
                         "activityAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "touchedAt": {
                           "type": [
                             "string",
                             "null"
@@ -28879,6 +30529,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -29040,6 +30708,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -29209,6 +30895,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -29376,6 +31080,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -29427,6 +31149,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -29880,6 +31608,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -30041,6 +31787,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -30210,6 +31974,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -30377,6 +32159,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -30428,6 +32228,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -30968,6 +32774,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -31129,6 +32953,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   },
                                   "title": {
                                     "type": [
@@ -31298,6 +33140,24 @@
                                       "updatedAt"
                                     ]
                                   },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
+                                  },
                                   "title": {
                                     "type": [
                                       "string",
@@ -31465,6 +33325,24 @@
                                         "updatedAt"
                                       ]
                                     },
+                                    "metadata": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "key": {
+                                            "type": "string"
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "value"
+                                        ]
+                                      }
+                                    },
                                     "title": {
                                       "type": [
                                         "string",
@@ -31516,6 +33394,12 @@
                                 ]
                               },
                               "activityAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "touchedAt": {
                                 "type": [
                                   "string",
                                   "null"
@@ -31865,6 +33749,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -32026,6 +33928,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   },
                                   "title": {
                                     "type": [
@@ -32195,6 +34115,24 @@
                                       "updatedAt"
                                     ]
                                   },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
+                                  },
                                   "title": {
                                     "type": [
                                       "string",
@@ -32362,6 +34300,24 @@
                                         "updatedAt"
                                       ]
                                     },
+                                    "metadata": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "key": {
+                                            "type": "string"
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "value"
+                                        ]
+                                      }
+                                    },
                                     "title": {
                                       "type": [
                                         "string",
@@ -32413,6 +34369,12 @@
                                 ]
                               },
                               "activityAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "touchedAt": {
                                 "type": [
                                   "string",
                                   "null"
@@ -32888,6 +34850,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -33049,6 +35029,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   },
                                   "title": {
                                     "type": [
@@ -33218,6 +35216,24 @@
                                       "updatedAt"
                                     ]
                                   },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
+                                  },
                                   "title": {
                                     "type": [
                                       "string",
@@ -33385,6 +35401,24 @@
                                         "updatedAt"
                                       ]
                                     },
+                                    "metadata": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "key": {
+                                            "type": "string"
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "value"
+                                        ]
+                                      }
+                                    },
                                     "title": {
                                       "type": [
                                         "string",
@@ -33436,6 +35470,12 @@
                                 ]
                               },
                               "activityAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "touchedAt": {
                                 "type": [
                                   "string",
                                   "null"
@@ -33710,6 +35750,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -33871,6 +35929,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -34040,6 +36116,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -34207,6 +36301,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -34258,6 +36370,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -35026,6 +37144,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -35187,6 +37323,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -35356,6 +37510,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -35523,6 +37695,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -35574,6 +37764,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -36037,6 +38233,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -36198,6 +38412,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -36367,6 +38599,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -36534,6 +38784,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -36585,6 +38853,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -36934,6 +39208,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -37095,6 +39387,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             },
                             "title": {
                               "type": [
@@ -37264,6 +39574,24 @@
                                 "updatedAt"
                               ]
                             },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
+                            },
                             "title": {
                               "type": [
                                 "string",
@@ -37431,6 +39759,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -37482,6 +39828,12 @@
                           ]
                         },
                         "activityAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "touchedAt": {
                           "type": [
                             "string",
                             "null"
@@ -38142,6 +40494,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -38303,6 +40673,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             },
                             "title": {
                               "type": [
@@ -38472,6 +40860,24 @@
                                 "updatedAt"
                               ]
                             },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
+                            },
                             "title": {
                               "type": [
                                 "string",
@@ -38639,6 +41045,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -38690,6 +41114,12 @@
                           ]
                         },
                         "activityAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "touchedAt": {
                           "type": [
                             "string",
                             "null"
@@ -39146,6 +41576,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -39307,6 +41755,24 @@
                                       "webUrl",
                                       "updatedAt"
                                     ]
+                                  },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
                                   },
                                   "title": {
                                     "type": [
@@ -39476,6 +41942,24 @@
                                       "updatedAt"
                                     ]
                                   },
+                                  "metadata": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "value"
+                                      ]
+                                    }
+                                  },
                                   "title": {
                                     "type": [
                                       "string",
@@ -39643,6 +42127,24 @@
                                         "updatedAt"
                                       ]
                                     },
+                                    "metadata": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "key": {
+                                            "type": "string"
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "key",
+                                          "value"
+                                        ]
+                                      }
+                                    },
                                     "title": {
                                       "type": [
                                         "string",
@@ -39694,6 +42196,12 @@
                                 ]
                               },
                               "activityAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "touchedAt": {
                                 "type": [
                                   "string",
                                   "null"
@@ -41305,6 +43813,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -41466,6 +43992,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -41635,6 +44179,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -41802,6 +44364,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -41853,6 +44433,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -42283,6 +44869,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -42444,6 +45048,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -42613,6 +45235,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -42780,6 +45420,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -42831,6 +45489,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"
@@ -43231,6 +45895,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -43392,6 +46074,24 @@
                                 "webUrl",
                                 "updatedAt"
                               ]
+                            },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
                             },
                             "title": {
                               "type": [
@@ -43561,6 +46261,24 @@
                                 "updatedAt"
                               ]
                             },
+                            "metadata": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "value"
+                                ]
+                              }
+                            },
                             "title": {
                               "type": [
                                 "string",
@@ -43728,6 +46446,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -43779,6 +46515,12 @@
                           ]
                         },
                         "activityAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "touchedAt": {
                           "type": [
                             "string",
                             "null"
@@ -44236,6 +46978,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -44397,6 +47157,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -44566,6 +47344,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -44733,6 +47529,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -44784,6 +47598,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -44961,7 +47781,7 @@
         "tags": [
           "ori"
         ],
-        "summary": "Add a file to a folder from the raw request body: editable text becomes a workspace file, a SQLite database goes to Ori's database home, anything else goes to Dropbox, and the folder gets a link file for the last two",
+        "summary": "Add a file to a folder from the raw request body: editable text becomes a workspace file, a SQLite database goes to Ori's database home with a link file in the folder, anything else becomes a plain workspace file of any size",
         "requestBody": {
           "required": true,
           "content": {
@@ -45164,6 +47984,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -45325,6 +48163,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -45494,6 +48350,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -45661,6 +48535,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -45712,6 +48604,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -46574,6 +49472,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -46735,6 +49651,24 @@
                             "webUrl",
                             "updatedAt"
                           ]
+                        },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
                         },
                         "title": {
                           "type": [
@@ -46904,6 +49838,24 @@
                             "updatedAt"
                           ]
                         },
+                        "metadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "value"
+                            ]
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -47071,6 +50023,24 @@
                               "updatedAt"
                             ]
                           },
+                          "metadata": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "value"
+                              ]
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -47122,6 +50092,12 @@
                       ]
                     },
                     "activityAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "touchedAt": {
                       "type": [
                         "string",
                         "null"
@@ -47559,6 +50535,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               }
                             },
                             "required": [
@@ -47720,6 +50714,24 @@
                                   "webUrl",
                                   "updatedAt"
                                 ]
+                              },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
                               },
                               "title": {
                                 "type": [
@@ -47889,6 +50901,24 @@
                                   "updatedAt"
                                 ]
                               },
+                              "metadata": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "value"
+                                  ]
+                                }
+                              },
                               "title": {
                                 "type": [
                                   "string",
@@ -48056,6 +51086,24 @@
                                     "updatedAt"
                                   ]
                                 },
+                                "metadata": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ]
+                                  }
+                                },
                                 "title": {
                                   "type": [
                                     "string",
@@ -48107,6 +51155,12 @@
                             ]
                           },
                           "activityAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "touchedAt": {
                             "type": [
                               "string",
                               "null"

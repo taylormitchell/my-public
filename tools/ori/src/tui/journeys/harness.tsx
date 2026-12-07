@@ -551,6 +551,7 @@ export const BACKSPACE = encoder.encode("\u007f");
 export const RIGHT = encoder.encode("\u001b[C");
 export const LEFT = encoder.encode("\u001b[D");
 export const SHIFT_DOWN = encoder.encode("\u001b[1;2B");
+export const CTRL_C = new Uint8Array([0x03]);
 export const CTRL_K = new Uint8Array([0x0b]);
 export const CTRL_P = new Uint8Array([0x10]);
 export const CTRL_R = new Uint8Array([0x12]);

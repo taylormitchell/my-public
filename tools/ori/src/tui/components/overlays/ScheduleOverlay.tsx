@@ -150,7 +150,7 @@ function summaryText(values: ScheduleValues): string {
 }
 
 function fieldHint(field: TodoScheduleField): string {
-  if (field === "from" || field === "by") return "tomorrow, fri, nov 12, +2w, YYYY-MM-DD · ctrl+o sets both · empty clears";
+  if (field === "from" || field === "by") return "tomorrow, fri, next week, nov 12, +2w, YYYY-MM-DD · ctrl+o sets both · empty clears";
   if (field === "repeat") {
     return "daily / weekdays / weekly mon,wed / 2 weeks · empty clears";
   }

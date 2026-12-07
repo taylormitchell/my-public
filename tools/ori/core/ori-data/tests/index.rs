@@ -110,3 +110,56 @@ fn the_index_finds_the_sources_a_move_may_rewrite() {
     assert!(sources.contains(&"views/open/.ori/meta.json".to_string()));
     assert!(!sources.contains(&"tasks/wait/.ori/meta.json".to_string()) || sources.contains(&"tasks/write-report/.ori/meta.json".to_string()));
 }
+
+#[test]
+fn touched_at_counts_the_activity_of_a_todos_sessions() {
+    let dir = workspace();
+    let root = dir.path();
+    todo(root, "tasks/write-report", r#""title":"Write report","status":"ready","id":"t1","assignee":"opencode://session/ses_a""#);
+    todo(root, "tasks/review-plan", r#""title":"Review plan","status":"ready","id":"t2","assignee":"opencode://session/ses_b""#);
+    todo(root, "tasks/linked", r#""title":"Linked","status":"ready","id":"t5","links":["opencode://session/ses_c"]"#);
+    fs::write(root.join("views/open/.ori/meta.json"), r#"{"query":"type:todo -status:done","sort":"-touchedAt","group":"touchedAt"}"#).unwrap();
+    let activity = |sessions: &str| {
+        fs::create_dir_all(root.join(".ori/agent-activity")).unwrap();
+        fs::write(root.join(".ori/agent-activity/my-pc.json"), format!(r#"{{"sessions":{{{sessions}}}}}"#)).unwrap();
+    };
+    let listed = |engine: &Engine| engine.list_with("views/open", &ListOptions::default()).unwrap().entries.into_iter().map(|entry| entry.item.path).collect::<Vec<_>>();
+    activity(r#""ses_a":"2099-01-02T00:00:00.000Z","ses_b":"2099-01-01T00:00:00.000Z","ses_c":"2099-01-05T00:00:00.000Z""#);
+    let engine = Engine::open(root).unwrap();
+    assert_eq!(listed(&engine)[..2], ["tasks/write-report", "tasks/review-plan"]);
+    assert_eq!(engine.get("tasks/write-report").unwrap().touched_at, Some(Some("2099-01-02T00:00:00.000Z".into())));
+    assert_eq!(evaluate(&engine, "type:todo touchedAt>=2099-01-01"), ["tasks/review-plan", "tasks/write-report"]);
+
+    let linked = engine.get("tasks/linked").unwrap();
+    assert_eq!(linked.touched_at, linked.activity_at);
+
+    activity(r#""ses_a":"2099-01-02T00:00:00.000Z","ses_b":"2099-01-03T00:00:00.000Z""#);
+    assert_eq!(listed(&engine)[..2], ["tasks/review-plan", "tasks/write-report"]);
+    let wait = engine.get("tasks/wait").unwrap();
+    assert_eq!(wait.touched_at, wait.activity_at);
+}
+
+#[test]
+fn a_saved_view_with_a_field_this_engine_does_not_know_still_lists() {
+    let dir = workspace();
+    let engine = Engine::open(dir.path()).unwrap();
+    let listed = |meta: &str| {
+        fs::write(dir.path().join("views/open/.ori/meta.json"), meta).unwrap();
+        let listing = engine.list_with("views/open", &ListOptions::default()).unwrap();
+        (listing.entries.into_iter().map(|entry| entry.item.path).collect::<Vec<_>>(), listing.notices, listing.group.map(|group| group.field))
+    };
+    let notice = "This view uses fooAt, which this app version doesn't know yet";
+    let results = ["tasks/review-plan", "tasks/wait", "tasks/write-report"];
+
+    let (paths, notices, group) = listed(r#"{"query":"type:todo -status:done","sort":"-fooAt"}"#);
+    assert_eq!((paths, notices, group), (results.map(String::from).to_vec(), vec![notice.to_string()], None));
+
+    let (paths, notices, group) = listed(r#"{"query":"type:todo -status:done","sort":"title","group":"fooAt"}"#);
+    assert_eq!((paths, notices, group), (results.map(String::from).to_vec(), vec![notice.to_string()], None));
+
+    let (paths, notices, group) = listed(r#"{"query":"type:todo -status:done fooAt>=2099-01-01 -fooAt:x","sort":"title"}"#);
+    assert_eq!((paths, notices, group), (results.map(String::from).to_vec(), vec![notice.to_string()], None));
+
+    let (_, notices, _) = listed(r#"{"query":"type:todo -status:done","sort":"title"}"#);
+    assert!(notices.is_empty());
+}

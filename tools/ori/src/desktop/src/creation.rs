@@ -13,6 +13,34 @@ pub fn rule(request: Value) -> Value {
     ori_view::draft(&request.to_string()).ok().and_then(|answer| serde_json::from_str(&answer).ok()).unwrap_or(Value::Null)
 }
 
+/// The draft holding `text`, as `ori-view`'s draft rules take it.
+fn shared(draft: &Draft, text: &str) -> Value {
+    json!({
+        "id": "", "anchor": { "directoryPath": draft.at.parent, "position": "end" }, "depth": 0, "type": draft.kind, "text": text,
+        "replacesTextItem": draft.replaces.as_ref().map(|path| json!({ "path": path })), "untouched": draft.untouched,
+    })
+}
+
+/// What leaving a draft with `text` by any route does (EDT-04, EDT-06), as `ori-view`'s `exit` rule says: `close`, `submit`
+/// (with the draft to create) or `edit`. An empty draft stays as a blank text.
+pub fn exit(draft: &Draft, text: &str, flat: bool) -> Value {
+    rule(json!({ "event": "exit", "draft": shared(draft, text), "policy": { "flat": flat } }))
+}
+
+/// What Enter in a draft with `text` and the caret at byte `caret` does (BLK-03, NEW-04, EDT-06), as `ori-view`'s `enter` rule
+/// says: `edit` (the draft retyped or cleared, or a message), or `submit` with the draft to create and its continuation `next`.
+/// Its carets count UTF-16 units; `byte_at` turns one back into a byte offset.
+pub fn enter(draft: &Draft, text: &str, caret: usize, flat: bool) -> Value {
+    let caret = text[..caret].encode_utf16().count();
+    rule(json!({ "event": "enter", "draft": shared(draft, text), "caret": caret, "policy": { "flat": flat }, "nextId": "next" }))
+}
+
+/// The byte offset in `text` of an `ori-view` caret, which counts UTF-16 units.
+pub fn byte_at(text: &str, caret: usize) -> usize {
+    let mut units = 0;
+    text.char_indices().find(|(_, c)| { units += c.len_utf16(); units > caret }).map_or(text.len(), |(i, _)| i)
+}
+
 /// Asks `View::creation` against the page's rows, first rebuilding them if the workspace changed since they were built.
 pub fn ask(worker: &mut Worker, spec: &Spec, request: Value) -> Result<Value> {
     if !page::current(worker, spec) { page::load(worker, spec)?; }
@@ -79,7 +107,7 @@ impl Tab {
         line.saved = String::new();
         let above = beside.is_none() && where_ != "below" || where_ == "above";
         let at = Placement { parent: directory.to_owned(), relative_to, position: position(where_) };
-        line.draft = Some(Draft { at, anchor, above, creating: false, kind: insertion["type"].as_str().unwrap_or("text").to_owned(), replaces: None });
+        line.draft = Some(Draft { at, anchor, above, creating: false, kind: insertion["type"].as_str().unwrap_or("text").to_owned(), replaces: None, untouched: false });
         let field = line.field();
         self.lines.insert(index.min(self.lines.len()), line);
         self.focus_field(&field, text.len());
@@ -139,7 +167,7 @@ impl Tab {
     pub fn retype_draft(&mut self, field: &str, kind: &str, text: &str) {
         let Some(i) = self.index_of(field) else { return };
         let line = &mut self.lines[i];
-        if let Some(draft) = line.draft.as_mut() { draft.kind = kind.to_owned(); }
+        if let Some(draft) = line.draft.as_mut() { draft.kind = kind.to_owned(); draft.untouched = false; }
         line.edit.replace_text(text.to_owned());
         line.edit.set_caret(text.len());
     }
@@ -192,7 +220,7 @@ impl Tab {
         let line = &mut self.lines[i];
         let path = line.row.path.clone();
         let at = Placement { parent: line.row.directory.clone(), relative_to: Some(path.clone()), position: Position::Above };
-        line.draft = Some(Draft { at, anchor, above, creating: false, kind: kind.to_owned(), replaces: Some(path.clone()) });
+        line.draft = Some(Draft { at, anchor, above, creating: false, kind: kind.to_owned(), replaces: Some(path.clone()), untouched: false });
         line.edit.replace_text(String::new());
         self.mark_removing(&path);
     }

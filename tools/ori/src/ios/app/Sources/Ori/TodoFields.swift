@@ -1,3 +1,4 @@
+import OriEngine
 import SwiftUI
 
 /// Calendar dates as the service stores them (`yyyy-MM-dd`, local) and as the schedule shows them.
@@ -142,20 +143,8 @@ extension QuickSchedule {
         }
     }
 
-    /// What the tile shows under its name, as the web's hints do.
-    var hint: String {
-        let today = CalendarDate.today
-        let sunday = CalendarDate.adding(days: (7 - Calendar.current.component(.weekday, from: Date()) + 1) % 7, to: today)
-        switch self {
-        case .today: return CalendarDate.label(today).replacingOccurrences(of: "Today", with: Self.weekday(today))
-        case .tomorrow: return Self.weekday(CalendarDate.adding(days: 1, to: today))
-        case .thisWeekend: return "by " + CalendarDate.label(sunday)
-        case .nextWeek: return "by " + CalendarDate.label(CalendarDate.adding(days: 7, to: sunday))
-        case .later: return ""
-        }
-    }
-
-    private static func weekday(_ date: String) -> String { CalendarDate.date(date)?.formatted(.dateTime.weekday(.abbreviated)) ?? "" }
+    /// What the tile shows under its name, from the same Rust rule the web and the service use.
+    var hint: String { viewQuickScheduleHint(action: rawValue, today: CalendarDate.today) }
 }
 
 /// SCH-02: repeats the schedule accepts, as the web's normalizer reads them. Returns nil for text it rejects.

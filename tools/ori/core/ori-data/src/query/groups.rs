@@ -15,6 +15,7 @@ pub struct GroupRow<'a> {
     pub path: &'a str,
     pub frontmatter: Option<&'a Fields>,
     pub activity_at: Option<&'a str>,
+    pub touched_at: Option<&'a str>,
     pub own: bool,
 }
 
@@ -28,7 +29,7 @@ pub fn listing_groups(rows: &[GroupRow], field: &str, sort: Option<&str>, today:
     let mut groups: Vec<Group> = Vec::new();
     let mut previous: Option<usize> = None;
     for row in rows {
-        let key = row.frontmatter.map_or_else(|| NO_VALUE.to_string(), |frontmatter| group_key(frontmatter, row.activity_at, field, today));
+        let key = row.frontmatter.map_or_else(|| NO_VALUE.to_string(), |frontmatter| group_key(frontmatter, derived_time(row, field), field, today));
         let index = match (previous, groups.iter().position(|group| group.key == key)) {
             (Some(previous), _) if key == NO_VALUE && row.own => previous,
             (_, Some(existing)) => existing,
@@ -59,8 +60,17 @@ pub fn listing_groups(rows: &[GroupRow], field: &str, sort: Option<&str>, today:
     ListingGroups { field: field.to_string(), groups: ordered.into_iter().map(|group| GroupHeading { key: group.key, label: group.label }).collect(), keys }
 }
 
-fn group_key(frontmatter: &Fields, activity_at: Option<&str>, field: &str, today: &str) -> String {
-    match group_value(frontmatter, activity_at, field, today) {
+/// A derived timestamp the row carries outside its frontmatter.
+fn derived_time<'a>(row: &GroupRow<'a>, field: &str) -> Option<&'a str> {
+    match field {
+        "activityAt" => row.activity_at,
+        "touchedAt" => row.touched_at,
+        _ => None,
+    }
+}
+
+fn group_key(frontmatter: &Fields, derived: Option<&str>, field: &str, today: &str) -> String {
+    match group_value(frontmatter, derived, field, today) {
         None | Some(Value::Null) => NO_VALUE.to_string(),
         Some(Value::String(text)) => text,
         Some(Value::Array(items)) => items.iter().map(|item| if let Value::String(text) = item { text.clone() } else if item.is_null() { String::new() } else { item.to_string() }).collect::<Vec<_>>().join(","),
@@ -69,7 +79,7 @@ fn group_key(frontmatter: &Fields, activity_at: Option<&str>, field: &str, today
     }
 }
 
-fn group_value(frontmatter: &Fields, activity_at: Option<&str>, field: &str, today: &str) -> Option<Value> {
+fn group_value(frontmatter: &Fields, derived: Option<&str>, field: &str, today: &str) -> Option<Value> {
     let schedule = || schedule_state(frontmatter.get("schedule").and_then(Value::as_object));
     match field {
         "schedule.next" => {
@@ -86,7 +96,7 @@ fn group_value(frontmatter: &Fields, activity_at: Option<&str>, field: &str, tod
         }
         _ => {}
     }
-    let mut value = if field == "activityAt" && activity_at.is_some() { Some(Value::String(activity_at?.to_string())) } else { None };
+    let mut value = derived.map(|at| Value::String(at.to_string()));
     if value.is_none() {
         let mut parts = field.split('.');
         let mut current = frontmatter.get(parts.next()?);
@@ -96,7 +106,7 @@ fn group_value(frontmatter: &Fields, activity_at: Option<&str>, field: &str, tod
         value = current.cloned();
     }
     match (&value, field) {
-        (Some(Value::String(text)), "createdAt" | "activityAt") => Some(Value::String(normalize_date(text).unwrap_or_else(|| text.clone()))),
+        (Some(Value::String(text)), "createdAt" | "activityAt" | "touchedAt") => Some(Value::String(normalize_date(text).unwrap_or_else(|| text.clone()))),
         _ => value,
     }
 }

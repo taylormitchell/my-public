@@ -43,6 +43,7 @@ final class ShareModel: ObservableObject {
     @Published var title = ""
     @Published var note = ""
     @Published var parent: String
+    private var page = ShareInbox.Page()
     let targets = ShareInbox.targets()
 
     private let context: NSExtensionContext?
@@ -70,8 +71,9 @@ final class ShareModel: ObservableObject {
         if url != nil {
             kind = .link
             let given = items.compactMap { $0.attributedContentText?.string ?? $0.attributedTitle?.string }.first { !$0.isEmpty && $0 != url }
-            title = given ?? (text.isEmpty || text == url ? "" : text)
-            if title.isEmpty, let url { Task { await fetchTitle(url) } }
+            title = given ?? page.title ?? (text.isEmpty || text == url ? "" : text)
+            if page.title == nil, let given = items.compactMap({ $0.attributedTitle?.string }).first(where: { !$0.isEmpty && $0 != url }) { page.title = given }
+            if page.title == nil, let url { Task { await fetchTitle(url) } }
         } else if !files.isEmpty {
             kind = .files
             if files.count == 1 { title = (files[0] as NSString).deletingPathExtension }
@@ -87,7 +89,9 @@ final class ShareModel: ObservableObject {
     }
 
     private func take(_ provider: NSItemProvider) async {
-        if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+        if provider.hasItemConformingToTypeIdentifier(UTType.propertyList.identifier) {
+            takePage(try? await provider.loadItem(forTypeIdentifier: UTType.propertyList.identifier))
+        } else if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
             await copyFile(provider, type: UTType.data.identifier)
         } else if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
             guard let shared = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL else { return }
@@ -97,6 +101,20 @@ final class ShareModel: ObservableObject {
         } else if let type = provider.registeredTypeIdentifiers.first {
             await copyFile(provider, type: type)
         }
+    }
+
+    /// What `GetPage.js` returned from the page Safari shares.
+    private func takePage(_ value: NSSecureCoding?) {
+        var plist = value as? [String: Any]
+        if plist == nil, let data = value as? Data { plist = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any] }
+        guard let results = plist?[NSExtensionJavaScriptPreprocessingResultsKey] as? [String: Any] else { return }
+        func field(_ key: String) -> String? {
+            let value = (results[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return value?.isEmpty == false ? value : nil
+        }
+        if url == nil, let shared = field("url"), Self.webURL(shared) != nil { url = shared }
+        // A page's whole text selected would outgrow what Ori reads of a link file, so a selection keeps its first 10,000 characters.
+        page = ShareInbox.Page(title: field("title"), description: field("description"), selection: field("selection").map { String($0.prefix(10_000)) }, canonical: field("canonical"), author: field("author"), published: field("published"), image: field("image"))
     }
 
     /// The system hands a file only for the length of the callback, so it is copied into the entry's folder at once.
@@ -126,7 +144,9 @@ final class ShareModel: ObservableObject {
         guard let parsed = URL(string: link) else { return }
         let provider = LPMetadataProvider()
         provider.timeout = 4
-        if let found = try? await provider.startFetchingMetadata(for: parsed).title, title.isEmpty { title = found }
+        guard let found = try? await provider.startFetchingMetadata(for: parsed).title else { return }
+        if page.title == nil { page.title = found }
+        if title.isEmpty { title = found }
     }
 
     private static func webURL(_ text: String) -> URL? {
@@ -137,7 +157,7 @@ final class ShareModel: ObservableObject {
 
     func save() {
         guard let folder else { return }
-        let entry = ShareInbox.Entry(id: id, created: Date(), parent: parent, kind: kind, url: url, title: title, text: kind == .text ? text : nil, note: note, files: files)
+        let entry = ShareInbox.Entry(id: id, created: Date(), parent: parent, kind: kind, url: url, title: title, text: kind == .text ? text : nil, note: note, files: files, page: kind == .link ? page : nil)
         do {
             try ShareInbox.commit(entry, in: folder)
             ShareInbox.used(parent)
@@ -209,10 +229,6 @@ struct ShareView: View {
                     TextField("Title (optional)", text: $model.title)
                 }
                 TextField("Note (optional)", text: $model.note, axis: .vertical).lineLimit(1...5)
-            } footer: {
-                if model.kind == .link, !model.note.isEmpty {
-                    Text("With a note, the link is saved as a text holding the note and the link.")
-                }
             }
             Section {
                 NavigationLink {
@@ -234,7 +250,7 @@ struct ShareView: View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.circle.fill").font(.system(size: 56)).foregroundStyle(.green)
             Text("Saved to \(ShareModel.label(model.parent))").font(.headline)
-            Text(model.kind == .files ? "Ori adds it the next time it opens or refreshes in the background. Photos and other files go to Dropbox through my-pc." : "Ori adds it the next time it opens or refreshes in the background.")
+            Text(model.kind == .files ? "Ori adds it the next time it opens or refreshes in the background. Photos and other files are added through my-pc." : "Ori adds it the next time it opens or refreshes in the background.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button("Open in Ori", action: model.openInOri).buttonStyle(.borderedProminent)
             Button("Done", action: model.done)

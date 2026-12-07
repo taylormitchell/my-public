@@ -14,7 +14,8 @@ final class ParityStories: XCTestCase {
         for story in stories {
             let id = story["id"] as! String
             let page = story["page"] as! String
-            let steps = story["ios"] as? [String: Any] ?? [:]
+            let ios = story["ios"] as? [String: Any] ?? [:]
+            let steps = ios["steps"] as? [[String: Any]] ?? story["steps"] as? [[String: Any]] ?? []
             let app = XCUIApplication()
             app.launchArguments = OriService.launchArguments + (page == "trash" ? [] : ["-oriOpen", page])
             app.launch()
@@ -22,40 +23,58 @@ final class ParityStories: XCTestCase {
             _ = app.cells.firstMatch.waitForExistence(timeout: first ? 60 : 20)
             first = false
             sleep(2)
-            if steps["trash"] != nil {
-                let trash = app.buttons["Trash"].exists ? app.buttons["Trash"] : app.staticTexts["Trash"]
-                if trash.waitForExistence(timeout: 10) { trash.tap() }
-            }
-            if let title = steps["expand"] as? String {
-                let chevron = app.buttons["Expand \(title)"]
-                if chevron.waitForExistence(timeout: 10) { chevron.tap() }
-            }
-            if let title = steps["hold"] as? String {
-                let row = app.staticTexts[title].firstMatch
-                if row.waitForExistence(timeout: 10) { row.press(forDuration: 1.2) }
-            }
-            if steps["details"] != nil {
-                let details = app.descendants(matching: .any)["details-button"].firstMatch
-                if details.waitForExistence(timeout: 10) {
-                    details.tap()
-                    sleep(1)
-                    // Drag the sheet to its tall detent so the accessibility tree lists every field, not the few in the medium sheet.
-                    let window = app.windows.firstMatch
-                    window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)).press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
-                }
-            }
-            if steps["palette"] != nil {
-                let search = app.descendants(matching: .any)["search-pill"].firstMatch
-                if search.waitForExistence(timeout: 10) { search.tap() }
-            }
-            if let text = steps["type"] as? String {
-                let field = app.textFields.firstMatch
-                if field.waitForExistence(timeout: 10) { field.typeText(text) }
-            }
+            for step in steps { take(step, in: app) }
             sleep(2)
             try app.debugDescription.write(toFile: "\(out)/\(id).txt", atomically: true, encoding: .utf8)
             try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(id).png"))
             app.terminate()
+        }
+    }
+
+    /// One story step (`Step` in `scripts/parity-lib.ts`) with the phone's own input: a right click is a long press, a hover is
+    /// nothing, Add is the `+`, keys come from the simulator's hardware keyboard (Enter as Return), and `details`, `palette` and
+    /// `trash` are iOS's own steps.
+    private func take(_ step: [String: Any], in app: XCUIApplication) {
+        let row = { (title: String) in app.staticTexts[title].firstMatch }
+        if step["trash"] != nil {
+            let trash = app.buttons["Trash"].exists ? app.buttons["Trash"] : app.staticTexts["Trash"]
+            if trash.waitForExistence(timeout: 10) { trash.tap() }
+        } else if let title = step["expand"] as? String {
+            let chevron = app.buttons["Expand \(title)"]
+            if chevron.waitForExistence(timeout: 10) { chevron.tap() }
+        } else if let title = step["rightClick"] as? String {
+            if row(title).waitForExistence(timeout: 10) { row(title).press(forDuration: 1.2) }
+        } else if step["add"] != nil {
+            let add = app.descendants(matching: .any)["new-item"].firstMatch
+            if add.waitForExistence(timeout: 10) { add.tap() }
+            _ = app.descendants(matching: .any)["draft-field"].firstMatch.waitForExistence(timeout: 10)
+        } else if step["details"] != nil {
+            let details = app.descendants(matching: .any)["details-button"].firstMatch
+            if details.waitForExistence(timeout: 10) {
+                details.tap()
+                sleep(1)
+                // Drag the sheet to its tall detent so the accessibility tree lists every field, not the few in the medium sheet.
+                let window = app.windows.firstMatch
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)).press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+            }
+        } else if step["palette"] != nil {
+            let search = app.descendants(matching: .any)["search-pill"].firstMatch
+            if search.waitForExistence(timeout: 10) { search.tap() }
+        } else if let text = step["type"] as? String {
+            let draft = app.descendants(matching: .any)["draft-field"].firstMatch
+            let field = draft.exists ? draft : app.textFields.firstMatch
+            if field.waitForExistence(timeout: 10) { field.typeText(text) }
+        } else if let keys = step["keys"] as? [String] {
+            for key in keys {
+                switch key {
+                case "Enter": app.typeText("\n")
+                case "Escape": app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+                default: print("ParityStories: no iOS key for \(key)")
+                }
+                sleep(1)
+            }
+        } else if step["hover"] == nil {
+            print("ParityStories: iOS cannot take \(step)")
         }
     }
 }

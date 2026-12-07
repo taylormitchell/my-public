@@ -689,9 +689,43 @@ and [Links and symlinks](../design/behavior/features/links-and-symlinks.md).
 
 ## Link Wire Formats And Provider State
 
-A UTF-8 `.uri` file is `text/uri-list`: Ori writes one URI and a final newline,
-and reads LF or CRLF, skips `#` comment lines, and takes the first URI as the
-link (`parseLinkFileText`). Rewrites touch only that URI. Its exact filename/path is the placement identity. Unknown URI schemes remain generic
+A UTF-8 `.uri` file is `text/uri-list` (RFC 2483): exactly one URI line, and
+lines starting with `#` are comments. Ori writes the URI line first, then any
+metadata as one `# key: value` comment per line, and a final newline:
+
+```text
+https://www.patreon.com/posts/quote-leap-12345
+# title: Quote Leap | Andy Matuschak on Patreon
+# description: A note on quoting
+# selection: The first line selected
+# selection:
+# selection: # a third line, after a blank one
+# note: read before Friday
+# shared: 2026-12-05T15:06:21Z
+```
+
+Reading (`parse_link_file_text` in `core/ori-data/src/text.rs`, the one parser
+every client reads items through) takes LF or CRLF, skips blank lines, takes the
+first line that is neither blank nor a comment as the link, and reads every
+comment of the form `# key: value`, before or after the URI, into
+`link.metadata`, a list of `{ key, value }` in file order. A key is letters,
+digits, `-` and `_`, read in lower case; one space after `#` and after the
+colon is dropped and the rest of the line, `#` and `:` included, is the value.
+Lines of one key join with `\n` in order, so a multi-line value such as a
+selection is one comment per line and an empty line is `# key:`; a carriage
+return in a value becomes a newline. Any other comment, such as `# saved by
+hand`, is ignored, and a file of only the URI has no metadata.
+`link_file_text` writes the format; the iOS app calls it through `ori-ffi`.
+Keys the share sheet writes are `title` (the page's title as the page shows it),
+`description`, `selection`, `note`, `author`, `published`, `canonical` (only
+when it differs from the URI), `image` (`og:image`) and `shared` (ISO 8601).
+Metadata is the file's content, so the persisted item index holds it like the
+URI. The label stays the filename (LNK-12). The TypeScript side reads only the
+URI (`linkFileUri` in `src/server/link.ts`) for remote files and rewrites.
+
+Rewrites (heading and comment links whose target moved) replace only the URI's
+span and keep every other line; a rename moves the file and touches nothing in
+it. Its exact filename/path is the placement identity. Unknown URI schemes remain generic
 links. An OpenCode session identity uses a stable service-registry server key:
 
 ```text

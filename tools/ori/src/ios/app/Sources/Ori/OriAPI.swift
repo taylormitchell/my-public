@@ -102,10 +102,12 @@ struct OriListing: Decodable {
     let hiddenPaths: [String]
     let filteredPaths: [String]
     let truncated: Bool
+    /// What the saved view asks that this engine cannot do yet, as a small notice rather than an error.
+    let notices: [String]
     /// The entries by path, which a page's rows look up one by one.
     let byPath: [String: OriItem]
 
-    private enum CodingKeys: String, CodingKey { case directory, entries, hiddenPaths, filteredPaths, truncated }
+    private enum CodingKeys: String, CodingKey { case directory, entries, hiddenPaths, filteredPaths, truncated, notices }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -114,6 +116,7 @@ struct OriListing: Decodable {
         hiddenPaths = try c.decodeIfPresent([String].self, forKey: .hiddenPaths) ?? []
         filteredPaths = try c.decodeIfPresent([String].self, forKey: .filteredPaths) ?? []
         truncated = try c.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
+        notices = try c.decodeIfPresent([String].self, forKey: .notices) ?? []
         byPath = Dictionary(entries.map { ($0.path, $0) }) { first, _ in first }
     }
 }
@@ -125,14 +128,16 @@ struct OriQuery: Decodable {
     let items: [OriItem]
     let childByPath: [String: OriItem]
     let itemByPath: [String: OriItem]
+    let notices: [String]
 
-    private enum CodingKeys: String, CodingKey { case query, children, items }
+    private enum CodingKeys: String, CodingKey { case query, children, items, notices }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         query = try c.decode(OriItem.self, forKey: .query)
         children = try c.decode([OriItem].self, forKey: .children)
         items = try c.decode([OriItem].self, forKey: .items)
+        notices = try c.decodeIfPresent([String].self, forKey: .notices) ?? []
         childByPath = Dictionary(children.map { ($0.path, $0) }) { first, _ in first }
         itemByPath = Dictionary(items.map { ($0.path, $0) }) { first, _ in first }
     }

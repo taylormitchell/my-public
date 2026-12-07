@@ -3,7 +3,7 @@
 use super::clock::Clock;
 use super::collate;
 use super::eval::{field_value, Subject};
-use super::parse::Field;
+use super::parse::{is_unknown_field, Field};
 use crate::model::{EntryKind, Item, Result};
 use crate::text::plain_title_text;
 use std::cmp::Ordering;
@@ -23,6 +23,17 @@ impl Sort {
             None => (false, sort),
         };
         Ok(Some(Sort { field: Field::parse(field)?, descending }))
+    }
+}
+
+impl Sort {
+    /// Parses a saved sort for an engine that may be older than the view: a field it does not know gives no sort, so results keep the default order, and the field is returned.
+    pub fn parse_known(sort: Option<&str>) -> Result<(Option<Sort>, Option<String>)> {
+        let key = sort.map(|sort| sort.strip_prefix('-').unwrap_or(sort)).unwrap_or_default();
+        if is_unknown_field(key) {
+            return Ok((None, Some(key.to_string())));
+        }
+        Ok((Sort::parse(sort)?, None))
     }
 }
 

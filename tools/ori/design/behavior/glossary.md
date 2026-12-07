@@ -123,6 +123,8 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | --- | --- |
 | Shared view state | Durable state about presentation: expansions, heading folds, and each item's drawer choice (disclosure state). Never undoable. Why: ORI-15. |
 | Derived state | State rebuilt from durable state: the index, hydrated details, client caches; never authoritative. |
+| Activity time | A todo's `activityAt`: the latest of its creation, completion, last change to its metadata, and newest comment; changes to the todo itself only (QRY-15). |
+| Touched time | A todo's `touchedAt`: the later of its activity time and the last activity of the agent session it is assigned to; "last touched" means this (QRY-15). Why: ORI-192. |
 
 ## Clients and commands
 

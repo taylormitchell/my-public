@@ -165,7 +165,8 @@ import { COMMAND_USAGE_LOG } from "../shared/command-usage";
 import { offCriticalPath, onCriticalPath } from "./critical-path";
 import { WorkspaceMigrations, MigrationStatusSchema, MigrationResultSchema } from "./migrations";
 import { z } from "zod";
-import { quickSchedule, todayLocalDate } from "../shared/todo";
+import { todayLocalDate } from "../shared/todo";
+import { quickSchedule } from "../client/view";
 import { GROUPINGS } from "../shared/layout";
 import { listingGroups } from "../shared/query-groups";
 import type { OriHistoryCapture, OriHistoryExecution, RustHost } from "./rust/host";
@@ -2497,7 +2498,7 @@ export function createOriRoutes({
       describeRoute({
         tags: ["ori"],
         operationId: "ori.fs.add",
-        summary: "Add a file to a folder from the raw request body: editable text becomes a workspace file, a SQLite database goes to Ori's database home, anything else goes to Dropbox, and the folder gets a link file for the last two",
+        summary: "Add a file to a folder from the raw request body: editable text becomes a workspace file, a SQLite database goes to Ori's database home with a link file in the folder, anything else becomes a plain workspace file of any size",
         requestBody: { required: true, content: { "application/octet-stream": { schema: {} } } },
         responses: {
           200: { description: "Created item", content: jsonContent(OriItemSchema) },

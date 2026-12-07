@@ -1,6 +1,11 @@
 /* tslint:disable */
 /* eslint-disable */
 export function commandCatalogue(): string;
+/**
+ * The schedule JSON a quick schedule action writes over `schedule` (JSON), or `null` when it cannot be computed.
+ */
+export function quickSchedule(schedule: string, action: string, today: string): string;
+export function quickScheduleHint(action: string, today: string): string;
 export function draft(request: string): string;
 export function phoneMenu(kind: string, entries: string): string;
 export function resolveDrop(candidates: string, gap: number, requested_depth: number, page_path: string): string;
@@ -43,6 +48,7 @@ export class View {
   put(kind: string, key: string, json: string): void;
   rows(options: string): string;
   remove(kind: string, key: string): void;
+  screen(options: string, request: string): string;
   predict(request: string): string;
   commands(options: string, request: string): string;
   creation(options: string, request: string): string;
@@ -76,6 +82,8 @@ export interface InitOutput {
   readonly itemStates: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly pageGroup: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly phoneMenu: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly quickSchedule: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly quickScheduleHint: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly resolveDrop: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly stateLabels: (a: number) => void;
   readonly view_commands: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -87,6 +95,7 @@ export interface InitOutput {
   readonly view_put: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly view_remove: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly view_rows: (a: number, b: number, c: number, d: number) => void;
+  readonly view_screen: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
   readonly __wbindgen_export_0: (a: number, b: number) => number;
   readonly __wbindgen_export_1: (a: number, b: number, c: number, d: number) => number;

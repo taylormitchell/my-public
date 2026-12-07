@@ -28,14 +28,14 @@ Edit source is not an Ori editor: an external program writes the file, so Ori ne
 
 - An existing text committed empty stays in place as a blank text, whatever the exit. Nothing goes to trash; removing it takes Backspace on its empty editor (BLK-05) or Delete.
 - A text creation draft holding any typed text, even whitespace, commits on any exit.
-- An empty text creation draft becomes a blank text when explicitly committed with Escape or Enter; other exits are set in Client profiles.
+- An empty text creation draft becomes a blank text on any exit.
 - A continuation draft that Enter started and in which nothing has been typed or pressed leaves nothing on any exit, so the creation that started it is one Undo step.
-- A heading, todo, folder, file, Markdown note, or query draft with empty text cannot be submitted, because those types need a label, title, or name. Enter in an empty todo draft turns it into an empty text draft, and Enter in that commits a blank text, so Enter, Enter, Escape after a todo leaves a blank line. Other exits are set in Client profiles.
+- A heading, todo, folder, file, Markdown note, or query draft with empty text cannot be submitted, because those types need a label, title, or name. Enter in an empty todo draft turns it into an empty text draft, and Enter in that commits a blank text, so Enter, Enter, Escape after a todo leaves a blank line. Leaving one by any other route keeps the line as a blank text, with no checkbox or other type; typing `[] ` or `> ` or using the slash menu on it replaces it, and leaving that empty returns the blank text.
 - A blank line inserted into a named file is file content (FIL-04).
 - Committing an empty name or title is rejected: the editor stays open with a message.
 - Committing an empty drawer text field clears it.
 
-Why: ORI-06, DEC-09, DEC-51b, ORI-56, ORI-126.
+Why: ORI-06, DEC-09, DEC-51b, ORI-56, ORI-126, ORI-195.
 
 **EDT-07 Commit failure keeps the draft.** If a commit fails, the editor stays open with its draft and an error, and whatever triggered the exit does not proceed. The user can retry, copy the draft, or use Discard changes where offered.
 
@@ -58,14 +58,13 @@ Why: ORI-06, DEC-09, DEC-51b, ORI-56, ORI-126.
 ### TUI
 
 - EDT-04: An editor owns text keys until it exits; Escape exits and commits; the editor's commands (Discard changes, Insert line break, Insert item link, Change draft type) open from the command bar.
-- EDT-06: An empty text creation draft left by any exit other than explicit Escape or Enter is abandoned, and an untouched continuation draft is abandoned on every exit. Escape on an empty heading, todo, folder, file, Markdown note, or query draft leaves nothing behind. Discard changes after a rejected empty name or title restores the previous value.
+- EDT-06: Discard changes after a rejected empty name or title restores the previous value.
 - EDT-07, EDT-11: Discard changes is available for a failed commit and an edited item that disappeared.
 - EDT-09: Enter on a failed pending row retries it, and the command bar offers Discard creation on it, or Discard replacement for a staged replacement, which keeps the blank text (NEW-05).
 
 ### Web
 
 - EDT-04, DEC-51b, PA-32: There is no discard control for inline editors, creation drafts, or recovered text; edits commit on exit. An accessory bar above the software keyboard offers Insert line break and Insert item link. Dismissing the software keyboard alone is not exit. The browser's text undo works inside a field without touching the undo history (UND-09).
-- EDT-06, DEC-51b, ORI-56: Leaving an empty text creation draft by any route commits a blank text, except an untouched continuation draft, which leaves nothing. Leaving an empty heading, todo, folder, file, Markdown note, or query draft by any route likewise keeps the line as a blank text, with no checkbox or other type; typing `[] ` or `> ` or using the slash menu on it replaces it, and leaving that empty returns the blank text.
 - EDT-10: Document editors keep Discard.
 
 ### Web desktop

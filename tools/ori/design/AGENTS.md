@@ -11,8 +11,9 @@
 1. Take behavior from `behavior/`. Find the contracts that govern the change (the README's file table, or search for the behavior's terms), and search each contract ID you find to see what depends on it.
 2. Check [platform-adaptations.md](behavior/platform-adaptations.md) before making clients differ. An unregistered difference is a gap in one client. [parity/commands.md](parity/commands.md) shows which client lacks which command on which surface; regenerate it with `bun scripts/parity.ts`, and record each missing cell that should stay in `behavior/parity-exceptions.json` as a PA row (an adaptation) or a todo (a known gap).
 3. Take look and layout from Ori web, and from the workbench for designs web has not taken yet; match them as you would match a Figma: spacing, density, hierarchy, and controls, drawn natively. Never copy their code. Parts of it are faked (agent states, some chips, commands that only show a toast), and its feel may be incomplete, so where it is silent, follow the platform's conventions.
-4. Use the [glossary's](behavior/glossary.md) terms in code, UI copy, and docs.
-5. Code, tests, and technical docs are evidence of what exists, not of what is correct. Never edit a contract just to match the code, and never describe a missing capability as a deliberate limitation. When a contract, the workbench, or an ask that conflicts with one doesn't make sense, name the conflict and propose to Taylor which should change.
+4. A web change that reaches something a story shows (`parity/stories.json`) lands in the native desktop app too, or adds a mask with a todo in `behavior/parity-exceptions.json`. `bun run test` enforces it: it fails when a web tree no longer matches its expected tree, and on any unmasked diff in the Mac's verdict, `parity/report.json` ([parity/README.md](parity/README.md)).
+5. Use the [glossary's](behavior/glossary.md) terms in code, UI copy, and docs.
+6. Code, tests, and technical docs are evidence of what exists, not of what is correct. Never edit a contract just to match the code, and never describe a missing capability as a deliberate limitation. When a contract, the workbench, or an ask that conflicts with one doesn't make sense, name the conflict and propose to Taylor which should change.
 
 ## Changing the behavior docs
 

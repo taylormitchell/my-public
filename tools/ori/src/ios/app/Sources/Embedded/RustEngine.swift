@@ -45,10 +45,10 @@ final class RustEngine: OriTransport, @unchecked Sendable {
         return firstReply
     }
 
-    /// The route's answer, or nil when the engine does not serve it.
-    func route(_ operation: String, body: Data) async throws -> Data? {
+    /// The route's answer, or nil when the engine does not serve it. `client` names another caller, such as an HTML page, whose writes the screens then see as changes.
+    func route(_ operation: String, body: Data, client: String? = nil) async throws -> Data? {
         let engine = engine
-        let client = client
+        let client = client ?? self.client
         let started = DispatchTime.now()
         let reply: RouteReply?
         do {

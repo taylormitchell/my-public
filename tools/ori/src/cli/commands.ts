@@ -145,7 +145,7 @@ export function addDocumentCommands(program: Command, connectOriClient: ConnectO
 
   const add = program
     .command("add")
-    .description("Add local files to a folder: editable text becomes a file, a SQLite database goes to Ori's database home, anything else goes to Dropbox, and the folder gets a link file for the last two")
+    .description("Add local files to a folder: editable text becomes a file, a SQLite database goes to Ori's database home, anything else becomes an ordinary file of any size")
     .argument("<files...>", "local files to add")
     .requiredOption("--to <folder>", "folder to add them to, relative to the current directory");
   add.action(async (files: string[], options: { to: string }) => {

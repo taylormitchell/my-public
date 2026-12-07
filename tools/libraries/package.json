@@ -1,0 +1,12 @@
+{
+  "name": "@my/libraries",
+  "version": "1.0.0",
+  "description": "Shared libraries and utilities",
+  "type": "module",
+  "exports": {
+    "./ios-simulator": {
+      "types": "./src/ios-simulator.ts",
+      "import": "./src/ios-simulator.ts"
+    }
+  }
+}

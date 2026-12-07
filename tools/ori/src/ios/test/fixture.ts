@@ -8,6 +8,16 @@ const OPENCODE_NOWHERE = {
   opencode: { servers: ["test"], connections: { test: { url: "http://127.0.0.1:9", directory: "/tmp", host: "ios-test-host", runtime: "v2" } } },
 };
 
+type Answered = Record<string, unknown> & { title?: string };
+
+/** The test host stands for my-pc, whose answers carry live sessions: "Try Claude Max"'s agent is working. */
+export const withFixtureSessions = (items: Answered[]) => {
+  for (const item of items) {
+    if (item.title !== "Try Claude Max") continue;
+    item.assignee = { uri: "opencode://session/ses_0000000000000000000000test", target: { kind: "opencode-session", sessionId: "ses_0000000000000000000000test" }, title: "Test session", session: { availability: "available", state: "working", activity: "Running tests", serverId: "test" } };
+  }
+};
+
 /**
  * Fills an empty directory with the workspace the iOS UI tests read, through the same API the apps use. Each suite's items sit under `ios-test/`
  * (`step2/` for RowActionFlows, `step3/` for TodoFlows, `step4/` for CreationFlows, the folder itself for OriFlows); the saved queries and favourites
@@ -49,9 +59,10 @@ export async function buildFixture(root: string) {
     const queries: [string, Record<string, string>][] = [
       ["today", { query: "type:todo owned:false due<=today -booked:true -status:done -status:closed", sort: "due", icon: "☀️" }],
       ["created", { query: "type:todo", sort: "-createdAt", group: "createdAt" }],
+      ["by-agent", { query: "type:todo assigned:true", group: "agent" }],
     ];
     for (const [title, fields] of queries) await ori.query.create({ parentPath: "views", title, fields }, options);
-    // The server rejects `session:true` as an unknown field, so this view opens on its error page, which a suite checks; it is written as the real workspace has it.
+    // An engine that does not know `session` lists this view with a notice (QRY-18), which a suite checks; it is written as the real workspace has it.
     await mkdir(join(root, "views/agents"), { recursive: true });
     await writeFile(
       join(root, "views/agents/.ori.json"),

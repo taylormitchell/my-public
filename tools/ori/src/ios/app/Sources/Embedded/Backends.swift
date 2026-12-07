@@ -85,6 +85,7 @@ final class Backends: ObservableObject {
     private func rustWrote(_ paths: [String]) {
         wrote()
         ReminderNotifications.shared.reschedule()
+        TodayWidgetFeed.shared.refreshSoon()
         Task.detached { _ = Workspace.scan(paths) }
     }
 

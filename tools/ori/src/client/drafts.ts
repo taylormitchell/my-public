@@ -46,7 +46,7 @@ export type PendingDraft = Draft & { status: "waiting" | "saving" | "failed"; er
  * one only from an explicit Escape on a text draft and abandons the rest. Kept
  * for Taylor: both are registered in editing.md's Client profiles.
  */
-export type DraftPolicy = { flat: boolean; keepsEmptyLineOnLeave: boolean };
+export type DraftPolicy = { flat: boolean };
 
 /** What an event leaves: the draft still open, closed with nothing created, or submitted with an optional continuation. */
 export type DraftStep =
@@ -158,9 +158,9 @@ export function renameContinuation(target: RenameTarget, savedPath: string, abov
   return draftRule({ event: "rename", target, savedPath, above });
 }
 
-/** Escape, or leaving the draft by any other route, commits it (EDT-04) with the empty-line rules of EDT-06. */
-export function exitDraft(draft: Draft, how: "escape" | "leave", policy: DraftPolicy): DraftStep {
-  return draftRule({ event: "exit", draft, how, policy });
+/** Leaving the draft by any route, Escape or another, commits it (EDT-04) with the empty-line rules of EDT-06: an empty one keeps a blank text. */
+export function exitDraft(draft: Draft, policy: DraftPolicy): DraftStep {
+  return draftRule({ event: "exit", draft, policy });
 }
 
 /**

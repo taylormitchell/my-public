@@ -37,6 +37,12 @@ behavior contracts by ID rather than restating them.
   import Ori code as `@my/ori/...` (see `exports` in `package.json`), never
   `../../src/...`. `bun run --cwd tools/layout test` fails on a relative import
   that leaves its package; run it after adding files there.
+- Changing `core/ori-view/src/screen.rs` (the screen tree): `bun run screen` runs the screen and
+  selection tests, regenerates `src/client/screen-types.ts` and rebuilds the committed wasm.
+  Web draws the item and text rows of Document and List only from that tree (`src/web/components/entries/ScreenRow.tsx`
+  maps each part to React, `useAction.ts` each action to a handler), on desktop and phone; there is no flag or second
+  path. Cards, Icons, content rows, groups, filtered rows, ghosts, fields, comments, drafts and the header are still
+  drawn from the rows alone.
 - Latency: interactions should respond within 100 ms, so request work must
   scale with what it touches, never with the workspace; see "Interaction
   latency" in [ARCHITECTURE](docs/ARCHITECTURE.md). Tests fail when a request

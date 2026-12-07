@@ -62,6 +62,12 @@ fn reads_only_what_it_does_not_hold() {
     let mut page = Page { path: "a".into(), ..Page::default() };
     assert_eq!(load(&mut store, &client, &page), 3);
     assert_eq!(entry_paths(&mut store, &page), ["a/one", "a/two"]);
+    let plain = store.build(&page, options(&page)).unwrap();
+    let mut asked = options(&page);
+    asked["screen"] = json!({ "client": { "input": "pointer" } });
+    let screened = store.build(&page, asked).unwrap();
+    assert_eq!((plain.screen.is_none(), screened.rows == plain.rows, screened.options == plain.options), (true, true, true));
+    assert_eq!(screened.screen.as_ref().map(|screen| screen.children.len()), Some(3), "the page's identity line, its closed drawer and its contents");
 
     page.expanded.insert("directory:a:entry:a/one".into(), "a/one".into());
     assert_eq!(load(&mut store, &client, &page), 2, "the expanded row's item and listing");

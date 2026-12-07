@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { quickSchedule, scheduleState, todayLocalDate } from "../../shared/todo";
+import { scheduleState, todayLocalDate } from "../../shared/todo";
+import { quickSchedule } from "../../client/view";
 import {
   ESCAPE, order, queryDirectory, screen, send, todo, todoFile, waitForHeader, withOri, workspace,
 } from "./harness";

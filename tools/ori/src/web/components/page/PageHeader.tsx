@@ -9,7 +9,7 @@ import { openIdentityLineActions } from "../../lib/row-actions";
 import { rowAttributes, titleRowKey } from "../../lib/field-rows";
 import { itemLabel, renameValue } from "../../lib/item";
 import { keepKeyboardOpen } from "../../lib/keyboard";
-import { TodoBox } from "../entries/ItemRowView";
+import { TodoBox } from "../entries/ItemParts";
 import { RenameField } from "../entries/RenameField";
 import { FieldBlockView } from "../todos/FieldRows";
 import { Icon } from "../ui/Icon";

@@ -179,7 +179,7 @@ struct OriMessageAgentSheet: View {
 }
 
 /// Other Session…: the servers' sessions, searchable, most recent first.
-private struct SessionChooser: View {
+struct SessionChooser: View {
     let choose: (OriSessionSummary) -> Void
     @EnvironmentObject private var store: OriStore
     @State private var query = ""

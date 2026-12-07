@@ -129,7 +129,7 @@ export const ORI_OPERATIONS = [
   {
     "path": "fs.add",
     "operationId": "ori.fs.add",
-    "summary": "Add a file to a folder from the raw request body: editable text becomes a workspace file, a SQLite database goes to Ori's database home, anything else goes to Dropbox, and the folder gets a link file for the last two"
+    "summary": "Add a file to a folder from the raw request body: editable text becomes a workspace file, a SQLite database goes to Ori's database home with a link file in the folder, anything else becomes a plain workspace file of any size"
   },
   {
     "path": "fs.image",

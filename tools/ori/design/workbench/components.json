@@ -171,6 +171,12 @@
             "result"
           ],
           "skin": "data-chip"
+        },
+        "presence": {
+          "values": [
+            "standing",
+            "quiet"
+          ]
         }
       },
       "shows": {
@@ -1598,7 +1604,7 @@
       "note": "Desktop only: the web and iOS clients show no sync state. The native desktop app draws it (src/desktop/src/sync.rs, view.rs).",
       "clients": {
         "desktop": [
-          "^sync-dot"
+          "^sync-dot:shown$"
         ],
         "ios": []
       }

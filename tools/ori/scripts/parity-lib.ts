@@ -1,5 +1,5 @@
 // Shared by the parity scripts: the component catalogue, the stories, tag parsing and the look server.
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
@@ -23,8 +23,20 @@ export type Component = {
   /** Its children are rows in draw order, not parts. */
   sequence?: boolean;
 };
-export type Steps = { hover?: string; expand?: string[]; fold?: string[]; rightClick?: string; select?: string; shiftClick?: string; openComments?: boolean; keys?: string[]; type?: string; toast?: boolean; closeMetadata?: boolean };
-export type Story = { id: string; title: string; page: string; web: Steps; desktop: { scene: string }; ios: Record<string, unknown> };
+/** One step of a story, the same for every client, each of which carries it out with its own input (`runWebSteps`, `desktopScript`, `ParityStories.swift`). A title names a row. */
+export type Step =
+  | { hover: string } | { expand: string } | { fold: string } | { add: string } | { rightClick: string } | { select: string } | { shiftClick: string }
+  | { keys: string[] } | { type: string } | { openComments: true } | { closeMetadata: true } | { toast: true };
+export type Story = {
+  id: string;
+  title: string;
+  page: string;
+  steps: Step[];
+  /** A hand-coded scene the macOS app runs instead of the steps, for steps it cannot carry out yet (src/desktop/src/app.rs `scenes`). */
+  desktop?: { scene: string };
+  /** Steps iOS takes instead (its own `details`, `palette` and `trash` among them), or why it cannot reach the story. */
+  ios?: { steps?: Record<string, unknown>[]; skip?: string };
+};
 
 export const components: Record<string, Component> = Object.fromEntries(
   Object.entries(json("design/workbench/components.json").components as Record<string, Component>).filter(([, c]) => c.kind !== "action" && !c.via),
@@ -43,17 +55,17 @@ export function parseTag(tag: string): [string, Record<string, string>] {
   return [name ?? "", Object.fromEntries(tokens.filter((t) => t.includes(":")).map((t) => [t.slice(0, t.indexOf(":")), t.slice(t.indexOf(":") + 1)]))];
 }
 
-/** Starts the look server (src/desktop/look-server.ts) on a free port and returns its base URL. */
-export async function lookServer(port: number): Promise<{ url: string; stop: () => void }> {
-  const server = Bun.spawn(["bun", join(ori, "src/desktop/look-server.ts"), String(port)], { stdout: "pipe", stderr: "inherit", cwd: ori });
+/** Starts the look server (src/desktop/look-server.ts) on `port` (0 for any free one) and returns its base URL. */
+export async function lookServer(port: number, env: Record<string, string> = {}): Promise<{ url: string; stop: () => void }> {
+  const server = Bun.spawn(["bun", join(ori, "src/desktop/look-server.ts"), String(port)], { stdout: "pipe", stderr: "inherit", cwd: ori, env: { ...process.env, ...env } });
   const reader = server.stdout.getReader();
   let out = "";
-  while (!out.includes("READY")) {
+  while (!/READY \d+\n/.test(out)) {
     const { value, done } = await reader.read();
     if (done) throw new Error("the look server stopped before it was ready");
     out += new TextDecoder().decode(value);
   }
-  return { url: `http://127.0.0.1:${port}`, stop: () => server.kill() };
+  return { url: `http://127.0.0.1:${out.match(/READY (\d+)/)![1]}`, stop: () => server.kill() };
 }
 
 /** A todo glyph's state from its accessibility label, through ori-view's own state and agent labels (core/ori-view/src/todo.rs). */
@@ -64,43 +76,99 @@ export function glyphStates(): Map<string, string> {
   return new Map([...states, ...agents]);
 }
 
-/** Carries out a story's web steps on a page that has loaded, in the order a person would: toast, expand, fold, close metadata, right-click, select, shift-click, comments, keys, type, hover. */
-export async function runWebSteps(page: Page, steps: Steps, phone = false): Promise<void> {
+/** Carries out a story's steps, in order, on a web page that has loaded; a phone does not hover. */
+export async function runWebSteps(page: Page, steps: Step[], phone = false): Promise<void> {
   const row = (title: string) => page.locator(".row-with-actions", { hasText: title }).first();
-  if (steps.toast) {
-    await page.route("**/api/**", (route) => route.request().method() === "POST" && !route.request().url().includes("/list") ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "The disk is full" }) }) : route.continue());
-    await row("Call the plumber").locator("[data-component~='glyph']").first().click().catch(() => {});
-    await page.waitForTimeout(600);
+  for (const step of steps) {
+    if ("toast" in step) {
+      await page.route("**/api/**", (route) => route.request().method() === "POST" && !route.request().url().includes("/list") ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "The disk is full" }) }) : route.continue());
+      await row("Call the plumber").locator("[data-component~='glyph']").first().click().catch(() => {});
+      await page.waitForTimeout(600);
+    } else if ("expand" in step) {
+      await row(step.expand).locator(".row").first().hover().catch(() => {});
+      await row(step.expand).locator("[data-component~='disclosure']").first().click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    } else if ("fold" in step) {
+      await row(step.fold).hover().catch(() => {});
+      await row(step.fold).getByRole("button", { name: "Collapse section" }).click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    } else if ("add" in step) {
+      await row(step.add).locator(".row").first().hover().catch(() => {});
+      await row(step.add).locator("[data-component~='add-control']").first().click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    } else if ("closeMetadata" in step) {
+      await page.locator(".todo-properties > .drawer-seam").first().click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    } else if ("rightClick" in step) {
+      await row(step.rightClick).locator(".row").first().click({ button: "right" }).catch(() => {});
+    } else if ("select" in step) {
+      await row(step.select).click({ button: "right" }).catch(() => {});
+      const sheet = page.getByRole("dialog");
+      const item = (name: string) => sheet.getByRole("menuitem", { name, exact: true }).or(sheet.getByRole("button", { name, exact: true })).first();
+      if (!await item("Select").isVisible().catch(() => false)) await item("More").click({ timeout: 3000 }).catch(() => {});
+      await item("Select").click({ timeout: 3000 }).catch(() => {});
+    } else if ("shiftClick" in step) {
+      await row(step.shiftClick).locator(".item-title").first().click({ modifiers: ["Shift"], timeout: 3000 }).catch(() => {});
+    } else if ("openComments" in step) {
+      const heading = page.locator(".comments-heading[aria-expanded=false]").first();
+      if (await heading.count()) await heading.click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    } else if ("keys" in step) {
+      for (const key of step.keys) { await page.keyboard.press(key); await page.waitForTimeout(300); }
+    } else if ("type" in step) {
+      await page.keyboard.type(step.type);
+    } else if ("hover" in step) {
+      if (!phone) await row(step.hover).locator(".row").first().hover().catch(() => {});
+    }
   }
-  for (const title of steps.expand ?? []) {
-    await row(title).locator(".row").first().hover().catch(() => {});
-    await row(title).locator("[data-component~='disclosure']").first().click({ timeout: 3000 }).catch(() => {});
-    await page.waitForTimeout(400);
+}
+
+type DesktopElement = { key?: string; text?: string };
+
+/**
+ * Runs the macOS app headless on `page` of the look server at `api` and writes what `out` asks for (`--tree` and `--snap`
+ * arguments). A story with a `desktop.scene` runs that scene; otherwise its steps become a Rune `--script` on the settled
+ * page: a title resolves to its row's element keys through a `--tree` of the script so far, a click moves the pointer
+ * there first, keys are Rune key events (Control is Cmd), and `--settle` waits for the workspace's answers.
+ */
+export function runDesktop(binary: string, story: Story, api: string, out: string[]): { stderr: string } {
+  const env = { ...process.env, ORI_DESKTOP_WORKSPACE: api, ORI_DESKTOP_PAGE: story.page === "trash" ? "home" : story.page, ORI_DESKTOP_NO_UPDATE: "1" };
+  const run = (args: string[]) => Bun.spawnSync([binary, ...args, "--size", "1100x720"], { env, stdout: "pipe", stderr: "pipe" });
+  if (story.desktop) return { stderr: run([...out, "--scene", story.desktop.scene]).stderr.toString() };
+  if (!story.steps.length) return { stderr: run([...out, "--scene", "settled", "--settle"]).stderr.toString() };
+  const dir = `/tmp/ori-parity-script/${story.id}`;
+  mkdirSync(dir, { recursive: true });
+  const script: Record<string, unknown>[] = [];
+  let t = 0.5;
+  const at = (event: Record<string, unknown>, gap = 0.6) => { script.push({ t, ...event }); t += gap; };
+  const write = () => { writeFileSync(`${dir}/script.json`, JSON.stringify(script)); return ["--script", `${dir}/script.json`, "--realtime"]; };
+  let elements: DesktopElement[] | null = null;
+  const uid = (title: string): string => {
+    const find = () => elements?.find((e) => e.key?.startsWith("f:") && e.text === title)?.key?.slice(2);
+    if (!find()) {
+      const tree = `${dir}/before.json`;
+      rmSync(tree, { force: true });
+      const pass = run(["--tree", tree, "--scene", "settled", "--settle", ...(script.length ? write() : [])]);
+      if (!existsSync(tree)) throw new Error(`${story.id}: no tree before a step\n${pass.stderr.toString()}`);
+      elements = JSON.parse(readFileSync(tree, "utf8")).elements;
+    }
+    const found = find();
+    if (!found) throw new Error(`${story.id}: the macOS app shows no row "${title}"`);
+    return found;
+  };
+  const key = (name: string) => {
+    const parts = name.split("+");
+    const mods = Object.fromEntries(parts.slice(0, -1).map((m) => [m === "Control" || m === "Meta" ? "cmd" : m.toLowerCase(), true]));
+    return { type: "key", name: parts.at(-1)!, ...mods };
+  };
+  for (const step of story.steps) {
+    if ("hover" in step) at({ type: "move", key: `row:${uid(step.hover)}` });
+    else if ("expand" in step) { const id = uid(step.expand); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `disclose:${id}` }, 1); }
+    else if ("fold" in step) { const id = uid(step.fold); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `fold:${id}` }, 1); }
+    else if ("add" in step) { const id = uid(step.add); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `add:${id}` }, 1); }
+    else if ("keys" in step) for (const name of step.keys) at(key(name));
+    else if ("type" in step) at({ type: "type", text: step.type }, 0.2 + step.type.length * 0.035);
+    else throw new Error(`${story.id}: the macOS app cannot carry out ${JSON.stringify(step)} yet; give the story a desktop.scene`);
   }
-  for (const title of steps.fold ?? []) {
-    await row(title).hover().catch(() => {});
-    await row(title).getByRole("button", { name: "Collapse section" }).click({ timeout: 3000 }).catch(() => {});
-    await page.waitForTimeout(400);
-  }
-  if (steps.closeMetadata) {
-    await page.locator(".todo-properties > .drawer-seam").first().click({ timeout: 3000 }).catch(() => {});
-    await page.waitForTimeout(400);
-  }
-  if (steps.rightClick) await row(steps.rightClick).locator(".row").first().click({ button: "right" }).catch(() => {});
-  if (steps.select) {
-    await row(steps.select).click({ button: "right" }).catch(() => {});
-    const sheet = page.getByRole("dialog");
-    const item = (name: string) => sheet.getByRole("menuitem", { name, exact: true }).or(sheet.getByRole("button", { name, exact: true })).first();
-    if (!await item("Select").isVisible().catch(() => false)) await item("More").click({ timeout: 3000 }).catch(() => {});
-    await item("Select").click({ timeout: 3000 }).catch(() => {});
-  }
-  if (steps.shiftClick) await row(steps.shiftClick).locator(".item-title").first().click({ modifiers: ["Shift"], timeout: 3000 }).catch(() => {});
-  if (steps.openComments) {
-    const heading = page.locator(".comments-heading[aria-expanded=false]").first();
-    if (await heading.count()) await heading.click({ timeout: 3000 }).catch(() => {});
-    await page.waitForTimeout(400);
-  }
-  for (const key of steps.keys ?? []) await page.keyboard.press(key);
-  if (steps.type) await page.keyboard.type(steps.type);
-  if (steps.hover && !phone) await row(steps.hover).locator(".row").first().hover().catch(() => {});
+  return { stderr: run([...out, "--scene", "settled", "--settle", ...write()]).stderr.toString() };
 }

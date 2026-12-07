@@ -67,6 +67,9 @@ pub struct Draft {
     /// A blank text item this draft replaces once it commits (NEW-05).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces_text_item: Option<Value>,
+    /// A continuation Enter started in which nothing has been typed or pressed yet: it leaves nothing on any exit (EDT-06).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub untouched: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replacement_choice: Option<Value>,
     /// What else the client keeps on its draft, such as `pasteLines`, passed through.
@@ -74,12 +77,11 @@ pub struct Draft {
     pub rest: Map<String, Value>,
 }
 
-/// What a client's profile decides about leaving an empty line (EDT-06).
+/// What the page decides about an empty line (EDT-06): a flat layout shows no blank text items (LAY-10).
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Policy {
     pub flat: bool,
-    pub keeps_empty_line_on_leave: bool,
 }
 
 fn is_link(kind: &str) -> bool {
@@ -125,6 +127,7 @@ fn shortcut(text: &str) -> Option<(&'static str, usize)> {
 
 /// Typing into a text draft: `[] ` and `> ` turn it into a todo or folder draft (NEW-06).
 pub fn type_draft(mut draft: Draft, text: &str) -> Draft {
+    draft.untouched = false;
     match shortcut(text).filter(|_| draft.kind == "text" && shortcut(&draft.text).is_none()) {
         Some((kind, length)) => {
             draft.kind = kind.into();
@@ -138,6 +141,7 @@ pub fn type_draft(mut draft: Draft, text: &str) -> Draft {
 
 /// Choosing a type from the type menu or Change draft type keeps the insertion point (NEW-05).
 pub fn retype_draft(mut draft: Draft, kind: &str, text: &str) -> Draft {
+    draft.untouched = false;
     draft.kind = kind.into();
     draft.text = text.into();
     draft.prefix = None;
@@ -241,7 +245,8 @@ fn edit(draft: &Draft, caret: usize) -> Value {
 }
 
 /// Enter in a creation draft (BLK-03, NEW-04, EDT-06); `next_id` names a continuation.
-pub fn enter_draft(draft: Draft, caret: usize, policy: Policy, next_id: &str) -> Value {
+pub fn enter_draft(mut draft: Draft, caret: usize, policy: Policy, next_id: &str) -> Value {
+    draft.untouched = false;
     if draft.kind == "text" && is_list_prefix_only(&draft.text) {
         let mut cleared = draft;
         cleared.text.clear();
@@ -269,6 +274,7 @@ pub fn enter_draft(draft: Draft, caret: usize, policy: Policy, next_id: &str) ->
         prefix: None,
         replaces_text_item: None,
         replacement_choice: None,
+        untouched: true,
         rest: Map::new(),
     };
     if draft.kind != "text" {
@@ -289,11 +295,14 @@ pub fn enter_draft(draft: Draft, caret: usize, policy: Policy, next_id: &str) ->
     }
 }
 
-/// Escape (`escape`), or leaving the draft by any other route (`leave`), commits it (EDT-04) with the empty-line rules of EDT-06.
-pub fn exit_draft(draft: Draft, escape: bool, policy: Policy) -> Value {
+/// Leaving the draft by any route, Escape or another, commits it (EDT-04) with the empty-line rules of EDT-06: an empty one keeps a blank text.
+pub fn exit_draft(draft: Draft, policy: Policy) -> Value {
     if missing_target(&draft) {
         let caret = len16(&draft.text);
         return edit(&draft, caret);
+    }
+    if draft.untouched && draft.text.is_empty() {
+        return json!({ "kind": "close" });
     }
     let unlabeled = needs_label(&draft);
     let empty = unlabeled || js_trim(&draft.text).is_empty();
@@ -302,13 +311,10 @@ pub fn exit_draft(draft: Draft, escape: bool, policy: Policy) -> Value {
     }
     if unlabeled {
         // A replacement that never got its label leaves the blank text item it would have replaced.
-        if draft.replaces_text_item.is_some() || !policy.keeps_empty_line_on_leave {
+        if draft.replaces_text_item.is_some() {
             return json!({ "kind": "close" });
         }
         return json!({ "kind": "submit", "submit": retype_draft(draft, "text", ""), "next": null, "caret": 0 });
-    }
-    if draft.text.is_empty() && !escape && !policy.keeps_empty_line_on_leave {
-        return json!({ "kind": "close" });
     }
     json!({ "kind": "submit", "submit": draft, "next": null, "caret": 0 })
 }
@@ -651,7 +657,7 @@ enum Event {
     Type { draft: Draft, text: String },
     Retype { draft: Draft, #[serde(rename = "type")] kind: String, text: String },
     Enter { draft: Draft, caret: usize, #[serde(default)] policy: Policy, next_id: String },
-    Exit { draft: Draft, how: String, #[serde(default)] policy: Policy },
+    Exit { draft: Draft, #[serde(default)] policy: Policy },
     Backspace { draft: Draft },
     Choice { draft: Draft },
     #[serde(rename = "enter-text-item")]
@@ -678,7 +684,7 @@ pub fn run(request: &str) -> Result<String, String> {
         Event::Type { draft, text } => json!(type_draft(draft, &text)),
         Event::Retype { draft, kind, text } => json!(retype_draft(draft, &kind, &text)),
         Event::Enter { draft, caret, policy, next_id } => enter_draft(draft, caret, policy, &next_id),
-        Event::Exit { draft, how, policy } => exit_draft(draft, how == "escape", policy),
+        Event::Exit { draft, policy } => exit_draft(draft, policy),
         Event::Backspace { draft } => backspace_draft(draft),
         Event::Choice { draft } => replacement_choice(&draft).unwrap_or(Value::Null),
         Event::EnterTextItem { edit, text, caret } => enter_text_item(&edit, &text, caret),

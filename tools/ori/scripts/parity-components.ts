@@ -9,8 +9,9 @@
 //   bun scripts/parity-components.ts report     write design/parity/components.md from the checked-in drawn/<client>.json
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Browser } from "@playwright/test";
 import { addressUrl } from "../src/shared/address";
-import { byId, componentId, components, glyphStates, json, lookServer, ori, parseTag, read, runWebSteps, stories, type Component, type Steps, type Story } from "./parity-lib";
+import { byId, componentId, components, glyphStates, json, lookServer, ori, parseTag, read, runDesktop, runWebSteps, stories, type Component, type Story } from "./parity-lib";
 
 const write = (path: string, value: string) => {
   mkdirSync(join(ori, path, ".."), { recursive: true });
@@ -18,7 +19,7 @@ const write = (path: string, value: string) => {
 };
 
 /** What one story drew: component name -> dimension -> the values seen. */
-type Drawn = Record<string, Record<string, string[]>>;
+export type Drawn = Record<string, Record<string, string[]>>;
 type Manifest = { client: string; locator: string; stories: Record<string, Drawn> };
 type Exception = { subject: string | string[]; client: string; pa?: string; todo?: string };
 
@@ -36,8 +37,10 @@ function note(drawn: Drawn, name: string | undefined, variants: Record<string, s
   }
 }
 
+const sortValues = (drawn: Drawn) => { for (const seen of Object.values(drawn)) for (const values of Object.values(seen)) values.sort(); return drawn; };
+
 function saveManifest(manifest: Manifest) {
-  for (const drawn of Object.values(manifest.stories)) for (const seen of Object.values(drawn)) for (const values of Object.values(seen)) values.sort();
+  for (const drawn of Object.values(manifest.stories)) sortValues(drawn);
   write(`design/parity/drawn/${manifest.client}.json`, `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(`wrote design/parity/drawn/${manifest.client}.json`);
 }
@@ -102,38 +105,43 @@ function objects() {
 
 // Web --------------------------------------------------------------------------------------------------------------------
 
+/** What web desktop or web phone drew in one story, on a fresh look server, so no story sees another's changes (scripts/parity-web.ts shares the browser). */
+export async function webStoryDrawn(browser: Browser, story: Story, phone: boolean, lookEnv: Record<string, string> = {}): Promise<Drawn> {
+  const server = await lookServer(0, lookEnv);
+  const context = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } });
+  try {
+    const page = await context.newPage();
+    const url = story.page === "trash" ? "/?view=trash&design=on" : addressUrl(story.page, new URLSearchParams([["design", "on"]]));
+    await page.goto(`${server.url}${url}`);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(800);
+    await runWebSteps(page, story.steps, phone);
+    await page.waitForTimeout(500);
+    const tags = await page.evaluate(() => {
+      const roots: ParentNode[] = [document, ...Array.from(document.querySelectorAll(".pane .mirror"), (host) => host.shadowRoot).filter((root): root is ShadowRoot => !!root)];
+      return roots.flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>("[data-component]"), (element) => [element.dataset.component ?? "", element.dataset.variant ?? ""] as const));
+    });
+    const drawn: Drawn = {};
+    for (const [names, variant] of tags) for (const id of names.split(" ").filter(Boolean)) note(drawn, byId.get(id), parseTag(`x ${variant}`)[1]);
+    return sortValues(drawn);
+  } finally {
+    await context.close();
+    server.stop();
+  }
+}
+
 async function web() {
   if (!existsSync(join(ori, "dist/web/index.html"))) throw new Error("run `bun run build:web` first");
   const { chromium } = await import("@playwright/test");
-  const server = await lookServer(4793);
   const browser = await chromium.launch();
   try {
     for (const client of ["web-desktop", "web-phone"] as const) {
-      const phone = client === "web-phone";
       const manifest: Manifest = { client, locator: "data-component and data-variant on Ori web's elements", stories: {} };
-      for (const story of stories) {
-        const context = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } });
-        const page = await context.newPage();
-        const url = story.page === "trash" ? "/?view=trash&design=on" : addressUrl(story.page, new URLSearchParams([["design", "on"]]));
-        await page.goto(`${server.url}${url}`);
-        await page.waitForLoadState("networkidle");
-        await page.waitForTimeout(800);
-        await runWebSteps(page, story.web, phone);
-        await page.waitForTimeout(500);
-        const tags = await page.evaluate(() => {
-          const roots: ParentNode[] = [document, ...Array.from(document.querySelectorAll(".pane .mirror"), (host) => host.shadowRoot).filter((root): root is ShadowRoot => !!root)];
-          return roots.flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>("[data-component]"), (element) => [element.dataset.component ?? "", element.dataset.variant ?? ""] as const));
-        });
-        const drawn: Drawn = {};
-        for (const [names, variant] of tags) for (const id of names.split(" ").filter(Boolean)) note(drawn, byId.get(id), parseTag(`x ${variant}`)[1]);
-        manifest.stories[story.id] = drawn;
-        await context.close();
-      }
+      for (const story of stories) manifest.stories[story.id] = await webStoryDrawn(browser, story, client === "web-phone");
       saveManifest(manifest);
     }
   } finally {
     await browser.close();
-    server.stop();
   }
 }
 
@@ -179,13 +187,8 @@ async function desktop() {
   try {
     for (const story of stories) {
       const tree = join(out, `${story.id}.json`);
-      const page = story.page === "trash" ? "home" : story.page;
-      const run = Bun.spawnSync([binary, "--tree", tree, "--scene", story.desktop.scene, "--size", "1100x720"], {
-        env: { ...process.env, ORI_DESKTOP_WORKSPACE: `${server.url}/api`, ORI_DESKTOP_PAGE: page, ORI_DESKTOP_NO_UPDATE: "1" },
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      if (!existsSync(tree)) throw new Error(`${story.id}: no tree\n${run.stderr.toString()}`);
+      const run = runDesktop(binary, story, `${server.url}/api`, ["--tree", tree]);
+      if (!existsSync(tree)) throw new Error(`${story.id}: no tree\n${run.stderr}`);
       manifest.stories[story.id] = desktopDrawn(JSON.parse(readFileSync(tree, "utf8")).elements);
     }
   } finally {
@@ -325,7 +328,9 @@ function report() {
   console.log("wrote design/parity/components.md");
 }
 
-const commands: Record<string, () => unknown> = { objects, web, desktop, ios, report };
-const command = commands[process.argv[2] ?? ""];
-if (!command) throw new Error(`usage: bun scripts/parity-components.ts ${Object.keys(commands).join("|")}`);
-await command();
+if (import.meta.main) {
+  const commands: Record<string, () => unknown> = { objects, web, desktop, ios, report };
+  const command = commands[process.argv[2] ?? ""];
+  if (!command) throw new Error(`usage: bun scripts/parity-components.ts ${Object.keys(commands).join("|")}`);
+  await command();
+}

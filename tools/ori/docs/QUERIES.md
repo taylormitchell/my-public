@@ -29,11 +29,11 @@ type:todo -status:done
 
 Fields are validated against `QUERY_FIELDS` in `src/shared/filter.ts`:
 `type`, `path`, `name`, `title`, `id`, `description`, `status`, `createdAt`,
-`completedAt`, `activityAt`, `upvotes`, `assignee`, `next`, `url`, `links`, `author`, `tag`, `about`, `schedule`,
+`completedAt`, `activityAt`, `touchedAt`, `upvotes`, `assignee`, `next`, `url`, `links`, `author`, `tag`, `about`, `schedule`,
 `schedule.from`, `schedule.by`, `schedule.next`, `schedule.repeat`, `schedule.description`, `schedule.laterCount`,
 `reminder.at`, `blocked.reason`, `blocked.by`, `review.ask`, `query`, `sort`,
 `group`, `order`, and the derived and relationship fields below.
-Unknown fields are errors, including arbitrary metadata paths. Stored unknown
+Unknown fields are errors, including arbitrary metadata paths, when an expression, sort or group is written or evaluated. A saved view that an older engine reads is the exception (QRY-18): its unknown `sort` keeps the default order, its unknown `group` leaves the page ungrouped, and an unknown term of its `query` is dropped, so it filters nothing. The listing and `/query/get` carry `notices`, one line such as "This view uses touchedAt, which this app version doesn't know yet" for each field, which clients show as a small note. Stored unknown
 metadata is preserved, but is not thereby an available query field. Tags and
 checklists are retired: field paths containing either `tags` or `checklist`
 are rejected, including nested paths, in predicates, sort, group, and field
@@ -125,6 +125,10 @@ Directory predicates resolve symlink placements to those target identities.
 
 `activityAt` is a derived timestamp on todos: the latest of `createdAt`, `completedAt`, the modification time of the todo's metadata file, and the time of its newest comment in either comment folder. It is kept in the index, so a comment added through the API or arriving by Git moves it; other items have no value. `type:todo activityAt>=today-7d` finds what moved in the last week.
 
+`touchedAt` is the later of a todo's `activityAt` and the last activity of the agent session it is assigned to (its `assignee`): "last touched", counting an agent at work on the todo as well as changes to it. Session `links` do not count, since a long-lived session linked from many todos would move them all whenever it runs. Other items have no value. `type:todo -status:done -status:closed` sorted `-touchedAt` lists open work by when anything last happened to it (`views/recent`).
+
+Unlike live agent state (above), session activity is stored, so every engine evaluates `touchedAt` the same way and it can be filtered, sorted, grouped and pinned like any field (ORI-192). The Ori service on the host an OpenCode connection names as its `host` (`ori-api` on my-pc, `src/server/agent-activity.ts`) records, every five minutes, when each session a todo is assigned to was last active (OpenCode's session `time.updated`) in `.ori/agent-activity/<server>.json`, `{"sessions": {"ses_…": "<ISO time>"}}`. It keeps only assignee sessions and writes only when a time moved, so an idle workspace writes nothing and an active one about once per five minutes. The file syncs like any other, through Tide to my-server, the Mac and the phone, and the engine reads every file in the folder again whenever one changes, taking the newest time per session, without reindexing; so `touchedAt` lags agent activity by up to five minutes plus sync.
+
 ## Comments
 
 Comments ([comments contract](../design/behavior/features/comments.md)) are indexed items
@@ -184,7 +188,7 @@ folder's or todo's `query` and its result slots in one undo step, keeping `sort`
 It does not change the query's one list or its `order`: a client regroups the list under
 group headings for display, following `sort` when it sorts on the same field. Group
 headings are UI projections, not filesystem entries. `group: "createdAt"` groups timestamps by local calendar
-day; use `sort: "-createdAt"` to show the newest days and todos first. `activityAt` groups and sorts the same way. The
+day; use `sort: "-createdAt"` to show the newest days and todos first. `activityAt` and `touchedAt` group and sort the same way. The
 saved group may also name one of the clients' own groupings, `attention`,
 `agent`, `status`, `type` or `parent`, which group the same way as Group by's
 of that name ([LAY-20](../design/behavior/features/layouts.md)); the server

@@ -1,8 +1,10 @@
 //! The index's items in memory, in path order, with each todo's blocked state worked out against the others.
 
+use crate::agent_activity::{touch, AgentActivity};
 use crate::model::Item;
 use crate::query::parse_blocked;
 use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 pub struct Snapshot {
     pub generation: i64,
@@ -10,6 +12,8 @@ pub struct Snapshot {
     /// The status of each todo by its id, and what each todo waits for (a reason, or the id of a blocker todo), kept as items change so a patch does not look at every item.
     status_by_id: HashMap<String, String>,
     waiting: HashMap<String, (bool, Option<String>)>,
+    /// What each todo's `touchedAt` was worked out from.
+    activity: Arc<AgentActivity>,
 }
 
 fn is_terminal(status: &str) -> bool {
@@ -17,8 +21,8 @@ fn is_terminal(status: &str) -> bool {
 }
 
 impl Snapshot {
-    pub fn new(generation: i64, items: Vec<Item>) -> Snapshot {
-        let mut snapshot = Snapshot { generation, items: BTreeMap::new(), status_by_id: HashMap::new(), waiting: HashMap::new() };
+    pub fn new(generation: i64, items: Vec<Item>, activity: Arc<AgentActivity>) -> Snapshot {
+        let mut snapshot = Snapshot { generation, items: BTreeMap::new(), status_by_id: HashMap::new(), waiting: HashMap::new(), activity };
         for item in items {
             snapshot.put(item);
         }
@@ -43,7 +47,19 @@ impl Snapshot {
         self.waiting.get(path).is_some_and(|(reason, by)| *reason || by.as_ref().is_some_and(|by| self.status_by_id.get(by).is_some_and(|status| !is_terminal(status))))
     }
 
-    fn put(&mut self, item: Item) {
+    /// Works out every todo's `touchedAt` again when the sessions' activity has changed since.
+    pub fn set_activity(&mut self, activity: &Arc<AgentActivity>) {
+        if Arc::ptr_eq(&self.activity, activity) {
+            return;
+        }
+        self.activity = activity.clone();
+        for item in self.items.values_mut() {
+            touch(item, activity);
+        }
+    }
+
+    fn put(&mut self, mut item: Item) {
+        touch(&mut item, &self.activity);
         self.take(&item.path);
         if item.item_type == "todo" {
             if let Some(id) = item.frontmatter.get("id").and_then(|id| id.as_str()).filter(|id| !id.trim().is_empty()) {

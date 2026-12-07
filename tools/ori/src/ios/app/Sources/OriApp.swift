@@ -28,9 +28,10 @@ struct OriApp: App {
             switch phase {
             case .active:
                 Fresh.mark("foreground")
-                Telemetry.shared.log("foreground", context: ["status": workspace.status])
+                Telemetry.shared.log("foreground", context: ["status": workspace.status.text])
                 Task { await workspace.syncOnForeground() }
                 ReminderNotifications.shared.reschedule()
+                TodayWidgetFeed.shared.refreshSoon()
             case .background:
                 scheduleRefresh()
                 Telemetry.shared.log("background")
@@ -41,8 +42,10 @@ struct OriApp: App {
         .backgroundTask(.appRefresh("org.taylormitchell.ori.sync")) {
             scheduleRefresh()
             let shared = await SharedItems.shared.apply()
-            await workspace.sync("background-refresh", scan: !shared.isEmpty)
+            let completed = await TodayWidgetFeed.shared.applyCompletions()
+            await workspace.sync("background-refresh", scan: !shared.isEmpty || completed)
             await ReminderNotifications.shared.refresh()
+            await TodayWidgetFeed.shared.refresh()
             await Telemetry.shared.flush()
         }
     }
@@ -58,6 +61,7 @@ struct OriApp: App {
                 backends.syncNow = { Task { await workspace.sync("write") } }
                 ReminderNotifications.shared.start(api: backends.api(.rust)) { await workspace.sync("reminders", scan: $0) }
                 SharedItems.shared.start(api: backends.api(.rust))
+                TodayWidgetFeed.shared.start(api: backends.api(.rust))
                 if UserDefaults.standard.bool(forKey: "oriBench") { await runBenchmark() }
             }
     }

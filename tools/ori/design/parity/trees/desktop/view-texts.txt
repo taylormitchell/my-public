@@ -21,7 +21,7 @@
             - drag-handle (menu)
           - glyph [state:blocked type:todo] (todo.toggle)
           - label [type:todo] (rename)
-          - chip [kind:review] (open)
+          - chip [kind:review place:after-label presence:standing] (open)
           - open-control (item.open)
           - disclosure (toggle)
         - item [path:errands/renew-the-permit placement:result type:todo] (item.open)

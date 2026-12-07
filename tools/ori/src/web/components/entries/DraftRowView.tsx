@@ -127,7 +127,7 @@ function DraftEditor({ draft }: { draft: Draft }) {
   useEffect(() => registerEditorLeaveGuard(draft.id, async () => {
     const compose = useCompose.getState();
     if (compose.recovery) return false;
-    if (compose.draft?.id === draft.id) compose.exitDraft("leave");
+    if (compose.draft?.id === draft.id) compose.exitDraft();
     return awaitPendingCreates();
   }), [draft.id]);
 
@@ -188,12 +188,12 @@ function DraftEditor({ draft }: { draft: Draft }) {
              } else if (event.key === "Escape") {
                event.preventDefault();
                if (slashActive) { setSlashClosed(true); return; }
-               compose.exitDraft("escape");
+               compose.exitDraft();
             }
           }}
           onBlur={() => {
             if (useCompose.getState().draft?.id === draft.id) {
-              useCompose.getState().exitDraft("leave");
+              useCompose.getState().exitDraft();
             }
           }}
         />

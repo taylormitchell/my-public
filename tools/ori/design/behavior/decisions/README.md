@@ -298,6 +298,12 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-185 | 2026-11-29 | Desktop-only components are absent on phones | current | [2026-11.md](2026-11.md) |
 | ORI-186 | 2026-11-29 | Back and Forward buttons return, left of the breadcrumbs on desktop | current | [2026-11.md](2026-11.md) |
 | ORI-188 | 2026-12-04 | Dragging a selected row's handle carries the whole selection on every page | current | [2026-12.md](2026-12.md) |
+| ORI-191 | 2026-12-05 | Shared links carry the page's metadata as comment lines in the link file | current | [2026-12.md](2026-12.md) |
+| ORI-192 | 2026-12-05 | A todo's touched time counts its agents' activity, and views/recent sorts open todos by it | current | [2026-12.md](2026-12.md) |
+| ORI-193 | 2026-12-05 | A new or edited link saves on Escape, and the phone's field move control waits | current | [2026-12.md](2026-12.md) |
+| ORI-194 | 2026-12-05 | A saved view with a field this engine does not know lists with a notice instead of failing | current | [2026-12.md](2026-12.md) |
+| ORI-195 | 2026-12-06 | Every exit keeps an empty draft as a blank text, on every client | current | [2026-12.md](2026-12.md) |
+| ORI-196 | 2026-12-06 | Selection edge cases follow Ori web, and the shared state machine matches | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

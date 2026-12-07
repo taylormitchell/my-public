@@ -746,8 +746,15 @@ fn field_site(cx: &Cx) -> Option<Site> {
 }
 
 fn addable(cx: &Cx, site: &Site) -> usize {
-    let block = field_block_of(cx, &site.item, &site.base, site.away);
-    let agents = cx.client.config.as_ref().is_some_and(|config| config.opencode_servers > 0);
+    addable_fields(cx.store, cx.options, cx.client, &site.item, &site.base, site.away)
+}
+
+/// How many fields Add field offers beside a field of the block `base` of `item`.
+pub(crate) fn addable_fields(store: &Store, options: &Options, client: &Client, item: &Arc<Value>, base: &str, away: bool) -> usize {
+    let current = store.items.get(item_path(item)).unwrap_or(item).clone();
+    let fc = FieldCtx { store, options, own_query: None };
+    let block = fields::field_block(&fc, &current, &ItemRef::given(), base, 0, away);
+    let agents = client.config.as_ref().is_some_and(|config| config.opencode_servers > 0);
     block.unset.iter().filter(|name| **name != "assignee" || agents).count()
 }
 
@@ -1428,19 +1435,21 @@ pub(crate) fn all(cx: &Cx) -> Vec<(&'static str, Eval)> {
 
 // ---- the call
 
-fn target_of(placement: &Placement, store: &Store, options: &Options, drawer: &Option<Value>, full: &OnceCell<Vec<Row>>, key: &str) -> Option<Target> {
-    let item_of = |item: &ItemRef| -> Option<Arc<Value>> {
-        match item.src {
-            "entry" => store.listings.get(&item.host)?.entries.iter().find(|entry| entry.path == item.path).map(|entry| entry.value.clone()),
-            "child" => store.queries.get(&item.host)?.children.iter().find(|entry| entry.path == item.path).map(|entry| entry.value.clone()),
-            "target" => {
-                let entry = store.listings.get(&item.host).and_then(|listing| listing.entries.iter().find(|entry| entry.path == item.path)).or_else(|| store.queries.get(&item.host).and_then(|query| query.children.iter().find(|entry| entry.path == item.path)))?;
-                entry.target.clone()
-            }
-            "result" => store.queries.get(&item.host)?.items.iter().find(|candidate| item_path(candidate) == item.path).cloned(),
-            _ => store.items.get(&item.path).cloned(),
+/// The item a row's `ItemRef` names, from what the store holds.
+pub(crate) fn item_of(store: &Store, item: &ItemRef) -> Option<Arc<Value>> {
+    match item.src {
+        "entry" => store.listings.get(&item.host)?.entries.iter().find(|entry| entry.path == item.path).map(|entry| entry.value.clone()),
+        "child" => store.queries.get(&item.host)?.children.iter().find(|entry| entry.path == item.path).map(|entry| entry.value.clone()),
+        "target" => {
+            let entry = store.listings.get(&item.host).and_then(|listing| listing.entries.iter().find(|entry| entry.path == item.path)).or_else(|| store.queries.get(&item.host).and_then(|query| query.children.iter().find(|entry| entry.path == item.path)))?;
+            entry.target.clone()
         }
-    };
+        "result" => store.queries.get(&item.host)?.items.iter().find(|candidate| item_path(candidate) == item.path).cloned(),
+        _ => store.items.get(&item.path).cloned(),
+    }
+}
+
+fn target_of(placement: &Placement, store: &Store, options: &Options, drawer: &Option<Value>, full: &OnceCell<Vec<Row>>, key: &str) -> Option<Target> {
     if let Some(path) = key.strip_prefix("header:") {
         let value = store.items.get(path)?.clone();
         let row = Row::Item { key: key.to_string(), directory_path: Some(json::parent_path(path).to_string()), entry_path: path.to_string(), item: ItemRef::store(path), value: value.clone(), symlink: false, result_parent: None, result_of: None, comments_of: None, expandable: rows::is_expandable(&value), expanded: false, depth: 0, content: None, state: Default::default(), chips: vec![] };
@@ -1459,7 +1468,7 @@ fn target_of(placement: &Placement, store: &Store, options: &Options, drawer: &O
     });
     if let Some(row) = row {
         let item = match &row {
-            Row::Field { item, .. } | Row::FieldValue { item, .. } => item_of(item),
+            Row::Field { item, .. } | Row::FieldValue { item, .. } => item_of(store, item),
             _ => None,
         };
         return Some(Target { row, item });

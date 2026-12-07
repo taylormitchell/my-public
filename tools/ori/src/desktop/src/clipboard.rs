@@ -59,7 +59,7 @@ impl Tab {
     /// Cut: the entries go to the trash with the Cut command, and the clipboard holds their records for Paste.
     pub fn cut_rows(&mut self, paths: Vec<String>) {
         let total = paths.len();
-        self.selected.clear();
+        self.clear_selection();
         self.run("cut", move |worker| {
             let paths: Vec<String> = paths.iter().map(|name| worker.resolve(name)).collect();
             worker.client.call("/remove", json!({ "paths": paths, "command": "Cut" }))
@@ -95,7 +95,7 @@ impl Tab {
         if let Some(reason) = refused { self.status = Status::error(reason); return; }
         let cut = entries.iter().all(|entry| entry["kind"] == "cut-entry");
         let (spec, keys, command) = (self.spec.clone(), targets.keys.clone(), command.to_owned());
-        self.selected.clear();
+        self.clear_selection();
         self.run("paste", move |worker| {
             let spot = crate::creation::ask(worker, &spec, json!({ "kind": "paste", "command": command, "keys": keys }))?;
             let Some(parent) = spot["directoryPath"].as_str().map(str::to_owned) else { return Err("Paste is unavailable here".to_owned()) };

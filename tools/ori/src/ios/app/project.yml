@@ -23,6 +23,7 @@ targets:
         embed: false
       - target: OriEngine
       - target: OriShare
+      - target: OriWidget
       - sdk: libc++.tbd
     entitlements:
       path: Ori.entitlements
@@ -79,10 +80,38 @@ targets:
           NSExtensionAttributes:
             NSExtensionActivationRule:
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
               NSExtensionActivationSupportsText: true
               NSExtensionActivationSupportsImageWithMaxCount: 10
               NSExtensionActivationSupportsMovieWithMaxCount: 10
               NSExtensionActivationSupportsFileWithMaxCount: 10
+            NSExtensionJavaScriptPreprocessingFile: GetPage
+  OriWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Shared
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: OriWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.taylormitchell.ori]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.taylormitchell.ori.widget
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Ori
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: WidgetInfo.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   OriEngine:
     type: library.static
     platform: iOS

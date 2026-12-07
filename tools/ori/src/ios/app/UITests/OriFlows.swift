@@ -169,9 +169,17 @@ final class OriFlows: XCTestCase {
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 60))
         try shot("20-created")
         app.terminate()
+        // Group by Agent on a query (ORI-189): the session my-pc reports groups its row.
+        launch(open: "views/by-agent")
+        XCTAssertTrue(app.staticTexts["Working"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["Try Claude Max"].exists)
+        XCTAssertFalse(app.staticTexts["Unknown"].exists)
+        try shot("20-by-agent")
+        app.terminate()
         launch(open: "views/agents")
-        XCTAssertTrue(app.buttons["Retry"].waitForExistence(timeout: 20))
-        try shot("21-query-error")
+        XCTAssertTrue(app.staticTexts["This view uses session, which this app version doesn't know yet"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Retry"].exists)
+        try shot("21-query-notice")
     }
 
     private func waitForLabel(_ element: XCUIElement, _ label: String) -> Bool {

@@ -873,6 +873,7 @@ dependencies = [
  "chrono-tz",
  "icu_collator",
  "ignore",
+ "ori-view",
  "percent-encoding",
  "pulldown-cmark",
  "regex",
@@ -907,6 +908,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "ori-data",
+ "ori-view",
  "serde",
  "serde_json",
 ]

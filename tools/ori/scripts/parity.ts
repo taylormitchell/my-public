@@ -7,7 +7,8 @@
  *    `ACTIONS`, the desktop's `run_command`/`run_key` match arms, and iOS's `handlers` table and menu builders;
  * 3. `design/behavior/parity-exceptions.json`, where each missing cell is an adaptation (a PA row) or a known gap (a todo).
  *
- * Writes `design/parity/commands.md` and prints the unexcepted gaps by client. `bun scripts/parity.ts`.
+ * Writes `design/parity/commands.md` and prints the unexcepted gaps by client. `bun scripts/parity.ts`. With `--check` (scripts/parity.test.ts, so
+ * `bun run test`) it writes nothing and exits 1 on any unexcepted gap, drift, or stale or invalid exception.
  * Code is read as text where it cannot be imported (Rust, Swift, and closures inside React components), so a
  * command counts as handled when its id is a string literal in the dispatch code named for that client and surface.
  */
@@ -209,13 +210,16 @@ function iosReport(): Report {
   const page = union(literalIds(read(`${sources}/PageCommands.swift`)), handlers, literalIds(block(layouts, "struct ViewOptionsItems")), literalIds(block(read(`${sources}/History.swift`), "struct HistoryMenuItems")), literalIds(layouts.match(/static let layers = \[[^\]]*\]/)?.[0] ?? ""));
   const search = union(literalIds(block(read(`${sources}/Search.swift`), "enum SearchCommand")), literalIds(block(layouts, "struct PageViewActions")), handlers);
   const swipe = union(...blocks(read(`${sources}/OriRowActions.swift`), ".swipeActions(").map(literalIds));
+  // The type menu lists `ori-view`'s `slash` options and `SlashMenu`'s callers handle every one, the link choosers included.
+  const slash = read(`${sources}/TextEditing.swift`).includes('"event": "slash"') ? new Set(SLASH) : new Set<CommandId>();
   return {
-    handles: { "row-menu": handlers, "header-menu": page, palette: search, swipe, toolbar: literalIds(block(read(`${sources}/Selection.swift`), "private struct SelectionChrome")), ...evidenced("ios") },
+    handles: { "row-menu": handlers, "header-menu": page, palette: search, slash, swipe, toolbar: literalIds(block(read(`${sources}/Selection.swift`), "private struct SelectionChrome")), ...evidenced("ios") },
     unreported: {},
     notes: [
       "Row menu: the keys of `handlers` in `RowCommands.swift` (the table `\"handles\": Array(handlers.keys)` sends to `ori-view`), with `todo.schedule.*` from `SchedulePick`.",
       "Header menu: `PageCommands.swift`, the title menu's More… (every handler, for the opened item), the page `···` menu's `ViewOptionsItems` (`Layouts.swift`) and `HistoryMenuItems` (`History.swift`).",
       "Search: `SearchCommand` (`Search.swift`), `PageViewActions` (`Layouts.swift`), and the opened item's commands, every handler.",
+      "Slash menu: every `SLASH` option, since `SlashMenu` (`TextEditing.swift`) lists `ori-view`'s `slash` answer and drafts and blank texts handle each type and both link choosers.",
       "Swipe: the `.swipeActions` blocks in `OriRowActions.swift`. Select mode toolbar: `SelectionChrome` in `Selection.swift`.",
     ],
   };
@@ -225,8 +229,9 @@ function iosReport(): Report {
 
 type Exception = { subject: string | string[]; client: ParityClient; surface?: SurfaceId; pa?: string; todo?: string };
 const exceptionsPath = "design/behavior/parity-exceptions.json";
-// The component check's entries (`component:…`, `object:…`) share the file; scripts/parity-components.ts reads them.
-const exceptions: Exception[] = JSON.parse(read(exceptionsPath)).exceptions.filter((entry: Exception) => ![entry.subject].flat().some((subject) => /^(component|object):/.test(subject)));
+// The component check's entries (`component:…`, `object:…`) and the tree masks (`tree:…`) share the file; scripts/parity-components.ts and scripts/parity.test.ts read them.
+const allExceptions: Exception[] = JSON.parse(read(exceptionsPath)).exceptions;
+const exceptions = allExceptions.filter((entry) => ![entry.subject].flat().some((subject) => /^(component|object|tree):/.test(subject)));
 const used = new Map<Exception, number>();
 
 function exceptionFor(id: CommandId, surface: SurfaceId, client: ParityClient): Exception | undefined {
@@ -236,7 +241,7 @@ function exceptionFor(id: CommandId, surface: SurfaceId, client: ParityClient): 
 
 function invalidExceptions(): string[] {
   const register = read("design/behavior/platform-adaptations.md");
-  return exceptions.flatMap((entry) => {
+  return allExceptions.flatMap((entry) => {
     const name = `${[entry.subject].flat().join(", ")} (${entry.client})`;
     if (!entry.pa === !entry.todo) return [`${name} needs exactly one of \`pa\` and \`todo\`.`];
     if (entry.pa && !register.includes(`| ${entry.pa} |`)) return [`${name} cites ${entry.pa}, which the register does not have.`];
@@ -246,7 +251,7 @@ function invalidExceptions(): string[] {
       const status = JSON.parse(readFileSync(meta, "utf8")).status;
       if (status === "done" || status === "closed") return [`${name} cites ${entry.todo}, which is ${status}.`];
     }
-    const unknown = [entry.subject].flat().filter((subject) => !subject.startsWith("surface:") && !subject.endsWith("*") && !KNOWN.has(subject));
+    const unknown = [entry.subject].flat().filter((subject) => !/^(surface|component|object|tree):/.test(subject) && !subject.endsWith("*") && !KNOWN.has(subject));
     return unknown.length ? [`${name} names ${unknown.join(", ")}, which the catalogue does not have.`] : [];
   });
 }
@@ -388,11 +393,13 @@ const lines: string[] = [
   ]),
 ];
 
+const check = process.argv.includes("--check");
 const out = join(ori, "design/parity/commands.md");
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, lines.join("\n"));
-
-console.log(`Wrote ${out.slice(repo.length + 1)}`);
+if (!check) {
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, lines.join("\n"));
+  console.log(`Wrote ${out.slice(repo.length + 1)}`);
+}
 for (const client of PARITY_CLIENTS) {
   const bySurface = gaps.get(client);
   const total = bySurface ? [...bySurface.values()].reduce((sum, ids) => sum + ids.length, 0) : 0;
@@ -401,4 +408,8 @@ for (const client of PARITY_CLIENTS) {
 }
 for (const [title, list] of [["catalogue drift", drift], ["desktop HANDLES drift", desktop.drift], ["stale exceptions", stale], ["invalid exceptions", invalid]] as const) {
   if (list.length) console.log(`\n${title}:\n${list.map((line) => `  ${line}`).join("\n")}`);
+}
+if (check && (gaps.size || drift.length || desktop.drift.length || stale.length || invalid.length)) {
+  console.log("\nEach gap needs the command wired in that client, or an entry in design/behavior/parity-exceptions.json citing a PA row in platform-adaptations.md (an adaptation) or a todo (a known gap). Remove a stale entry; fix an invalid one. `bun scripts/parity.ts` rewrites design/parity/commands.md.");
+  process.exitCode = 1;
 }

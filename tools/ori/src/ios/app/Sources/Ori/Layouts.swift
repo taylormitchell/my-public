@@ -135,7 +135,7 @@ struct PageViewActions {
         ("view.hidden-toggle", "Show or Hide Hidden Items", "eye"), ("view.expand-all", "Expand All", "chevron.down.2"), ("view.expand-layer", "Expand Next Layer", "chevron.down"),
         ("view.collapse-layer", "Collapse Deepest Layer", "chevron.up"), ("view.collapse-all", "Collapse All", "chevron.up.2"), ("nav.parent", "Up", "arrow.up"), ("nav.reveal", "Reveal in Folder", "folder"),
         ("item.create-text", "New Text", "text.alignleft"), ("item.create-heading", "New Heading", "number"), ("item.create-todo", "New Todo", "checkmark.square"),
-        ("item.create-folder", "New Folder", "folder.badge.plus"), ("item.create-note", "New Note", "doc.text"), ("item.create-file", "New File", "doc"), ("directory.item-picker", "Link to Item…", "link"),
+        ("item.create-folder", "New Folder", "folder.badge.plus"), ("item.create-note", "New Note", "doc.text"), ("item.create-file", "New File", "doc"), ("directory.item-picker", "Link to Item…", "link"), ("opencode.link-session", "Link to Session…", "terminal"),
     ] + layers.enumerated().map { ($0.element, "Show \($0.offset + 1) Layer\($0.offset == 0 ? "" : "s")", "\($0.offset + 1).circle") }
 
     let page: String
@@ -164,9 +164,9 @@ struct PageViewActions {
         case "item.create-folder": OriComposer.shared.start(.folder, in: DraftPlacement(page: page), store: store)
         case "item.create-note": OriComposer.shared.start(.markdown, in: DraftPlacement(page: page), store: store)
         case "item.create-file": OriComposer.shared.start(.file, in: DraftPlacement(page: page), store: store)
-        case "directory.item-picker":
+        case "directory.item-picker", "opencode.link-session":
             OriComposer.shared.start(.text, in: DraftPlacement(page: page), store: store)
-            OriComposer.shared.choosingLink = true
+            OriComposer.shared.link(id == "opencode.link-session" ? .session : .item)
         default:
             if let index = Self.layers.firstIndex(of: id) {
                 store.collapseAll(in: page)

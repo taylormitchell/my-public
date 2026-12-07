@@ -1,6 +1,3 @@
-/** The only Dropbox folder Ori writes to; an attachment lands at the same path as its link file's folder. */
-export const REMOTE_ROOT = "/Ori";
-
 /** What a link file's URI stands for: a Dropbox file, or a SQLite database file on one of Taylor's hosts. */
 export type RemoteLink = { kind: "dropbox"; path: string } | { kind: "sqlite"; host: string; path: string };
 

@@ -21,6 +21,19 @@ enum ShareInbox {
         var text: String?
         var note: String?
         var files: [String] = []
+        /// What the shared page says of itself, for a link's metadata (LNK-12).
+        var page: Page?
+    }
+
+    /// A shared page's metadata: from Safari, what `GetPage.js` read in the page; from other apps, the title they or the page give.
+    struct Page: Codable {
+        var title: String?
+        var description: String?
+        var selection: String?
+        var canonical: String?
+        var author: String?
+        var published: String?
+        var image: String?
     }
 
     struct Targets: Codable {

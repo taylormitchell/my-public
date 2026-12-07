@@ -19,7 +19,7 @@ Below 3, write only the left column and never create `.ori/` in a subdirectory. 
 - A todo's children are ordinary entries: subtodos (directories), `README.md` for longer notes, other named files, text items, link files, and symlinks placing other items.
 - A text item or heading is a Markdown file listed as `content` in `display` (see below), and a link is a `.uri` file.
 - Name a new text file from its first words in lowercase, joined with `-`, for example `call-the-bank.md`, and `untitled.md` when it is blank. A blank line in a page is such a file holding one newline. Add `-2`, `-3` when the name is taken. Keep the name when the text changes.
-- A link file is `text/uri-list`: one URI per line, with lines starting `#` as comments. Write one URI and a final newline. A link's label is its filename, so do not put a title in a comment.
+- A link file is `text/uri-list`: one URI line, with lines starting `#` as comments. Write the URI first and a final newline; metadata may follow as `# key: value` lines (`title`, `description`, `selection`, `note`, `shared`), one per line of a value. A link's label is its filename, and `# title` is the page's own title.
 - The comments folder inside any directory holds that directory's comments, one Markdown file each. It is never an entry of the directory.
 - The root's `.ori/` holds `settings.json` (the root marker), the schema version, saved views, trash, and cache. In a subdirectory (schema 3), `.ori/` holds only `meta.json` and `comments/`. Its JSON must be well-formed.
 

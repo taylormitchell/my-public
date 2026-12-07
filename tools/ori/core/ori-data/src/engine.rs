@@ -1,5 +1,6 @@
 //! Opens a workspace and answers `list` and `get` from its files, and writes `complete`.
 
+use crate::agent_activity::AgentActivity;
 use crate::model::*;
 use crate::schedule;
 use crate::text::*;
@@ -32,6 +33,7 @@ pub struct Engine {
     pub(crate) building: std::sync::atomic::AtomicBool,
     pub(crate) root: PathBuf,
     settings: std::sync::Mutex<(Stamp, std::sync::Arc<Settings>)>,
+    agent_activity: std::sync::Mutex<(crate::agent_activity::Stamp, std::sync::Arc<AgentActivity>)>,
 }
 
 /// What the workspace's settings and schema files say, read again when either file changes.
@@ -132,8 +134,20 @@ impl Engine {
             write_lock: std::sync::Mutex::new(()),
             building: std::sync::atomic::AtomicBool::new(false),
             settings: std::sync::Mutex::new((stamp, settings)),
+            agent_activity: std::sync::Mutex::default(),
             root,
         })
+    }
+
+    /// Each agent session's last activity as `.ori/agent-activity/` says now, read again when a file there changes.
+    pub(crate) fn agent_activity(&self) -> std::sync::Arc<AgentActivity> {
+        let mut guard = self.agent_activity.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let stamp = crate::agent_activity::stamp(&self.root);
+        if guard.0 != stamp {
+            let activity = crate::agent_activity::read(&self.root, &stamp);
+            *guard = (stamp, std::sync::Arc::new(activity));
+        }
+        guard.1.clone()
     }
 
     /// The settings as the files say now: a change to `.ori/settings.json` or `.ori/schema.json` (a hidden expression, an ignore pattern, a migration to a newer schema) applies to the next call.
@@ -190,7 +204,7 @@ impl Engine {
             own.retain(|entry| named.contains(&entry.item.path));
         }
         let page = self.listing_page(&directory.item, own, &metadata, options)?;
-        Ok(Listing { directory: directory.item, entries: page.entries, display, hidden_paths: page.hidden_paths, filtered_paths: page.filtered_paths, truncated: false, group: page.group })
+        Ok(Listing { directory: directory.item, entries: page.entries, display, hidden_paths: page.hidden_paths, filtered_paths: page.filtered_paths, truncated: false, group: page.group, notices: page.notices })
     }
 
     /// Completes or reopens a todo, writing its metadata as the TypeScript mutation does.
@@ -305,6 +319,7 @@ impl Engine {
             session_links: vec![],
             owner: None,
             activity_at: None,
+            touched_at: None,
             latest_comment: None,
             has_children: false,
             editable_source: !read.truncated && read.valid,
@@ -449,6 +464,7 @@ impl Engine {
             session_links: vec![],
             owner: None,
             activity_at: None,
+            touched_at: None,
             latest_comment: None,
             has_children: false,
             editable_source: false,
@@ -570,6 +586,7 @@ impl Engine {
             .and_then(chrono::DateTime::<chrono::Utc>::from_timestamp_millis)
             .map(|time| time.to_rfc3339_opts(chrono::SecondsFormat::Millis, true));
         item.activity_at = Some(activity_at);
+        crate::agent_activity::touch(item, &self.agent_activity());
         item.latest_comment = Some(latest_comment);
         Ok(())
     }

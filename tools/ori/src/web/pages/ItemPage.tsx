@@ -5,7 +5,7 @@ import { isDirectoryItem, type DirectoryZoom } from "../../client/types";
 import { hasQuerySource, parseDirectoryText } from "../../shared/directory";
 import { useCompose } from "../lib/compose";
 import { entryRowKey, type TextItemRow, type RowState } from "../../client/rows";
-import { pageRows } from "../../client/view";
+import { pageScreen } from "../../client/view";
 import { TextItemRowView } from "../components/entries/TextItemRowView";
 import { EntryList } from "../components/entries/EntryList";
 import { ListRowsContext } from "../components/entries/list";
@@ -29,7 +29,9 @@ export function ItemPage({ path }: { path: string }) {
   const zoomStack = useOriStore((state) => mirror ? NO_ZOOM : state.zoomStack);
   const desktop = useDesktop();
   const query = useOriStore((state) => state.queriesByPath[path]);
-  const rowsOf = useCallback((state: Omit<RowState, "todoProperties">) => pageRows({ ...state, todoProperties: isDesktop() }, path, { scoped: true }), [path]);
+  const rowsOf = useCallback((state: Omit<RowState, "todoProperties">) => (
+    pageScreen({ ...state, todoProperties: isDesktop() }, path, { client: { platform: "web", input: isDesktop() ? "pointer" : "touch" }, ui: { metadataFlipped: Boolean(state.collapsedMetadata?.[path]) } }, { scoped: true })
+  ), [path]);
   const section = zoomStack.at(-1) ?? null;
   const queryError = useOriStore((state) => state.queryErrorsByPath[path]);
   const htmlPreview = useFileMode((state) => state.path === path && state.html && state.previewing);
@@ -53,7 +55,7 @@ export function ItemPage({ path }: { path: string }) {
         </div>
       ) : item.type === "error" ? null : hasQuerySource(item) ? (
         <>
-          <IndexNotice />
+          <IndexNotice path={path} />
           <EntryList pagePath={path} rowsOf={rowsOf} />
         </>
       ) : isDirectoryItem(item) ? (

@@ -373,8 +373,8 @@ impl Tab {
             return;
         }
         match id {
-            "selection.extend-next" => return self.extend_selection(1),
-            "selection.extend-previous" => return self.extend_selection(-1),
+            "selection.extend-next" => return drop(self.extend_selection(1)),
+            "selection.extend-previous" => return drop(self.extend_selection(-1)),
             "selection.all" => return self.select_all(),
             "selection.clear" => return self.clear_selection(),
             "item.create" => return self.new_item(),
@@ -417,7 +417,7 @@ impl Tab {
             }
             "item.remove" => {
                 if header { let path = self.spec.path.clone(); self.go_up(); self.write("remove", move |worker| worker.client.call("/remove", json!({ "paths": [path] }))); return; }
-                self.selected.clear();
+                self.clear_selection();
                 if lines.len() == 1 { self.remove_line(lines[0]); return; }
                 self.write("remove", move |worker| { let paths: Vec<String> = paths.iter().map(|name| worker.resolve(name)).collect(); worker.client.call("/remove", json!({ "paths": paths })) });
             }
@@ -542,7 +542,7 @@ impl Tab {
             "item.quick-note" => self.quick_note(),
             "item.rename-file" => if let Some(i) = first { let path = self.lines[i].row.path.clone(); self.open(&path); self.focus_title = true; },
             "selection.row" => if let Some(i) = first { self.toggle_picked(i) },
-            "selection.through" => if let Some(i) = first { self.select_to(i) },
+            "selection.through" => if let Some(i) = first { self.select_through(i) },
             "selection.section" => if let Some(i) = first { self.select_section(i) },
             "index.refresh" => self.write("refresh", |worker| worker.client.call("/index/refresh", json!({}))),
             "workspace.migrate" => self.effects.push(Effect::Migrations),
@@ -626,7 +626,7 @@ impl Tab {
     /// Move to, Move and leave link, or Add to (`link-into`) a chosen folder or todo, at its end (Add to at its top), as web's
     /// `MoveSheet` does; the destination opens if it is folded on the page.
     pub fn place_into(&mut self, operation: &'static str, paths: Vec<String>, destination: String) {
-        self.selected.clear();
+        self.clear_selection();
         self.write("place", move |worker| match operation {
             "link-into" => paths.iter().try_fold(json!(null), |_, target| worker.client.call("/symlink/create", json!({ "parentPath": destination, "targetPath": target, "name": target.rsplit('/').next(), "position": "top" }))),
             "move-and-leave-link" => { let paths: Vec<String> = paths.iter().map(|path| worker.resolve(path)).collect(); worker.client.call("/move-and-leave-links", json!({ "paths": paths, "parentPath": destination, "position": "end" })) }

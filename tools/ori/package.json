@@ -26,6 +26,7 @@
     "dev:web": "vite --config vite.config.ts",
     "build:web": "vite build --config vite.config.ts",
     "build:view": "bun core/scripts/build-view.ts",
+    "screen": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cd core && UPDATE_SCREEN_TYPES=1 cargo test -p ori-view -- screen selection && cd .. && bun core/scripts/build-view.ts",
     "check:view": "bun core/scripts/build-view.ts --check",
     "build:node-cli": "bun scripts/build-node-cli.ts",
     "publish:engine": "bun scripts/publish-engine.ts",
@@ -49,6 +50,7 @@
   "dependencies": {
     "@hono/standard-validator": "^0.1.5",
     "@modelcontextprotocol/sdk": "^1.32.1",
+    "@my/libraries": "workspace:*",
     "@opencode-ai/client": "^0.0.0-beta-18027",
     "@opencode-ai/sdk": "^1.18.14",
     "@opencode/plugin": "2.0.27",

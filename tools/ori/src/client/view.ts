@@ -1,8 +1,9 @@
-import init, { Store, View, commandCatalogue, draft as wasmDraft, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
-import { todayLocalDate } from "../shared/todo";
+import init, { Store, View, commandCatalogue, draft as wasmDraft, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
+import { todayLocalDate, type TodoSchedule } from "../shared/todo";
 import { commentItem } from "./comments";
 import type { FieldBlockRow, FieldName, FieldRow, FieldState, FieldValueRow } from "./fields";
 import type { ItemRow, Row, RowState, TodoRowState } from "./rows";
+import type { Node as ScreenNode } from "./screen-types";
 import type { OriClipboard } from "./clipboard";
 import type { OriStoreState } from "./store";
 import type { TodoDisplayState } from "./todo-state";
@@ -173,6 +174,38 @@ export function viewRows(state: OriStoreState): Row[] {
 /** The rows an opened directory or query page shows below its own header, under its grouping, then its Comments section; `scoped` cuts them to the zoomed section. */
 export function pageRows(state: RowState, path: string, extra?: ViewOptions): Row[] {
   return build(state, path, "page", extra);
+}
+
+const screens = new WeakMap<Row[], ScreenNode>();
+
+/** What the screen reads besides the page's options: the client's platform facts and the page's own UI state (`Request` in `core/ori-view/src/screen.rs`). */
+export type ScreenRequest = { client: Pick<CommandsClient, "platform" | "input">; ui: { metadataFlipped: boolean } };
+
+const screenNodes = new Map<number, ScreenNode>();
+
+/** The rows `pageRows` answers, built once together with the page's screen tree; `screenOf(rows)` gives the tree. Item and text nodes the client already holds are not sent again: the tree's stubs for them are swapped for the held node, which keeps its identity from one build to the next. */
+export function pageScreen(state: RowState, path: string, request: ScreenRequest, extra?: ViewOptions): Row[] {
+  syncState(state);
+  const answer = JSON.parse(ready().screen(optionsOf(state, path, "page", extra), JSON.stringify({ ...request, known: [...screenNodes.keys()] }))) as { rows: Raw[]; screen: ScreenNode };
+  const used = new Set<number>();
+  for (const part of answer.screen.children ?? []) {
+    const nodes = part.component === "contents" && part.key === undefined ? part.children : undefined;
+    nodes?.forEach((node, index) => {
+      if (node.fp === undefined) return;
+      used.add(node.fp);
+      if (node.component) screenNodes.set(node.fp, node);
+      else nodes[index] = screenNodes.get(node.fp)!;
+    });
+  }
+  if (screenNodes.size > 2 * used.size + 500) for (const fp of screenNodes.keys()) if (!used.has(fp)) screenNodes.delete(fp);
+  const rows = resolveRows(state, answer.rows);
+  screens.set(rows, answer.screen);
+  return rows;
+}
+
+/** The screen tree built with `rows` by `pageScreen`, or undefined for rows built any other way. */
+export function screenOf(rows: Row[]): ScreenNode | undefined {
+  return screens.get(rows);
 }
 
 /** A directory's own rows, as its page lists them before grouping. */
@@ -439,6 +472,22 @@ export function viewContext(state: PlacementState, directoryPath: string, relati
 export function draftRule<T>(request: { event: string } & Record<string, unknown>): T {
   ready();
   return JSON.parse(wasmDraft(JSON.stringify(request))) as T;
+}
+
+export type QuickScheduleAction = "today" | "tomorrow" | "this-weekend" | "next-week" | "later";
+
+/** The schedule a quick schedule action writes over `schedule` (SCH-04), the one rule the web, TUI, service, iOS and desktop share. */
+export function quickSchedule(schedule: TodoSchedule | undefined, action: QuickScheduleAction, today: string): TodoSchedule {
+  ready();
+  const next = JSON.parse(wasmQuickSchedule(JSON.stringify(schedule ?? null), action, today)) as TodoSchedule | null;
+  if (!next) throw new Error(`Cannot schedule ${action} from ${today}`);
+  return next;
+}
+
+/** What a quick schedule tile shows under its name: the weekday, "by <date>", or nothing. */
+export function quickScheduleHint(action: QuickScheduleAction, today: string): string {
+  ready();
+  return wasmQuickScheduleHint(action, today);
 }
 
 export type { FieldRow, FieldValueRow };

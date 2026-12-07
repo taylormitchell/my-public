@@ -2,11 +2,9 @@
 //! in the meantime, computed from what it holds, so every client predicts the same thing. What only the service knows, such as a
 //! repeating todo's next date, is not predicted; those paths come back as `pending` (ASY-02).
 
-use crate::dates::{add_days, days_from_civil, parse_date};
 use crate::json::{frontmatter, get, item_type, parent_path, text};
 use crate::rows::{merge_order, order_key};
 use crate::store::{Entry, Listing, Query, Store};
-use crate::todo::{read_schedule, schedule_state};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -95,7 +93,7 @@ fn run(store: &Store, request: Request) -> Prediction {
                 if item_type(&item) != "todo" {
                     continue;
                 }
-                match quick_schedule(get(frontmatter(&item), "schedule"), &action, &today) {
+                match crate::quick_schedule::quick_schedule(get(frontmatter(&item), "schedule"), &action, &today) {
                     Some(schedule) => prediction.items.push(PredictedItem { item: with_frontmatter(&item, "schedule", Value::Object(schedule)), path }),
                     None => prediction.pending.push(path),
                 }
@@ -207,66 +205,6 @@ fn with_frontmatter(item: &Value, key: &str, value: Value) -> Value {
     }
     next["frontmatter"][key] = value;
     next
-}
-
-/// The schedule a quick schedule action writes (`quickSchedule` in `src/shared/todo.ts`, SCH-04); None when it cannot be computed.
-fn quick_schedule(schedule: &Value, action: &str, today: &str) -> Option<Map<String, Value>> {
-    parse_date(today)?;
-    let item = serde_json::json!({ "frontmatter": { "schedule": schedule } });
-    let parsed = read_schedule(&item);
-    let current = schedule_state(parsed.as_ref(), today);
-    let on = current.from.is_some() && current.from == current.by;
-    let scheduled = parsed.as_ref().is_some_and(|parsed| parsed.from.is_some() || parsed.by.is_some());
-    let mut rest = schedule.as_object().cloned().unwrap_or_default();
-    let later_count = rest.shift_remove("laterCount").and_then(|count| count.as_f64()).unwrap_or(0.0);
-    let set = |rest: &mut Map<String, Value>, key: &str, value: Option<String>| match value {
-        Some(value) => drop(rest.insert(key.into(), Value::String(value))),
-        None => drop(rest.shift_remove(key)),
-    };
-    match action {
-        "today" | "tomorrow" => {
-            let date = if action == "today" { today.to_string() } else { add_days(today, 1)? };
-            set(&mut rest, "from", Some(date.clone()));
-            set(&mut rest, "by", Some(date));
-        }
-        "this-weekend" | "next-week" => {
-            let (year, month, day) = parse_date(today)?;
-            let weekday = (days_from_civil(year, month, day) + 4).rem_euclid(7);
-            let sunday = add_days(today, (7 - weekday) % 7)?;
-            if action == "this-weekend" {
-                let saturday = add_days(&sunday, -1)?;
-                set(&mut rest, "from", Some(if saturday.as_str() > today { saturday } else { today.to_string() }));
-                set(&mut rest, "by", Some(sunday));
-            } else {
-                let next_sunday = add_days(&sunday, 7)?;
-                let from = if on { None } else { current.from.clone() };
-                let by = match &from { Some(from) if *from > next_sunday => from.clone(), _ => next_sunday };
-                set(&mut rest, "from", from);
-                set(&mut rest, "by", Some(by));
-            }
-        }
-        "later" => {
-            let count = later_count + 1.0;
-            if count.fract() != 0.0 || !(1.0..=26.0).contains(&count) {
-                return None;
-            }
-            let anchor = current.by.clone().or_else(|| current.from.clone()).unwrap_or_else(|| today.to_string());
-            let moved = add_days(if anchor.as_str() > today { &anchor } else { today }, 1 << count as i64)?;
-            if on || !scheduled {
-                set(&mut rest, "from", Some(moved.clone()));
-                set(&mut rest, "by", Some(moved));
-            } else if current.by.is_none() {
-                set(&mut rest, "from", Some(moved));
-            } else {
-                let by = match &current.from { Some(from) if *from > moved => from.clone(), _ => moved };
-                set(&mut rest, "from", current.from.clone());
-                set(&mut rest, "by", Some(by));
-            }
-            rest.insert("laterCount".into(), serde_json::json!(count as i64));
-        }
-        _ => return None,
-    }
-    Some(rest)
 }
 
 /// `keys` taken out of `order` and put together at the placement (`withEntriesMoved`): `top`, `end`, or `above` and `below`

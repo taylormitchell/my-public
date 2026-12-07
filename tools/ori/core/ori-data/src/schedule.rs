@@ -31,6 +31,7 @@ pub fn days_between(from: &str, to: &str) -> Result<i64> {
 }
 
 static OFFSET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:in |\+)?([0-9]+) ?(d|day|days|w|wk|wks|week|weeks)$").unwrap());
+static NEXT_WEEK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^next ?(?:week|wk)$").unwrap());
 static WEEKDAY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:next |this )?([a-z]{3,9})$").unwrap());
 static NAMED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:([a-z]{3,}) ([0-9]{1,2})|([0-9]{1,2}) ([a-z]{3,}))(?: ([0-9]{4}))?$").unwrap());
 static FOUR_DIGITS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[0-9]{4}").unwrap());
@@ -58,7 +59,7 @@ fn local_date_of_instant(millis: i64) -> Option<String> {
 }
 
 /// A typed date as `normalizeScheduleDate` of `src/shared/todo.ts` reads it, relative to `as_of` (`YYYY-MM-DD`): `today`, `tomorrow`, `yesterday`,
-/// ISO dates, "+3d", "in 2 weeks", weekdays ("fri", "next friday"), "nov 12", "12 nov 2027", and ISO timestamps or `Y/M/D` and `M/D/Y` dates as the host's calendar date.
+/// ISO dates, "+3d", "in 2 weeks", weekdays ("fri", "next friday"), "next week" (the next Monday after `as_of`, as the Next week quick schedule sets), "nov 12", "12 nov 2027", and ISO timestamps or `Y/M/D` and `M/D/Y` dates as the host's calendar date.
 pub fn normalize_schedule_date(input: &str, as_of: &str) -> Option<String> {
     let as_of_date = parse_date(as_of).ok()?;
     let lowered = input.trim_matches(is_js_space).to_lowercase();
@@ -90,6 +91,9 @@ pub fn normalize_schedule_date(input: &str, as_of: &str) -> Option<String> {
     if let Some(offset) = OFFSET.captures(&text) {
         let count: i64 = offset[1].parse().ok()?;
         return from_as_of(count.checked_mul(if offset[2].starts_with('w') { 7 } else { 1 })?);
+    }
+    if NEXT_WEEK.is_match(&text) {
+        return ori_view::next_monday(as_of);
     }
     if let Some(word) = WEEKDAY.captures(&text) {
         if let Some(index) = WEEKDAY_NAMES.iter().position(|name| name.starts_with(&word[1])) {
@@ -394,6 +398,24 @@ pub fn complete_metadata(next: &mut Fields, completed: bool, as_of: Option<&str>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn next_week_is_the_next_monday_after_the_as_of_date() {
+        for (as_of, monday) in [("2026-12-05", "2026-12-07"), ("2026-12-06", "2026-12-07"), ("2026-12-07", "2026-12-14"), ("2026-12-02", "2026-12-07"), ("2026-12-30", "2027-01-04")] {
+            for input in ["next week", "Next Week", "NEXT WEEK", " next  week ", "next wk", "Next Wk", "nextweek", "nextwk", "next, week"] {
+                assert_eq!(normalize_schedule_date(input, as_of).as_deref(), Some(monday), "{input} on {as_of}");
+            }
+        }
+    }
+
+    #[test]
+    fn next_week_does_not_swallow_nearby_text() {
+        for input in ["next", "next weeks", "next month", "next year", "this week", "next weekend", "week", "nextweeks"] {
+            assert_eq!(normalize_schedule_date(input, "2026-12-05"), None, "{input}");
+        }
+        assert_eq!(normalize_schedule_date("next fri", "2026-12-05").as_deref(), Some("2026-12-11"));
+        assert_eq!(normalize_schedule_date("in 1 week", "2026-12-05").as_deref(), Some("2026-12-12"));
+    }
 
     #[test]
     fn reminder_keeps_the_wall_clock_across_clock_changes() {

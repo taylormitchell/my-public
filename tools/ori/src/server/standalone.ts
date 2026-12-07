@@ -4,11 +4,22 @@ import { serveStatic } from "hono/bun";
 import { createOriServer } from "./http";
 import { loadOriConfig } from "./config";
 import { createRunningClients, remoteRunningClients } from "./clients";
+import { AGENT_ACTIVITY_INTERVAL_MS, recordAgentActivity } from "./agent-activity";
+import { connectOpenCodeServer } from "../opencode/connection";
 
 const webRoot = process.env.ORI_WEB_ROOT ?? join(import.meta.dir, "../../dist/web");
 // Clients report here unless ORI_CLIENTS_URL names the service they share, as on my-pc.
 const clientsUrl = process.env.ORI_CLIENTS_URL;
-const app = createOriServer({ ...loadOriConfig(), runningClients: clientsUrl ? remoteRunningClients(clientsUrl) : createRunningClients() });
+const config = loadOriConfig();
+const app = createOriServer({ ...config, runningClients: clientsUrl ? remoteRunningClients(clientsUrl) : createRunningClients() });
+
+const recordActivity = () => recordAgentActivity({
+  root: config.root,
+  openCode: connectOpenCodeServer,
+  todos: async () => (await app.request("/api/query/evaluate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expression: "type:todo" }) })).json().then((list) => list.items),
+}).catch((error) => console.error("ori: recording agent activity failed", error));
+void recordActivity();
+setInterval(recordActivity, AGENT_ACTIVITY_INTERVAL_MS);
 
 const staticOptions = {
   root: webRoot,

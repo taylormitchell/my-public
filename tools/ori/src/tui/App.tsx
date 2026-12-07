@@ -424,7 +424,7 @@ const RUNNING_CLIENT_REPORT_MS = 2_000;
 export type DraftType = "text" | "todo" | "folder" | "file" | "md";
 
 /** An empty line survives only an explicit Escape on a text draft in the TUI (editing.md TUI profile, EDT-06). */
-const draftPolicy = (state: { layout: Parameters<typeof isFlatLayout>[0] }): DraftPolicy => ({ flat: isFlatLayout(state.layout), keepsEmptyLineOnLeave: false });
+const draftPolicy = (state: { layout: Parameters<typeof isFlatLayout>[0] }): DraftPolicy => ({ flat: isFlatLayout(state.layout) });
 
 const newDraftState = (draft: Draft, relativeRowKey?: string): DraftState => ({ kind: "new", key: draft.id, value: draft.text, depth: draft.depth, draft, relativeRowKey });
 
@@ -1472,7 +1472,7 @@ function OriSurface({
                  const current = draftRef.current;
                  if (overlay.mode !== "symlink" || current?.kind !== "new") return;
                  const symlink: Draft = { ...current.draft, type: "symlink", text: item.path, replacementChoice: { type: "symlink", targetPath: item.path } };
-                 runDraftStep(current, exitDraft(symlink, "escape", draftPolicy(store.getState())));
+                 runDraftStep(current, exitDraft(symlink, draftPolicy(store.getState())));
                 },
                async (replacement: OriBlankTextItemReplacementInput) => {
                  const item = await store
@@ -1646,7 +1646,7 @@ function OriSurface({
       draftRef.current &&
       (id === "history.undo" || id === "history.redo")
     ) {
-      await commitDraft(false, "leave");
+      await commitDraft(false);
       if (draftRef.current) return;
     }
     // Undo and Redo act on the history once the creations before them have their entries (EDT-09).
@@ -1819,7 +1819,7 @@ function OriSurface({
     event.preventDefault();
     store.getState().setStatus("Pasting text items");
     const pasted: Draft = { ...draft.draft, type: "text", text, pasteLines: true };
-    runDraftStep(draft, exitDraft(pasted, "escape", draftPolicy(store.getState())));
+    runDraftStep(draft, exitDraft(pasted, draftPolicy(store.getState())));
   });
 
   const setCommandQuery = (query: string) => {
@@ -2247,7 +2247,7 @@ function OriSurface({
     else selectPathNow(path);
   };
 
-  const commitDraft = async (continueCreating: boolean, how: "escape" | "leave" = "escape") => {
+  const commitDraft = async (continueCreating: boolean) => {
     if (draftCommitInFlight.current) return;
     const activeDraft = draftRef.current;
     if (!activeDraft) return;
@@ -2256,7 +2256,7 @@ function OriSurface({
       const policy = draftPolicy(store.getState());
       const step = continueCreating
         ? enterDraft(live, draftInputRef.current?.cursorOffset ?? live.text.length, policy)
-        : exitDraft(live, how, policy);
+        : exitDraft(live, policy);
       runDraftStep(activeDraft, step);
       return;
     }
@@ -2497,7 +2497,7 @@ function OriSurface({
     if (key.ctrl && key.name === "c") {
       // An active editor is committed first, and a failed commit cancels the quit (WSP-07).
       if (!draftRef.current) renderer.destroy();
-      else void commitDraft(false, "leave").then(() => { if (!draftRef.current) renderer.destroy(); });
+      else void commitDraft(false).then(() => { if (!draftRef.current) renderer.destroy(); });
       return;
     }
     const draft = draftRef.current;

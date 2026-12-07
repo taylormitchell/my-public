@@ -41,7 +41,7 @@ A page's constraints are its query's predicates and, inside a group, that group'
 | `schedule.from`; a group on it | From, by the same date choice |
 | `assignee:<URI>`, `owner:<text>`; a group on either | That value |
 | A Parent group | The folder the entry is created in |
-| `assigned:true`, `owned:true`, `blocked:true`, `review:true`, `booked:true`, `reminder:true`, `reminder.at`; a Type, Attention, Agent or `(none)` group; a group on `createdAt`, `activityAt` or another field | Nothing; the item does not fit |
+| `assigned:true`, `owned:true`, `blocked:true`, `review:true`, `booked:true`, `reminder:true`, `reminder.at`; a Type, Attention, Agent or `(none)` group; a group on `createdAt`, `activityAt`, `touchedAt` or another field | Nothing; the item does not fit |
 | Any other predicate | Not written; the check decides |
 
 Negations, `false` flags, `actionable:true` and `-status:done` are satisfied by a new todo's defaults. When a group and a predicate constrain the same field, the group's value is written first and the predicate then only judges it. From is never later than By (SCH-01).
@@ -50,11 +50,13 @@ Negations, `false` flags, `actionable:true` and `-status:done` are satisfied by 
 
 In a todo with a query, Add, Insert, paste and conversion create physical subtodos with nothing filled and nothing moved to the Todos destination, so such a todo has no By date unless the user sets one. Its type still follows the query's `type:` predicate (NEW-04). Why: ORI-129.
 
-**QRY-15 Recent activity.** A todo's activity time is the latest of when it was created, completed, last changed, and its newest comment was added. It can be matched, sorted and grouped like `createdAt`, so a query of open todos with activity in the last week shows what moved recently. A comment added to the todo moves it; a comment on another directory about it does not. The todo stays one row with no line for its comment, and its comments are not results unless the query asks (COM-12). Why: ORI-85, ORI-91, DEC-64, ORI-156.
+**QRY-15 Recent activity.** A todo's activity time is the latest of when it was created, completed, last changed, and its newest comment was added. It can be matched, sorted and grouped like `createdAt`, so a query of open todos with activity in the last week shows what moved recently. A comment added to the todo moves it; a comment on another directory about it does not. The todo stays one row with no line for its comment, and its comments are not results unless the query asks (COM-12). A todo's touched time is the later of its activity time and when the agent session it is assigned to was last active, so it also moves while an agent works on the todo without changing it. It too can be matched, sorted and grouped like `createdAt`, and gives the same order in every client. Agent activity reaches it within about five minutes; only the assignee's own activity counts, not a linked session's or that of sessions it started. Why: ORI-85, ORI-91, DEC-64, ORI-156, ORI-192.
 
 **QRY-16 Add query.** Add query… is offered on every folder and todo with no query, in its row menu, header menu and command search. It gives an empty expression, which matches everything, and opens it for editing (QRY-03). The item keeps its type, name, title and physical children, and its results show beside them. It is one undo step. Why: ORI-129.
 
 **QRY-17 Remove query.** Remove query is offered on every folder and todo with a query. It removes the expression and the result slots in the manual order, and keeps the sort, the group and the physical children's order. What remains is exactly the physical folder or todo; no result is deleted, because results were never stored in it. It is one undo step that brings the query and its slots back. Why: ORI-129.
+
+**QRY-18 Fields a newer version added.** A saved view can use a field this version of the app does not know, because a client may be older than the service that wrote the view. The view still lists, with a small notice on the page for each such field, "This view uses touchedAt, which this app version doesn't know yet". An unknown sort keeps the default order, an unknown group leaves the page ungrouped, and an unknown term in the expression is ignored, so it filters nothing. Writing an unknown field is still refused, and so is a retired one. Why: ORI-194.
 
 ## Context variants
 

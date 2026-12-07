@@ -61,7 +61,7 @@ type ComposeState = {
   /** True when Enter submitted the draft, so a new draft or the row takes focus next. */
   enterDraft(caret: number): boolean;
   /** Escape, or leaving the field by any other route. */
-  exitDraft(how: "escape" | "leave"): void;
+  exitDraft(): void;
   /** Backspace in the empty draft; true when it deleted the line. */
   backspaceDraft(): boolean;
 };
@@ -73,8 +73,7 @@ export function isSwitchingEditors(): boolean {
   return editorSwitches > 0;
 }
 
-/** Every exit keeps an empty line on the web (editing.md Web profile, EDT-06). */
-const policy = (): DraftPolicy => ({ flat: isFlatLayout(store.getState().layout), keepsEmptyLineOnLeave: true });
+const policy = (): DraftPolicy => ({ flat: isFlatLayout(store.getState().layout) });
 
 const placementSchema = z.object({ directoryPath: z.string(), relativeTo: z.string().optional(), position: z.enum(["top", "above", "below", "end"]) });
 const replacementChoiceSchema = z.discriminatedUnion("type", [
@@ -209,7 +208,7 @@ export const useCompose = create<ComposeState>((set, get) => {
 
     startDraft: ({ placement, depth, type, text = "", caret = 0 }) => {
       const start = () => {
-        get().exitDraft("leave");
+        get().exitDraft();
         const draft = newDraft({ placement, depth }, type ?? defaultDraftType(store.getState(), placement.directoryPath, text), text);
         set({ draft, recovery: false, editing: { key: draft.id, caret } });
         protectDraftAnchor(draft);
@@ -254,17 +253,17 @@ export const useCompose = create<ComposeState>((set, get) => {
       const draft = get().draft;
       if (!draft || draft.type !== choice.type || (!draft.replacesTextItem && choice.type !== "symlink" && choice.type !== "session-link")) return;
       set({ draft: { ...draft, text: displayText, replacementChoice: choice } });
-      get().exitDraft("escape");
+      get().exitDraft();
     },
     pasteDraft: (text) => {
       const draft = get().draft;
       if (!draft) return;
       set({ draft: { ...draft, type: "text", text, pasteLines: true } });
-      get().exitDraft("escape");
+      get().exitDraft();
     },
 
     enterDraft: (caret) => { const draft = active(); return draft ? run(draft, enterDraft(draft, caret, policy())) : false; },
-    exitDraft: (how) => { const draft = active(); if (draft) run(draft, exitDraft(draft, how, policy())); },
+    exitDraft: () => { const draft = active(); if (draft) run(draft, exitDraft(draft, policy())); },
     backspaceDraft: () => { const draft = active(); return draft ? run(draft, backspaceDraft(draft)) : false; },
   };
 });

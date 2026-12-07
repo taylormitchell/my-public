@@ -6,7 +6,7 @@ function dateLabel(date: string): string {
   return formatCalendarDate(date, "weekday-year");
 }
 
-/** A native date input on touch screens; a typed date ("fri", "nov 12", "2026-11-12") on desktop. */
+/** A native date input on touch screens; a typed date ("fri", "next week", "nov 12", "2026-11-12") on desktop. */
 export function DateField({ label, value, placeholder, autoFocus, onChange }: { label: string; value: string; placeholder?: string; autoFocus?: boolean; onChange(date: string, valid: boolean): void }) {
   const desktop = useDesktop();
   const [text, setText] = useState(value);

@@ -57,6 +57,20 @@ pub enum LinkTarget {
 pub struct Link {
     pub uri: String,
     pub target: Option<LinkTarget>,
+    pub metadata: Vec<LinkMetadata>,
+}
+
+#[derive(uniffi::Record)]
+pub struct LinkMetadata {
+    pub key: String,
+    pub value: String,
+}
+
+/// The text of a `.uri` file for a URI and its metadata (LNK-12).
+#[uniffi::export]
+pub fn link_file_text(uri: String, metadata: Vec<LinkMetadata>) -> String {
+    let metadata: Vec<data::LinkMetadata> = metadata.into_iter().map(|field| data::LinkMetadata { key: field.key, value: field.value }).collect();
+    data::link_file_text(&uri, &metadata)
 }
 
 #[derive(uniffi::Record)]
@@ -176,7 +190,7 @@ impl From<data::Item> for Item {
             target_path: item.target_path,
             title: item.title,
             frontmatter_json: serde_json::Value::Object(item.frontmatter).to_string(),
-            link: item.link.map(|link| Link { uri: link.uri, target: link.target.map(Into::into) }),
+            link: item.link.map(|link| Link { uri: link.uri, target: link.target.map(Into::into), metadata: link.metadata.into_iter().map(|field| LinkMetadata { key: field.key, value: field.value }).collect() }),
             assignee: item.assignee.map(Into::into),
             review_link: item.review_link.map(Into::into),
             session_links: item.session_links.into_iter().map(Into::into).collect(),
@@ -246,7 +260,7 @@ fn unavailable_sessions(value: &mut serde_json::Value) {
                 }
             }
             for (key, child) in object.iter_mut() {
-                if matches!(key.as_str(), "directory" | "entries" | "item" | "target") {
+                if matches!(key.as_str(), "directory" | "entries" | "items" | "children" | "item" | "query" | "target") {
                     unavailable_sessions(child);
                 }
             }
@@ -636,6 +650,12 @@ pub fn view_draft(request: String) -> Result<String, EngineError> {
     view::draft(&request).map_err(invalid)
 }
 
+/// What a quick schedule tile shows under its name (`today`, `tomorrow`, `this-weekend`, `next-week`, `later`).
+#[uniffi::export]
+pub fn view_quick_schedule_hint(action: String, today: String) -> String {
+    view::quick_schedule_hint(&action, &today)
+}
+
 /// The label of each todo display state, as a JSON object.
 #[uniffi::export]
 pub fn view_state_labels() -> String {
@@ -659,5 +679,11 @@ mod tests {
         unavailable_sessions(&mut listing);
         assert_eq!(listing["entries"][0]["assignee"]["session"]["availability"], "unavailable");
         assert!(listing["entries"][1]["link"].get("session").is_none());
+
+        let todo = json!({"path": "q/todo", "assignee": {"uri": "opencode://session/ses_1", "target": {"kind": "opencode-session", "sessionId": "ses_1"}}});
+        let mut query = json!({"query": {"path": "q"}, "children": [todo.clone()], "items": [todo]});
+        unavailable_sessions(&mut query);
+        assert_eq!(query["items"][0]["assignee"]["session"]["availability"], "unavailable");
+        assert_eq!(query["children"][0]["assignee"]["session"]["availability"], "unavailable");
     }
 }

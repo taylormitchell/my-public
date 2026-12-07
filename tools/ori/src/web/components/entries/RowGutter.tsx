@@ -6,9 +6,13 @@ import { Icon } from "../ui/Icon";
 import { useListRows } from "./list";
 
 /** Desktop hover controls in the margin left of a row: insert beside it, and drag or open its actions. */
+export function rowName(row: ItemRow | TextItemRow): string {
+  return row.kind === "item" ? displayTitle(row.item) : parseDirectoryText(row.rawText).text.trim() || "text item";
+}
+
 export function RowGutter({ row }: { row: ItemRow | TextItemRow }) {
   const listRows = useListRows();
-  const name = row.kind === "item" ? displayTitle(row.item) : parseDirectoryText(row.rawText).text.trim() || "text item";
+  const name = rowName(row);
   return (
     <span className="row-gutter" data-component="gutter" data-no-select>
       {canInsertDraft(row) ? (

@@ -291,7 +291,7 @@ export interface OriStoreState {
     position: "top" | "above" | "below" | "end";
     onCreated?: (path: string) => void;
   }): Promise<OriItem | null>;
-  /** Adds a file to a folder as one undo step: editable text becomes a file, anything else a link to a Dropbox copy (LNK-17). */
+  /** Adds a file to a folder as one undo step: editable text becomes a file, a database a link, anything else a plain file (LNK-17). */
   addFile(input: { parentPath: string; file: File }): Promise<OriItem | null>;
   createDatabase(input: { parentPath: string; name: string }): Promise<OriItem | null>;
   renameItem(
@@ -907,6 +907,7 @@ export function createOriStore(
         hiddenPaths: query.hiddenPaths,
         filteredPaths: query.filteredPaths,
         truncated: false,
+        notices: query.notices,
       });
       set((state) => ({
         queriesByPath: { ...state.queriesByPath, [path]: query },

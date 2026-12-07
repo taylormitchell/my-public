@@ -1,16 +1,18 @@
 // The look seed: `bun src/desktop/look-server.ts [port]` (from `tools/ori`, after `bun run build:web`) builds a fresh workspace
 // in /tmp/ori-look-<port>/my and serves Ori's API and the built web app over it on 127.0.0.1, so the native app and web desktop
-// draw the same pages for the look pass's snapshot pairs (`scripts/look-pairs.sh`).
-import { rm } from "node:fs/promises";
+// draw the same pages for the look pass's snapshot pairs (`scripts/look-pairs.sh`). Port 0 takes a free port and a fresh
+// directory, and ORI_LOOK_WEB serves another web build (scripts/parity-web.ts).
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRunningClients } from "@my/ori/server/clients";
 import { createOriServer } from "@my/ori/server/http";
 import { buildLookSeed, withSessions, type Answered } from "./look-seed";
 
 const port = Number(process.argv[2] ?? 4790);
-const run = `/tmp/ori-look-${port}`;
+const run = port ? `/tmp/ori-look-${port}` : await mkdtemp(join(tmpdir(), "ori-look-"));
 const root = join(run, "my");
-const web = join(import.meta.dir, "../../dist/web");
+const web = process.env.ORI_LOOK_WEB ?? join(import.meta.dir, "../../dist/web");
 process.env.ORI_HOST ??= "ori-look";
 process.env.ORI_DB_HOST ??= process.env.ORI_HOST;
 process.env.ORI_DB_ROOT ??= join(run, "db");

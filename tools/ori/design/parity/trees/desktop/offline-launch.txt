@@ -1,0 +1,93 @@
+- sidebar-toggle (toggle)
+- item-search (search)
+- draft (create)
+- favourites
+  - favourite [path:home] (item.open)
+  - favourite [path:views/Open%20todos] (item.open)
+- main-area
+  - pane
+    - tab (select)
+    - history
+    - history
+    - location
+    - header-menu (menu)
+    - page [kind:folder state:ideal]
+      - identity-line
+      - metadata-drawer [place:page state:closed] (toggle)
+      - contents [kind:entries state:ideal]
+        - item [path:home/kitchen-renovation.md placement:placed type:heading] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - label [type:heading]
+          - fold (toggle)
+          - open-control (item.open)
+        - item [path:home/quotes-are-due-by-friday-compare.md placement:placed type:text] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - label [type:text]
+          - open-control (item.open)
+        - item [path:home/call-the-plumber placement:placed type:todo] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:ready type:todo] (todo.toggle)
+          - label [type:todo] (rename)
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:home/pick-the-tiles placement:placed type:todo] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:active type:todo] (todo.toggle)
+          - label [type:todo] (rename)
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:home/order-the-cabinets placement:placed type:todo] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:ready type:todo] (todo.toggle)
+          - label [type:todo] (rename)
+          - chip [format:absolute kind:overdue place:after-label presence:standing]
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:home/plan-the-trip placement:placed type:todo] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:ready type:todo] (todo.toggle)
+          - label [type:todo] (rename)
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:home/receipts placement:placed type:folder] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [type:folder] (item.open)
+          - label [type:folder] (rename)
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:home/notes.md placement:placed type:file] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [type:file] (item.open)
+          - label [type:file] (rename)
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:home/later.md placement:placed type:heading] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - label [type:heading]
+          - fold (toggle)
+          - open-control (item.open)
+        - item [path:home/repaint-the-hallway-once-the-dust.md placement:placed type:text] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - label [type:text]
+          - open-control (item.open)
+        - filtered-row (toggle)

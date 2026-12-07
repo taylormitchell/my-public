@@ -104,7 +104,7 @@ pub trait OriClient: Send + Sync {
     }
 
     /// Adds a file from its bytes to the folder at `parent`, as the server's `/fs/add` does (editable text becomes a workspace
-    /// file, a SQLite database goes to Ori's database home, anything else to Dropbox with a link file); returns the item.
+    /// file, a SQLite database goes to Ori's database home, anything else a plain file); returns the item.
     fn add_file(&self, parent: &str, name: &str, bytes: &[u8]) -> Result<Value> {
         let served = self.serve("POST", &format!("/fs/add?parentPath={}&name={}", percent_encode(parent), percent_encode(name)), "application/octet-stream", bytes);
         let answer: Value = serde_json::from_slice(&served.body).unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&served.body).into_owned()));

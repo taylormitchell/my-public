@@ -1,6 +1,6 @@
 //! Labels and links: how an entry's text reads, and how link files and URIs parse.
 
-use crate::model::{EntryKind, Item, Link, LinkTarget};
+use crate::model::{EntryKind, Item, Link, LinkMetadata, LinkTarget};
 use percent_encoding::percent_decode_str;
 use regex::Regex;
 use std::sync::LazyLock;
@@ -146,7 +146,7 @@ pub fn parse_link(input: &str) -> Option<Link> {
         return None;
     }
     let url = Url::parse(uri).ok()?;
-    let other = || Link { uri: uri.to_string(), target: None };
+    let other = || Link { uri: uri.to_string(), target: None, metadata: vec![] };
     match url.scheme() {
         "ori" => parse_heading_link(&url, uri),
         "opencode-session" | "opencode" => {
@@ -171,6 +171,7 @@ pub fn parse_link(input: &str) -> Option<Link> {
             SESSION_ID.is_match(session).then(|| Link {
                 uri: format!("opencode://session/{session}"),
                 target: Some(LinkTarget::OpencodeSession { session_id: session.to_string() }),
+                metadata: vec![],
             })
         }
         _ => Some(other()),
@@ -188,10 +189,101 @@ fn parse_heading_link(url: &Url, uri: &str) -> Option<Link> {
         && valid_item_path(&entry_path, false)
         && entry_path.ends_with(".md")
         && (parent_path(&entry_path) == directory_path || (is_comment_path(&entry_path) && comment_directory_path(&entry_path) == directory_path));
-    ok.then(|| Link { uri: uri.to_string(), target: Some(LinkTarget::OriHeading { directory_path, entry_path }) })
+    ok.then(|| Link { uri: uri.to_string(), target: Some(LinkTarget::OriHeading { directory_path, entry_path }), metadata: vec![] })
 }
 
-/// The first URI of a link file in `text/uri-list` form; comment and blank lines are skipped.
+/// A link file in `text/uri-list` form (LNK-12): the link is its first line that is neither blank nor a `#` comment, and each `# key: value` comment, before or after it, is metadata. Lines of one key join with `\n` in order; other comments are ignored.
 pub fn parse_link_file_text(source: &str) -> Option<Link> {
-    source.split('\n').find(|line| !line.trim().is_empty() && !line.starts_with('#')).and_then(|line| parse_link(line.trim()))
+    let mut uri = None;
+    let mut metadata: Vec<LinkMetadata> = vec![];
+    for line in source.split('\n') {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        if let Some(comment) = line.strip_prefix('#') {
+            let Some((key, value)) = metadata_line(comment) else { continue };
+            match metadata.iter_mut().find(|field| field.key == key) {
+                Some(field) => {
+                    field.value.push('\n');
+                    field.value.push_str(value);
+                }
+                None => metadata.push(LinkMetadata { key, value: value.to_string() }),
+            }
+        } else if uri.is_none() && !line.trim().is_empty() {
+            uri = Some(line.trim());
+        }
+    }
+    let mut link = parse_link(uri?)?;
+    link.metadata = metadata;
+    Some(link)
+}
+
+/// `key: value` after a comment's `#`: the key is letters, digits, `-` and `_`, read in lower case, and one space after the `#` and after the colon is dropped.
+fn metadata_line(comment: &str) -> Option<(String, &str)> {
+    let (key, value) = comment.strip_prefix(' ').unwrap_or(comment).split_once(':')?;
+    let valid = !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    valid.then(|| (key.to_ascii_lowercase(), value.strip_prefix(' ').unwrap_or(value)))
+}
+
+/// The text of a link file (LNK-12): the URI line first, then `# key: value` for each line of each value; empty values are left out.
+pub fn link_file_text(uri: &str, metadata: &[LinkMetadata]) -> String {
+    let mut text = format!("{}\n", uri.trim());
+    for LinkMetadata { key, value } in metadata.iter().filter(|field| !field.value.is_empty()) {
+        for line in value.replace("\r\n", "\n").replace('\r', "\n").split('\n') {
+            text.push_str(&if line.is_empty() { format!("# {key}:\n") } else { format!("# {key}: {line}\n") });
+        }
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn field(key: &str, value: &str) -> LinkMetadata {
+        LinkMetadata { key: key.into(), value: value.into() }
+    }
+
+    #[test]
+    fn reads_an_old_one_line_file() {
+        let link = parse_link_file_text("https://example.com/a\n").unwrap();
+        assert_eq!(link.uri, "https://example.com/a");
+        assert!(link.metadata.is_empty());
+        assert_eq!(parse_link_file_text("https://example.com/#section").unwrap().uri, "https://example.com/#section");
+        assert_eq!(parse_link_file_text("# only a comment\n"), None);
+    }
+
+    #[test]
+    fn reads_metadata_before_and_after_the_uri() {
+        let link = parse_link_file_text("# title: Quote Leap\nhttps://example.com/a\n# description: A post\n# saved from the web\n").unwrap();
+        assert_eq!(link.uri, "https://example.com/a");
+        assert_eq!(link.metadata, vec![field("title", "Quote Leap"), field("description", "A post")]);
+    }
+
+    #[test]
+    fn joins_a_multi_line_selection() {
+        let link = parse_link_file_text("https://example.com/a\n# selection: first line\n# selection:\n# selection:   indented\n# note: n\n").unwrap();
+        assert_eq!(link.metadata, vec![field("selection", "first line\n\n  indented"), field("note", "n")]);
+    }
+
+    #[test]
+    fn keeps_hashes_and_colons_inside_values() {
+        let link = parse_link_file_text("https://example.com/#top\n# title: C# tips: part #2\n# Note to self: not metadata\n").unwrap();
+        assert_eq!(link.uri, "https://example.com/#top");
+        assert_eq!(link.metadata, vec![field("title", "C# tips: part #2")]);
+    }
+
+    #[test]
+    fn skips_blank_lines_and_reads_crlf() {
+        let link = parse_link_file_text("\r\n# Title: Page\r\n\r\n  https://example.com/a  \r\n\r\n# selection: one\r\n# selection: two\r\nhttps://example.com/b\r\n").unwrap();
+        assert_eq!(link.uri, "https://example.com/a");
+        assert_eq!(link.metadata, vec![field("title", "Page"), field("selection", "one\ntwo")]);
+    }
+
+    #[test]
+    fn writes_the_uri_first_and_round_trips() {
+        let metadata = vec![field("title", "C# tips"), field("description", ""), field("selection", "a\r\n\n# b"), field("note", "x: y")];
+        let text = link_file_text("https://example.com/a", &metadata);
+        assert_eq!(text, "https://example.com/a\n# title: C# tips\n# selection: a\n# selection:\n# selection: # b\n# note: x: y\n");
+        let link = parse_link_file_text(&text).unwrap();
+        assert_eq!(link.metadata, vec![field("title", "C# tips"), field("selection", "a\n\n# b"), field("note", "x: y")]);
+    }
 }

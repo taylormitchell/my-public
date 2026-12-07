@@ -2,6 +2,7 @@
 // Each suite gets its own run directory under /tmp/ori-ios-e2e/: a folder Tide store, a host device with a fresh fixture (`host.ts`) and the app's replica. The app never opens R2 or reaches my-pc in this mode (docs/IOS.md, "UI tests").
 import { existsSync } from "node:fs";
 import { appendFile, mkdir, rm } from "node:fs/promises";
+import { useSimulator } from "@my/libraries/ios-simulator";
 
 const here = import.meta.dir;
 const root = "/tmp/ori-ios-e2e";
@@ -12,13 +13,13 @@ const flag = (name: string) => args.includes(name);
 const suites = args.filter((a) => [...allSuites, "ParityStories"].includes(a));
 const only = args.includes("--test") ? `/${args[args.indexOf("--test") + 1]}` : "";
 const backends = ["rust"];
-const simulator = process.env.ORI_SIM || "iPhone 17 Pro";
 const bundleId = "org.taylormitchell.ori";
 const logDir = `${root}/logs`;
 await mkdir(logDir, { recursive: true });
 
 const build = Bun.spawnSync(["bun", `${here}/../build.ts`, "test", ...(flag("--no-core") ? ["--no-core"] : [])], { stdout: "inherit", stderr: "inherit" });
 if (build.exitCode !== 0) throw new Error("the build failed");
+const simulator = (await useSimulator("ori", { name: process.env.ORI_SIM, boot: true })).name;
 
 type Result = { suite: string; backend: string; ok: boolean; log: string };
 const results: Result[] = [];
@@ -42,7 +43,6 @@ async function runSuite(suite: string, backend: string): Promise<Result> {
     await mkdir(shots, { recursive: true });
     // Uninstalling drops the app's files, but the simulator's preferences daemon keeps its settings (groupings, layouts, recents) and
     // hands them to the next install, so they are deleted through it as well.
-    Bun.spawnSync(["xcrun", "simctl", "bootstatus", simulator, "-b"]);
     Bun.spawnSync(["xcrun", "simctl", "uninstall", simulator, bundleId]);
     Bun.spawnSync(["xcrun", "simctl", "spawn", simulator, "defaults", "delete", bundleId]);
     const test = Bun.spawnSync(

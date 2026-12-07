@@ -8,13 +8,14 @@ import { clearRecovery, readRecovery, registerEditorLeaveGuard, writeRecovery } 
 import { canOpenRow } from "../../lib/item";
 import { runRowAction } from "../../lib/actions";
 import { keepKeyboardOpen } from "../../lib/keyboard";
+import type { Node } from "../../../client/screen-types";
 import { contentEditKey, type ItemRow } from "../../../client/rows";
 import { variantPath, variantType } from "../../lib/components";
 import { renderMarkdown } from "../../lib/markdown";
 import { remoteFilePath } from "../../../shared/remote-file";
 import { followMarkdownLink, restoreLineEndings } from "../page/FileContents";
 import { autosize, indentStyle } from "./list";
-import { ItemRowView } from "./ItemRowView";
+import { ScreenRow } from "./ScreenRow";
 import { RowGutter } from "./RowGutter";
 import { Icon } from "../ui/Icon";
 import { ItemImage } from "../ui/ItemImage";
@@ -50,7 +51,7 @@ function OpenControl({ row }: { row: ItemRow }) {
 }
 
 /** An entry shown as its content in Document: rendered Markdown or plain text that edits in place, or a picture. */
-export function ContentRowView({ row }: { row: ItemRow }) {
+export function ContentRowView({ row, node }: { row: ItemRow; node: Node | undefined }) {
   const item = row.item;
   const renaming = useCompose((state) => state.editing?.key === row.key);
   const editing = useCompose((state) => state.editing?.key === contentEditKey(row.key) ? state.editing : null);
@@ -62,7 +63,8 @@ export function ContentRowView({ row }: { row: ItemRow }) {
     if (!isImage && !editing) void store.getState().retryExpansion(item.path);
   }, [isImage, item.path, listing]);
 
-  if (renaming) return <ItemRowView row={row} />;
+  const asRow = node ? <ScreenRow row={row} node={node} /> : null;
+  if (renaming) return asRow;
   if (isImage) {
     return (
       <div className="row content-row image-row" data-row-key={row.key} style={indentStyle(row.depth)}>
@@ -73,7 +75,7 @@ export function ContentRowView({ row }: { row: ItemRow }) {
     );
   }
   if (!content) return <div className="row loading-row content-row" data-row-key={row.key} style={indentStyle(row.depth)} role="status">Loading…</div>;
-  if (content.body === null || content.truncated || content.contentHash === null) return <ItemRowView row={row} />;
+  if (content.body === null || content.truncated || content.contentHash === null) return asRow;
   const text = content.body.replace(/\r\n/g, "\n");
   if (editing) return <ContentEditor row={row} text={text} source={content.body} hash={content.contentHash} caret={editing.caret} />;
   const edit = (caret: number) => {

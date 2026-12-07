@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useOriStore, type TodoBulkPatch } from "../../../client/store";
 import { todoReminderAtFromItem, type OriItem } from "../../../client/types";
-import { formatCalendarDate, normalizeRepeat, normalizeScheduleDate, quickSchedule, scheduleSummary, statusLabel, todayLocalDate, TODO_STATUS_VALUES } from "../../../shared/todo";
+import { normalizeRepeat, normalizeScheduleDate, scheduleSummary, statusLabel, todayLocalDate, TODO_STATUS_VALUES } from "../../../shared/todo";
+import { quickScheduleHint } from "../../../client/view";
 import { store } from "../../lib/api";
 import { reminderLabel } from "../../../shared/reminder";
 import { todoSchedule, todoStatus } from "../../../client/types";
@@ -180,7 +181,7 @@ export function ScheduleSheet({ paths }: { paths: string[] }) {
       {!missing ? (
         <div className="schedule-quick">
           {QUICK_SCHEDULES.map(({ action, label }) => {
-            const hint = quickScheduleHint(action, today);
+            const hint = quickScheduleHint(action, today) || null;
             return (
               <button
                 key={action}
@@ -296,12 +297,6 @@ function ScheduleRow({ icon, label, value, open, onToggle, children }: { icon: I
 
 function capitalize(value: string): string {
   return value[0]!.toUpperCase() + value.slice(1);
-}
-
-function quickScheduleHint(action: (typeof QUICK_SCHEDULES)[number]["action"], today: string): string | null {
-  if (action === "later") return null;
-  const date = quickSchedule(undefined, action, today).by!;
-  return action === "today" || action === "tomorrow" ? formatCalendarDate(date, "weekday") : `by ${formatCalendarDate(date, date.slice(0, 4) === today.slice(0, 4) ? "day" : "year")}`;
 }
 
 /** `datetime-local` value for an instant, in this device's time zone. */

@@ -1,6 +1,6 @@
 //! The engine's query surface: index upkeep, `evaluate`, `search`, and the results of a query folder's listing.
 
-use super::{collate_compare, field_value, listing_groups, merge_order, pin_results, sort_items, Clock, DateContext, Field, GroupRow, Matcher, Query, Relations, SlotKind, Sort, Subject};
+use super::{collate_compare, field_value, listing_groups, merge_order, pin_results, sort_items, Clock, DateContext, Field, GroupRow, Matcher, Query, Relations, SlotKind, Sort, Subject, is_unknown_field, unknown_field_notice};
 use crate::engine::{normalize, Engine};
 use crate::index::{Checkpoint, Index, IndexStatus};
 use crate::model::*;
@@ -41,6 +41,8 @@ pub(crate) struct Page {
     pub hidden_paths: Vec<String>,
     pub filtered_paths: Vec<String>,
     pub group: Option<ListingGroups>,
+    /// Notices a client shows beside the page: what a saved view asks that this engine cannot do yet.
+    pub notices: Vec<String>,
 }
 
 /// Groupings the clients make themselves; a saved group on one of these is not a field to group by.
@@ -84,6 +86,7 @@ impl Engine {
         } else if !self.building.load(Ordering::SeqCst) && index.ignore_policy()?.as_deref() != Some(self.ignore_policy().as_str()) {
             index.build(self)?;
         }
+        index.set_activity(self.agent_activity());
         work(index)
     }
 
@@ -167,7 +170,7 @@ impl Engine {
                 let path = normalize(path)?;
                 let host = self.backed(&path)?.ok_or_else(|| self.not_found(&path))?;
                 let metadata = self.metadata_fields(&host.absolute);
-                self.query_results(&host.item, &metadata, &HashSet::new(), &clock, None)?
+                self.query_results(&host.item, &metadata, &HashSet::new(), &clock, None).map(|(items, blocked, _)| (items, blocked))?
             }
             None => {
                 let matches = self.matching(&Query::parse("")?, &clock, &HashSet::new(), None)?;
@@ -381,15 +384,24 @@ impl Engine {
         let (mut hidden_paths, mut filtered_paths) = visibility::partition(&own_subjects, &hidden_expression, &filter_expression, &clock, &mut resolve)?;
         drop(own_subjects);
         let mut entries = own;
+        let mut notices = Vec::new();
         if has_query(directory) {
-            let (rows, hidden, filtered) = self.query_rows(directory, entries, metadata, &clock, (&hidden_expression, &filter_expression), &mut resolve, options.entry_paths.as_deref())?;
+            let (rows, hidden, filtered, found) = self.query_rows(directory, entries, metadata, &clock, (&hidden_expression, &filter_expression), &mut resolve, options.entry_paths.as_deref())?;
             entries = rows;
+            notices = found;
             hidden_paths.extend(hidden);
             filtered_paths.extend(filtered);
         }
         let omitted: HashSet<&String> = hidden_paths.iter().chain(&filtered_paths).collect();
         entries.retain(|entry| options.include_hidden || !omitted.contains(&entry.item.path));
         let field = saved_field(directory, "group").filter(|field| !CLIENT_GROUPINGS.contains(field));
+        if let Some(field) = field.filter(|field| is_unknown_field(field)) {
+            let notice = unknown_field_notice(field);
+            if !notices.contains(&notice) {
+                notices.push(notice);
+            }
+        }
+        let field = field.filter(|field| !is_unknown_field(field));
         let group = field.map(|field| {
             let folded: HashSet<&String> = filtered_paths.iter().collect();
             let rows: Vec<GroupRow> = entries
@@ -399,31 +411,45 @@ impl Engine {
                     path: &entry.item.path,
                     frontmatter: (entry.presentation_kind == Presentation::Entry).then_some(&entry.item.frontmatter),
                     activity_at: entry.item.activity_at.as_ref().and_then(|at| at.as_deref()),
+                    touched_at: entry.item.touched_at.as_ref().and_then(|at| at.as_deref()),
                     own: !entry.is_result,
                 })
                 .collect();
             let today = options.as_of.clone().unwrap_or_else(crate::schedule::today);
             listing_groups(&rows, field, saved_field(directory, "sort"), &today)
         });
-        Ok(Page { entries, hidden_paths, filtered_paths, group })
+        Ok(Page { entries, hidden_paths, filtered_paths, group, notices })
     }
 
     /// A query folder's results as its page shows them: matched, sorted and pinned by the `/path` slots of its order, each with its blocked state.
     /// With `only`, just the results among those paths, which a client re-reading what a write changed asks for.
-    pub(crate) fn query_results(&self, directory: &Item, metadata: &Fields, own_paths: &HashSet<String>, clock: &Clock, only: Option<&[String]>) -> Result<(Vec<Item>, HashMap<String, bool>)> {
+    pub(crate) fn query_results(&self, directory: &Item, metadata: &Fields, own_paths: &HashSet<String>, clock: &Clock, only: Option<&[String]>) -> Result<(Vec<Item>, HashMap<String, bool>, Vec<String>)> {
         let expression = directory.frontmatter.get("query").and_then(Value::as_str).unwrap_or_default();
-        let sort = Sort::parse(directory.frontmatter.get("sort").and_then(Value::as_str))?;
+        let (sort, unknown_sort) = Sort::parse_known(directory.frontmatter.get("sort").and_then(Value::as_str))?;
+        let mut unknown: Vec<String> = unknown_sort.into_iter().collect();
         if let Some(group) = directory.frontmatter.get("group").and_then(Value::as_str).filter(|group| !group.is_empty()) {
-            validate_group(group)?;
+            if is_unknown_field(group) {
+                unknown.push(group.to_string());
+            } else {
+                validate_group(group)?;
+            }
         }
         let order = stored_order(metadata);
         let pinned: Vec<&str> = order.iter().filter_map(|key| key.strip_prefix('/')).collect();
-        let query = Query::parse(expression)?;
+        let (query, unknown_terms) = Query::parse_known(expression)?;
+        unknown.extend(unknown_terms);
+        let mut notices: Vec<String> = Vec::new();
+        for field in unknown {
+            let notice = unknown_field_notice(&field);
+            if !notices.contains(&notice) {
+                notices.push(notice);
+            }
+        }
         let matches = self.matching(&query, clock, own_paths, only)?;
         let blocked: HashMap<String, bool> = matches.iter().map(|(item, blocked)| (item.path.clone(), *blocked)).collect();
         let items: Vec<Item> = matches.into_iter().map(|(item, _)| item).collect();
         let sorted = sort_items(items, |item| subject(&blocked, item), sort.as_ref(), clock)?;
-        Ok((pin_results(sorted, |item| &item.path, &pinned), blocked))
+        Ok((pin_results(sorted, |item| &item.path, &pinned), blocked, notices))
     }
 
     fn query_rows(
@@ -435,10 +461,10 @@ impl Engine {
         expressions: (&str, &str),
         resolve: &mut dyn FnMut(&Query) -> Result<Relations>,
         only: Option<&[String]>,
-    ) -> Result<(Vec<Entry>, Vec<String>, Vec<String>)> {
+    ) -> Result<(Vec<Entry>, Vec<String>, Vec<String>, Vec<String>)> {
         let order = stored_order(metadata);
         let own_paths: HashSet<String> = own.iter().map(|entry| entry.item.path.clone()).collect();
-        let (items, blocked) = self.query_results(directory, metadata, &own_paths, clock, only)?;
+        let (items, blocked, notices) = self.query_results(directory, metadata, &own_paths, clock, only)?;
         let subjects: Vec<Subject> = items.iter().map(|item| subject(&blocked, item)).collect();
         let (hidden, filtered) = visibility::partition(&subjects, expressions.0, expressions.1, clock, resolve)?;
         drop(subjects);
@@ -461,6 +487,6 @@ impl Engine {
                 }),
             })
             .collect();
-        Ok((rows, hidden, filtered))
+        Ok((rows, hidden, filtered, notices))
     }
 }

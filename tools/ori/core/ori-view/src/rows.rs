@@ -284,7 +284,13 @@ fn is_text_file(item: &Value) -> bool {
 }
 
 pub(crate) fn is_expandable(item: &Value) -> bool {
-    (is_directory(item) && item_type(item) != "error") || is_text_file(item) || todo::has_session_link(item) || (item_type(item) != "error" && get(item, "hasChildren").as_bool().unwrap_or(false))
+    (is_directory(item) && item_type(item) != "error") || is_text_file(item) || todo::has_session_link(item) || !link_metadata(item).is_empty() || (item_type(item) != "error" && get(item, "hasChildren").as_bool().unwrap_or(false))
+}
+
+/// A link file's `# key: value` metadata (LNK-12), in file order.
+fn link_metadata(item: &Value) -> Vec<(&str, &str)> {
+    let fields = get(get(item, "link"), "metadata").as_array().map(Vec::as_slice).unwrap_or_default();
+    fields.iter().filter_map(|field| Some((field.get("key")?.as_str()?, field.get("value")?.as_str()?))).filter(|(_, value)| !value.trim().is_empty()).collect()
 }
 
 pub(crate) fn heading_level(raw: &str) -> Option<usize> {
@@ -612,7 +618,10 @@ fn expansion_content_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref:
         return file_preview_rows(ctx, row_key, path, depth);
     }
     if get(item, "link").get("session").is_some_and(|session| !session.is_null()) {
-        return session_rows(item, depth + 1);
+        return session_rows(item, depth + 1).into_iter().chain(link_metadata_rows(item, depth + 1)).collect();
+    }
+    if !link_metadata(item).is_empty() {
+        return link_metadata_rows(item, depth + 1);
     }
     if ctx.store.listings.contains_key(path) {
         return directory_rows(ctx, path, depth + 1, ancestors);
@@ -667,6 +676,31 @@ fn session_rows(item: &Value, depth: usize) -> Vec<Row> {
         rows.push(detail("session-id", "Session", session_id));
     }
     rows
+}
+
+/// A detail row for each nonblank line of each metadata value, the first labelled with the key, so a multi-line selection keeps its lines on every client.
+fn link_metadata_rows(item: &Value, depth: usize) -> Vec<Row> {
+    let path = json::path(item);
+    let mut rows = vec![];
+    for (key, value) in link_metadata(item) {
+        let label = link_metadata_label(key);
+        for (index, line) in value.split('\n').filter(|line| !line.trim().is_empty()).enumerate() {
+            let label = if index == 0 { label.clone() } else { String::new() };
+            rows.push(Row::Detail { key: format!("link-{key}-{index}:{path}"), label, value: line.into(), depth });
+        }
+    }
+    rows
+}
+
+fn link_metadata_label(key: &str) -> String {
+    match key {
+        "canonical" => "Canonical URL".into(),
+        _ => {
+            let words = key.replace(['-', '_'], " ");
+            let mut chars = words.chars();
+            chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
+        }
+    }
 }
 
 fn query_view_rows(ctx: &Ctx, query_path: &str) -> Vec<Row> {
@@ -910,7 +944,8 @@ fn named_groups(ctx: &Ctx, runs: Vec<Run>, by: &str) -> Vec<Group> {
 
 const NO_VALUE: &str = "(none)";
 
-fn group_value(frontmatter: &Value, activity_at: Option<&str>, field: &str, today: &str) -> Option<Value> {
+/// `derived` is the item's own value of a derived timestamp field (`activityAt`, `touchedAt`), which its frontmatter lacks.
+fn group_value(frontmatter: &Value, derived: Option<&str>, field: &str, today: &str) -> Option<Value> {
     let schedule = || todo::schedule_state(read_schedule_value(get(frontmatter, "schedule")).as_ref(), today);
     match field {
         "schedule.next" => {
@@ -925,8 +960,8 @@ fn group_value(frontmatter: &Value, activity_at: Option<&str>, field: &str, toda
         "status" if json::filled(get(get(frontmatter, "review"), "ask")).is_some() => return Some(Value::String("review".into())),
         _ => {}
     }
-    let value = if field == "activityAt" && activity_at.is_some_and(|at| !at.is_empty()) {
-        Some(Value::String(activity_at.unwrap().to_string()))
+    let value = if let Some(at) = derived.filter(|at| !at.is_empty()) {
+        Some(Value::String(at.to_string()))
     } else {
         let mut current = Some(frontmatter);
         for segment in field.split('.') {
@@ -935,7 +970,7 @@ fn group_value(frontmatter: &Value, activity_at: Option<&str>, field: &str, toda
         current.cloned()
     };
     match (&value, field) {
-        (Some(Value::String(raw)), "createdAt" | "activityAt") => Some(Value::String(dates::normalize_date(raw, today).unwrap_or_else(|| raw.clone()))),
+        (Some(Value::String(raw)), "createdAt" | "activityAt" | "touchedAt") => Some(Value::String(dates::normalize_date(raw, today).unwrap_or_else(|| raw.clone()))),
         _ => value,
     }
 }
@@ -974,8 +1009,8 @@ fn field_groups(ctx: &Ctx, page_path: &str, runs: Vec<Run>, field: &str) -> Vec<
         };
         let key = match readable {
             Some(item) => {
-                let activity = text(item, "activityAt");
-                match group_value(frontmatter(item), activity, field, today) {
+                let derived = matches!(field, "activityAt" | "touchedAt").then(|| text(item, field)).flatten();
+                match group_value(frontmatter(item), derived, field, today) {
                     None | Some(Value::Null) => NO_VALUE.to_string(),
                     Some(value) => js_string(&value),
                 }

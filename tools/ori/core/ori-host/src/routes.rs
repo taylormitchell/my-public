@@ -4,7 +4,6 @@
 //! host's client, which lays them over the items as the server does.
 
 use crate::{Failure, Host, APP_SESSION};
-use chrono::{Datelike, Duration, NaiveDate};
 use ori_data as data;
 use serde_json::{json, Map, Value};
 
@@ -102,55 +101,6 @@ fn todo_wire(item: &Value) -> Value {
         "url": text("url"),
         "links": strings(&fields, "links").unwrap_or_default(),
     })
-}
-
-fn date(text: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()
-}
-
-/// `quickSchedule` of `src/shared/todo.ts` for the actions that are not "later".
-fn quick_schedule(schedule: &Value, action: &str, today: &str) -> Option<Value> {
-    let today_date = date(today)?;
-    let mut next = schedule.as_object().cloned().unwrap_or_default();
-    next.remove("laterCount");
-    let iso = |day: NaiveDate| day.format("%Y-%m-%d").to_string();
-    let set = |next: &mut Map<String, Value>, key: &str, value: Option<String>| match value {
-        Some(value) => next.insert(key.into(), json!(value)),
-        None => next.remove(key),
-    };
-    match action {
-        "today" | "tomorrow" => {
-            let day = iso(if action == "today" { today_date } else { today_date + Duration::days(1) });
-            set(&mut next, "from", Some(day.clone()));
-            set(&mut next, "by", Some(day));
-        }
-        "this-weekend" => {
-            let sunday = today_date + Duration::days((7 - today_date.weekday().num_days_from_sunday() as i64) % 7);
-            let saturday = sunday - Duration::days(1);
-            set(&mut next, "from", Some(iso(saturday.max(today_date))));
-            set(&mut next, "by", Some(iso(sunday)));
-        }
-        "next-week" => {
-            let sunday = today_date + Duration::days((7 - today_date.weekday().num_days_from_sunday() as i64) % 7);
-            let next_sunday = iso(sunday + Duration::days(7));
-            let by = schedule.get("by").and_then(Value::as_str);
-            let from = schedule.get("from").and_then(Value::as_str);
-            let from = match (from, by) {
-                (Some(from), Some(by)) if from > by => Some(by),
-                (from, _) => from,
-            };
-            let on = from.is_some() && from == by;
-            let from = if on { None } else { from };
-            let by = match from {
-                Some(from) if from > next_sunday.as_str() => from.to_string(),
-                _ => next_sunday,
-            };
-            set(&mut next, "from", from.map(str::to_string));
-            set(&mut next, "by", Some(by));
-        }
-        _ => return None,
-    }
-    Some(Value::Object(next))
 }
 
 impl Request<'_> {
@@ -381,6 +331,7 @@ impl Request<'_> {
                     "items": results.into_iter().map(strip).collect::<Vec<_>>(),
                     "hiddenPaths": listing["hiddenPaths"],
                     "filteredPaths": listing["filteredPaths"],
+                    "notices": listing["notices"],
                 })))
             }
             "/todo/statuses" => host.call("todo-statuses", &json!({})).map(Some),
@@ -487,7 +438,7 @@ impl Request<'_> {
                         match schedule {
                             Err(error) => Err(Failure::from(error)),
                             Ok(schedule) => {
-                                let patch = json!({ "schedule": need!(quick_schedule(&schedule, &action, &as_of)) });
+                                let patch = json!({ "schedule": need!(ori_view::quick_schedule(&schedule, &action, &as_of)) });
                                 self.update_todo(&path, &patch, body).map(|item| json!({ "todo": todo_wire(&item), "days": null }))
                             }
                         }

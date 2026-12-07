@@ -21,12 +21,12 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "symlink",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -35,20 +35,23 @@
       "Disclosure": {},
       "Chip": {
         "kind": [
+          "blocked",
           "overdue",
-          "review"
+          "review",
+          "schedule",
+          "url"
         ]
       },
       "Open control": {},
       "Glyph": {
-        "type": [
-          "symlink",
-          "todo"
-        ],
         "state": [
           "blocked",
           "ready",
           "review"
+        ],
+        "type": [
+          "symlink",
+          "todo"
         ]
       },
       "Label": {
@@ -77,11 +80,11 @@
         ]
       },
       "Item": {
-        "type": [
-          "todo"
-        ],
         "placement": [
           "placed"
+        ],
+        "type": [
+          "todo"
         ]
       },
       "Add control": {},
@@ -90,9 +93,6 @@
       "Disclosure": {},
       "Open control": {},
       "Glyph": {
-        "type": [
-          "todo"
-        ],
         "state": [
           "agent-failed",
           "agent-permission",
@@ -100,6 +100,9 @@
           "agent-watching",
           "agent-working",
           "review"
+        ],
+        "type": [
+          "todo"
         ]
       },
       "Label": {
@@ -107,6 +110,62 @@
           "todo"
         ]
       }
+    },
+    "today-chips": {
+      "Sidebar toggle": {},
+      "Item search": {},
+      "Draft": {},
+      "Favourite": {},
+      "Pane": {},
+      "Tab": {},
+      "Page": {},
+      "History": {},
+      "Location": {},
+      "Header menu": {},
+      "Identity line": {},
+      "Metadata drawer": {},
+      "Contents": {
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Add control": {},
+      "Gutter": {},
+      "Drag handle": {},
+      "Disclosure": {},
+      "Chip": {
+        "kind": [
+          "overdue"
+        ]
+      },
+      "Open control": {},
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Fold": {}
     },
     "saved-view": {
       "Sidebar toggle": {},
@@ -127,14 +186,14 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
         "type": [
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed",
-          "result"
         ]
       },
       "Add control": {},
@@ -143,9 +202,6 @@
       "Disclosure": {},
       "Open control": {},
       "Glyph": {
-        "type": [
-          "todo"
-        ],
         "state": [
           "active",
           "agent-failed",
@@ -156,6 +212,9 @@
           "blocked",
           "ready",
           "review"
+        ],
+        "type": [
+          "todo"
         ]
       },
       "Label": {
@@ -192,11 +251,11 @@
         ]
       },
       "Item": {
-        "type": [
-          "todo"
-        ],
         "placement": [
           "result"
+        ],
+        "type": [
+          "todo"
         ]
       },
       "Group heading": {},
@@ -206,9 +265,6 @@
       "Disclosure": {},
       "Open control": {},
       "Glyph": {
-        "type": [
-          "todo"
-        ],
         "state": [
           "active",
           "agent-failed",
@@ -219,6 +275,9 @@
           "blocked",
           "ready",
           "review"
+        ],
+        "type": [
+          "todo"
         ]
       },
       "Label": {
@@ -253,15 +312,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
         "type": [
           "file",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed",
-          "result"
         ]
       },
       "Add control": {},
@@ -275,11 +334,11 @@
       },
       "Open control": {},
       "Glyph": {
-        "type": [
-          "todo"
-        ],
         "state": [
           "blocked"
+        ],
+        "type": [
+          "todo"
         ]
       },
       "Label": {
@@ -310,14 +369,14 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
         "type": [
           "file",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed",
-          "result"
         ]
       },
       "Group heading": {},
@@ -332,11 +391,11 @@
       },
       "Open control": {},
       "Glyph": {
-        "type": [
-          "todo"
-        ],
         "state": [
           "blocked"
+        ],
+        "type": [
+          "todo"
         ]
       },
       "Label": {
@@ -358,22 +417,29 @@
       "Location": {},
       "Header menu": {},
       "Identity line": {},
-      "Metadata drawer": {},
+      "Metadata drawer": {
+        "place": [
+          "inline"
+        ],
+        "state": [
+          "open"
+        ]
+      },
       "Contents": {
         "state": [
           "ideal"
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -392,14 +458,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -407,6 +473,12 @@
           "overdue"
         ]
       },
+      "Field": {
+        "name": [
+          "status"
+        ]
+      },
+      "Preview": {},
       "Filtered row": {}
     },
     "todo-metadata-open": {
@@ -435,15 +507,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -462,14 +534,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -510,15 +582,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -543,14 +615,14 @@
         ]
       },
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Field": {
@@ -617,15 +689,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -644,14 +716,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -680,15 +752,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -707,14 +779,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -743,15 +815,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -770,14 +842,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -809,15 +881,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -836,14 +908,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -868,11 +940,11 @@
       "Location": {},
       "Header menu": {},
       "Glyph": {
-        "type": [
-          "todo"
-        ],
         "state": [
           "ready"
+        ],
+        "type": [
+          "todo"
         ]
       },
       "Identity line": {},
@@ -883,12 +955,12 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -993,15 +1065,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -1020,14 +1092,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -1057,15 +1129,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -1084,14 +1156,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -1153,11 +1225,50 @@
       "Metadata drawer": {},
       "Contents": {
         "state": [
-          "ideal",
-          "loading"
+          "ideal"
         ]
       },
-      "Item": {}
+      "Item": {
+        "placement": [
+          "result"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Add control": {},
+      "Gutter": {},
+      "Drag handle": {},
+      "Disclosure": {},
+      "Open control": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "agent-failed",
+          "agent-permission",
+          "agent-question",
+          "agent-watching",
+          "agent-working",
+          "blocked",
+          "ready",
+          "review"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue",
+          "review"
+        ]
+      },
+      "Filtered row": {}
     },
     "toast": {
       "Sidebar toggle": {},
@@ -1178,15 +1289,15 @@
         ]
       },
       "Item": {
+        "placement": [
+          "placed"
+        ],
         "type": [
           "file",
           "folder",
           "heading",
           "text",
           "todo"
-        ],
-        "placement": [
-          "placed"
         ]
       },
       "Add control": {},
@@ -1205,14 +1316,14 @@
       },
       "Disclosure": {},
       "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
         "type": [
           "file",
           "folder",
           "todo"
-        ],
-        "state": [
-          "active",
-          "ready"
         ]
       },
       "Chip": {
@@ -1226,6 +1337,198 @@
           "error"
         ]
       }
+    },
+    "draft-escape": {
+      "Sidebar toggle": {},
+      "Item search": {},
+      "Draft": {},
+      "Favourite": {},
+      "Pane": {},
+      "Tab": {},
+      "Page": {},
+      "History": {},
+      "Location": {},
+      "Header menu": {},
+      "Identity line": {},
+      "Metadata drawer": {},
+      "Contents": {
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed"
+        ],
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Add control": {},
+      "Gutter": {},
+      "Drag handle": {},
+      "Fold": {},
+      "Open control": {},
+      "Label": {
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Disclosure": {},
+      "Chip": {
+        "kind": [
+          "overdue",
+          "schedule"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "file",
+          "folder",
+          "todo"
+        ]
+      },
+      "Filtered row": {}
+    },
+    "draft-enter": {
+      "Sidebar toggle": {},
+      "Item search": {},
+      "Draft": {},
+      "Favourite": {},
+      "Pane": {},
+      "Tab": {},
+      "Page": {},
+      "History": {},
+      "Location": {},
+      "Header menu": {},
+      "Identity line": {},
+      "Metadata drawer": {},
+      "Contents": {
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed"
+        ],
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Add control": {},
+      "Gutter": {},
+      "Drag handle": {},
+      "Fold": {},
+      "Open control": {},
+      "Label": {
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Disclosure": {},
+      "Chip": {
+        "kind": [
+          "overdue",
+          "schedule"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "file",
+          "folder",
+          "todo"
+        ]
+      },
+      "Filtered row": {}
+    },
+    "draft-enter-enter-escape": {
+      "Sidebar toggle": {},
+      "Item search": {},
+      "Draft": {},
+      "Favourite": {},
+      "Pane": {},
+      "Tab": {},
+      "Page": {},
+      "History": {},
+      "Location": {},
+      "Header menu": {},
+      "Identity line": {},
+      "Metadata drawer": {},
+      "Contents": {
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed"
+        ],
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Add control": {},
+      "Gutter": {},
+      "Drag handle": {},
+      "Fold": {},
+      "Open control": {},
+      "Label": {
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Disclosure": {},
+      "Chip": {
+        "kind": [
+          "overdue",
+          "schedule"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "file",
+          "folder",
+          "todo"
+        ]
+      },
+      "Filtered row": {}
     }
   }
 }

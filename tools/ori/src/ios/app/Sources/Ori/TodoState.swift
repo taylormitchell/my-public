@@ -1,19 +1,11 @@
 import Foundation
 import OriEngine
 
-/// The display states of a todo (TDO-02). `ori-view` decides which one an item shows and what it is called; Swift only names the cases it draws.
-enum TodoState: String {
-    case ready, backlog, active, review, blocked, scheduled, done, closed
-
-    var isFinished: Bool { self == .done || self == .closed }
-
+/// What `ori-view` calls each display state (TDO-02); the cases are in `Shared/TodoGlyph.swift`, which the widget draws too.
+extension TodoState {
     private static let labels: [String: String] = (try? JSONSerialization.jsonObject(with: Data(viewStateLabels().utf8)) as? [String: String]) ?? [:]
 
     var label: String { Self.labels[rawValue] ?? rawValue }
-}
-
-enum AgentState: String {
-    case working, watching, permission, question, failed
 }
 
 /// What `ori-view` says a todo shows: its display state, the agent state that replaces it, and dimming. The rules live in Rust (TDO-02); Swift draws these.

@@ -41,3 +41,24 @@ test("an expanded link to the root lists the root's entries, and stops where the
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("an expanded link shows its file's metadata, one detail row per line", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ori-link-metadata-rows-"));
+  await mkdir(join(root, ".ori"));
+  await writeFile(join(root, "Quote Leap.uri"), "https://example.com/quote-leap\n# title: Quote Leap | Andy\n# selection: first\n# selection:\n# selection: second\n# saved by hand\n");
+  const application = createOriApplication({ root });
+  try {
+    const listing = await (await application.app.request("/list", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: "" }) })).json() as OriDirectory;
+    const link = listing.entries.find((entry) => entry.name === "Quote Leap.uri")!;
+    expect(link.link?.uri).toBe("https://example.com/quote-leap");
+    const state: RowState = {
+      collapsedHeadings: {}, contentByPath: {}, directoriesByPath: { "": listing }, expandedRows: { "directory::entry:Quote Leap.uri": "" },
+      itemsByPath: {}, queriesByPath: {}, revealedCollections: {}, revealedFileRows: {}, showHidden: false, todoProperties: true,
+    };
+    const details = directoryRows(state, "").flatMap((row) => row.kind === "detail" ? [`${row.label}|${row.value}`] : []);
+    expect(details).toEqual(["Title|Quote Leap | Andy", "Selection|first", "|second"]);
+  } finally {
+    await application.dispose();
+    await rm(root, { recursive: true, force: true });
+  }
+});

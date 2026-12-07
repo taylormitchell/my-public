@@ -84,6 +84,8 @@ export const OriLinkSchema = z
         reply: z.object({ at: z.number(), state: z.enum(["idle", "watching"]), activity: z.string() }).nullable().optional(),
       })
       .nullable(),
+    /** A link file's `# key: value` comments, such as `title`, `description` and `selection`, in file order; a value of several lines joins them with `\n` (LNK-12). Absent when there are none. */
+    metadata: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
   })
   .nullable();
 
@@ -119,6 +121,8 @@ export const OriItemSchema = z.object({
   blocker: z.object({ id: z.string(), path: z.string(), title: z.string().nullable(), terminal: z.boolean() }).nullable().optional(),
   /** Todos only: the latest of creation, completion, metadata write, and newest log, as an ISO timestamp. */
   activityAt: z.string().nullable().optional(),
+  /** Todos only: the newer of activityAt and the last activity of its assignee's agent session, as an ISO timestamp. */
+  touchedAt: z.string().nullable().optional(),
   /** Todos only: the newest log entry, if any. */
   latestComment: OriLatestCommentSchema.nullable().optional(),
   /** Comments only: the live title of the authoring session, when the author is one and a server answers for it. */
@@ -537,6 +541,8 @@ export const OriDirectorySchema = z.object({
   truncated: z.boolean(),
   /** The entries sorted by the listing's saved group field, when it saves one that is not a named grouping (Attention, Agent, Status, Type, Parent), which clients arrange themselves. */
   group: OriListingGroupsSchema.optional(),
+  /** What the saved view asks that this engine cannot do yet, such as a field a newer version added; it shows as a notice instead of an error. */
+  notices: z.array(z.string()).optional(),
 });
 
 export const OriDocumentChangeSchema = z.object({
@@ -583,6 +589,8 @@ export const OriQueryResultSchema = z.object({
   items: z.array(OriItemSchema),
   hiddenPaths: z.array(z.string()),
   filteredPaths: z.array(z.string()),
+  /** What the saved query asks that this engine cannot do yet; see the directory listing's notices. */
+  notices: z.array(z.string()).optional(),
 });
 
 export const OriFacetsInputSchema = z.object({

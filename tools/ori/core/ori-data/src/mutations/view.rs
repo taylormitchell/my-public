@@ -218,6 +218,7 @@ fn candidate_todo(folder: &str, title: &str, values: &FillValues) -> Item {
         session_links: vec![],
         owner: values.owner.clone(),
         activity_at: Some(Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true))),
+        touched_at: Some(Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true))),
         latest_comment: Some(None),
         has_children: false,
         editable_source: true,

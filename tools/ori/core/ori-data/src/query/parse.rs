@@ -8,7 +8,7 @@ static PREDICATE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(-?)([a-zA-Z0-9_][a-zA-Z0-9_.-]*)(!=|<=|>=|:|<|>)([^\s:<>!=][^\s]*)$").unwrap());
 
 const FIELDS: &[&str] = &[
-    "type", "path", "name", "title", "id", "description", "status", "createdAt", "completedAt", "activityAt", "upvotes", "assignee", "owner", "next", "url", "links", "author", "tag", "about",
+    "type", "path", "name", "title", "id", "description", "status", "createdAt", "completedAt", "activityAt", "touchedAt", "upvotes", "assignee", "owner", "next", "url", "links", "author", "tag", "about",
     "schedule", "schedule.from", "schedule.by", "schedule.next", "schedule.repeat", "schedule.description", "schedule.laterCount", "reminder.at", "blocked.reason", "blocked.by", "review.ask",
     "query", "sort", "group", "order", "blocked", "review", "actionable", "due", "assigned", "owned", "scheduled", "reminder", "booked", "dot", "log", "directory", "linked-from",
 ];
@@ -49,16 +49,31 @@ pub enum Field {
     Dot,
     Log,
     ActivityAt,
+    TouchedAt,
     Directory,
     LinkedFrom,
     /// A dotted path into the item's frontmatter.
     Stored(String),
 }
 
+fn is_retired(key: &str) -> bool {
+    key.split('.').any(|segment| segment == "tags" || segment == "checklist")
+}
+
+/// Whether this engine has no such field and it is not a retired one: a newer engine may know it.
+pub fn is_unknown_field(key: &str) -> bool {
+    !is_retired(key) && !FIELDS.contains(&key)
+}
+
+/// What a saved view says of a field this engine does not know yet, shown as a notice in place of an error.
+pub fn unknown_field_notice(key: &str) -> String {
+    format!("This view uses {key}, which this app version doesn't know yet")
+}
+
 impl Field {
     /// The field a key names, or the error for an unknown or retired one.
     pub fn parse(key: &str) -> Result<Field> {
-        if key.split('.').any(|segment| segment == "tags" || segment == "checklist") {
+        if is_retired(key) {
             return Err(Error::Invalid(format!("Retired query field: {key}")));
         }
         if !FIELDS.contains(&key) {
@@ -86,6 +101,7 @@ impl Field {
             "dot" => Field::Dot,
             "log" => Field::Log,
             "activityAt" => Field::ActivityAt,
+            "touchedAt" => Field::TouchedAt,
             "directory" => Field::Directory,
             "linked-from" => Field::LinkedFrom,
             other => Field::Stored(other.to_string()),
@@ -116,6 +132,7 @@ impl Field {
             Field::Dot => "dot",
             Field::Log => "log",
             Field::ActivityAt => "activityAt",
+            Field::TouchedAt => "touchedAt",
             Field::Directory => "directory",
             Field::LinkedFrom => "linked-from",
             Field::Stored(key) => key,
@@ -149,6 +166,23 @@ impl Query {
     pub fn parse(expression: &str) -> Result<Query> {
         let predicates = expression.split_whitespace().map(parse_predicate).collect::<Result<_>>()?;
         Ok(Query { predicates })
+    }
+
+    /// Parses a saved expression for an engine that may be older than the view: a predicate on a field it does not know is left out, so it filters nothing, and its field is named in the second element.
+    pub fn parse_known(expression: &str) -> Result<(Query, Vec<String>)> {
+        let mut unknown = Vec::new();
+        let mut predicates = Vec::new();
+        for token in expression.split_whitespace() {
+            match PREDICATE.captures(token).map(|caps| caps[2].to_string()).filter(|key| is_unknown_field(key)) {
+                Some(key) => {
+                    if !unknown.contains(&key) {
+                        unknown.push(key);
+                    }
+                }
+                None => predicates.push(parse_predicate(token)?),
+            }
+        }
+        Ok((Query { predicates }, unknown))
     }
 
     /// Comments are results only of a query that asks for them with a positive `type:comment`.

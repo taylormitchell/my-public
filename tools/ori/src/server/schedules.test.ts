@@ -42,7 +42,7 @@ test("from/by schedules migrate, query, defer, repeat and preserve their meaning
     await ori.todo.scheduleMany({ paths: [window.path], action: "this-weekend", ...clock });
     expect((await ori.todo.get({ path: window.path })).schedule).toEqual({ from: "2026-10-18", by: "2026-10-18", repeat: "weekly mon,wed" });
     await ori.todo.scheduleMany({ paths: [window.path], action: "next-week", ...clock });
-    expect((await ori.todo.get({ path: window.path })).schedule?.by).toBe("2026-10-25");
+    expect((await ori.todo.get({ path: window.path })).schedule?.by).toBe("2026-10-19");
     await ori.todo.update({ path: window.path, patch: { schedule: { from: "2026-10-17", by: "2026-10-21", repeat: "weekly mon,wed" } } });
     await ori.todo.complete({ path: window.path, asOf: "2026-10-28", timeZone: clock.timeZone });
     const repeated = await ori.todo.get({ path: window.path });

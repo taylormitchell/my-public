@@ -51,6 +51,7 @@ pub struct Index {
     connection: Connection,
     snapshot: Option<Snapshot>,
     search: Option<(i64, SearchIndex)>,
+    activity: std::sync::Arc<crate::agent_activity::AgentActivity>,
 }
 
 fn sql(error: rusqlite::Error) -> Error {
@@ -64,7 +65,7 @@ impl Index {
         let connection = Connection::open(directory.join(DATABASE)).map_err(sql)?;
         connection.busy_timeout(std::time::Duration::from_secs(30)).map_err(sql)?;
         connection.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;").map_err(sql)?;
-        let mut index = Index { connection, snapshot: None, search: None };
+        let mut index = Index { connection, snapshot: None, search: None, activity: Default::default() };
         index.ensure_schema()?;
         Ok(index)
     }
@@ -266,9 +267,17 @@ impl Index {
                 .map_err(sql)?
                 .map(|json| serde_json::from_str::<Item>(&json.map_err(sql)?).map_err(|error| Error::Io(format!("index row: {error}"))))
                 .collect::<Result<Vec<Item>>>()?;
-            self.snapshot = Some(Snapshot::new(generation, items));
+            self.snapshot = Some(Snapshot::new(generation, items, self.activity.clone()));
         }
         Ok(self.snapshot.as_ref().unwrap())
+    }
+
+    /// The sessions' activity the snapshot's `touchedAt` values come from.
+    pub fn set_activity(&mut self, activity: std::sync::Arc<crate::agent_activity::AgentActivity>) {
+        if let Some(snapshot) = self.snapshot.as_mut() {
+            snapshot.set_activity(&activity);
+        }
+        self.activity = activity;
     }
 
     /// The paths the given sources link to by Markdown links, wiki links, embeds and heading links.

@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { enterTextItem, slashOptions, slashQuery, typedShortcut, type SlashOption } from "../../../client/drafts";
 import { useOriStore } from "../../../client/store";
-import { pageGroup } from "../../../client/view";
 import { parseDirectoryText } from "../../../shared/directory";
-import { isFlatLayout } from "../../../shared/layout";
 import { store } from "../../lib/api";
 import { variantPath } from "../../lib/components";
 import { useCompose } from "../../lib/compose";
@@ -21,12 +19,10 @@ import { SlashMenu } from "./SlashMenu";
 import { useInlineLinkPicker } from "./InlineLinkPicker";
 
 /**
- * `identity` marks the heading shown as a section view's title: its level marker is static and it has no fold control.
+ * Document and List draw their text rows from the screen tree (`ScreenRow`), which hands over here to edit or rename one. This draws the rest: a grid's cells, and, with `identity`, the heading shown as a section view's title, whose level marker is static.
  */
 export function TextItemRowView({ row, identity = false }: { row: TextItemRow; identity?: boolean }) {
   const desktop = useDesktop();
-  const layout = useOriStore((state) => state.layout);
-  const grouped = useOriStore((state) => row.directoryPath !== null && pageGroup(state, row.directoryPath) !== null);
   const listed = Boolean(row.asFile) && !identity;
   const editing = useCompose((state) => (state.editing?.key === row.key ? state.editing : null));
   const renameCaret = useCompose((state) => (state.editing?.key === renameEditKey(row.key) ? state.editing.caret : null));
@@ -93,17 +89,6 @@ export function TextItemRowView({ row, identity = false }: { row: TextItemRow; i
         {label.text ? <InlineText text={label.text} rawStart={rawStart} /> : listed ? <span className="empty-label">Blank text item</span> : <span role="img" aria-label="Blank text item">{" "}</span>}
         {zoom && row.collapsed ? <button type="button" className="fold-badge" aria-hidden="true" tabIndex={-1} onClick={toggle}>⋯</button> : null}
       </div>
-      {zoom && !isFlatLayout(layout) && !grouped ? (
-        <button
-          type="button"
-          className={`glyph disclosure trailing-disclosure${row.collapsed ? "" : " open"}`}
-          data-component="fold"
-          data-action="toggle"
-          aria-label={row.collapsed ? "Expand section" : "Collapse section"}
-          aria-expanded={!row.collapsed}
-          onClick={toggle}
-        ><Icon name="chevron" size={16} /></button>
-      ) : null}
       {openable ? (
         <button
           type="button"

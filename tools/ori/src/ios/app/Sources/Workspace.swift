@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import OriCore
 import os
@@ -13,12 +14,20 @@ enum TestMode {
     static let unreachableBase = "http://127.0.0.1:9/api"
 }
 
+/// What the last sync did, for the few views that show it. It sits apart from `Workspace`, which the app and the stack observe, so the 15-second timer's syncs rebuild only these views: building the open page again collapses a submenu open in its View Options.
+@MainActor
+final class SyncStatus: ObservableObject {
+    @Published fileprivate(set) var syncing = false
+    @Published fileprivate(set) var text = "Not synced yet"
+}
+
 // The replica of ~/my on this phone: a Tide device that syncs both ways, so what Ori writes here reaches the other devices and what they write reaches Ori.
 @MainActor
 final class Workspace: ObservableObject {
-    @Published private(set) var syncing = false
-    @Published private(set) var status = "Not synced yet"
-    @Published private(set) var revision = 0
+    private(set) var syncing = false { didSet { status.syncing = syncing } }
+    let status = SyncStatus()
+    /// Sends after each sync that changed the replica.
+    let changed = PassthroughSubject<Void, Never>()
     /// Whether this phone can sign R2 requests; with the shared key as the fallback (`SyncToken.current`) it always can. Test mode needs no key, since it syncs with a folder store.
     @Published private(set) var tokenSet = true
     /// Whether this phone has its own R2 token, rather than the shared key.
@@ -52,7 +61,7 @@ final class Workspace: ObservableObject {
         if !TestMode.enabled { Self.seedFromSnapshot() }
         #endif
         if let last = UserDefaults.standard.string(forKey: "lastStatus") {
-            status = last
+            status.text = last
         }
         Task { await sync("launch") }
     }
@@ -90,7 +99,7 @@ final class Workspace: ObservableObject {
         if scan { scanWanted = true }
         triggers.insert(trigger)
         guard !syncing else { syncAgain = true; return }
-        guard tokenSet else { status = Self.notSetUp; return }
+        guard tokenSet else { status.text = Self.notSetUp; return }
         syncing = true
         repeat {
             syncAgain = false
@@ -99,7 +108,7 @@ final class Workspace: ObservableObject {
             let cause = triggers.sorted()
             triggers = []
             if scanning { Self.scanFailed.withLock { $0 = false } }
-            status = "Syncing…"
+            status.text = "Syncing…"
             syncStarted = Date()
             Fresh.mark("sync start scan=\(scanning)")
             let (reply, before, after) = await Task.detached(priority: .userInitiated) { () -> ([String: Any], Int, Int) in
@@ -109,11 +118,11 @@ final class Workspace: ObservableObject {
             }.value
             let moved = after != before
             if scanning || reply["fresh"] as? Bool == true { lastScan = Date() }
-            status = Self.describe(reply)
-            UserDefaults.standard.set(status, forKey: "lastStatus")
+            status.text = Self.describe(reply)
+            UserDefaults.standard.set(status.text, forKey: "lastStatus")
             Fresh.mark("sync end moved=\(moved) " + String(decoding: (try? JSONSerialization.data(withJSONObject: ["timings": reply["timings"] ?? [:], "requests": reply["requests"] ?? []])) ?? Data(), as: UTF8.self))
             report(reply, triggers: cause, scanning: scanning, cursors: (before, after))
-            revision += 1
+            if moved { changed.send() }
             if let onSynced { onSynced(moved) } else { missed = (missed ?? false) || moved }
         } while syncAgain
         syncing = false
@@ -191,8 +200,10 @@ final class Workspace: ObservableObject {
             "watch": false,
             // Ori's index lives here and is written before the first sync, when the workspace's own ignore rules have not arrived; an empty replica that already holds files makes Tide refuse its first sync.
             "ignore": [".ori/cache/"],
-            // What the hosts leave out too (tools/tide/config): the camera uploads are tens of gigabytes.
-            "only": ["/*", "!/sources/", "/sources/*", "!/sources/camera-uploads/"],
+            // What the hosts leave out too (tools/tide/config): the camera uploads are tens of gigabytes, and the phone has no use for the photos database.
+            "only": ["/*", "!/sources/", "/sources/*", "!/sources/camera-uploads/", "!/tools/photos/data/"],
+            // Larger new files stay in the bucket (tools/tide/config); the phone has no fetch yet.
+            "maxFileBytes": 5 * 1024 * 1024,
         ]
     }
 

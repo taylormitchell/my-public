@@ -4,10 +4,9 @@ import type { RustMutationService } from "./rust/mutations";
 import type { RustFiles } from "./rust/files";
 import { OriRepositoryError } from "./repository-error";
 import { isEditableTextName } from "./media-types";
-import { addRemoteFile } from "./remote-file";
 import { DATABASE_HOME_HOST, DATABASE_HOME_ROOT } from "./database-home";
 import { placeDatabase } from "./database-link";
-import { REMOTE_ROOT, remoteLinkUri, type RemoteLink } from "../shared/remote-file";
+import { remoteLinkUri, type RemoteLink } from "../shared/remote-file";
 
 export interface AddFileInput {
   parentPath: string;
@@ -24,9 +23,9 @@ const numbered = (name: string, copy: number) => {
 };
 
 /**
- * Adds a file to a folder: text Ori can edit becomes a workspace file, a SQLite database goes to the database
- * home, and anything else goes to Dropbox under /Ori. The last two get a link file in the folder. A taken name
- * gets a numeric suffix, so nothing is overwritten.
+ * Adds a file to a folder: a SQLite database goes to the database home and gets a link file in the folder, and
+ * anything else is a plain workspace file, text or binary, of any size. A taken name gets a numeric suffix, so
+ * nothing is overwritten.
  */
 export async function addFile(
   repository: RustFiles,
@@ -40,14 +39,7 @@ export async function addFile(
   const text = isEditableTextName(trimmed) ? decodeText(bytes) : null;
   if (text !== null) return mutations.create({ parentPath, title: trimmed, name: trimmed, type: "file", body: text });
 
-  const folder = `${REMOTE_ROOT}${parent ? `/${parent}` : ""}`;
-  return linkNewFile(repository, mutations, parent, trimmed, async (candidate) => {
-    const link: RemoteLink = { kind: "dropbox", path: `${folder}/${candidate}` };
-    const stored = await addRemoteFile(link.path, bytes).catch((error: unknown) => {
-      throw new OriRepositoryError(`Could not upload ${candidate} to Dropbox: ${error instanceof Error ? error.message : String(error)}`);
-    });
-    return stored ? link : null;
-  });
+  return mutations.addBinary(parent, (copy) => numbered(trimmed, copy), bytes);
 }
 
 /** Creates an empty database in the database home and a link file for it in a folder. */

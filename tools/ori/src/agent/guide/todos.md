@@ -43,7 +43,7 @@ Never complete a human-owned todo on Taylor's behalf; completing is his acceptan
 ## Schedules And Reminders
 
 - `schedule: { from?, by?, repeat?, description? }` expresses availability and surfacing: `from` means cannot act before; `by` is a soft attention date that puts the todo on Due today. Set both to the same date for On. From must be on or before By. From-only never becomes due without a reminder.
-- `tools.ori.todo.scheduleLater({ path })` moves By (both ends for On, From for from-only) by one, then two, then four days after the later of today and its current date. Explicit scheduling resets the counter. Today/Tomorrow set On; This week/Next week set By Sunday. Use `schedule.next` for upcoming filter/sort/group, and `schedule.from>=today-7d schedule.from<=today` to find recently available work.
+- `tools.ori.todo.scheduleLater({ path })` moves By (both ends for On, From for from-only) by one, then two, then four days after the later of today and its current date. Explicit scheduling resets the counter. Today/Tomorrow set On; This weekend sets Saturday to Sunday; Next week sets By the next Monday after today. Use `schedule.next` for upcoming filter/sort/group, and `schedule.from>=today-7d schedule.from<=today` to find recently available work.
 - `reminder: { at: "<ISO datetime with offset or Z>" }` sets a one-shot push reminder; `reminder: null` cancels it. Non-repeating completion clears it; repeats advance both schedule ends and reminder by the same calendar days. A reminder before From can still put a non-actionable todo on Due today.
 
 ## Calendar Events

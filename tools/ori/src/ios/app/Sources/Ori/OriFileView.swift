@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An opened file (VW-07, FIL-05): Markdown rendered and text read through the service, so any file of the workspace opens. HTML pages and binary files need the real bytes and read them from the Tide replica on this phone. Every text file the service can edit (its whole source read, not truncated) has Edit (EDT-10), which opens its source; a quick note opens straight into the editor, and a database link shows its tables.
+/// An opened file (VW-07, FIL-05): Markdown rendered and text read through the service, so any file of the workspace opens. An HTML file runs as a page (`HTMLPage`); binary files need the real bytes and read them from the Tide replica on this phone. Every text file the service can edit (its whole source read, not truncated) has Edit (EDT-10), which opens its source; a quick note opens straight into the editor, and a database link shows its tables.
 struct OriFileView: View {
     let path: String
     var quickNote = false
@@ -65,6 +65,14 @@ struct OriFileView: View {
     private var inReplica: Bool { FileManager.default.fileExists(atPath: replica.path) }
 
     @ViewBuilder private var content: some View {
+        if OriFileKind.isHTML(path) {
+            HTMLPage(path: path)
+        } else {
+            readContent
+        }
+    }
+
+    @ViewBuilder private var readContent: some View {
         switch file {
         case nil:
             ProgressView()
@@ -84,12 +92,6 @@ struct OriFileView: View {
     @ViewBuilder private func fileBody(_ file: OriFileContent) -> some View {
         if OriFileKind.isMarkdown(path), let markdown = file.content, !file.truncated {
             WebView(load: { $0.loadHTMLString(FileView.markdownPage(markdown), baseURL: nil) })
-        } else if OriFileKind.isHTML(path) {
-            if inReplica {
-                WebView(load: { $0.loadFileURL(replica, allowingReadAccessTo: workspace.root) })
-            } else {
-                WebView(load: { $0.loadHTMLString(file.content ?? "", baseURL: nil) })
-            }
         } else if let text = file.content {
             ScrollView([.vertical, .horizontal]) {
                 Text(text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding()

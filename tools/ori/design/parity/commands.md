@@ -13,8 +13,8 @@ A command is expected on a surface when a table places it there: its keys in `co
 | web-desktop | 383 | 0 | 0 | 0 | 0 |
 | web-phone | 297 | 0 | 0 | 0 | 0 |
 | desktop | 349 | 0 | 0 | 34 | 0 |
-| ios | 241 | 0 | 12 | 134 | 0 |
-| tui | 348 | 21 | 15 | 0 | 0 |
+| ios | 251 | 0 | 12 | 124 | 0 |
+| tui | 348 | 0 | 15 | 21 | 0 |
 
 ## Checks
 
@@ -43,10 +43,7 @@ None.
 
 ### tui
 
-- keys (3): `search.next`, `search.previous`, `todo.link-session`
-- command bar on the row (6): `item.fold-section`, `item.edit-text`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
-- command bar on the title row (5): `settings.workspace`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
-- command bar (7): `settings.workspace`, `item.fold-section`, `item.edit-text`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
+None.
 
 ## Known gaps
 
@@ -54,14 +51,18 @@ None.
   - ios keys (86): `item.open-physical`, `item.open`, `view.zoom-in`, `nav.parent`, `nav.back`, `nav.forward`, `nav.reveal`, `directory.open-inline-link`, `help.open`, `item.expand`, `item.collapse`, `item.toggle-contents`, `item.expand-subtree`, `item.collapse-subtree`, `view.expand-layer`, `view.collapse-layer`, `view.expand-all`, `view.collapse-all`, `view.expand-to-layers.1`, `view.expand-to-layers.2`, `view.expand-to-layers.3`, `view.expand-to-layers.4`, `view.expand-to-layers.5`, `view.expand-to-layers.6`, `view.expand-to-layers.7`, `view.expand-to-layers.8`, `view.expand-to-layers.9`, `view.layout-toggle`, `selection.next`, `selection.previous`, `selection.first`, `selection.last`, `selection.half-page-down`, `selection.half-page-up`, `selection.extend-next`, `selection.extend-previous`, `selection.all`, `selection.clear`, `command.open`, `row.menu`, `item.create`, `item.insert-below`, `item.insert-above`, `item.edit`, `file.toggle-preview`, `text.shift-right`, `text.shift-left`, `item.reorder-up`, `item.reorder-down`, `item.indent`, `item.outdent`, `item.move-to`, `item.symlink-in`, `item.remove`, `history.undo`, `history.redo`, `item.copy`, `item.copy-rendered`, `item.copy-links`, `item.cut`, `item.paste`, `item.paste-above`, `item.paste-symlink-below`, `item.paste-symlink-above`, `item.complete`, `todo.status`, `todo.schedule.today`, `todo.schedule.tomorrow`, `todo.schedule.this-weekend`, `todo.schedule.next-week`, `todo.schedule.later`, `todo.schedule.set`, `todo.reminder.set`, `todo.calendar.block`, `todo.calendar.link`, `todo.copy-url`, `item.message-agent`, `session.open`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`, `view.hidden-toggle`, `view.filter`
   - ios row-menu (10): `directory.open-inline-link`, `selection.through`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`
   - ios header-menu (13): `workspace.migrate`, `view.markdown-display`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
-  - ios palette (16): `directory.open-inline-link`, `workspace.migrate`, `view.markdown-display`, `selection.through`, `opencode.link-session`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
-  - ios slash (9): `item.create-text`, `item.create-heading`, `item.create-todo`, `item.create-folder`, `item.create-file`, `item.create-note`, `query.create`, `directory.item-picker`, `opencode.link-session`
+  - ios palette (15): `directory.open-inline-link`, `workspace.migrate`, `view.markdown-display`, `selection.through`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
 - `tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web`:
   - desktop keys (9): `directory.open-inline-link`, `item.expand-subtree`, `item.collapse-subtree`, `text.shift-right`, `text.shift-left`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`
   - desktop row-menu (9): `directory.open-inline-link`, `item.expand-subtree`, `item.collapse-subtree`, `text.shift-right`, `text.shift-left`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`
   - desktop header-menu (4): `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`
   - desktop palette (9): `directory.open-inline-link`, `item.expand-subtree`, `item.collapse-subtree`, `text.shift-right`, `text.shift-left`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`
   - desktop glyph (1): `session.open`
+- `tools/ori/todos/tui-command-gaps-from-the-parity-report`:
+  - tui keys (3): `search.next`, `search.previous`, `todo.link-session`
+  - tui row-menu (6): `item.fold-section`, `item.edit-text`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
+  - tui header-menu (5): `settings.workspace`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
+  - tui palette (7): `settings.workspace`, `item.fold-section`, `item.edit-text`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
 - `tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web/view-editing-leftovers-shared-disclosure-state-save-view-as-query-sheet-errors`:
   - desktop header-menu (1): `view.filter-save`
   - desktop palette (1): `view.filter-save`
@@ -71,7 +72,7 @@ None.
 - **web-desktop**: Menus, command search and the slash menu: the shared run map (`ACTIONS` in `src/client/actions.ts`, `isActionId`), which every web pick runs through. A command whose form the web does not show (`ui.shows`) still counts. Keys: ids in `src/web/components/entries/row-keys.ts` (its key handlers and branches, and `row.menu` from its ContextMenu branch), `WEB_SHORTCUTS` (`src/web/lib/commands.ts`, dispatched in `App.tsx`), `pressesCommand` calls and `onKeyDown` handlers anywhere in `src/web`. Selection toolbar: `SelectionBar` in `src/web/components/entries/EntryList.tsx`.
 - **web-phone**: Menus, command search and the slash menu: the shared run map (`ACTIONS` in `src/client/actions.ts`, `isActionId`), which every web pick runs through. A command whose form the web does not show (`ui.shows`) still counts. Keys: ids in `src/web/components/entries/row-keys.ts` (its key handlers and branches, and `row.menu` from its ContextMenu branch), `WEB_SHORTCUTS` (`src/web/lib/commands.ts`, dispatched in `App.tsx`), `pressesCommand` calls and `onKeyDown` handlers anywhere in `src/web`. Selection toolbar: `SelectionBar` in `src/web/components/entries/EntryList.tsx`.
 - **desktop**: Menus and command search: `HANDLES` (which `ori-view` filters by) intersected with the arms of `run_command` (`src/desktop/src/commands.rs`) and `Layers::of` (`layers.rs`), which do the work. Keys: those, plus the arms of `run_key`, `move_target` (`outline.rs`) and `window_keys` (`app.rs`). Slash menu: `SLASH` options whose draft type is in `DRAFTS` (`src/desktop/src/creation.rs`). Selection pill: `selection_pill` in `view.rs`.
-- **ios**: Row menu: the keys of `handlers` in `RowCommands.swift` (the table `"handles": Array(handlers.keys)` sends to `ori-view`), with `todo.schedule.*` from `SchedulePick`. Header menu: `PageCommands.swift`, the title menu's More… (every handler, for the opened item), the page `···` menu's `ViewOptionsItems` (`Layouts.swift`) and `HistoryMenuItems` (`History.swift`). Search: `SearchCommand` (`Search.swift`), `PageViewActions` (`Layouts.swift`), and the opened item's commands, every handler. Swipe: the `.swipeActions` blocks in `OriRowActions.swift`. Select mode toolbar: `SelectionChrome` in `Selection.swift`.
+- **ios**: Row menu: the keys of `handlers` in `RowCommands.swift` (the table `"handles": Array(handlers.keys)` sends to `ori-view`), with `todo.schedule.*` from `SchedulePick`. Header menu: `PageCommands.swift`, the title menu's More… (every handler, for the opened item), the page `···` menu's `ViewOptionsItems` (`Layouts.swift`) and `HistoryMenuItems` (`History.swift`). Search: `SearchCommand` (`Search.swift`), `PageViewActions` (`Layouts.swift`), and the opened item's commands, every handler. Slash menu: every `SLASH` option, since `SlashMenu` (`TextEditing.swift`) lists `ori-view`'s `slash` answer and drafts and blank texts handle each type and both link choosers. Swipe: the `.swipeActions` blocks in `OriRowActions.swift`. Select mode toolbar: `SelectionChrome` in `Selection.swift`.
 - **tui**: Every surface: `ACTIONS` in `src/tui/lib/actions.ts`, which the key map, the command bar and the slash menu all run through.
 
 ## Surfaces
@@ -134,8 +135,8 @@ None.
 | `selection.all` Select all rows of a host | Selection | ✓ | – | ✓ | G | ✓ |
 | `selection.clear` Clear selection | Selection | ✓ | – | ✓ | G | ✓ |
 | `search.open` Find in view | Selection | – | – | – | – | ✓ |
-| `search.next` Find next | Selection | – | – | – | – | ✗ |
-| `search.previous` Find previous | Selection | – | – | – | – | ✗ |
+| `search.next` Find next | Selection | – | – | – | – | G |
+| `search.previous` Find previous | Selection | – | – | – | – | G |
 | `jump.open` Item search | Selection | – | – | – | – | ✓ |
 | `command.open` Command search | Selection | ✓ | – | ✓ | G | ✓ |
 | `row.menu` Row menu | Selection | ✓ | – | ✓ | G | ✓ |
@@ -180,7 +181,7 @@ None.
 | `session.open` Open agent | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.assign` Assign agent… | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.start-agent` Start agent… | Todos | ✓ | – | ✓ | G | ✓ |
-| `todo.link-session` Link agent session… | Todos | ✓ | – | G | G | ✗ |
+| `todo.link-session` Link agent session… | Todos | ✓ | – | G | G | G |
 | `todo.clear-assignee` Clear assignee | Todos | ✓ | – | G | G | ✓ |
 | `todo.copy-agent-title` Copy agent title | Todos | ✓ | – | G | G | ✓ |
 | `opencode.mark-read` Mark reply read | Todos | ✓ | – | G | G | ✓ |
@@ -198,7 +199,7 @@ None.
 | `directory.open-inline-link` Follow item link | Navigation | ✓ | ✓ | G | G | ✓ |
 | `item.expand` Expand | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.collapse` Collapse | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `item.fold-section` Fold section | Disclosure | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `item.fold-section` Fold section | Disclosure | ✓ | ✓ | ✓ | ✓ | G |
 | `item.expand-subtree` Expand subtree | Disclosure | ✓ | ✓ | G | ✓ | ✓ |
 | `item.collapse-subtree` Collapse subtree | Disclosure | ✓ | ✓ | G | ✓ | ✓ |
 | `item.show-as-content` Show as content | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -212,7 +213,7 @@ None.
 | `item.add-inside` Add inside | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.add-to-section` Add to section | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.edit` Rename | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `item.edit-text` Edit text | Editing | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `item.edit-text` Edit text | Editing | ✓ | ✓ | ✓ | ✓ | G |
 | `item.rename-file` Rename file | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.convert-text-to-todo` Turn into todo | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.turn-into-heading` Turn into heading | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -258,13 +259,13 @@ None.
 | `session.open` Open agent | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
 | `todo.start-agent` Start agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | ✗ |
-| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | ✗ |
+| `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | G |
+| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | G |
 | `todo.clear-assignee` Clear assignee | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `todo.copy-agent-title` Copy agent title | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `opencode.mark-read` Mark reply read | Todos | ✓ | ✓ | G | G | ✓ |
-| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | ✗ |
-| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | G |
+| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | G |
 | `query.add` Add query… | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.remove` Remove query | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 
@@ -277,7 +278,7 @@ None.
 | `workspace.migrate` Run migrations | Navigation | ✓ | ✓ | ✓ | G | ✓ |
 | `help.open` Help | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `trash.open` Open trash | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `settings.workspace` Workspace settings | Navigation | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `settings.workspace` Workspace settings | Navigation | ✓ | ✓ | ✓ | ✓ | G |
 | `view.expand-layer` Expand next layer | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `view.collapse-layer` Collapse deepest layer | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `view.expand-all` Expand all | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -329,13 +330,13 @@ None.
 | `session.open` Open agent | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
 | `todo.start-agent` Start agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | ✗ |
-| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | ✗ |
+| `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | G |
+| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | G |
 | `todo.clear-assignee` Clear assignee | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `todo.copy-agent-title` Copy agent title | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `opencode.mark-read` Mark reply read | Todos | ✓ | ✓ | G | G | ✓ |
-| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | ✗ |
-| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | G |
+| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | G |
 | `query.add` Add query… | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.remove` Remove query | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.expression` Edit expression | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -368,10 +369,10 @@ None.
 | `workspace.migrate` Run migrations | Navigation | ✓ | ✓ | ✓ | G | ✓ |
 | `help.open` Help | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `trash.open` Open trash | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `settings.workspace` Workspace settings | Navigation | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `settings.workspace` Workspace settings | Navigation | ✓ | ✓ | ✓ | ✓ | G |
 | `item.expand` Expand | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.collapse` Collapse | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `item.fold-section` Fold section | Disclosure | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `item.fold-section` Fold section | Disclosure | ✓ | ✓ | ✓ | ✓ | G |
 | `item.expand-subtree` Expand subtree | Disclosure | ✓ | ✓ | G | ✓ | ✓ |
 | `item.collapse-subtree` Collapse subtree | Disclosure | ✓ | ✓ | G | ✓ | ✓ |
 | `view.expand-layer` Expand next layer | Disclosure | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -406,10 +407,10 @@ None.
 | `item.create-note` New Markdown note | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.create` New query | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `directory.item-picker` Link to item… | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `opencode.link-session` Link to session… | Creation | ✓ | ✓ | ✓ | G | ✓ |
+| `opencode.link-session` Link to session… | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.quick-note` Quick note | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.edit` Rename | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `item.edit-text` Edit text | Editing | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `item.edit-text` Edit text | Editing | ✓ | ✓ | ✓ | ✓ | G |
 | `item.rename-file` Rename file | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.convert-text-to-todo` Turn into todo | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.turn-into-heading` Turn into heading | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -457,13 +458,13 @@ None.
 | `session.open` Open agent | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
 | `todo.start-agent` Start agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | ✗ |
-| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | ✗ |
+| `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | G |
+| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | G |
 | `todo.clear-assignee` Clear assignee | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `todo.copy-agent-title` Copy agent title | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `opencode.mark-read` Mark reply read | Todos | ✓ | ✓ | G | G | ✓ |
-| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | ✗ |
-| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | G |
+| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | G |
 | `query.add` Add query… | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.remove` Remove query | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.expression` Edit expression | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -481,15 +482,15 @@ None.
 
 | Command | Group | web-desktop | web-phone | desktop | ios | tui |
 | --- | --- | --- | --- | --- | --- | --- |
-| `item.create-text` New text item | Creation | ✓ | ✓ | ✓ | G | ✓ |
-| `item.create-heading` New heading | Creation | ✓ | ✓ | ✓ | G | ✓ |
-| `item.create-todo` New todo | Creation | ✓ | ✓ | ✓ | G | ✓ |
-| `item.create-folder` New folder | Creation | ✓ | ✓ | ✓ | G | ✓ |
-| `item.create-file` New file | Creation | ✓ | ✓ | ✓ | G | ✓ |
-| `item.create-note` New Markdown note | Creation | ✓ | ✓ | ✓ | G | ✓ |
-| `query.create` New query | Creation | ✓ | ✓ | ✓ | G | ✓ |
-| `directory.item-picker` Link to item… | Creation | ✓ | ✓ | ✓ | G | ✓ |
-| `opencode.link-session` Link to session… | Creation | ✓ | ✓ | ✓ | G | ✓ |
+| `item.create-text` New text item | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `item.create-heading` New heading | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `item.create-todo` New todo | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `item.create-folder` New folder | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `item.create-file` New file | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `item.create-note` New Markdown note | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `query.create` New query | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `directory.item-picker` Link to item… | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `opencode.link-session` Link to session… | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## Selection toolbar
 

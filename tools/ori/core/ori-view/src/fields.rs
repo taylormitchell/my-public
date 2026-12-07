@@ -177,6 +177,13 @@ fn link_row_key(field: &str, links: &[&str], index: usize) -> String {
     format!("{field}:{}{}", links[index], if repeat > 0 { format!("#{repeat}") } else { String::new() })
 }
 
+/// The field rows of an item the client holds itself, read with no store (the opened item's drawer).
+pub fn detached_block(item: &Arc<Value>, options: &Options, base: &str, depth: usize, away: bool) -> FieldBlock {
+    let store = Store::default();
+    let fc = FieldCtx { store: &store, options, own_query: options.field_query_order.as_ref() };
+    field_block(&fc, item, &ItemRef::given(), base, depth, away)
+}
+
 pub fn field_block(fc: &FieldCtx, item: &Arc<Value>, item_ref: &ItemRef, base: &str, depth: usize, away: bool) -> FieldBlock {
     let mut rows = vec![];
     let mut unset = vec![];

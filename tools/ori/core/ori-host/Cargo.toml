@@ -8,6 +8,7 @@ name = "ori_host"
 
 [dependencies]
 ori-data = { path = "../ori-data" }
+ori-view = { path = "../ori-view" }
 serde.workspace = true
 serde_json.workspace = true
 chrono = "0.4"

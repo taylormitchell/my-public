@@ -21,6 +21,9 @@ struct OriPageView: View {
                         .moveDisabled(row.target == nil)
                 }
                 .onMove(perform: selection.active ? { RowHandles.move($0, to: $1, in: rows, runner: CommandRunner(store: store, nav: nav, presenter: presenter), selection: selection) } : nil)
+                ForEach((store.listings[path]?.notices).flatMap { $0.isEmpty ? nil : $0 } ?? store.queries[path]?.notices ?? [], id: \.self) { notice in
+                    Text(notice).font(.footnote).foregroundStyle(.secondary).pageRow()
+                }
                 if store.listings[path]?.truncated == true {
                     Text("Only part of this folder is shown").font(.footnote).foregroundStyle(.secondary).pageRow()
                 }

@@ -96,11 +96,14 @@ export type CommentSectionRow = CommentsHeadingRow | CommentAddRow | CommentsOld
 
 export type Row = TextItemRow | ItemRow | FilteredRow | GroupRow | DetailRow | PropertiesRow | FieldRow | FieldValueRow | GhostRow | PreviewRow | ShowMoreRow | LoadingRow | ExpansionErrorRow | CommentSectionRow;
 
-/** Keeps a row's previous object when none of its fields changed, so memoized row views skip rendering. */
+const sameValue = (a: unknown, b: unknown): boolean =>
+  Object.is(a, b) || (typeof a === "object" && a !== null && typeof b === "object" && b !== null && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([field, value]) => sameValue(value, Reflect.get(b, field))));
+
+/** Keeps a row's previous object when none of its fields changed (`item` by identity, the others by value), so memoized row views skip rendering. */
 export function reuseRows<T extends { key: string }>(previous: ReadonlyMap<string, T>, rows: T[]): T[] {
   return rows.map((row) => {
     const before = previous.get(row.key);
-    return before && Object.keys(row).length === Object.keys(before).length && Object.entries(row).every(([field, value]) => Object.is(value, Reflect.get(before, field))) ? before : row;
+    return before && Object.keys(row).length === Object.keys(before).length && Object.entries(row).every(([field, value]) => (field === "item" ? Object.is(value, Reflect.get(before, field)) : sameValue(value, Reflect.get(before, field)))) ? before : row;
   });
 }
 

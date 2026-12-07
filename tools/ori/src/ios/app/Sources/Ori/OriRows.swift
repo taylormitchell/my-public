@@ -217,10 +217,7 @@ final class RowSource {
     /// The rows of `path`'s page; `zoom` cuts them to the section under a heading. `drafts` are the drafts to place among
     /// them, as `ori-view`'s `place` takes them, given the entries the page's top level shows.
     func page(_ path: String, data: RowData, zoom: (heading: String, level: Int)? = nil, drafts: (Set<String>) -> [[String: Any]] = { _ in [] }) -> [OriRow] {
-        var options = pageOptions(RowPage(path: path, zoom: zoom), data: data)
-        options["mode"] = "page"
-        guard let body = try? JSONSerialization.data(withJSONObject: options), let text = try? core.rows(page: storePage(path, data: data), options: String(decoding: body, as: UTF8.self)),
-              let json = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], let raw = json["rows"] as? [[String: Any]] else { return [] }
+        let raw = rawRows(path, data: data, zoom: zoom)
         let page = RowPage(path: path, zoom: zoom)
         func row(_ raw: [String: Any]) -> OriRow? {
             var row = OriRow(raw: raw, data: data)
@@ -236,6 +233,15 @@ final class RowSource {
             if let index = slot as? Int { return raw.indices.contains(index) ? row(raw[index]) : nil }
             return (slot as? String).map { OriRow(id: $0, depth: 0, kind: .draft, page: page) }
         }
+    }
+
+    /// The rows of `path`'s page as `ori-view` builds them, before they are resolved to the Swift items.
+    func rawRows(_ path: String, data: RowData, zoom: (heading: String, level: Int)? = nil) -> [[String: Any]] {
+        var options = pageOptions(RowPage(path: path, zoom: zoom), data: data)
+        options["mode"] = "page"
+        guard let body = try? JSONSerialization.data(withJSONObject: options), let text = try? core.rows(page: storePage(path, data: data), options: String(decoding: body, as: UTF8.self)),
+              let json = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], let raw = json["rows"] as? [[String: Any]] else { return [] }
+        return raw
     }
 
     /// What `ori-view` answers to a placement request for the rows of `page`; the requests are `ori-view`'s `placement` calls (`structure`, `hosts`, `carried`, `drag-candidates`, `drop`, `flat-drag`, `flat-drop`).

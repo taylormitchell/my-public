@@ -15,7 +15,7 @@ import type { ItemRow } from "../../../client/rows";
 import { tilePreview } from "../../lib/tile-preview";
 import { Icon } from "../ui/Icon";
 import { caretFromPoint } from "./InlineText";
-import { clickedTitleText, ItemGlyph, ItemMeta, PhoneChips } from "./ItemRowView";
+import { clickedTitleText, ItemGlyph, ItemMeta, PhoneChips } from "./ItemParts";
 import { RenameField } from "./RenameField";
 import { draftInsertion } from "../../lib/row-actions";
 import { RowGutter } from "./RowGutter";
@@ -73,7 +73,7 @@ export function ItemTile({ row }: { row: ItemRow }) {
     >
       <RowGutter row={row} />
       <div className="tile-head">
-        <ItemGlyph row={row} desktop={desktop} opens={desktop && openable && item.type !== "todo"} flat />
+        <ItemGlyph row={row} opens={desktop && openable && item.type !== "todo"} />
         {caret !== null ? (
           <RenameField
             item={item}

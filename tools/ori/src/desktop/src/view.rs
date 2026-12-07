@@ -8,14 +8,16 @@ use crate::fields;
 use crate::look::{self, GLYPH_GAP, GLYPH_W, GUTTER, Look, ROW_H};
 use crate::markdown;
 use crate::outline::{Nav, field_keys};
-use crate::page::{Kind, Todo};
+use crate::page::{Kind, Row, Todo};
 use crate::panes::{Axis, Edge, Node, Pane, TabId};
 use crate::tab::{Line, Open, Tab};
 use crate::workspace::{self, Choice};
+use ori_view::{Action, Component, Node as Part, Place};
 use ori_view::markdown::Scope;
 use rune::tok::type_;
 use rune::{Color, Cursor, Cx, El, GrowthSpec, Icon, PointerButton, PointerEvent, PointerPress, PopupItem, PopupMenu, ScrollSpec, Tx, col, el, icon, row, text, text_input};
 use std::borrow::Cow;
+use std::rc::Rc;
 
 const STRIP: f32 = look::STRIP_H;
 
@@ -66,6 +68,156 @@ fn pressable_tx(element: El, action: &str, handler: impl Fn(&mut State, &mut Tx)
 
 /// `element` whose click another handler takes (a drag that ends where it began), which the tree reports as `action`.
 fn marked(element: El, action: &str) -> El { element.child(action_marker(action, None)) }
+
+/// A node's part of the component `name`.
+fn part(node: &Part, component: Component) -> Option<&Part> { node.children.iter().find(|child| is(child, component)) }
+
+fn is(node: &Part, component: Component) -> bool { node.component == Some(component) }
+
+/// `element` reporting the variants `names` of `node` to `--tree` (`variant:<name>:<value>` children), as the tree names them.
+fn reporting(element: El, node: Option<&Part>, names: &[&str]) -> El {
+    let Some(node) = node else { return element };
+    names.iter().filter_map(|name| node.variants.get(*name).map(|value| (name, value))).fold(element, |element, (name, value)| element.child(variant_marker(name, value)))
+}
+
+/// A row's node as the parity runner reads it from the `component:<uid>:<tag>` key of a marker in the row (`scripts/parity-components.ts`):
+/// `|` between the node and its glyph and label, which have no element of their own, `name dimension:value ...` after each.
+fn tag(node: &Part) -> String {
+    let named = |part: &Part| part.component.iter().flat_map(|component| std::iter::once(component.id().to_owned()).chain(part.variants.iter().map(|(dimension, value)| format!("{dimension}:{value}")))).collect::<Vec<_>>().join(" ");
+    let parts = node.children.iter().filter(|part| is(part, Component::Glyph) || is(part, Component::Label));
+    std::iter::once(node).chain(parts).map(named).filter(|tag| !tag.is_empty()).collect::<Vec<_>>().join("|")
+}
+
+/// The tree's node for a line, or a local one: the tree does not know a draft.
+fn node_of<'a>(tab: &'a Tab, line: &'a Line) -> Cow<'a, Part> {
+    tab.node_of(line).map_or_else(|| Cow::Owned(local_node(line)), Cow::Borrowed)
+}
+
+/// A draft's node: an `item` of its type with a drag handle and a label, as a text row has.
+fn local_node(line: &Line) -> Part {
+    let Some(draft) = &line.draft else { return Part::default() };
+    let made = |component: Component, variants: &[(&str, &str)], action: Option<Action>, children: Vec<Part>| Part {
+        component: Some(component), variants: variants.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(), action, children, ..Part::default()
+    };
+    let key = || line.row.key.clone();
+    made(Component::Item, &[("type", &draft.kind), ("placement", "placed")], Some(Action::EditText { key: key() }), vec![made(Component::Gutter, &[], None, vec![made(Component::DragHandle, &[], Some(Action::RowMenu { key: key() }), vec![])]), made(Component::Label, &[("type", &draft.kind)], None, vec![])])
+}
+
+/// What a press on a part runs, from what the tree says it does.
+enum Press { Do(Rc<dyn Fn(&mut Tab)>), Open, Band, Link(String), Add(Option<String>), Drag(Option<String>), Field(bool), Chip(ori_view::Chip), Editor }
+
+/// What a part draws for: the tab and the line it belongs to (0 for the header), the row when it is not the page's own, and the slot that names its controls' keys.
+struct At<'a> { id: TabId, uid: u64, row: Option<&'a Row>, slot: String }
+
+/// The desktop's handler for a part: the one place the tree's actions meet `Tab`'s methods. A part whose action it has no handler for gets none, and prints no marker.
+fn press(part: &Part, at: &At) -> Option<Press> {
+    let uid = at.uid;
+    let activate = || Press::Do(Rc::new(move |tab: &mut Tab| if let Some(i) = tab.index_of_uid(uid) { tab.activate(i) }));
+    Some(match part.action.as_ref()? {
+        Action::CompleteTodo { path } => { let path = path.clone(); Press::Do(Rc::new(move |tab: &mut Tab| if tab.spec.path == path { tab.toggle_page_todo() } else { tab.toggle(uid) })) }
+        Action::OpenItem { path } => match part.component? {
+            Component::Item => Press::Band,
+            Component::OpenControl if at.row.is_some_and(|row| matches!(row.kind, Kind::Text { .. })) => Press::Link(path.clone()),
+            _ => Press::Open,
+        },
+        Action::EditText { .. } => if part.children.iter().any(|child| is(child, Component::Label)) { Press::Editor } else { Press::Band },
+        Action::Rename { .. } => Press::Editor,
+        Action::Expand { .. } => Press::Do(Rc::new(move |tab: &mut Tab| if let Some(i) = tab.index_of_uid(uid) { tab.toggle_expanded(i) })),
+        Action::FoldSection { .. } | Action::CollapseGroup { .. } | Action::RevealFiltered { .. } | Action::ToggleComments { .. } | Action::AddInside { .. } => activate(),
+        Action::ToggleMetadata { path, place: Place::Inline } => { let path = path.clone(); Press::Do(Rc::new(move |tab: &mut Tab| tab.toggle_item_metadata(&path))) }
+        Action::ToggleMetadata { place: Place::Page, .. } => Press::Do(Rc::new(|tab: &mut Tab| tab.toggle_metadata())),
+        Action::InsertBelow { .. } => Press::Add(None),
+        Action::AddFieldBeside { key } => Press::Add(Some(key.clone())),
+        Action::RowMenu { .. } => Press::Drag(None),
+        Action::FieldMenu { key } => Press::Drag(Some(key.clone())),
+        Action::StatusMenu { .. } => Press::Field(true),
+        Action::EditField { .. } => Press::Field(false),
+        Action::OpenChip { .. } => Press::Chip(part.chip.clone()?),
+    })
+}
+
+/// `element` with the handler `press` names.
+fn give(element: El, press: Press, at: &At, t: &Look) -> El {
+    let (id, uid) = (at.id, at.uid);
+    match press {
+        Press::Editor => element,
+        Press::Do(run) => element.on_press(on(id, move |tab| run(tab))),
+        Press::Open => activates(element, id, uid),
+        Press::Link(path) => link(element, id, path),
+        Press::Band => {
+            let element = element.on_press_tx(move |s: &mut State, tx: &mut Tx| {
+                let mods = tx.mods();
+                if !(mods.shift || mods.cmd || mods.ctrl) { s.act(id, |tab| if let Some(i) = tab.index_of_uid(uid) { tab.activate_with(i, Open::from_mods(mods)) }); }
+            });
+            if at.row.is_some_and(|row| row.is_container()) { element.on_middle_press(move |s: &mut State, _| { s.act(id, |tab| if let Some(i) = tab.index_of_uid(uid) { tab.activate_with(i, Open::NewTab) }); }) } else { element }
+        }
+        Press::Add(field) => element.on_press_tx(move |s: &mut State, tx: &mut Tx| {
+            let above = tx.mods().alt;
+            s.act(id, |tab| match &field { Some(key) => { tab.run_field_command(key, if above { "item.insert-above" } else { "item.insert-below" }); } None => tab.gutter_add(uid, above, true) });
+        }),
+        Press::Drag(Some(key)) => {
+            let slot = at.slot.clone();
+            element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _| {
+                s.act(id, |tab| match drag.phase {
+                    rune::Phase::Down => tab.field_drag_start(&key),
+                    rune::Phase::Move => { let [_, y] = drag.window_point(); tab.field_drag_to(y) }
+                    rune::Phase::Up => {
+                        let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
+                        tab.field_drag_end(drag.cancelled() || clicked);
+                        if clicked { tab.open_field_menu(&key, format!("handle:{slot}")); }
+                    }
+                });
+            })
+        }
+        Press::Drag(None) => element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _| {
+            s.act(id, |tab| match drag.phase {
+                rune::Phase::Down => tab.drag_start(uid),
+                rune::Phase::Move => { let [_, y] = drag.window_point(); tab.drag_to(drag.dx, y) }
+                rune::Phase::Up => {
+                    let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
+                    tab.drag_end(drag.cancelled() || clicked);
+                    if clicked { tab.handle_click(uid); }
+                }
+            });
+        }),
+        Press::Field(menu) => {
+            let Some(Row { key, kind: Kind::Field { name, item, .. }, .. }) = at.row else { return element };
+            let (key, name, item, anchor) = (key.clone(), name.clone(), item.clone(), format!("fv:{id}:{key}"));
+            element.on_press_tx(move |s: &mut State, tx: &mut Tx| {
+                if menu {
+                    let current = item["frontmatter"]["status"].as_str().unwrap_or("ready").to_owned();
+                    status_menu(s, id, &key, item["path"].as_str().unwrap_or_default(), &current, &anchor, tx);
+                } else {
+                    s.act(id, |tab| tab.edit_field(&key, &name, &item));
+                    s.follow_commands(tx);
+                }
+            })
+        }
+        Press::Chip(chip) => {
+            let Some(action) = chip.action.clone() else { return element };
+            let target = match action {
+                ori_view::ChipAction::Url { url } | ori_view::ChipAction::Agent { url } => url,
+                ori_view::ChipAction::Session { field } => at.row.and_then(Row::item).map_or("", |item| item[field.as_str()]["uri"].as_str().unwrap_or_default()).to_owned(),
+                ori_view::ChipAction::Reveal { path } => path,
+            };
+            let reveal = chip.kind == ori_view::ChipKind::Symlink;
+            element.hover_fill(t.pressed).on_press(move |s: &mut State| {
+                if reveal {
+                    // Finder shows the target in its folder when the workspace is on this machine.
+                    if let Some(Choice::Local { root, .. }) = s.home.as_ref().map(|conn| &conn.choice) { let _ = std::process::Command::new("open").arg("-R").arg(root.join(&target)).spawn(); }
+                } else if !target.is_empty() {
+                    let _ = std::process::Command::new("open").arg(&target).spawn();
+                }
+            })
+        }
+    }
+}
+
+/// `element` run by `part`'s handler, with the marker that `--tree` reports its action by; unchanged when the desktop has no handler for it.
+fn drawn(element: El, part: &Part, at: &At, t: &Look) -> El {
+    let Some(press) = press(part, at) else { return element };
+    give(element, press, at, t).child(action_marker(part.action.as_ref().map_or("", Action::verb), None))
+}
 
 /// Opens `path` from the tab `id` when pressed: here, Cmd-click in a new tab, Alt-click to the side, middle-click in a new tab.
 fn link(element: El, id: TabId, path: String) -> El {
@@ -545,9 +697,9 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
     let right = 16.0 + (width - look::COLUMN - GUTTER - 16.0).clamp(0.0, GUTTER - 12.0);
     let column = col().w_full().items_center().pt(10.0).pb(40.0).child(body.max_w(look::COLUMN + GUTTER + right).pr(right));
     let at = cx.window_layout(&format!("page:{id}")).unwrap_or([0.0, 0.0, 1000.0, 640.0]);
-    let kind = if tab.trash.is_some() { "trash" } else if tab.header.item["type"] == "todo" { "todo" } else if crate::page::is_directory(&tab.header.item) { "folder" } else { "file" };
-    let state = if tab.header.item["type"] == "error" { "error" } else { "ideal" };
-    let mut page = col().key(format!("page:{id}")).w_full().grow(1.0).shrink().min_h(0.0).child(variant_marker("kind", kind)).child(variant_marker("state", state))
+    let page = col().key(format!("page:{id}")).w_full().grow(1.0).shrink().min_h(0.0);
+    let page = if tab.trash.is_some() { page.child(variant_marker("kind", "trash")).child(variant_marker("state", "ideal")) } else { reporting(page, tab.screen.as_ref(), &["kind", "state"]) };
+    let mut page = page
         .on_any_press(move |s: &mut State, _, at: rune::PointerEvent, _| if at.x >= 0.0 && at.y >= 0.0 && at.x <= at.w && at.y <= at.h { s.focus_tab(id) })
         .child(toolbar)
         .child(column.key(format!("body:{id}")).scroll(ScrollSpec::default()).on_scroll_offset(move |at| scroll.set(at.offset[1])).grow(1.0).shrink().min_h(0.0));
@@ -647,32 +799,32 @@ fn page_menu_button(tab: &Tab, t: &Look) -> El {
     pressable(icon_button(&look::MORE, t).key(format!("page-menu:{id}")), "menu", move |s: &mut State| { s.focus_tab(id); s.act(id, |tab| tab.open_page_menu()); })
 }
 
-/// The opened item's header, as web's `PageHeader`: its glyph (a todo's checkbox completes it), its title, edited in place
-/// (Enter or leaving it renames the item, Escape drops the edit), the metadata drawer, and the seam under it that opens and
-/// closes the drawer.
+/// The opened item's header, as web's `PageHeader`, drawn from the page's node: its glyph (a todo's checkbox completes it), its title, edited in
+/// place (Enter or leaving it renames the item, Escape drops the edit), the field rows, and the seam under them that opens and closes the
+/// metadata drawer.
 fn header(tab: &Tab, t: &Look) -> El {
     let item = &tab.header.item;
     let id = tab.id;
+    let none = Part::default();
+    let page = tab.screen.as_ref().unwrap_or(&none);
     let mut head = col().key("header").w_full().gap(0.0);
     // A section page's identity line is its heading, with its marker dim in the glyph column (web's `SectionHeading`).
     if let Some(scope) = tab.spec.zoom.last() {
         let font = look::HEADING[(scope.level.max(1) - 1).min(2)];
         let marker = rune::TextStyle::new(font.size * 0.8, 600.0).mono().tracking(-0.12 * font.size * 0.8);
-        return head.child(row().key("section-title").w_full().min_h(ROW_H).center_y().pb(6.0)
+        return head.child(row().key(format!("title:{id}:section")).w_full().min_h(ROW_H).center_y().pb(6.0)
             .child(row().w(GLYPH_W).center().child(text("#".repeat(scope.level)).font(marker).color(t.faint))).child(el().w(GLYPH_GAP))
             .child(text(scope.text.clone()).font(font).color(t.text).grow(1.0).shrink().wrap()));
     }
-    let todo = item["type"] == "todo";
     let mut title_row = row().w_full().gap(8.0).center_y();
-    if todo {
-        let state = Todo::of(item, &tab.spec.today);
-        let shown = state.agent.as_deref().map_or_else(|| state.display.clone(), |agent| format!("agent-{agent}"));
-        title_row = title_row.child(pressable(row().key("header-check").size(30.0, 30.0).center().radius(5.0).hover_fill(t.hover)
-            .child(look::todo_box(&state, 22.0, t)).child(variant_marker("type", "todo")).child(variant_marker("state", &shown)), "todo.toggle", on(id, |tab| tab.toggle_page_todo())));
-    } else if !tab.spec.path.is_empty() && !crate::page::is_directory(item) {
+    if let Some(glyph) = part(page, Component::Glyph) {
+        let at = At { id, uid: 0, row: None, slot: String::new() };
+        let check = row().key("header-check").size(30.0, 30.0).center().radius(5.0).hover_fill(t.hover).child(look::todo_box(&Todo::of(item, &tab.spec.today), 22.0, t));
+        title_row = title_row.child(drawn(reporting(check, Some(glyph), &["type", "state"]), glyph, &at, t));
+    } else if page.variants.get("kind").is_some_and(|kind| kind == "file") {
         title_row = title_row.child(icon(if item["link"].is_object() { &look::LINK } else { &look::FILE }, 22.0).color(t.text_secondary));
     }
-    let title: El = if tab.spec.path.is_empty() {
+    let title: El = if part(page, Component::IdentityLine).is_none() {
         text(tab.title.text.clone()).key("title").font(look::PAGE_TITLE).color(t.text).grow(1.0).shrink().wrap()
     } else {
         text_input(&tab.title, look::PAGE_TITLE).key(format!("title:{id}")).color(t.text).single_line().grow(1.0).shrink()
@@ -685,16 +837,15 @@ fn header(tab: &Tab, t: &Look) -> El {
             .on_focus_change(move |s: &mut State, now, _| if !now && let Some(tab) = s.tabs.get_mut(&id) { tab.commit_title() })
     };
     head = head.child(title_row.child(title).pb(6.0));
-    let drawer = tab.has_drawer();
-    let open = drawer && tab.metadata_open();
-    if drawer && !open { return head.child(seam(tab, "header", false, on(tab.id, |tab| tab.toggle_metadata()), t)); }
-    if !drawer && !todo { return head; }
-    for field in &tab.header.fields {
+    let fields = page.children.iter().take_while(|node| !is(node, Component::Contents)).filter(|node| is(node, Component::Field) || (node.component.is_none() && node.key.is_some()));
+    for node in fields {
+        let Some(field) = tab.header.fields.iter().find(|field| node.key.as_ref() == Some(&field.key)) else { continue };
         if let Some(bar) = field_drop_bar(tab, &field.key, 0, t).filter(|_| field_marker_above(tab, &field.key)) { head = head.child(bar.ml(0.0)); }
         match &field.kind {
-            Kind::Field { addable, .. } => {
-                let (add, handle) = field_controls(id, &field.key, *addable, field.key.clone(), t);
-                head = head.child(field_line(&field.key, add.ml(-40.0), handle, field_row(tab, field, t)));
+            Kind::Field { .. } => {
+                let at = At { id, uid: 0, row: Some(field), slot: field.key.clone() };
+                let (add, handle) = controls(node, &at, t);
+                head = head.child(field_line(&field.key, add.ml(-40.0), handle, field_row(tab, field, node, t)));
                 if let Some(bar) = field_drop_bar(tab, &field.key, 0, t).filter(|_| !field_marker_above(tab, &field.key)) { head = head.child(bar.ml(0.0)); }
             }
             Kind::FieldValue { label, value } | Kind::Detail { label, value } => head = head.child(
@@ -710,7 +861,7 @@ fn header(tab: &Tab, t: &Look) -> El {
         let label = tab.header.unset.iter().find(|name| **name == editor.name).map_or(editor.name.clone(), |name| fields::add_label(name, &label_of(name)));
         head = head.child(field_line(&editor.key, el().w(20.0).ml(-40.0), el().w(20.0), editor_row(tab, &label, t)));
     }
-    if drawer { head = head.child(seam(tab, "header", true, on(id, |tab| tab.toggle_metadata()), t)); }
+    if let Some(drawer) = part(page, Component::MetadataDrawer) { head = head.child(seam(drawer, &At { id, uid: 0, row: None, slot: String::new() }, t)); }
     head
 }
 
@@ -721,16 +872,18 @@ fn field_line(key: &str, add: El, handle: El, row: El) -> El {
 }
 
 /// Web's `DrawerSeam`: an edge under the title or the fields that a hover shows as a line with a chevron in a gap; a press
-/// opens or closes the metadata drawer.
-fn seam(tab: &Tab, place: &str, open: bool, press: impl Fn(&mut State) + 'static, t: &Look) -> El {
-    let id = tab.id;
+/// opens or closes the metadata drawer, which the node says is open or closed.
+fn seam(node: &Part, at: &At, t: &Look) -> El {
+    let open = node.variants.get("state").is_some_and(|state| state == "open");
+    let place = if node.variants.get("place").is_some_and(|place| place == "page") { "header".to_owned() } else { format!("inline:{}", at.uid) };
     let line = || el().h(1.0).grow(1.0).fill(t.faint).group_opacity(0.0, 1.0);
     // Web's seam is laid over the header's foot, from 8 above it to 4 below, taking no room of its own.
-    pressable(row().key(format!("seam:{id}:{place}")).w_full().h(12.0).mt(-8.0).mb(-4.0).center_y().hover_group_pointer().radius(6.0)
+    let seam = row().key(format!("seam:{}:{place}", at.id)).w_full().h(12.0).mt(-8.0).mb(-4.0).center_y().hover_group_pointer().radius(6.0)
         .child(line())
         .child(row().w(32.0).h(12.0).center().group_opacity(0.0, 1.0)
             .child(icon(&look::CHEVRON, 14.0).color(t.text_secondary).icon_rotation(if open { -std::f32::consts::FRAC_PI_2 } else { std::f32::consts::FRAC_PI_2 })))
-        .child(line()).child(variant_marker("state", if open { "open" } else { "closed" })), "toggle", press)
+        .child(line());
+    drawn(reporting(seam, Some(node), &["state"]), node, at, t)
 }
 
 /// The label `ori-view` gives a field, for a field the block does not list yet.
@@ -747,18 +900,18 @@ fn status_menu(s: &mut State, id: TabId, key: &str, path: &str, current: &str, a
 
 /// A field row of the header or of an expanded todo: its label and value, which a press edits (the status picks from a
 /// menu), and × to clear it; or its editor while open. The description is one truncated line with a chevron, as web's text field.
-fn field_row(tab: &Tab, field: &crate::page::Row, t: &Look) -> El {
+fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
     let Kind::Field { name, label, value, item, .. } = &field.kind else { return el() };
     if tab.editor.as_ref().is_some_and(|editor| editor.key == field.key) { return editor_row(tab, label, t); }
     let id = tab.id;
     let saving = tab.saving.get(&field.key);
     let shown = saving.map_or(value.clone(), |saving| saving.shown.clone());
     let todo = item["type"] == "todo";
-    let editable = todo && fields::editable(name);
+    let editable = node.action.is_some();
+    let at = At { id, uid: 0, row: Some(field), slot: field.key.clone() };
     let anchor = format!("fv:{id}:{}", field.key);
     let placeholder = shown.trim().is_empty();
     let shown = if name == "description" { shown.split_whitespace().collect::<Vec<_>>().join(" ") } else { shown };
-    let format = (name == "schedule" && !placeholder).then(|| if shown.chars().any(|c| c.is_ascii_digit()) { "absolute" } else { "relative" });
     let mut value_el = text(if placeholder && editable { format!("Add {}", label.to_lowercase()) } else { shown.clone() }).key(anchor.clone()).font(look::BODY)
         .color(if saving.is_some() || placeholder { t.text_secondary } else { t.text }).grow(1.0).shrink().px(8.0).py(2.0).radius(6.0);
     value_el = if name == "description" { value_el.max_lines(1).truncate() } else { value_el.wrap() };
@@ -776,29 +929,19 @@ fn field_row(tab: &Tab, field: &crate::page::Row, t: &Look) -> El {
         value_el = row().key(anchor.clone()).grow(1.0).shrink().px(8.0).py(2.0).gap(6.0).center_y().child(text(shown.clone()).font(look::BODY).color(t.accent).max_lines(1).truncate().shrink())
             .child(note.map_or_else(el, |note| text(note.to_owned()).font(look::CHIP).color(t.faint).max_lines(1)));
     }
-    if editable && !linked {
-        let (key, name, item, path) = (field.key.clone(), name.clone(), item.clone(), item["path"].as_str().unwrap_or_default().to_owned());
-        value_el = value_el.hover_fill(t.hover).on_press_tx(move |s: &mut State, tx: &mut Tx| {
-            if name == "status" {
-                let current = item["frontmatter"]["status"].as_str().unwrap_or("ready").to_owned();
-                status_menu(s, id, &key, &path, &current, &anchor, tx);
-            } else {
-                s.act(id, |tab| tab.edit_field(&key, &name, &item));
-                s.follow_commands(tx);
-            }
-        });
-    }
+    if editable && !linked { value_el = value_el.hover_fill(t.hover); if let Some(press) = press(node, &at) { value_el = give(value_el, press, &at, t); } }
     let mut line = row().key(format!("hfield:{}", field.key)).w_full().min_h(25.0).center_y().hover_group_pointer();
     line = line.child(text(label.clone()).font(look::SMALL).color(t.text_secondary).w(look::FIELD_LABEL_W - 8.0)).child(value_el);
     if name == "description" && !placeholder { line = line.child(icon(&look::CHEVRON, 13.0).color(t.faint).mr(4.0)); }
-    if editable { line = line.child(action_marker(if name == "status" { "menu" } else { "edit" }, None)); }
-    if let Some(format) = format { line = line.child(variant_marker("format", format)); }
+    if let Some(action) = node.action.as_ref().filter(|_| press(node, &at).is_some()) { line = line.child(action_marker(action.verb(), None)); }
+    line = reporting(line, Some(node), &["format"]);
     if todo && name == "blocked" {
         let blocker = fields::blocker_label(item);
         let item = item.clone();
         line = line.child(text(blocker.clone().unwrap_or_else(|| "+ Blocker".into())).key(format!("blocker:{id}:{}", field.key)).font(look::BODY)
             .color(if blocker.is_some() { t.text } else { t.text_secondary }).px(8.0).py(2.0).radius(6.0).hover_fill(t.hover)
             .on_press_tx(move |s: &mut State, tx: &mut Tx| { s.act(id, |tab| tab.choose_blocker(&item)); s.follow_commands(tx); }));
+        line = line.child(action_marker("blocker", Some(&format!("blocker:{id}:{}", field.key))));
     }
     if editable && fields::clearable(name) && !value.trim().is_empty() {
         let (key, name, path) = (field.key.clone(), name.clone(), item["path"].as_str().unwrap_or_default().to_owned());
@@ -840,63 +983,14 @@ fn chip(lead: Option<&'static Icon>, label: String, color: Color, t: &Look) -> E
     chip.child(text(label).font(look::CHIP).color(color).max_lines(1).truncate().shrink().min_w(0.0))
 }
 
-/// One of a row's chips as `ori-view` describes it, in web's look for its kind; a click does what `ori-view` says, as on the web.
-fn chip_kind(c: &ori_view::Chip) -> String {
-    serde_json::to_value(c.kind).ok().and_then(|kind| kind.as_str().map(str::to_owned)).unwrap_or_default()
-}
-
-/// The components a row draws and their variants, for the parity runner (`scripts/parity-components.ts`), which reads them
-/// from the `component:<uid>:<tag>` key of a marker in the row: `|` between components, `dimension:value` after each name,
-/// as web's `data-component` and `data-variant`.
-fn marker_tag(tab: &Tab, row: &crate::page::Row) -> String {
-    match &row.kind {
-        Kind::Properties { path } => format!("{} state:{}", component_tag(row), if tab.collapsed_metadata.contains(path) { "closed" } else { "open" }),
-        _ => component_tag(row),
-    }
-}
-
-/// A path as a variant value: tokens split on whitespace, and `|` and `%` are escaped for the same reason (`variantPath` in `src/web/lib/components.ts`).
-fn variant_path(path: &str) -> String {
-    path.chars().map(|c| if c == '%' || c == '|' || c.is_whitespace() { format!("%{:02X}", c as u32) } else { c.to_string() }).collect()
-}
-
-fn component_tag(row: &crate::page::Row) -> String {
-    let placement = if row.directory.is_empty() { "result" } else { "placed" };
-    match &row.kind {
-        Kind::Text { heading, as_file } => {
-            let kind = if *as_file { "file" } else if heading.is_some() { "heading" } else { "text" };
-            format!("item type:{kind} placement:{placement} path:{}|label type:{kind}{}", variant_path(&row.path), if *as_file { "|glyph type:file" } else { "" })
-        }
-        Kind::Item { comment: true, .. } => String::new(),
-        Kind::Item { item, todo, symlink, content, .. } => {
-            let kind = if *symlink { "symlink" } else if !item["link"].is_null() { "link" } else if todo.is_some() { "todo" } else if item["type"] == "query" { "query" } else if crate::page::is_directory(item) { "folder" } else { "file" };
-            let glyph = match todo {
-                Some(todo) => format!("glyph type:todo state:{}", todo.agent.as_deref().map_or_else(|| todo.display.clone(), |agent| format!("agent-{agent}"))),
-                None => format!("glyph type:{}", if *symlink { "symlink" } else if kind == "query" || kind == "folder" { kind } else { "file" }),
-            };
-            if content.as_ref().is_some_and(|content| content.body.is_some()) { return format!("item type:{kind} placement:{placement} path:{}", variant_path(&row.path)); }
-            format!("item type:{kind} placement:{placement} path:{}|{glyph}|label type:{kind}", variant_path(&row.path))
-        }
-        Kind::Group { .. } => "group-heading".to_owned(),
-        Kind::Filtered { .. } => "filtered-row".to_owned(),
-        Kind::CommentsHeading { .. } | Kind::CommentsOlder { .. } => "comments".to_owned(),
-        Kind::Field { name, .. } => format!("field name:{name}"),
-        Kind::Preview { .. } => "preview".to_owned(),
-        Kind::Loading => "contents state:loading".to_owned(),
-        Kind::Error { .. } => "contents state:error".to_owned(),
-        Kind::Properties { .. } => "metadata-drawer place:inline".to_owned(),
-        Kind::Ghost { .. } => format!("ghost-row path:{}", variant_path(&row.directory)),
-        _ => String::new(),
-    }
-}
-
-fn row_chip(c: &ori_view::Chip, item: &serde_json::Value, t: &Look) -> El {
-    use ori_view::{ChipAction, ChipKind};
-    let linked = c.action.is_some();
+/// One of a row's chips as `ori-view` describes it, in web's look for its kind; its press is the tree's.
+fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
+    use ori_view::ChipKind;
+    let c = part.chip.as_ref()?;
     let color = match c.kind {
         ChipKind::Overdue | ChipKind::Error => t.danger,
         ChipKind::Reply | ChipKind::Url | ChipKind::Away | ChipKind::Agent => t.accent,
-        ChipKind::Review if linked => t.accent,
+        ChipKind::Review if c.action.is_some() => t.accent,
         _ => t.text_secondary,
     };
     let lead = match c.kind {
@@ -909,47 +1003,33 @@ fn row_chip(c: &ori_view::Chip, item: &serde_json::Value, t: &Look) -> El {
         ChipKind::Result => Some(&look::QUERY),
         _ => None,
     };
-    let mut el = chip(lead, c.text.clone(), color, t);
-    if c.kind == ChipKind::Review { el = row().gap(3.0).center_y().h(19.0).px(6.0).radius(5.0).fill(t.hover).child(el_dot(t.accent)).child(text(c.text.clone()).font(look::CHIP).color(color)); }
-    if matches!(c.kind, ChipKind::Schedule | ChipKind::Overdue) { el = el.child(variant_marker("format", if c.text.chars().any(|ch| ch.is_ascii_digit()) { "absolute" } else { "relative" })); }
-    if c.repeat { el = el.child(icon(&look::REPEAT, 12.0).color(color)); }
-    if c.kind == ChipKind::Review && linked { el = el.child(icon(&look::LINK, 12.0).color(color)); }
-    if matches!(c.kind, ChipKind::Blocked | ChipKind::Waiting) { el = el.max_w(240.0); }
-    if c.kind == ChipKind::Symlink { el = el.max_w(190.0); }
-    let Some(action) = c.action.clone() else { return el };
-    let target = match action {
-        ChipAction::Url { url } | ChipAction::Agent { url } => url,
-        ChipAction::Session { field } => item[field.as_str()]["uri"].as_str().unwrap_or_default().to_owned(),
-        ChipAction::Reveal { path } => path,
-    };
-    let reveal = c.kind == ChipKind::Symlink;
-    pressable(el.hover_fill(t.pressed), "open", move |s: &mut State| {
-        if reveal {
-            // Finder shows the target in its folder when the workspace is on this machine.
-            if let Some(Choice::Local { root, .. }) = s.home.as_ref().map(|conn| &conn.choice) { let _ = std::process::Command::new("open").arg("-R").arg(root.join(&target)).spawn(); }
-        } else if !target.is_empty() {
-            let _ = std::process::Command::new("open").arg(&target).spawn();
-        }
-    })
+    let mut shown = chip(lead, c.text.clone(), color, t);
+    if c.kind == ChipKind::Review { shown = row().gap(3.0).center_y().h(19.0).px(6.0).radius(5.0).fill(t.hover).child(el_dot(t.accent)).child(text(c.text.clone()).font(look::CHIP).color(color)); }
+    shown = reporting(shown, Some(part), &["presence", "format"]);
+    if c.repeat { shown = shown.child(icon(&look::REPEAT, 12.0).color(color)); }
+    if c.kind == ChipKind::Review && c.action.is_some() { shown = shown.child(icon(&look::LINK, 12.0).color(color)); }
+    if matches!(c.kind, ChipKind::Blocked | ChipKind::Waiting) { shown = shown.max_w(240.0); }
+    if c.kind == ChipKind::Symlink { shown = shown.max_w(190.0); }
+    Some(drawn(shown.key(format!("chip:{}:{index}:{}", at.uid, part.variants.get("kind").map_or("", String::as_str))), part, at, t))
 }
 
 fn el_dot(color: Color) -> El { el().size(7.0, 7.0).radius(3.5).fill(color) }
 
-/// A row's glyph, 20 wide in the glyph column: a todo's checkbox (which completes it), else the item's type icon. A text
-/// item has none.
-fn glyph(tab: TabId, line: &Line, t: &Look) -> El {
-    let row = &line.row;
-    let uid = line.uid;
+/// A row's glyph, 20 wide in the glyph column: a todo's checkbox (which completes it), else the icon of the type the tree names.
+fn glyph(node: &Part, at: &At, line: &Line, t: &Look) -> El {
+    let uid = at.uid;
     let cell = || rune::row().w(GLYPH_W).h(ROW_H).center();
-    let shape = |i: &'static Icon| cell().child(icon(i, 16.0).color(t.text_secondary));
-    let opens = |glyph: El| activates(glyph.key(format!("glyph:{uid}")).child(action_marker("item.open", None)), tab, uid);
-    match &row.kind {
-        Kind::Item { todo: Some(todo), comment: false, .. } => pressable(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), "todo.toggle", on(tab, move |tab| tab.toggle(uid))),
-        Kind::Item { comment: true, .. } => shape(&look::COMMENT),
-        Kind::Text { as_file: true, .. } => opens(shape(&look::FILE)),
-        Kind::Item { item, symlink, .. } => opens(shape(if *symlink { &look::CHAIN } else if item["type"] == "query" { &look::QUERY } else if crate::page::is_directory(item) { &look::FOLDER } else { &look::FILE })),
-        _ => cell(),
-    }
+    let kind = node.variants.get("type").map_or("", String::as_str);
+    if let Some(todo) = line.row.todo().filter(|_| kind == "todo") { return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t); }
+    let shape = match kind { "symlink" => &look::CHAIN, "query" => &look::QUERY, "folder" => &look::FOLDER, _ => &look::FILE };
+    drawn(cell().key(format!("glyph:{uid}")).child(icon(shape, 16.0).color(t.text_secondary)), node, at, t)
+}
+
+/// A tile's glyph, from the tree's node for its row; an empty cell for a row that has none.
+fn tile_glyph(tab: &Tab, line: &Line, t: &Look) -> El {
+    let node = node_of(tab, line);
+    let at = At { id: tab.id, uid: line.uid, row: Some(&line.row), slot: String::new() };
+    part(&node, Component::Glyph).map_or_else(|| rune::row().w(GLYPH_W).h(ROW_H).center(), |glyph| self::glyph(glyph, &at, line, t))
 }
 
 /// The page's rows; `cursor` when the row cursor shows (the tab is active and no window field has focus).
@@ -960,21 +1040,18 @@ fn rows(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
         prev: tab.editable(i, -1).and_then(|j| cx.window_layout(&tab.lines[j].field()).map(|rect| (tab.lines[j].field(), rect))),
         next: tab.editable(i, 1).and_then(|j| cx.window_layout(&tab.lines[j].field()).map(|rect| (tab.lines[j].field(), rect))),
     });
-    if tab.lines.is_empty() {
-        return el().key("rows").child(variant_marker("kind", "entries"));
-    }
-    let document = tab.spec.layout == "document";
+    let contents = tab.screen.as_ref().and_then(|page| part(page, Component::Contents));
+    if tab.lines.is_empty() { return reporting(el().key("rows"), contents, &["kind", "state"]); }
     if tab.drag.is_some() || tab.band.is_some() {
         let mut rects = tab.rects.borrow_mut();
         rects.rows = tab.lines.iter().filter_map(|line| cx.window_layout(&format!("row:{}", line.uid)).map(|rect| (line.row.key.clone(), rect))).collect();
     }
     let marker = tab.drop_marker();
-    let shown = Shown { focused, nav, cursor, document, marker };
+    let shown = Shown { focused, nav, cursor, marker };
     if tab.lines.len() < VIRTUAL_FROM {
         // The Comments section follows the entries and is not part of the contents (web's `.comments-section`).
-        let (comments, entries): (Vec<usize>, Vec<usize>) = (0..tab.lines.len()).partition(|&i| matches!(tab.lines[i].row.kind, Kind::CommentsHeading { .. } | Kind::CommentAdd | Kind::CommentsOlder { .. } | Kind::Item { comment: true, .. }));
-        let mut list = col().key("rows").w_full().pt(4.0).child(variant_marker("kind", "entries"));
-        if entries.is_empty() { list = list.child(variant_marker("state", "empty")); }
+        let (comments, entries): (Vec<usize>, Vec<usize>) = (0..tab.lines.len()).partition(|&i| tab.after(&tab.lines[i]));
+        let mut list = reporting(col().key("rows").w_full().pt(4.0), contents, &["kind", "state"]);
         for i in entries {
             if let Some((at, depth)) = marker && at == i { list = list.child(drop_bar(depth, t)); }
             let line = &tab.lines[i];
@@ -1004,44 +1081,43 @@ fn rows(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
 /// page that fits on a screen or two.
 const VIRTUAL_FROM: usize = 200;
 
-/// What every row of a page draws by: the focused line and its arrow-key neighbours, whether the row cursor shows, the
-/// layout, and the drop marker.
-struct Shown { focused: Option<usize>, nav: Option<Nav>, cursor: bool, document: bool, marker: Option<(usize, usize)> }
+/// What every row of a page draws by: the focused line and its arrow-key neighbours, whether the row cursor shows, and the
+/// drop marker.
+struct Shown { focused: Option<usize>, nav: Option<Nav>, cursor: bool, marker: Option<(usize, usize)> }
 
 fn drop_bar(depth: usize, t: &Look) -> El { el().key("drop-marker").w_full().h(2.0).radius(1.0).fill(t.accent).ml(INDENT * depth as f32 + GUTTER) }
 
 /// A row as web desktop draws it: indented by its depth, the gutter (the drag handle, then the disclosure) showing on hover,
-/// then the band the hover and the row cursor tint, which holds the disclosure, the glyph, the label and the chips.
+/// then the band the hover and the row cursor tint, which holds the disclosure, the glyph, the label and the chips. The tree's node
+/// for the row says which parts it has and what each does.
 fn line_view(tab: &Tab, i: usize, shown: &Shown, t: &Look) -> El {
     let line = &tab.lines[i];
-    if let Kind::Properties { path } = &line.row.kind {
-        let (id, path) = (tab.id, path.clone());
-        let open = !tab.collapsed_metadata.contains(&path);
-        return rune::row().key(format!("row:{}", line.uid)).w_full().h(0.0)
+    let node = node_of(tab, line);
+    let (id, uid) = (tab.id, line.uid);
+    let at = At { id, uid, row: Some(&line.row), slot: uid.to_string() };
+    let component = || el().key(format!("component:{uid}:{}", tag(&node))).absolute(0.0, 0.0).size(0.0, 0.0);
+    if is(&node, Component::MetadataDrawer) {
+        return rune::row().key(format!("row:{uid}")).w_full().h(0.0)
             .child(el().w(INDENT * line.row.depth as f32 + GUTTER + 24.0 + GLYPH_W + GLYPH_GAP))
-            .child(seam(tab, &format!("inline:{}", line.uid), open, on(id, move |tab| tab.toggle_item_metadata(&path)), t).grow(1.0))
-            .child(el().key(format!("component:{}:{}", line.uid, marker_tag(tab, &line.row))).absolute(0.0, 0.0).size(0.0, 0.0));
+            .child(seam(&node, &at, t).grow(1.0))
+            .child(component());
     }
-    let (entry, heading) = match line.row.kind { Kind::Text { heading, as_file: false } => (true, heading.is_some()), Kind::Text { .. } | Kind::Item { .. } => (true, false), _ => (false, false) };
+    let entry = matches!(line.row.kind, Kind::Text { .. } | Kind::Item { .. });
     let mut band = match &line.row.kind {
-        Kind::Text { .. } | Kind::Item { .. } => entry_row(tab.id, i, line, shown.focused, shown.nav.as_ref(), shown.document && tab.spec.grouping.as_deref().is_none_or(|by| by == "none"), tab.spec.collapsed_headings.contains(&line.row.key), tab.slow, tab.hovered == Some(line.uid), t),
-        Kind::Field { .. } => row_wrap(field_row(tab, &line.row, t).grow(1.0).shrink(), GLYPH_W + GLYPH_GAP),
-        other => other_row(tab.id, line, other, t),
+        Kind::Text { .. } | Kind::Item { .. } => entry_row(tab, i, line, &node, shown, tab.hovered == Some(uid), t),
+        Kind::Field { .. } => row_wrap(field_row(tab, &line.row, &node, t).grow(1.0).shrink(), GLYPH_W + GLYPH_GAP),
+        _ => other_row(id, line, &node, t),
     };
     if shown.focused.is_none() && shown.cursor && tab.cursor == Some(i) { band = band.fill(t.cursor_band); }
     if tab.drag.as_ref().is_some_and(|drag| drag.uid == line.uid) || tab.field_drag.as_ref().is_some_and(|drag| drag.key == line.row.key) { band = band.fill(t.hover); }
     if tab.is_selected(line.uid) { band = band.fill(t.selection); }
-    let (id, uid) = (tab.id, line.uid);
-    let (add, handle) = if let Kind::Field { addable, .. } = &line.row.kind {
-        field_controls(id, &line.row.key, *addable, uid.to_string(), t)
-    } else {
-        (if entry && line.draft.is_none() && !line.row.path.is_empty() && !matches!(line.row.kind, Kind::Item { comment: true, .. }) { add_control(id, uid, t) } else { el().w(20.0) }, if entry { handle(id, uid, t) } else { el().w(20.0) })
-    };
+    let (add, handle) = controls(&node, &at, t);
     let margin = INDENT * line.row.depth as f32 + GUTTER - 64.0;
+    let heading = node.variants.get("type").is_some_and(|kind| kind == "heading");
     let mut row = rune::row().key(format!("row:{uid}")).w_full().hover_group_pointer().pt(if heading { 7.0 } else { 0.0 })
         .on_hover_change(move |s: &mut State, over, _| if let Some(tab) = s.tabs.get_mut(&id) { if over { tab.hovered = Some(uid) } else if tab.hovered == Some(uid) { tab.hovered = None } })
         .child(band_margin(id, el().w(margin).h(ROW_H))).child(add).child(handle).child(band.w(0.0).grow(1.0).shrink().min_w(0.0))
-        .child(el().key(format!("component:{uid}:{}", marker_tag(tab, &line.row))).absolute(0.0, 0.0).size(0.0, 0.0));
+        .child(component());
     // The press observer runs before the part pressed acts; the margin and the handle select by themselves.
     if entry {
         row = row.on_any_press(move |s: &mut State, button: PointerButton, p: PointerEvent, tx: &mut Tx| {
@@ -1060,54 +1136,18 @@ fn line_view(tab: &Tab, i: usize, shown: &Shown, t: &Look) -> El {
     row
 }
 
-/// The Add control in a row's gutter, which shows while the row is hovered: a draft below the row, or above it with Alt (NEW-01).
-fn add_control(id: TabId, uid: u64, t: &Look) -> El {
-    // It sits in the margin a rubber band starts from, so a drag from it is still a band.
-    pressable_tx(band_margin(id, rune::row().key(format!("add:{uid}")).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::PLUS, 15.0).color(t.faint))), "create",
-        move |s: &mut State, tx: &mut Tx| { let above = tx.mods().alt; s.act(id, |tab| tab.gutter_add(uid, above, true)); })
-}
-
-/// The drag handle in a row's gutter, which shows while the row is hovered: dragging moves the row (and the selection it is
-/// in), a click selects the row and opens its menu.
-fn handle(id: TabId, uid: u64, t: &Look) -> El {
-    marked(rune::row().key(format!("handle:{uid}")).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::GRIP, 14.0).color(t.faint)), "menu")
-        .on_drag(move |s: &mut State, drag: &mut rune::Drag, _| {
-            s.act(id, |tab| match drag.phase {
-                rune::Phase::Down => tab.drag_start(uid),
-                rune::Phase::Move => { let [_, y] = drag.window_point(); tab.drag_to(drag.dx, y) }
-                rune::Phase::Up => {
-                    let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
-                    tab.drag_end(drag.cancelled() || clicked);
-                    if clicked { tab.handle_click(uid); }
-                }
-            });
-        })
-}
-
-/// The gutter of a field row (web's `FieldGutter`): Add where `addable`, and the handle, whose click opens the field's menu
-/// and whose drag moves the field among the fields of its block. `slot` names the controls' keys.
-fn field_controls(id: TabId, key: &str, addable: bool, slot: String, t: &Look) -> (El, El) {
-    let add = if addable {
-        let key = key.to_owned();
-        pressable_tx(rune::row().key(format!("add:{slot}")).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::PLUS, 15.0).color(t.faint)), "create",
-            move |s: &mut State, tx: &mut Tx| { let above = tx.mods().alt; s.act(id, |tab| tab.run_field_command(&key, if above { "item.insert-above" } else { "item.insert-below" })); })
-    } else {
-        el().w(20.0)
+/// The gutter of a row or header field (web's `FieldGutter`) as the node has it: the Add control where it has one and the drag handle, whose click
+/// opens the row's menu and whose drag moves it. A control the node lacks leaves its 20 px empty. The Add control of an entry sits in the margin a
+/// rubber band starts from, so a drag from it is still a band.
+fn controls(node: &Part, at: &At, t: &Look) -> (El, El) {
+    let gutter = part(node, Component::Gutter);
+    let control = |name: Component, built: &dyn Fn() -> El| gutter.and_then(|gutter| part(gutter, name)).map_or_else(|| el().w(20.0), |control| drawn(built(), control, at, t));
+    let add = || {
+        let add = rune::row().key(format!("add:{}", at.slot)).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::PLUS, 15.0).color(t.faint));
+        if is(node, Component::Field) { add } else { band_margin(at.id, add) }
     };
-    let key = key.to_owned();
-    let handle = marked(rune::row().key(format!("handle:{slot}")).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::GRIP, 14.0).color(t.faint)), "menu")
-        .on_drag(move |s: &mut State, drag: &mut rune::Drag, _| {
-            s.act(id, |tab| match drag.phase {
-                rune::Phase::Down => tab.field_drag_start(&key),
-                rune::Phase::Move => { let [_, y] = drag.window_point(); tab.field_drag_to(y) }
-                rune::Phase::Up => {
-                    let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
-                    tab.field_drag_end(drag.cancelled() || clicked);
-                    if clicked { tab.open_field_menu(&key, format!("handle:{slot}")); }
-                }
-            });
-        });
-    (add, handle)
+    let handle = || rune::row().key(format!("handle:{}", at.slot)).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::GRIP, 14.0).color(t.faint));
+    (control(Component::AddControl, &add), control(Component::DragHandle, &handle))
 }
 
 /// Whether a field drag's drop indicator draws above the field `key` (rather than below it).
@@ -1162,25 +1202,36 @@ fn disclosure(open: bool, t: &Look) -> El {
 
 /// An entry's band. A heading has its level's `#` marker in the glyph column (accent while folded, with ⋯ after its text) and
 /// the disclosure folds its section, as web's `TextItemRowView` on desktop.
-fn entry_row(id: TabId, i: usize, line: &Line, focused: Option<usize>, nav: Option<&Nav>, document: bool, folded: bool, slow: bool, hovered: bool, t: &Look) -> El {
-    let field = line.field();
-    let uid = line.uid;
-    if let Kind::Item { content: Some(crate::page::Content { markdown, body: Some(body) }), comment: false, .. } = &line.row.kind { return content_band(id, line, *markdown, body, t); }
+fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hovered: bool, t: &Look) -> El {
+    let (id, uid, field) = (tab.id, line.uid, line.field());
+    let at = At { id, uid, row: Some(&line.row), slot: uid.to_string() };
+    let label = part(node, Component::Label);
+    if is(node, Component::Item) && label.is_none() {
+        return match &line.row.kind {
+            Kind::Item { content: Some(crate::page::Content { markdown, body }), .. } => content_band(line, node, &at, *markdown, body.as_deref().unwrap_or_default(), t),
+            _ => content_band(line, node, &at, false, "", t),
+        };
+    }
+    let folded = tab.spec.collapsed_headings.contains(&line.row.key);
     let done = line.row.todo().is_some_and(|todo| todo.done());
-    let dim = done || (line.pending > 0 && slow) || line.row.todo().is_some_and(|todo| todo.deferred);
-    let (font, glyphless) = match line.row.kind {
-        Kind::Text { heading: Some(level), as_file: false } => (look::HEADING[(level.max(1) - 1).min(2)], true),
-        Kind::Text { as_file: false, .. } => (look::BODY, true),
-        Kind::Item { ref item, todo: None, .. } if crate::page::is_directory(item) => (look::FOLDER_TITLE, false),
-        _ => (look::BODY, false),
+    let dim = done || (line.pending > 0 && tab.slow) || line.row.todo().is_some_and(|todo| todo.deferred);
+    let heading = label.and_then(|label| label.level);
+    let font = match (heading, &line.row.kind) {
+        (Some(level), _) => look::HEADING[(level.max(1) - 1).min(2)],
+        (None, Kind::Item { item, todo: None, .. }) if crate::page::is_directory(item) => look::FOLDER_TITLE,
+        _ => look::BODY,
     };
+    let editing = matches!(node.action, Some(Action::EditText { .. })) || label.is_some_and(|label| matches!(label.action, Some(Action::Rename { .. })));
+    let titled = matches!(line.row.kind, Kind::Item { .. });
     let body = if let Kind::Item { item: comment, comment: true, .. } = &line.row.kind {
         activates(comment_body(&line.row.text, comment, t).key(field.clone()).grow(1.0).shrink().min_w(0.0), id, uid)
-    } else if line.row.editable() {
+    } else if editing {
         let (edit_key, key_key, blur_key) = (field.clone(), field.clone(), field.clone());
-        let nav = if Some(i) == focused { nav.cloned().unwrap_or_default() } else { Nav::default() };
+        let nav = if Some(i) == shown.focused { shown.nav.clone().unwrap_or_default() } else { Nav::default() };
         let styled = line.styled.get(&line.edit.text, markdown::scope_of(&line.row), false, false, t);
-        let input = text_input(&line.edit, font).key(field.clone()).grow(1.0).shrink().color(if dim { t.text_secondary } else { t.text });
+        // An item's title is as wide as its words, so its chips follow them as on the web; a text row edits wherever it is pressed.
+        let input = text_input(&line.edit, font).key(field.clone()).shrink().color(if dim { t.text_secondary } else { t.text });
+        let input = if titled { input.min_w(24.0) } else { input.grow(1.0) };
         let input = match &line.draft { Some(draft) => input.placeholder(crate::creation::placeholder(&draft.kind), t.faint), None => input };
         markdown_input(input, styled.spans.clone(), &styled, id, field.clone(), field.clone())
             .on_edit(move |s: &mut State| s.field_edit(id, &edit_key))
@@ -1189,63 +1240,61 @@ fn entry_row(id: TabId, i: usize, line: &Line, focused: Option<usize>, nav: Opti
                 if !now { tab.commit_field(&blur_key) } else if tab.take_press_selects() { tx.blur() } else { tab.clear_selection() }
             })
     } else {
-        activates(text(line.row.text.clone()).key(field.clone()).font(font).color(t.text).grow(1.0).shrink().max_lines(1), id, uid)
+        let text = text(label.and_then(|label| label.text.clone()).unwrap_or_else(|| line.row.text.clone())).key(field.clone()).font(font).color(t.text).shrink().max_lines(1);
+        let text = if titled { text } else { text.grow(1.0) };
+        match label.and_then(|label| press(label, &at)) { Some(press) => give(text, press, &at, t), None => text }
     };
-    let heading = match line.row.kind { Kind::Text { heading: Some(level), as_file: false } => Some(level), _ => None };
-    let disclosure = if document && heading.is_some() {
-        pressable(disclosure(!folded, t).key(format!("fold:{uid}")), "toggle", on(id, move |tab| if let Some(i) = tab.index_of_uid(uid) { tab.activate(i) }))
-    } else if document && line.row.expandable {
-        pressable(disclosure(line.row.expanded, t).key(format!("disclose:{uid}")), "toggle", on(id, move |tab| if let Some(i) = tab.index_of_uid(uid) { tab.toggle_expanded(i) }))
+    let disclosure = if let Some(fold) = part(node, Component::Fold) {
+        drawn(disclosure(!folded, t).key(format!("fold:{uid}")), fold, &at, t)
+    } else if let Some(disclose) = part(node, Component::Disclosure) {
+        drawn(disclosure(line.row.expanded, t).key(format!("disclose:{uid}")), disclose, &at, t)
     } else {
         el().w(24.0)
     };
     let comment = matches!(line.row.kind, Kind::Item { comment: true, .. });
     let mut item = row().w_full().min_h(ROW_H).pr(4.0).radius(6.0).hover_fill(t.row_hover).child(disclosure);
     if !comment { item = item.center_y(); }
-    if !glyphless { item = item.child(glyph(id, line, t)).child(el().w(GLYPH_GAP)); }
+    if let Some(glyph) = part(node, Component::Glyph) {
+        item = item.child(self::glyph(glyph, &at, line, t)).child(el().w(GLYPH_GAP));
+    } else if comment {
+        item = item.child(rune::row().w(GLYPH_W).h(ROW_H).center().child(icon(&look::COMMENT, 16.0).color(t.text_secondary))).child(el().w(GLYPH_GAP));
+    }
     if let Some(level) = heading {
         let marker = rune::TextStyle::new(font.size * 0.8, 600.0).mono().tracking(-0.12 * font.size * 0.8);
         // The marker zooms into the heading's section, as web's `heading-marker` button.
         item = item.child(row().key(format!("marker:{uid}")).w(GLYPH_W).center().radius(4.0).hover_fill(t.hover)
             .child(text("#".repeat(level)).font(marker).color(if folded { t.accent } else { t.faint }))
-            .on_press(on(id, move |tab| if let Some(i) = tab.index_of_uid(uid) { tab.zoom_into(i) }))).child(el().w(GLYPH_GAP));
+            .child(action_marker("zoom", None)).on_press(on(id, move |tab| if let Some(i) = tab.index_of_uid(uid) { tab.zoom_into(i) }))).child(el().w(GLYPH_GAP));
     }
     item = item.child(body);
-    // A text row edits wherever it is pressed, as web's row does; an item's title renames or opens.
-    item = item.child(if matches!(line.row.kind, Kind::Text { as_file: false, .. }) { action_marker("edit", None) } else { action_marker(if line.row.editable() { "rename" } else { "item.open" }, Some(&field)) });
+    if let Some(action) = label.and_then(|label| label.action.as_ref().filter(|_| press(label, &at).is_some())) { item = item.child(action_marker(action.verb(), Some(&field))); }
     if folded { item = item.child(text("⋯").font(rune::TextStyle::new(15.0, 400.0)).color(t.faint).ml(6.0)); }
-    if let Kind::Item { chips, comment, item: value, .. } = &line.row.kind {
-        if *comment { item = item.child(text("›").font(look::BODY).color(t.accent).px(8.0).h(ROW_H)); }
-        // Standing chips sit after the title's field, which fills the row (a text input has no content width yet), so they end the row where web puts them after the words.
-        for (n, chip) in chips.iter().enumerate().filter(|(_, chip)| chip.standing) { item = item.child(row_chip(chip, value, t).key(format!("chip:{uid}:{n}:{}", chip_kind(chip))).ml(6.0)); }
-        if !*comment {
-            // The quiet chips and the Open control show together while the row is hovered (PRE-04).
-            let mut hover = row().gap(4.0).ml(8.0).center_y().group_opacity(0.0, 1.0);
-            for (n, chip) in chips.iter().enumerate().filter(|(_, chip)| hovered && !chip.standing) { hover = hover.child(row_chip(chip, value, t).key(format!("chip:{uid}:{n}:{}", chip_kind(chip)))); }
-            item = item.child(hover.child(activates(open_control(t).key(format!("open:{uid}")).child(action_marker("item.open", None)), id, uid)));
-        }
+    if comment { item = item.child(text("›").font(look::BODY).color(t.accent).px(8.0).h(ROW_H)); }
+    let chips = |reveal: bool| node.children.iter().filter(|part| is(part, Component::Chip)).enumerate().filter(move |(_, part)| part.reveal.is_some() == reveal);
+    let open = part(node, Component::OpenControl);
+    if titled && !comment {
+        // Standing chips follow the title's words, as web's `.item-meta`.
+        for (n, chip) in chips(false) { item = item.child(row_chip(chip, n, &at, t).map_or_else(el, |chip| chip.ml(6.0))); }
+        // The quiet chips and the Open control show together while the row is hovered (PRE-04).
+        let mut hover = row().gap(4.0).ml(8.0).center_y().group_opacity(0.0, 1.0);
+        if hovered { for (n, chip) in chips(true) { hover = hover.child(row_chip(chip, n, &at, t).unwrap_or_else(el)); } }
+        if let Some(open) = open { hover = hover.child(drawn(open_control(t).key(format!("open:{uid}")), open, &at, t)); }
+        item = item.child(hover);
     }
-    if let Kind::Text { as_file: false, .. } = line.row.kind {
+    if titled { item = item.child(el().grow(1.0)); }
+    if let Some(open) = open.filter(|_| !titled) {
         // Web's pill is absolute at the row's right edge, so it takes no width from the text.
-        let pill = link(open_control(t).key(format!("open:{uid}")).child(action_marker("item.open", None)).absolute(-78.0, (ROW_H - 22.0) / 2.0), id, line.row.path.clone());
-        item = item.child(el().w(0.0).h(ROW_H).child(pill));
+        item = item.child(el().w(0.0).h(ROW_H).child(drawn(open_control(t).key(format!("open:{uid}")).absolute(-78.0, (ROW_H - 22.0) / 2.0), open, &at, t)));
     }
-    if let Kind::Item { comment: false, .. } = line.row.kind {
-        // The rest of the row opens it, as web's row does; a modifier is a selection gesture.
-        item = item.child(action_marker("item.open", None)).on_press_tx(move |s: &mut State, tx: &mut Tx| {
-            let mods = tx.mods();
-            if !(mods.shift || mods.cmd || mods.ctrl) { s.act(id, |tab| if let Some(i) = tab.index_of_uid(uid) { tab.activate_with(i, Open::from_mods(mods)) }); }
-        });
-    }
+    item = drawn(item, node, &at, t);
     item = item.on_secondary_press(move |s: &mut State, press: PointerPress, _| { s.act(id, |tab| tab.open_menu(uid, crate::commands::At::Press(press))); });
-    if line.row.is_container() { item = item.on_middle_press(move |s: &mut State, _| { s.act(id, |tab| if let Some(i) = tab.index_of_uid(uid) { tab.activate_with(i, Open::NewTab) }); }); }
     item
 }
 
 /// A file Document shows as its content (web's `ContentRowView`): its Markdown rendered, or its text, with the Open control on hover.
 /// A press opens the file, where the text edits.
-fn content_band(id: TabId, line: &Line, markdown: bool, body: &str, t: &Look) -> El {
-    let uid = line.uid;
+fn content_band(line: &Line, node: &Part, at: &At, markdown: bool, body: &str, t: &Look) -> El {
+    let (id, uid) = (at.id, line.uid);
     let shown = if body.trim().is_empty() {
         text("Empty file").font(look::BODY).color(t.faint)
     } else if markdown {
@@ -1254,14 +1303,10 @@ fn content_band(id: TabId, line: &Line, markdown: bool, body: &str, t: &Look) ->
     } else {
         text(body.to_owned()).font(look::BODY).color(t.text).wrap()
     };
-    let open = row().gap(4.0).ml(8.0).center_y().group_opacity(0.0, 1.0).child(activates(open_control(t).key(format!("open:{uid}")).child(action_marker("item.open", None)), id, uid));
-    row().w_full().min_h(ROW_H).pr(4.0).radius(6.0).hover_fill(t.row_hover).child(el().w(24.0))
-        .child(shown.grow(1.0).shrink().min_w(0.0).py(4.0)).child(open).child(action_marker("edit", None))
-        .on_press_tx(move |s: &mut State, tx: &mut Tx| {
-            let mods = tx.mods();
-            if !(mods.shift || mods.cmd || mods.ctrl) { s.act(id, |tab| if let Some(i) = tab.index_of_uid(uid) { tab.activate_with(i, Open::from_mods(mods)) }); }
-        })
-        .on_secondary_press(move |s: &mut State, press: PointerPress, _| { s.act(id, |tab| tab.open_menu(uid, crate::commands::At::Press(press))); })
+    let mut open = row().gap(4.0).ml(8.0).center_y().group_opacity(0.0, 1.0);
+    if let Some(control) = part(node, Component::OpenControl) { open = open.child(drawn(open_control(t).key(format!("open:{uid}")), control, at, t)); }
+    let band = row().w_full().min_h(ROW_H).pr(4.0).radius(6.0).hover_fill(t.row_hover).child(el().w(24.0)).child(shown.grow(1.0).shrink().min_w(0.0).py(4.0)).child(open);
+    drawn(band, node, at, t).on_secondary_press(move |s: &mut State, press: PointerPress, _| { s.act(id, |tab| tab.open_menu(uid, crate::commands::At::Press(press))); })
 }
 
 /// A comment's text (web's `CommentRowView`): its title, its tag and about chips, and a dim line with its author and time.
@@ -1281,35 +1326,36 @@ fn open_control(t: &Look) -> El {
         .child(icon(&look::OPEN, 14.0).color(t.text_secondary)).child(text("Open").font(look::SMALL).color(t.text_secondary))
 }
 
-fn other_row(id: TabId, entry: &Line, kind: &Kind, t: &Look) -> El {
+fn other_row(id: TabId, entry: &Line, node: &Part, t: &Look) -> El {
     let secondary = |label: String| text(label).font(look::SMALL).color(t.text_secondary);
     let label = GLYPH_W + GLYPH_GAP;
     let uid = entry.uid;
-    let press = on(id, move |tab| if let Some(i) = tab.index_of_uid(uid) { tab.activate(i) });
-    let section = |title: String, count: usize, collapsed: bool| row().gap(6.0).center_y()
+    let at = At { id, uid, row: Some(&entry.row), slot: String::new() };
+    let (count, collapsed) = (node.count.unwrap_or(0), node.collapsed);
+    let section = |title: String| row().gap(6.0).center_y()
         .child(icon(&look::CHEVRON, 14.0).color(t.text_secondary).icon_rotation(if collapsed { 0.0 } else { std::f32::consts::FRAC_PI_2 }))
         .child(text(title).font(look::SECTION_TITLE).color(t.text)).child(secondary(count.to_string()));
-    match kind {
-        Kind::Group { label: title, count, collapsed } => pressable(row_wrap(section(title.clone(), *count, *collapsed), 0.0).mt(8.0), "toggle", press),
-        Kind::Filtered { count, revealed, .. } => pressable(row_wrap(secondary(format!("{} {count} filtered", if *revealed { "Hide" } else { "Show" })), label).min_h(25.0), "toggle", press),
-        Kind::CommentsHeading { count, collapsed } => pressable(row_wrap(
+    match &entry.row.kind {
+        Kind::Group => drawn(row_wrap(section(node.label.clone().unwrap_or_default()), 0.0).mt(8.0), node, &at, t),
+        Kind::Filtered { .. } => drawn(row_wrap(secondary(format!("{} {count} filtered", if node.revealed { "Hide" } else { "Show" })), label).min_h(25.0), node, &at, t),
+        Kind::CommentsHeading => drawn(row_wrap(
             row().w_full().min_h(32.0).gap(GLYPH_GAP).center_y()
                 .child(row().w(GLYPH_W).center().child(icon(&look::COMMENT, 15.0).color(t.faint)))
                 .child(text("Comments").font(look::SECTION_TITLE).color(t.text_secondary))
-                .child(if *collapsed { secondary(count.to_string()).color(t.faint) } else { el() })
+                .child(if collapsed { secondary(count.to_string()).color(t.faint) } else { el() })
                 .child(el().grow(1.0))
-                .child(icon(&look::CHEVRON, 13.0).color(t.faint).icon_rotation(if *collapsed { 0.0 } else { std::f32::consts::FRAC_PI_2 })), 0.0).mt(10.0), "toggle", press),
+                .child(icon(&look::CHEVRON, 13.0).color(t.faint).icon_rotation(if collapsed { 0.0 } else { std::f32::consts::FRAC_PI_2 })), 0.0).mt(10.0), node, &at, t),
         Kind::CommentAdd => {
             let path = entry.row.directory.clone();
-            row_wrap(row().gap(GLYPH_GAP).center_y().child(row().w(GLYPH_W).center().child(icon(&look::PLUS, 14.0).color(t.faint))).child(text("Add a comment").font(look::BODY).color(t.text_secondary)), 0.0).min_h(32.0).key(format!("comment-add:{uid}"))
+            row_wrap(row().gap(GLYPH_GAP).center_y().child(row().w(GLYPH_W).center().child(icon(&look::PLUS, 14.0).color(t.faint))).child(text("Add a comment").font(look::BODY).color(t.text_secondary)), 0.0).min_h(32.0).key(format!("comment-add:{uid}")).child(action_marker("add-comment", None))
                 .on_press(move |s: &mut State| s.open_comment(id, path.clone(), None))
         }
-        Kind::CommentsOlder { count } => row_wrap(secondary(format!("{count} older")), label),
+        Kind::CommentsOlder => row_wrap(secondary(format!("{count} older")), label),
         Kind::Field { label: name, value, .. } | Kind::FieldValue { label: name, value } | Kind::Detail { label: name, value } => row_wrap(
             row().child(secondary(name.clone()).w(look::FIELD_LABEL_W)).child(text(value.clone()).font(look::BODY).color(t.text).grow(1.0).shrink().wrap()), label),
-        Kind::Ghost { label: ghost } => pressable(row_wrap(
-            row().gap(GLYPH_GAP).center_y().child(row().w(GLYPH_W).center().child(icon(&look::PLUS, 14.0).color(t.faint))).child(secondary(ghost.clone()).color(t.faint)), 0.0).min_h(25.0), "create", press),
-        Kind::Preview { line: text_line, .. } => row_wrap(text(text_line.clone()).font(type_::MONO_CAPTION).color(t.text_secondary), label).min_h(25.0),
+        Kind::Ghost => drawn(row_wrap(
+            row().gap(GLYPH_GAP).center_y().child(row().w(GLYPH_W).center().child(icon(&look::PLUS, 14.0).color(t.faint))).child(secondary(node.label.clone().unwrap_or_default()).color(t.faint)), 0.0).min_h(25.0), node, &at, t),
+        Kind::Preview => row_wrap(text(node.line.clone().unwrap_or_default()).font(type_::MONO_CAPTION).color(t.text_secondary), label).min_h(25.0),
         Kind::ShowMore { count } => row_wrap(secondary(format!("{count} more lines")), label).min_h(25.0),
         Kind::Loading => row_wrap(el(), label),
         Kind::Error { message } => row_wrap(text(message.clone()).font(look::SMALL).color(t.danger), label),
@@ -1333,14 +1379,14 @@ fn grid(tab: &Tab, t: &Look) -> El {
             Kind::Text { .. } | Kind::Item { .. } => {
                 let mut tile = col().key(format!("tile:{uid}")).w(if cards { 190.0 } else { 104.0 }).h(if cards { 96.0 } else { 84.0 }).padding(10.0).gap(6.0).radius(8.0)
                     .fill(t.bg).border(1.0, t.border).hover_fill(t.row_hover)
-                    .child(if cards { el().child(glyph(tab.id, line, t)) } else { el().size(38.0, 38.0).radius(8.0).fill(t.bg).center().child(glyph(tab.id, line, t)) })
+                    .child(if cards { el().child(tile_glyph(tab, line, t)) } else { el().size(38.0, 38.0).radius(8.0).fill(t.bg).center().child(tile_glyph(tab, line, t)) })
                     .child(text(line.row.text.clone()).font(if cards { look::STRONG } else { look::SMALL }).color(t.text).max_lines(if cards { 3 } else { 2 }));
                 if cards && let Some(todo) = line.row.todo().filter(|todo| !todo.label.is_empty()) { tile = tile.child(text(todo.label.clone()).font(look::SMALL).color(t.text_secondary)); }
                 tiles = tiles.child(activates(tile.child(action_marker("item.open", None)), tab.id, uid));
             }
-            other => {
+            _ => {
                 sections = sections.child(std::mem::replace(&mut tiles, row().w_full().gap(10.0).flex_wrap()));
-                sections = sections.child(other_row(tab.id, line, other, t));
+                sections = sections.child(other_row(tab.id, line, &node_of(tab, line), t));
             }
         }
     }

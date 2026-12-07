@@ -10,7 +10,7 @@ import { useSheet, type LocationLevel } from "../../lib/sheet";
 import { SIDEBAR_SHORTCUT, useSidebar } from "../../lib/sidebar";
 import { Icon, type IconName } from "../ui/Icon";
 import { itemIcon } from "../../lib/item-icon";
-import { TodoBox } from "../entries/ItemRowView";
+import { TodoBox } from "../entries/ItemParts";
 import { longPress } from "../../lib/gestures";
 import { useFileMode } from "../../lib/file-mode";
 import { commandTitle } from "../../lib/commands";

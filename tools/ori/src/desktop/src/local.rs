@@ -47,7 +47,7 @@ impl OriClient for Local {
 
     fn nudge(&self) { if let Some(feed) = &self.feed { feed.nudged.store(true, Ordering::Relaxed); } }
 
-    /// The engine has no `/fs/add` (it is the Bun server's, which also places databases and uploads to Dropbox), so this
+    /// The engine has no `/fs/add` (it is the Bun server's, which also places databases and writes binary files), so this
     /// adds text files only, as `/file/create` makes them.
     fn add_file(&self, parent: &str, name: &str, bytes: &[u8]) -> Result<Value> {
         let text = std::str::from_utf8(bytes).map_err(|_| format!("{name}: only text files can be added on This Mac; open the workspace through its server to add other files"))?;

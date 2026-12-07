@@ -33,7 +33,7 @@ struct OriSettingsSheet: View {
                         LabeledContent("Sync Token", value: workspace.ownToken ? "Set" : "Shared key")
                     }
                 } footer: {
-                    Text(workspace.status)
+                    SyncStatusText(status: workspace.status)
                 }
                 if let binding = Binding($settings) {
                     Section {

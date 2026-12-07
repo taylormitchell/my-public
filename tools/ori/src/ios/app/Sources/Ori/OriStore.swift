@@ -323,14 +323,14 @@ final class OriStore: ObservableObject {
         let data = rowData()
         let hosts = shownPages.flatMap { [$0] + data.expandedPaths($0).values }
         for host in hosts {
-            guard let listing = listings[host] else { continue }
-            for item in [listing.directory] + listing.entries.map(\.resolved) {
+            let items = (listings[host].map { [$0.directory] + $0.entries.map(\.resolved) } ?? []) + (queries[host]?.items ?? [])
+            for item in items {
                 if let sessions = item.liveSessions { shown[item.path] = sessions }
             }
         }
-        guard !shown.isEmpty, let items = try? await api.live(Array(shown.keys)) else { return }
+        guard !shown.isEmpty, let items = try? await api.live(Array(shown.keys)), items.contains(where: { $0.liveSessions != shown[$0.path] }) else { return }
         liveRevision += 1
-        if items.contains(where: { $0.liveSessions != shown[$0.path] }) { await refresh() }
+        await refresh()
     }
 
     // MARK: DisclosureState

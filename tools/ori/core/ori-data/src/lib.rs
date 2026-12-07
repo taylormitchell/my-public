@@ -4,6 +4,7 @@ pub mod model;
 pub use model::*;
 
 #[cfg(feature = "fs")]
+pub mod agent_activity;
 mod engine;
 #[cfg(feature = "fs")]
 pub mod index;
@@ -15,6 +16,8 @@ mod schedule;
 pub use schedule::{normalize_repeat, normalize_schedule_date};
 #[cfg(feature = "fs")]
 mod text;
+#[cfg(feature = "fs")]
+pub use text::{link_file_text, parse_link_file_text};
 #[cfg(feature = "fs")]
 mod visibility;
 

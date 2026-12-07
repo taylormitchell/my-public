@@ -1,0 +1,207 @@
+{
+  "native": {
+    "ranAt": "2026-12-06T18:37:20.936Z",
+    "host": "my-macbook",
+    "changeset": 17687,
+    "commit": "3cc381722b",
+    "inputs": "a6faef72328fdfa0",
+    "results": [
+      {
+        "client": "desktop",
+        "subject": "cargo-tests",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:agents",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:agents",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:today-chips",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:today-chips",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:view-texts",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:view-texts",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:view-grouped-texts",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:view-grouped-texts",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:todo-empty-inline",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:todo-empty-inline",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:palette",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:palette",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:palette-typed",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:palette-typed",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:todo-page-full",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:todo-page-full",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:selection-three",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:selection-three",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:trash",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:trash",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:draft-escape",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:draft-escape",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:draft-enter",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:draft-enter",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:draft-enter-enter-escape",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:draft-enter-enter-escape",
+        "status": "ok"
+      }
+    ]
+  },
+  "ios": {
+    "ranAt": "2026-12-06T15:44:25.353Z",
+    "host": "my-macbook",
+    "changeset": 17596,
+    "commit": "247afaddb2",
+    "inputs": "537d5bf9521f7229",
+    "results": [
+      {
+        "client": "ios",
+        "subject": "tree:agents",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:today-chips",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:view-texts",
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/view-texts.txt\n+++ actual ios\n@@ -13,3 +13,4 @@\n - item (click)\n - item\n - item\n+- item\n"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:view-grouped-texts",
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/view-grouped-texts.txt\n+++ actual ios\n@@ -12,3 +12,4 @@\n - item (click)\n   - disclosure [state:closed] (toggle)\n - item\n+- item\n"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:todo-empty-inline",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:palette",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:palette-typed",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:todo-page-full",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:trash",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:draft-enter",
+        "status": "ok"
+      }
+    ]
+  }
+}

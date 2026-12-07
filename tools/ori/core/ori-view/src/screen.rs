@@ -1,0 +1,727 @@
+//! The screen: the regions a page shows, as a tree of the components in `design/workbench/components.json`, derived from the typed rows `rows` builds and the page's item.
+//! A client draws the tree and joins it to the rows by `key` (and a chip by `index`), so every client shows one structure and differs only in how it draws it.
+//! Hover, focus, editing, drafts and selection are the client's own and are not in the tree.
+
+use crate::chips::{self, Chip, ChipKind};
+use crate::commands::{self, Client, Input};
+use crate::fields::{self, FieldBlock};
+use crate::json::{self, get, item_type, string};
+use crate::rows::{self, Options, Row};
+use crate::store::Store;
+use crate::todo::ItemState;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::cell::RefCell;
+use std::collections::hash_map::DefaultHasher;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::hash::{Hash, Hasher};
+use std::sync::Arc;
+
+macro_rules! components {
+    ($($variant:ident = $id:literal),* $(,)?) => {
+        /// A component id of `design/workbench/components.json` that the tree emits.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+        pub enum Component { $(#[serde(rename = $id)] $variant),* }
+
+        impl Component {
+            pub const ALL: &'static [Component] = &[$(Component::$variant),*];
+
+            pub fn id(self) -> &'static str {
+                match self { $(Component::$variant => $id),* }
+            }
+        }
+    };
+}
+
+components!(
+    Page = "page", IdentityLine = "identity-line", Glyph = "glyph", Field = "field", MetadataDrawer = "metadata-drawer", Contents = "contents", Item = "item",
+    Gutter = "gutter", AddControl = "add-control", DragHandle = "drag-handle", Label = "label", Fold = "fold", Chip = "chip", OpenControl = "open-control",
+    Disclosure = "disclosure", GroupHeading = "group-heading", FilteredRow = "filtered-row", GhostRow = "ghost-row", Preview = "preview", Comments = "comments",
+);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Place {
+    Page,
+    Inline,
+}
+
+macro_rules! actions {
+    ($($variant:ident { $($field:ident: $ty:ident),* } $verb:literal;)*) => {
+        /// What a press on a part does, with the thing it does it to, so a client's dispatch needs no context. Serialised with its `verb`, the word the parity trees print.
+        #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+        #[serde(tag = "kind", rename_all = "kebab-case")]
+        pub enum Action { $($variant { $($field: $ty),* }),* }
+
+        impl Action {
+            pub fn verb(&self) -> &'static str {
+                match self { $(Action::$variant { .. } => $verb),* }
+            }
+        }
+
+        #[cfg(test)]
+        const ACTIONS: &[(&str, &[(&str, &str)], &str)] = &[$((stringify!($variant), &[$((stringify!($field), stringify!($ty))),*], $verb)),*];
+    };
+}
+
+actions! {
+    CompleteTodo { path: String } "todo.toggle";
+    OpenItem { path: String } "item.open";
+    Expand { key: String } "toggle";
+    FoldSection { key: String } "toggle";
+    CollapseGroup { key: String } "toggle";
+    RevealFiltered { collection: String } "toggle";
+    ToggleComments { path: String } "toggle";
+    ToggleMetadata { path: String, place: Place } "toggle";
+    InsertBelow { key: String } "create";
+    AddFieldBeside { key: String } "create";
+    AddInside { key: String } "create";
+    RowMenu { key: String } "menu";
+    FieldMenu { key: String } "menu";
+    StatusMenu { key: String } "menu";
+    EditText { key: String } "edit";
+    EditField { key: String, name: String } "edit";
+    Rename { key: String } "rename";
+    OpenChip { key: String, index: usize } "open";
+}
+
+#[derive(Serialize)]
+struct Said<'a> {
+    #[serde(flatten)]
+    action: &'a Action,
+    verb: &'static str,
+}
+
+fn say<S: serde::Serializer>(action: &Option<Action>, serializer: S) -> Result<S::Ok, S::Error> {
+    match action {
+        Some(action) => Said { action, verb: action.verb() }.serialize(serializer),
+        None => serializer.serialize_none(),
+    }
+}
+
+/// One region or part. `component` is absent for a row the catalogue does not name (a comment, Add a comment, a detail): printers walk through it.
+/// A part carries what it draws that `ori-view` already knows (`text`, `chip`, `level`, `label`, `count`, `line`); values of fields and comment bodies stay with the rows.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Node {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub component: Option<Component>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub variants: BTreeMap<String, String>,
+    /// What a press does.
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "say")]
+    pub action: Option<Action>,
+    /// The row (or `header:<path>`) the node draws; parts inside a row omit it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// What an item or text row's node is a function of (see `fingerprint`); when the request lists it as `known`, the node is only this and `key`, and the client keeps the node it holds under `fp`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fp: Option<u64>,
+    /// Drawn only while its row is hovered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reveal: Option<String>,
+    /// A label's text: a todo's title, a text item's text without its heading marker, an as-file row's file name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chip: Option<Chip>,
+    /// A heading's level, on its label.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<usize>,
+    /// A group heading's or ghost row's words.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<usize>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub collapsed: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub revealed: bool,
+    /// A preview's line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<Node>,
+}
+
+impl Node {
+    fn new(component: Component) -> Node {
+        Node { component: Some(component), ..Node::default() }
+    }
+
+    fn bare(key: &str) -> Node {
+        Node { key: Some(key.into()), ..Node::default() }
+    }
+
+    fn with(mut self, dimension: &str, value: impl Into<String>) -> Node {
+        self.variants.insert(dimension.into(), value.into());
+        self
+    }
+
+    fn does(mut self, action: Action) -> Node {
+        self.action = Some(action);
+        self
+    }
+
+    fn at(mut self, key: &str) -> Node {
+        self.key = Some(key.into());
+        self
+    }
+
+    fn holding(mut self, children: Vec<Node>) -> Node {
+        self.children = children;
+        self
+    }
+}
+
+/// What the screen reads besides the row options: the client's platform facts and the page's own UI state.
+/// `known` lists the `fp` of the item and text nodes the client holds; those come back as stubs. Absent, every node comes back whole and carries no `fp`.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Request {
+    pub client: Client,
+    pub ui: Ui,
+    pub known: Option<HashSet<u64>>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Ui {
+    /// Whether the page's metadata drawer is flipped from its default: open on a folder, closed on a todo.
+    pub metadata_flipped: bool,
+}
+
+/// The page's rows as `rows` answers them, each as the JSON it is serialised to, and the tree they make.
+pub struct Answer {
+    pub rows: Vec<String>,
+    pub screen: Node,
+}
+
+impl Answer {
+    /// `{ "rows": [...] }`, as `rows` answers.
+    pub fn rows_json(&self) -> String {
+        format!("{{\"rows\":[{}]}}", self.rows.join(","))
+    }
+}
+
+pub fn run(store: &Store, options: Options, request: &str) -> Result<Answer, String> {
+    let request: Request = serde_json::from_str(request).map_err(|error| error.to_string())?;
+    let mut rows = rows::build_scoped(store, &options);
+    chips::attach(store, &options.today, &mut rows);
+    let item = store.items.get(&options.path).ok_or_else(|| format!("{} is not loaded", options.path))?;
+    let texts = rows.iter().map(|row| serde_json::to_string(row).map_err(|error| error.to_string())).collect::<Result<Vec<_>, _>>()?;
+    let screen = Screen { store, options: &options, client: &request.client, ui: &request.ui, known: request.known.as_ref(), pointer: request.client.input == Input::Pointer, document: shows_folds(&options), adds: RefCell::default() }.page(item, &rows, &texts);
+    Ok(Answer { rows: texts, screen })
+}
+
+/// Whether rows show their fold and disclosure: the Document layout, unless the page's own grouping is chosen on this device.
+fn shows_folds(options: &Options) -> bool {
+    options.layout.as_deref().is_none_or(|layout| layout == "document") && options.groupings.get(&options.path).and_then(|grouping| grouping.by.as_deref()).is_none_or(|by| by == "none")
+}
+
+/// A path as a variant value: whitespace, `|` and `%` as `%XX` (`variantPath` in `src/web/lib/components.ts`).
+fn variant_path(path: &str) -> String {
+    path.chars().map(|c| if c == '%' || c == '|' || c.is_whitespace() { format!("%{:02X}", c as u32) } else { c.to_string() }).collect()
+}
+
+fn is_dir(item: &Value) -> bool {
+    json::entry_kind(item) == "directory" || string(get(item, "target"), "entryKind") == "directory"
+}
+
+fn is_comment_section(row: &Row) -> bool {
+    matches!(row, Row::CommentsHeading { .. } | Row::CommentAdd { .. } | Row::CommentsOlder { .. } | Row::Item { comments_of: Some(_), .. })
+}
+
+/// The fields the app can edit: Status picks from a menu, the rest open an editor.
+fn field_action(key: &str, name: &str) -> Option<Action> {
+    match name {
+        "status" => Some(Action::StatusMenu { key: key.into() }),
+        "schedule" | "reminder" | "description" | "next" | "url" | "links" | "blocked" | "review" | "assignee" => Some(Action::EditField { key: key.into(), name: name.into() }),
+        _ => None,
+    }
+}
+
+/// What a row shows as its text: an item's title, else its name.
+fn item_text(item: &Value) -> String {
+    Some(string(item, "title")).filter(|title| !title.is_empty()).unwrap_or_else(|| string(item, "name")).to_owned()
+}
+
+fn glyph_state(state: &ItemState) -> Option<String> {
+    state.todo.as_ref().map(|todo| todo.agent.map_or_else(|| todo.display.to_string(), |agent| format!("agent-{agent}")))
+}
+
+fn chip_kind(chip: &Chip) -> String {
+    serde_json::to_value(chip.kind).ok().and_then(|kind| kind.as_str().map(str::to_owned)).unwrap_or_default()
+}
+
+/// What the Schedule field row reads, as its value: the dates, then the repeat and the description.
+fn schedule_shown(item: &Value, today: &str) -> String {
+    let fields = json::frontmatter(item);
+    let schedule = get(fields, "schedule");
+    let part = |name: &str| json::text(schedule, name).unwrap_or_default().to_string();
+    [chips::schedule_label(crate::todo::read_schedule(item).as_ref(), today), part("repeat"), part("description")].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ")
+}
+
+struct Screen<'a> {
+    store: &'a Store,
+    options: &'a Options,
+    client: &'a Client,
+    ui: &'a Ui,
+    known: Option<&'a HashSet<u64>>,
+    /// Only a pointer draws the gutter, the Open control and the quiet chips revealed on hover.
+    pointer: bool,
+    document: bool,
+    /// Whether Add field has a field to add, by field block.
+    adds: RefCell<HashMap<String, bool>>,
+}
+
+impl Screen<'_> {
+    fn page(&self, item: &Arc<Value>, rows: &[Row], texts: &[String]) -> Node {
+        let path = self.options.path.as_str();
+        let header = format!("header:{path}");
+        let todo = item_type(item) == "todo";
+        let directory = is_dir(item);
+        let mut page = Node::new(Component::Page).with("kind", if todo { "todo" } else if directory { "folder" } else { "file" }).with("state", if item_type(item) == "error" { "error" } else { "ideal" });
+        let mut parts = vec![];
+        if self.options.zoom_stack.is_empty() {
+            if todo {
+                let state = crate::todo::item_state(item, &self.options.today);
+                parts.push(Node::new(Component::Glyph).with("type", "todo").with("state", glyph_state(&state).unwrap_or_default()).does(Action::CompleteTodo { path: path.into() }).at(&header));
+            }
+            if !path.is_empty() {
+                parts.push(Node::new(Component::IdentityLine).at(&header));
+            }
+            if !path.is_empty() && directory {
+                let open = if todo { !self.options.collapsed_metadata.contains(path) } else { self.ui.metadata_flipped };
+                if open {
+                    let away = self.options.crossed_symlink;
+                    let base = format!("field:{path}");
+                    let block: FieldBlock = fields::detached_block(item, self.options, &base, 0, false);
+                    parts.extend(block.rows.iter().map(|row| self.field_or_value(row, Some(item), &base, away)));
+                }
+                parts.push(Node::new(Component::MetadataDrawer).with("place", "page").with("state", if open { "open" } else { "closed" }).does(Action::ToggleMetadata { path: path.into(), place: Place::Page }).at(&header));
+            }
+        } else {
+            parts.push(Node::new(Component::IdentityLine).at(&header));
+        }
+        let (comments, entries): (Vec<(&Row, &str)>, Vec<(&Row, &str)>) = rows.iter().zip(texts).map(|(row, text)| (row, text.as_str())).partition(|(row, _)| is_comment_section(row));
+        if directory {
+            let state = if entries.is_empty() { "empty" } else { "ideal" };
+            parts.push(Node::new(Component::Contents).with("kind", "entries").with("state", state).holding(entries.into_iter().map(|(row, text)| self.row(row, text)).collect()));
+        }
+        parts.extend(comments.into_iter().map(|(row, text)| self.row(row, text)));
+        page.children = parts;
+        page
+    }
+
+    fn row(&self, row: &Row, text: &str) -> Node {
+        match row {
+            Row::TextItem { key, entry_path, raw_text, heading_level, as_file, expandable, .. } => self.known(key, text, (), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable)),
+            Row::Item { comments_of: Some(_), key, .. } => Node::bare(key).holding(self.gutter(None, Action::RowMenu { key: key.clone() }).into_iter().collect()),
+            Row::Item { .. } => self.item(row, text),
+            Row::Group { key, label, count, collapsed, .. } => Node { label: Some(label.clone()), count: Some(*count), collapsed: *collapsed, ..Node::new(Component::GroupHeading).does(Action::CollapseGroup { key: key.clone() }).at(key) },
+            Row::Filtered { key, collection_path, count, revealed, .. } => Node { count: Some(*count), revealed: *revealed, ..Node::new(Component::FilteredRow).does(Action::RevealFiltered { collection: collection_path.clone() }).at(key) },
+            Row::Ghost { key, label, directory_path, .. } => Node { label: Some(label.clone()), ..Node::new(Component::GhostRow).with("path", variant_path(directory_path)).does(Action::AddInside { key: key.clone() }).at(key) },
+            Row::Preview { key, line, .. } => Node { line: Some(line.clone()), ..Node::new(Component::Preview).at(key) },
+            Row::Loading { key, .. } => Node::new(Component::Contents).with("state", "loading").at(key),
+            Row::ExpansionError { key, .. } => Node::new(Component::Contents).with("state", "error").at(key),
+            Row::CommentsHeading { key, directory_path, count, collapsed, .. } => Node { count: Some(*count), collapsed: *collapsed, ..Node::new(Component::Comments).does(Action::ToggleComments { path: directory_path.clone() }).at(key) },
+            Row::CommentsOlder { key, count, .. } => Node { count: Some(*count), ..Node::new(Component::Comments).at(key) },
+            Row::Properties { key, item, .. } => Node::new(Component::MetadataDrawer).with("place", "inline").with("state", if self.options.collapsed_metadata.contains(&item.path) { "closed" } else { "open" }).does(Action::ToggleMetadata { path: item.path.clone(), place: Place::Inline }).at(key),
+            Row::Field { key, name, item, away, .. } => {
+                let held = commands::item_of(self.store, item);
+                self.field(key, name, held.as_ref(), &key[..key.len() - name.len() - 1], *away)
+            }
+            Row::Detail { key, .. } | Row::FieldValue { key, .. } | Row::ShowMore { key, .. } | Row::CommentAdd { key, .. } => Node::bare(key),
+        }
+    }
+
+    /// The node of an item or text row, which is a function of the row\'s JSON, `facts` (what it reads besides the row) and the client\'s platform facts: whole with its `fp`, or a stub when the client holds it.
+    fn known(&self, key: &str, text: &str, facts: impl Hash, node: impl FnOnce() -> Node) -> Node {
+        let Some(known) = self.known else { return node() };
+        let mut hasher = DefaultHasher::new();
+        (text, facts, self.pointer, self.document).hash(&mut hasher);
+        let fp = hasher.finish() & ((1 << 52) - 1);
+        if known.contains(&fp) { Node { fp: Some(fp), ..Node::bare(key) } } else { Node { fp: Some(fp), ..node() } }
+    }
+
+    fn field_or_value(&self, row: &Row, item: Option<&Arc<Value>>, base: &str, away: bool) -> Node {
+        match row {
+            Row::Field { key, name, .. } => self.field(key, name, item, base, away),
+            other => Node::bare(other.key()),
+        }
+    }
+
+    fn gutter(&self, add: Option<Action>, handle: Action) -> Option<Node> {
+        let parts = add.into_iter().map(|add| Node::new(Component::AddControl).does(add)).chain([Node::new(Component::DragHandle).does(handle)]).collect();
+        self.pointer.then(|| Node::new(Component::Gutter).holding(parts))
+    }
+
+    fn open_control(&self, path: &str) -> Option<Node> {
+        self.pointer.then(|| Node::new(Component::OpenControl).does(Action::OpenItem { path: path.into() }))
+    }
+
+    fn field(&self, key: &str, name: &str, item: Option<&Arc<Value>>, base: &str, away: bool) -> Node {
+        let mut node = Node::new(Component::Field).with("name", name).at(key);
+        node.action = field_action(key, name);
+        if let Some(shown) = item.map(|item| schedule_shown(item, &self.options.today)).filter(|shown| name == "schedule" && !shown.trim().is_empty()) {
+            node = node.with("format", if shown.chars().any(|c| c.is_ascii_digit()) { "absolute" } else { "relative" });
+        }
+        let add = self.pointer && item.is_some_and(|item| self.can_add(item, base, away));
+        node.holding(self.gutter(add.then(|| Action::AddFieldBeside { key: key.into() }), Action::FieldMenu { key: key.into() }).into_iter().collect())
+    }
+
+    /// Whether Insert below has a field to add beside a field of the block `base`, as the command's rule says.
+    fn can_add(&self, item: &Arc<Value>, base: &str, away: bool) -> bool {
+        if self.client.handles.as_ref().is_some_and(|handles| !handles.contains("item.insert-below")) {
+            return false;
+        }
+        *self.adds.borrow_mut().entry(base.to_string()).or_insert_with(|| commands::addable_fields(self.store, self.options, self.client, item, base, away) > 0)
+    }
+
+    fn text(&self, key: &str, path: &str, raw_text: &str, heading: Option<usize>, as_file: bool, expandable: bool) -> Node {
+        let kind = if as_file { "file" } else if heading.is_some() { "heading" } else { "text" };
+        let mut node = Node::new(Component::Item).with("type", kind).with("placement", "placed").with("path", variant_path(path)).at(key);
+        let mut parts: Vec<Node> = self.gutter((!path.is_empty()).then(|| Action::InsertBelow { key: key.into() }), Action::RowMenu { key: key.into() }).into_iter().collect();
+        let open = || Action::OpenItem { path: path.into() };
+        if as_file {
+            parts.push(Node::new(Component::Glyph).with("type", "file").does(open()));
+        } else {
+            node = node.does(Action::EditText { key: key.into() });
+        }
+        let mut label = Node::new(Component::Label).with("type", kind);
+        label.text = Some(if as_file { path.rsplit('/').next().unwrap_or_default().to_owned() } else if heading.is_some() { raw_text.trim_end_matches('\n').trim_start_matches('#').trim_start().to_owned() } else { raw_text.trim_end_matches('\n').to_owned() });
+        label.level = heading.filter(|_| !as_file);
+        parts.push(if as_file { label.does(open()) } else { label });
+        if self.document && heading.is_some() && !as_file {
+            parts.push(Node::new(Component::Fold).does(Action::FoldSection { key: key.into() }));
+        }
+        if !as_file {
+            parts.extend(self.open_control(path));
+        }
+        if self.document && heading.is_none() && expandable {
+            parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.into() }));
+        }
+        node.holding(parts)
+    }
+
+    fn item(&self, row: &Row, text: &str) -> Node {
+        let Row::Item { key, entry_path, value, symlink, content, state, .. } = row else { return Node::bare(row.key()) };
+        let todo = state.todo.is_some();
+        let kind = if *symlink { "symlink" } else if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" };
+        let shown = content.is_some() && self.store.contents.get(entry_path).is_some_and(|content| !content.truncated && content.body.is_some());
+        let title = item_text(value);
+        let renames = !*symlink && item_type(value) != "error";
+        self.known(key, text, (kind, &title, shown, renames), || self.item_node(row, kind, shown, renames, &title))
+    }
+
+    fn item_node(&self, row: &Row, kind: &str, shown: bool, renames: bool, title: &str) -> Node {
+        let Row::Item { key, directory_path, entry_path, value, symlink, expandable, expanded, state, chips, .. } = row else { return Node::bare(row.key()) };
+        let open = || Action::OpenItem { path: entry_path.clone() };
+        let node = Node::new(Component::Item).with("type", kind).with("placement", if directory_path.is_none() { "result" } else { "placed" }).with("path", variant_path(entry_path)).does(if shown { Action::EditText { key: key.clone() } } else { open() }).at(key);
+        let mut parts: Vec<Node> = self.gutter((!entry_path.is_empty()).then(|| Action::InsertBelow { key: key.clone() }), Action::RowMenu { key: key.clone() }).into_iter().collect();
+        let todo = state.todo.is_some();
+        let folds = !shown && self.document && *expandable;
+        // PA-04, DIS-02: a touch row has no hover gutter, so a non-todo's disclosure takes its glyph's place and a todo's shows only when it has something to show.
+        let leading = folds && !self.pointer && !todo;
+        let trailing = folds && !leading && (self.pointer || get(value, "hasChildren").as_bool().unwrap_or(false) || *expanded);
+        if !shown {
+            if leading {
+                parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.clone() }));
+            } else {
+                let glyph = match glyph_state(state) {
+                    Some(state) => Node::new(Component::Glyph).with("type", "todo").with("state", state).does(Action::CompleteTodo { path: entry_path.clone() }),
+                    None => {
+                        let glyph = Node::new(Component::Glyph).with("type", if *symlink { "symlink" } else if matches!(kind, "query" | "folder") { kind } else { "file" });
+                        // PA-35, INT-15: a touch row opens as a whole by a tap, so its type icon is no control.
+                        if self.pointer { glyph.does(open()) } else { glyph }
+                    }
+                };
+                parts.push(glyph);
+            }
+            // PA-34, PA-35: a touch client renames only from the long-press sheet, so a tap on the label opens.
+            let mut label = Node::new(Component::Label).with("type", kind).does(if renames && self.pointer { Action::Rename { key: key.clone() } } else { open() });
+            label.text = Some(title.to_owned());
+            parts.push(label);
+            // PA-53, PRE-04: a touch row shows only an overdue schedule and an unread reply, and a non-todo row is itself the press that opens, so its chips are labels.
+            let listed = |chip: &Chip| self.pointer || matches!(chip.kind, ChipKind::Overdue | ChipKind::Reply);
+            let pressable = self.pointer || todo;
+            parts.extend(chips.iter().enumerate().filter(|(_, chip)| chip.standing && listed(chip)).map(|(index, chip)| self.chip(key, index, chip, pressable)));
+            if self.pointer {
+                parts.extend(chips.iter().enumerate().filter(|(_, chip)| !chip.standing).map(|(index, chip)| self.chip(key, index, chip, pressable)));
+            }
+        }
+        parts.extend(self.open_control(entry_path));
+        if trailing {
+            parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.clone() }));
+        }
+        node.holding(parts)
+    }
+
+    fn chip(&self, key: &str, index: usize, chip: &Chip, pressable: bool) -> Node {
+        let mut node = Node::new(Component::Chip).with("kind", chip_kind(chip)).with("presence", if chip.standing { "standing" } else { "quiet" });
+        if chip.standing {
+            node = node.with("place", "after-label");
+        } else {
+            node.reveal = Some("hover".into());
+        }
+        if matches!(chip.kind, ChipKind::Schedule | ChipKind::Overdue) {
+            node = node.with("format", if chip.text.chars().any(|c| c.is_ascii_digit()) { "absolute" } else { "relative" });
+        }
+        if pressable && chip.action.is_some() {
+            node = node.does(Action::OpenChip { key: key.into(), index });
+        }
+        node.chip = Some(chip.clone());
+        node
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::View;
+    use serde_json::json;
+
+    fn print(node: &Node, depth: usize, out: &mut String) {
+        let depth = match &node.component {
+            Some(component) => {
+                let variants: Vec<String> = node.variants.iter().filter(|(_, value)| !value.is_empty()).map(|(name, value)| format!("{name}:{value}")).collect();
+                let parts = [Some(format!("- {}", component.id())), (!variants.is_empty()).then(|| format!("[{}]", variants.join(" "))), node.action.as_ref().map(|action| format!("({})", action.verb()))];
+                out.push_str(&format!("{}{}\n", "  ".repeat(depth), parts.into_iter().flatten().collect::<Vec<_>>().join(" ")));
+                depth + 1
+            }
+            None => depth,
+        };
+        node.children.iter().for_each(|child| print(child, depth, out));
+    }
+
+    fn entry(path: &str, kind: &str, kind_type: &str, frontmatter: Value) -> Value {
+        json!({ "path": path, "name": path.rsplit('/').next().unwrap(), "entryKind": kind, "type": kind_type, "title": path.rsplit('/').next().unwrap(), "frontmatter": frontmatter })
+    }
+
+    #[test]
+    fn a_query_page_with_every_kind_of_row() {
+        let overdue = json!({ "status": "ready", "schedule": { "by": "2026-12-03" } });
+        let soon = json!({ "status": "ready", "schedule": { "by": "2026-12-07" } });
+        let page = entry("home", "directory", "query", json!({ "query": "todos" }));
+        let mut text = entry("home/notes.md", "file", "md", json!({}));
+        text["rawText"] = json!("Quotes are due Friday");
+        let mut heading = entry("home/later.md", "file", "md", json!({}));
+        heading["rawText"] = json!("# Later");
+        let plumber = entry("home/call-the-plumber", "directory", "todo", soon);
+        let drawer = entry("chores/fix-the-drawer", "directory", "todo", overdue);
+        let mut view = View::new();
+        view.put("item", "home", &page.to_string()).unwrap();
+        view.put("item", "home/call-the-plumber", &plumber.to_string()).unwrap();
+        view.put("query", "home", &json!({ "query": page, "children": [text, heading, plumber, entry("home/receipts", "directory", "folder", json!({}))], "items": [drawer] }).to_string()).unwrap();
+        view.put("listing", "home", &json!({ "entries": [], "display": { "default": "content" } }).to_string()).unwrap();
+        view.put("listing", "home/call-the-plumber", &json!({ "entries": [] }).to_string()).unwrap();
+        view.put("comments", "home", &json!({ "total": 2, "entries": [] }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "todoProperties": true, "scoped": true, "expandedRows": ["directory:home:entry:home/call-the-plumber"] });
+        let answer = view.screen(&options.to_string(), &json!({ "client": { "input": "pointer" }, "ui": { "metadataFlipped": false } }).to_string()).unwrap();
+        let answer: Value = serde_json::from_str(&answer).unwrap();
+        assert_eq!(answer["rows"], serde_json::from_str::<Value>(&view.rows(&options.to_string()).unwrap()).unwrap()["rows"]);
+        let drawer = answer["screen"]["children"][2]["children"].as_array().unwrap().last().unwrap().clone();
+        assert_eq!(drawer["children"][1]["action"], json!({ "kind": "complete-todo", "path": "chores/fix-the-drawer", "verb": "todo.toggle" }));
+        assert_eq!(drawer["children"][2]["text"], "fix-the-drawer");
+        assert_eq!(drawer["children"][3]["chip"], json!({ "kind": "overdue", "text": "by Dec 3", "standing": true }));
+        let mut printed = String::new();
+        print(&serde_json::from_value(answer["screen"].clone()).unwrap(), 0, &mut printed);
+        assert_eq!(printed, r#"
+- page [kind:folder state:ideal]
+  - identity-line
+  - metadata-drawer [place:page state:closed] (toggle)
+  - contents [kind:entries state:ideal]
+    - item [path:home/notes.md placement:placed type:text] (edit)
+      - gutter
+        - add-control (create)
+        - drag-handle (menu)
+      - label [type:text]
+      - open-control (item.open)
+    - item [path:home/later.md placement:placed type:heading] (edit)
+      - gutter
+        - add-control (create)
+        - drag-handle (menu)
+      - label [type:heading]
+      - fold (toggle)
+      - open-control (item.open)
+    - item [path:home/call-the-plumber placement:placed type:todo] (item.open)
+      - gutter
+        - add-control (create)
+        - drag-handle (menu)
+      - glyph [state:ready type:todo] (todo.toggle)
+      - label [type:todo] (rename)
+      - chip [format:relative kind:schedule presence:quiet]
+      - open-control (item.open)
+      - disclosure (toggle)
+    - field [name:status] (menu)
+      - gutter
+        - add-control (create)
+        - drag-handle (menu)
+    - field [format:relative name:schedule] (edit)
+      - gutter
+        - add-control (create)
+        - drag-handle (menu)
+    - metadata-drawer [place:inline state:open] (toggle)
+    - ghost-row [path:home/call-the-plumber] (create)
+    - item [path:home/receipts placement:placed type:folder] (item.open)
+      - gutter
+        - add-control (create)
+        - drag-handle (menu)
+      - glyph [type:folder] (item.open)
+      - label [type:folder] (rename)
+      - open-control (item.open)
+      - disclosure (toggle)
+    - item [path:chores/fix-the-drawer placement:result type:todo] (item.open)
+      - gutter
+        - add-control (create)
+        - drag-handle (menu)
+      - glyph [state:ready type:todo] (todo.toggle)
+      - label [type:todo] (rename)
+      - chip [format:absolute kind:overdue place:after-label presence:standing]
+      - open-control (item.open)
+      - disclosure (toggle)
+  - comments (toggle)
+"#.trim_start());
+    }
+
+    #[test]
+    fn a_touch_row_arranges_its_parts_for_a_tap() {
+        let overdue = json!({ "status": "ready", "schedule": { "by": "2026-12-03" }, "blocked": { "reason": "Waiting" } });
+        let mut parent = entry("home/call-the-plumber", "directory", "todo", overdue);
+        parent["hasChildren"] = json!(true);
+        let page = entry("home", "directory", "folder", json!({}));
+        let mut view = View::new();
+        view.put("item", "home", &page.to_string()).unwrap();
+        view.put("listing", "home", &json!({ "entries": [parent, entry("home/receipts", "directory", "folder", json!({})), entry("home/leaf", "directory", "todo", json!({ "status": "ready" }))], "display": { "default": "content" } }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "scoped": true }).to_string();
+        let mut printed = String::new();
+        let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "input": "touch" } }).to_string()).unwrap()).unwrap();
+        let screen: Node = serde_json::from_value(answer["screen"].clone()).unwrap();
+        print(&screen, 0, &mut printed);
+        assert_eq!(printed, r#"
+- page [kind:folder state:ideal]
+  - identity-line
+  - metadata-drawer [place:page state:closed] (toggle)
+  - contents [kind:entries state:ideal]
+    - item [path:home/call-the-plumber placement:placed type:todo] (item.open)
+      - glyph [state:blocked type:todo] (todo.toggle)
+      - label [type:todo] (item.open)
+      - chip [format:absolute kind:overdue place:after-label presence:standing]
+      - disclosure (toggle)
+    - item [path:home/receipts placement:placed type:folder] (item.open)
+      - disclosure (toggle)
+      - label [type:folder] (item.open)
+    - item [path:home/leaf placement:placed type:todo] (item.open)
+      - glyph [state:ready type:todo] (todo.toggle)
+      - label [type:todo] (item.open)
+"#.trim_start());
+    }
+
+    #[test]
+    fn a_todo_page_with_its_fields() {
+        let todo = entry("showcase/book-the-venue", "directory", "todo", json!({ "status": "ready", "schedule": { "by": "2026-12-07" }, "blocked": { "reason": "Waiting on the quote" } }));
+        let mut view = View::new();
+        view.put("item", "showcase/book-the-venue", &todo.to_string()).unwrap();
+        view.put("listing", "showcase/book-the-venue", &json!({ "entries": [] }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "showcase/book-the-venue", "today": "2026-12-06", "layout": "document", "scoped": true, "collapsedMetadata": [] });
+        let printed = |input: &str| {
+            let answer = view.screen(&options.to_string(), &json!({ "client": { "input": input } }).to_string()).unwrap();
+            let mut printed = String::new();
+            print(&serde_json::from_value(serde_json::from_str::<Value>(&answer).unwrap()["screen"].clone()).unwrap(), 0, &mut printed);
+            printed
+        };
+        assert_eq!(printed("pointer"), r#"
+- page [kind:todo state:ideal]
+  - glyph [state:blocked type:todo] (todo.toggle)
+  - identity-line
+  - field [name:status] (menu)
+    - gutter
+      - add-control (create)
+      - drag-handle (menu)
+  - field [format:relative name:schedule] (edit)
+    - gutter
+      - add-control (create)
+      - drag-handle (menu)
+  - field [name:blocked] (edit)
+    - gutter
+      - add-control (create)
+      - drag-handle (menu)
+  - metadata-drawer [place:page state:open] (toggle)
+  - contents [kind:entries state:empty]
+"#.trim_start());
+        assert!(!printed("touch").contains("gutter"));
+        assert!(!printed("keyboard").contains("gutter"));
+    }
+
+    #[test]
+    fn every_component_is_in_the_catalogue() {
+        let catalogue: Value = serde_json::from_str(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../design/workbench/components.json")).unwrap()).unwrap();
+        let ids: Vec<String> = catalogue["components"].as_object().unwrap().keys().map(|name| name.to_lowercase().replace(' ', "-")).collect();
+        let missing: Vec<String> = Component::ALL.iter().map(|component| component.id().to_owned()).filter(|id| !ids.contains(id)).collect();
+        assert!(missing.is_empty(), "not component ids in design/workbench/components.json: {missing:?}");
+    }
+
+    fn kebab(name: &str) -> String {
+        name.chars().enumerate().map(|(i, c)| if c.is_uppercase() { format!("{}{}", if i > 0 { "-" } else { "" }, c.to_lowercase()) } else { c.to_string() }).collect()
+    }
+
+    fn types() -> String {
+        let ts = |ty: &str| match ty {
+            "String" => "string",
+            "usize" => "number",
+            "Place" => "\"page\" | \"inline\"",
+            other => panic!("no TypeScript type for {other}"),
+        };
+        let components: Vec<String> = Component::ALL.iter().map(|component| format!("\"{}\"", component.id())).collect();
+        let actions: Vec<String> = ACTIONS.iter().map(|(variant, fields, verb)| {
+            let fields: String = fields.iter().map(|(name, ty)| format!(" {name}: {};", ts(ty))).collect();
+            format!("  | {{ kind: \"{}\";{fields} verb: \"{verb}\" }}\n", kebab(variant))
+        }).collect();
+        format!(
+            "// Generated from core/ori-view/src/screen.rs: `UPDATE_SCREEN_TYPES=1 cargo test -p ori-view screen` in core rewrites it, and the same test fails when it is out of date.\n\
+             import type {{ Chip }} from \"./rows\";\n\n\
+             export type Component =\n  | {};\n\n\
+             export type Action =\n{};\n\n\
+             /** One region or part of a page's screen (`View.screen`): `children` in the order a client draws them. An item or text row's node has an `fp`, and arrives as only its `key` and `fp` when the request's `known` listed it. */\n\
+             export type Node = {{\n  component?: Component;\n  variants?: Record<string, string>;\n  action?: Action;\n  key?: string;\n  fp?: number;\n  reveal?: \"hover\";\n  text?: string;\n  chip?: Chip;\n  level?: number;\n  label?: string;\n  count?: number;\n  collapsed?: true;\n  revealed?: true;\n  line?: string;\n  children?: Node[];\n}};\n",
+            components.join("\n  | "),
+            actions.concat().trim_end()
+        )
+    }
+
+    #[test]
+    fn the_typescript_types_are_current() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../src/client/screen-types.ts");
+        let made = types();
+        if std::env::var("UPDATE_SCREEN_TYPES").is_ok() {
+            std::fs::write(path, &made).unwrap();
+        }
+        assert!(std::fs::read_to_string(path).is_ok_and(|have| have == made), "src/client/screen-types.ts is out of date: run `UPDATE_SCREEN_TYPES=1 cargo test -p ori-view screen` in core");
+    }
+
+    #[test]
+    fn an_action_serialises_with_its_verb() {
+        let node = Node::new(Component::Disclosure).does(Action::Expand { key: "k".into() });
+        assert_eq!(serde_json::to_string(&node).unwrap(), r#"{"component":"disclosure","action":{"kind":"expand","key":"k","verb":"toggle"}}"#);
+        assert_eq!(serde_json::from_str::<Node>(r#"{"action":{"kind":"open-chip","key":"k","index":2,"verb":"open"}}"#).unwrap().action, Some(Action::OpenChip { key: "k".into(), index: 2 }));
+    }
+    #[test]
+    fn a_node_the_client_holds_comes_back_as_a_stub() {
+        let mut text = entry("home/notes.md", "file", "md", json!({}));
+        text["rawText"] = json!("Quotes are due Friday");
+        let mut view = View::new();
+        view.put("item", "home", &entry("home", "directory", "folder", json!({})).to_string()).unwrap();
+        view.put("listing", "home", &json!({ "entries": [text], "display": { "default": "content" } }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "scoped": true }).to_string();
+        let row = |known: Value| {
+            let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "input": "pointer" }, "known": known }).to_string()).unwrap()).unwrap();
+            answer["screen"]["children"].as_array().unwrap().iter().find(|part| part["component"] == "contents").unwrap()["children"][0].clone()
+        };
+        let whole = row(json!([]));
+        let fp = whole["fp"].as_u64().unwrap();
+        assert_eq!(whole["component"], "item");
+        assert_eq!(row(json!([fp])), json!({ "key": whole["key"], "fp": fp }));
+        assert_eq!(row(json!([fp + 1])), whole);
+    }
+}

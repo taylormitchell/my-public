@@ -7,7 +7,6 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createEmbeddedOriClient } from "@my/ori/sdk/runtime";
 import { placeQueryOrder, queryOrderKey } from "@my/ori/shared/query-order";
-import { quickSchedule, readSchedule } from "@my/ori/shared/todo";
 import { sessionWithReplyRead, type OriItem } from "@my/ori/client/types";
 import { initSync, View } from "@my/ori/client/view-wasm/ori_view.js";
 import { viewWasmBytes } from "@my/ori/client/view-wasm/node";
@@ -103,16 +102,6 @@ for (const item of todos.filter((_, index) => index % 4 === 0)) for (const statu
   const actual = predict({ kind: "status", paths: [item.path], status });
   const expected = status === current ? [] : status === "done" && repeating(item) ? "pending" : [{ path: item.path, item: { ...item, frontmatter: { ...item.frontmatter, status } } }];
   check("status (iOS)", `${item.path} ${status}`, expected, expected === "pending" ? (actual.pending.length ? "pending" : actual.items) : actual.items);
-}
-
-// Quick schedule against the shared rule the server and the web's sheets use.
-for (const item of todos) for (const today of ["2026-11-29", "2026-12-04", "2027-02-27"]) for (const action of ["today", "tomorrow", "this-weekend", "next-week", "later"] as const) {
-  const actual = predict({ kind: "schedule", paths: [item.path], action, today });
-  let expected: unknown;
-  try {
-    expected = [{ path: item.path, item: { ...item, frontmatter: { ...item.frontmatter, schedule: quickSchedule(readSchedule(item.frontmatter.schedule) ?? undefined, action, today) } } }];
-  } catch { expected = "pending"; }
-  check("schedule", `${item.path} ${action} ${today}`, expected, expected === "pending" ? (actual.pending.length ? "pending" : actual.items) : actual.items);
 }
 
 // Reorder in a listing: one and two entries, every position, anchors among the entries.

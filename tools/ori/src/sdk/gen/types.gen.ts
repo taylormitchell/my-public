@@ -1823,6 +1823,10 @@ export type OriOpencodeMessageAgentResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -1849,6 +1853,10 @@ export type OriOpencodeMessageAgentResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -1876,6 +1884,10 @@ export type OriOpencodeMessageAgentResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -1903,6 +1915,10 @@ export type OriOpencodeMessageAgentResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -1913,6 +1929,7 @@ export type OriOpencodeMessageAgentResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -2110,6 +2127,10 @@ export type OriListingUpdateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -2136,6 +2157,10 @@ export type OriListingUpdateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -2163,6 +2188,10 @@ export type OriListingUpdateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -2190,6 +2219,10 @@ export type OriListingUpdateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -2200,6 +2233,7 @@ export type OriListingUpdateResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -2284,6 +2318,10 @@ export type OriFieldOrderSetResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -2310,6 +2348,10 @@ export type OriFieldOrderSetResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -2337,6 +2379,10 @@ export type OriFieldOrderSetResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -2364,6 +2410,10 @@ export type OriFieldOrderSetResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -2374,6 +2424,7 @@ export type OriFieldOrderSetResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -2472,6 +2523,10 @@ export type OriQueryRemoveResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -2498,6 +2553,10 @@ export type OriQueryRemoveResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -2525,6 +2584,10 @@ export type OriQueryRemoveResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -2552,6 +2615,10 @@ export type OriQueryRemoveResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -2562,6 +2629,7 @@ export type OriQueryRemoveResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -2660,6 +2728,10 @@ export type OriQueryClearOrderResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -2686,6 +2758,10 @@ export type OriQueryClearOrderResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -2713,6 +2789,10 @@ export type OriQueryClearOrderResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -2740,6 +2820,10 @@ export type OriQueryClearOrderResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -2750,6 +2834,7 @@ export type OriQueryClearOrderResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -2817,6 +2902,10 @@ export type OriQueryEvaluateResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -2843,6 +2932,10 @@ export type OriQueryEvaluateResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -2870,6 +2963,10 @@ export type OriQueryEvaluateResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -2897,6 +2994,10 @@ export type OriQueryEvaluateResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -2907,6 +3008,7 @@ export type OriQueryEvaluateResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -3203,6 +3305,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -3229,6 +3335,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -3256,6 +3366,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -3283,6 +3397,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -3293,6 +3411,7 @@ export type OriQueryGetResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -3343,6 +3462,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -3369,6 +3492,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -3396,6 +3523,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -3423,6 +3554,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -3433,6 +3568,7 @@ export type OriQueryGetResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -3482,6 +3618,10 @@ export type OriQueryGetResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                 } | null;
                 assignee: {
                     uri: string;
@@ -3508,6 +3648,10 @@ export type OriQueryGetResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -3535,6 +3679,10 @@ export type OriQueryGetResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -3562,6 +3710,10 @@ export type OriQueryGetResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 }>;
                 owner?: string | null;
@@ -3572,6 +3724,7 @@ export type OriQueryGetResponses = {
                     terminal: boolean;
                 } | null;
                 activityAt?: string | null;
+                touchedAt?: string | null;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -3625,6 +3778,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -3651,6 +3808,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -3678,6 +3839,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -3705,6 +3870,10 @@ export type OriQueryGetResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -3715,6 +3884,7 @@ export type OriQueryGetResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -3728,6 +3898,7 @@ export type OriQueryGetResponses = {
         }>;
         hiddenPaths: Array<string>;
         filteredPaths: Array<string>;
+        notices?: Array<string>;
     };
 };
 
@@ -3821,6 +3992,10 @@ export type OriListResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -3847,6 +4022,10 @@ export type OriListResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -3874,6 +4053,10 @@ export type OriListResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -3901,6 +4084,10 @@ export type OriListResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -3911,6 +4098,7 @@ export type OriListResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -3957,6 +4145,10 @@ export type OriListResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -3983,6 +4175,10 @@ export type OriListResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -4010,6 +4206,10 @@ export type OriListResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -4037,6 +4237,10 @@ export type OriListResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -4047,6 +4251,7 @@ export type OriListResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -4096,6 +4301,10 @@ export type OriListResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                 } | null;
                 assignee: {
                     uri: string;
@@ -4122,6 +4331,10 @@ export type OriListResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -4149,6 +4362,10 @@ export type OriListResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -4176,6 +4393,10 @@ export type OriListResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 }>;
                 owner?: string | null;
@@ -4186,6 +4407,7 @@ export type OriListResponses = {
                     terminal: boolean;
                 } | null;
                 activityAt?: string | null;
+                touchedAt?: string | null;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -4217,6 +4439,7 @@ export type OriListResponses = {
                 [key: string]: string;
             };
         };
+        notices?: Array<string>;
     };
 };
 
@@ -4505,6 +4728,10 @@ export type OriFileCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -4531,6 +4758,10 @@ export type OriFileCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -4558,6 +4789,10 @@ export type OriFileCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -4585,6 +4820,10 @@ export type OriFileCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -4595,6 +4834,7 @@ export type OriFileCreateResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -4710,6 +4950,10 @@ export type OriLinkClipResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -4736,6 +4980,10 @@ export type OriLinkClipResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -4763,6 +5011,10 @@ export type OriLinkClipResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -4790,6 +5042,10 @@ export type OriLinkClipResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -4800,6 +5056,7 @@ export type OriLinkClipResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -5002,6 +5259,10 @@ export type OriFileReplaceBlankResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -5028,6 +5289,10 @@ export type OriFileReplaceBlankResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -5055,6 +5320,10 @@ export type OriFileReplaceBlankResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -5082,6 +5351,10 @@ export type OriFileReplaceBlankResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -5092,6 +5365,7 @@ export type OriFileReplaceBlankResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -5342,6 +5616,10 @@ export type OriFileCreateManyResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -5368,6 +5646,10 @@ export type OriFileCreateManyResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -5395,6 +5677,10 @@ export type OriFileCreateManyResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -5422,6 +5708,10 @@ export type OriFileCreateManyResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -5432,6 +5722,7 @@ export type OriFileCreateManyResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -5521,6 +5812,10 @@ export type OriDirectoryCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -5547,6 +5842,10 @@ export type OriDirectoryCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -5574,6 +5873,10 @@ export type OriDirectoryCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -5601,6 +5904,10 @@ export type OriDirectoryCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -5611,6 +5918,7 @@ export type OriDirectoryCreateResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -5700,6 +6008,10 @@ export type OriSymlinkCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -5726,6 +6038,10 @@ export type OriSymlinkCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -5753,6 +6069,10 @@ export type OriSymlinkCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -5780,6 +6100,10 @@ export type OriSymlinkCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -5790,6 +6114,7 @@ export type OriSymlinkCreateResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -5881,6 +6206,10 @@ export type OriQueryCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -5907,6 +6236,10 @@ export type OriQueryCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -5934,6 +6267,10 @@ export type OriQueryCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -5961,6 +6298,10 @@ export type OriQueryCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -5971,6 +6312,7 @@ export type OriQueryCreateResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -6075,6 +6417,10 @@ export type OriMoveResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -6101,6 +6447,10 @@ export type OriMoveResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -6128,6 +6478,10 @@ export type OriMoveResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -6155,6 +6509,10 @@ export type OriMoveResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -6165,6 +6523,7 @@ export type OriMoveResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -6268,6 +6627,10 @@ export type OriCopyResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -6294,6 +6657,10 @@ export type OriCopyResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -6321,6 +6688,10 @@ export type OriCopyResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -6348,6 +6719,10 @@ export type OriCopyResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -6358,6 +6733,7 @@ export type OriCopyResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -6475,6 +6851,10 @@ export type OriPasteResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -6501,6 +6881,10 @@ export type OriPasteResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -6528,6 +6912,10 @@ export type OriPasteResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -6555,6 +6943,10 @@ export type OriPasteResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -6565,6 +6957,7 @@ export type OriPasteResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -6636,6 +7029,10 @@ export type OriMoveManyResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                 } | null;
                 assignee: {
                     uri: string;
@@ -6662,6 +7059,10 @@ export type OriMoveManyResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -6689,6 +7090,10 @@ export type OriMoveManyResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -6716,6 +7121,10 @@ export type OriMoveManyResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 }>;
                 owner?: string | null;
@@ -6726,6 +7135,7 @@ export type OriMoveManyResponses = {
                     terminal: boolean;
                 } | null;
                 activityAt?: string | null;
+                touchedAt?: string | null;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -6833,6 +7243,10 @@ export type OriMoveAndLeaveLinksResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                 } | null;
                 assignee: {
                     uri: string;
@@ -6859,6 +7273,10 @@ export type OriMoveAndLeaveLinksResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -6886,6 +7304,10 @@ export type OriMoveAndLeaveLinksResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -6913,6 +7335,10 @@ export type OriMoveAndLeaveLinksResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 }>;
                 owner?: string | null;
@@ -6923,6 +7349,7 @@ export type OriMoveAndLeaveLinksResponses = {
                     terminal: boolean;
                 } | null;
                 activityAt?: string | null;
+                touchedAt?: string | null;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -7043,6 +7470,10 @@ export type OriMoveAndLinkResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                 } | null;
                 assignee: {
                     uri: string;
@@ -7069,6 +7500,10 @@ export type OriMoveAndLinkResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -7096,6 +7531,10 @@ export type OriMoveAndLinkResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -7123,6 +7562,10 @@ export type OriMoveAndLinkResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 }>;
                 owner?: string | null;
@@ -7133,6 +7576,7 @@ export type OriMoveAndLinkResponses = {
                     terminal: boolean;
                 } | null;
                 activityAt?: string | null;
+                touchedAt?: string | null;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -7180,6 +7624,10 @@ export type OriMoveAndLinkResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -7206,6 +7654,10 @@ export type OriMoveAndLinkResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -7233,6 +7685,10 @@ export type OriMoveAndLinkResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -7260,6 +7716,10 @@ export type OriMoveAndLinkResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -7270,6 +7730,7 @@ export type OriMoveAndLinkResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -7457,6 +7918,10 @@ export type OriReorderResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -7483,6 +7948,10 @@ export type OriReorderResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -7510,6 +7979,10 @@ export type OriReorderResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -7537,6 +8010,10 @@ export type OriReorderResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -7547,6 +8024,7 @@ export type OriReorderResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -7617,6 +8095,10 @@ export type OriReorderManyResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -7643,6 +8125,10 @@ export type OriReorderManyResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -7670,6 +8156,10 @@ export type OriReorderManyResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -7697,6 +8187,10 @@ export type OriReorderManyResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -7707,6 +8201,7 @@ export type OriReorderManyResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -7810,6 +8305,10 @@ export type OriRenameResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -7836,6 +8335,10 @@ export type OriRenameResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -7863,6 +8366,10 @@ export type OriRenameResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -7890,6 +8397,10 @@ export type OriRenameResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -7900,6 +8411,7 @@ export type OriRenameResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -8045,6 +8557,10 @@ export type OriTodoCompleteResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -8071,6 +8587,10 @@ export type OriTodoCompleteResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -8098,6 +8618,10 @@ export type OriTodoCompleteResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -8125,6 +8649,10 @@ export type OriTodoCompleteResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -8135,6 +8663,7 @@ export type OriTodoCompleteResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -8205,6 +8734,10 @@ export type OriTodoCompleteManyResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                 } | null;
                 assignee: {
                     uri: string;
@@ -8231,6 +8764,10 @@ export type OriTodoCompleteManyResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -8258,6 +8795,10 @@ export type OriTodoCompleteManyResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -8285,6 +8826,10 @@ export type OriTodoCompleteManyResponses = {
                             activity: string;
                         } | null;
                     } | null;
+                    metadata?: Array<{
+                        key: string;
+                        value: string;
+                    }>;
                     title: string | null;
                 }>;
                 owner?: string | null;
@@ -8295,6 +8840,7 @@ export type OriTodoCompleteManyResponses = {
                     terminal: boolean;
                 } | null;
                 activityAt?: string | null;
+                touchedAt?: string | null;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -8774,6 +9320,10 @@ export type OriGetResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -8800,6 +9350,10 @@ export type OriGetResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -8827,6 +9381,10 @@ export type OriGetResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -8854,6 +9412,10 @@ export type OriGetResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -8864,6 +9426,7 @@ export type OriGetResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -8928,6 +9491,10 @@ export type OriLiveResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -8954,6 +9521,10 @@ export type OriLiveResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -8981,6 +9552,10 @@ export type OriLiveResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -9008,6 +9583,10 @@ export type OriLiveResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -9018,6 +9597,7 @@ export type OriLiveResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -9154,6 +9734,10 @@ export type OriFsReadResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -9180,6 +9764,10 @@ export type OriFsReadResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -9207,6 +9795,10 @@ export type OriFsReadResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -9234,6 +9826,10 @@ export type OriFsReadResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -9244,6 +9840,7 @@ export type OriFsReadResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -9335,6 +9932,10 @@ export type OriFsWriteResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -9361,6 +9962,10 @@ export type OriFsWriteResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -9388,6 +9993,10 @@ export type OriFsWriteResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -9415,6 +10024,10 @@ export type OriFsWriteResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -9425,6 +10038,7 @@ export type OriFsWriteResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -9524,6 +10138,10 @@ export type OriFsAddResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -9550,6 +10168,10 @@ export type OriFsAddResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -9577,6 +10199,10 @@ export type OriFsAddResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -9604,6 +10230,10 @@ export type OriFsAddResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -9614,6 +10244,7 @@ export type OriFsAddResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -9834,6 +10465,10 @@ export type OriDatabaseCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
         } | null;
         assignee: {
             uri: string;
@@ -9860,6 +10495,10 @@ export type OriDatabaseCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         reviewLink?: {
@@ -9887,6 +10526,10 @@ export type OriDatabaseCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -9914,6 +10557,10 @@ export type OriDatabaseCreateResponses = {
                     activity: string;
                 } | null;
             } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
             title: string | null;
         }>;
         owner?: string | null;
@@ -9924,6 +10571,7 @@ export type OriDatabaseCreateResponses = {
             terminal: boolean;
         } | null;
         activityAt?: string | null;
+        touchedAt?: string | null;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -9989,6 +10637,10 @@ export type OriSearchResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
             } | null;
             assignee: {
                 uri: string;
@@ -10015,6 +10667,10 @@ export type OriSearchResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -10042,6 +10698,10 @@ export type OriSearchResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -10069,6 +10729,10 @@ export type OriSearchResponses = {
                         activity: string;
                     } | null;
                 } | null;
+                metadata?: Array<{
+                    key: string;
+                    value: string;
+                }>;
                 title: string | null;
             }>;
             owner?: string | null;
@@ -10079,6 +10743,7 @@ export type OriSearchResponses = {
                 terminal: boolean;
             } | null;
             activityAt?: string | null;
+            touchedAt?: string | null;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;

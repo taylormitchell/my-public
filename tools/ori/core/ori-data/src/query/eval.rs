@@ -125,6 +125,7 @@ pub fn field_value(subject: &Subject, field: &Field, clock: &Clock) -> Result<Op
         Field::Dot => Some(is_dot_path(subject.path).to_string()),
         Field::Log => Some(is_log_directory(item).to_string()),
         Field::ActivityAt => todo.then(|| item.activity_at.clone().flatten()).flatten(),
+        Field::TouchedAt => todo.then(|| item.touched_at.clone().flatten()).flatten(),
         Field::Status | Field::Directory | Field::LinkedFrom | Field::Stored(_) => stored(item, field.key()).and_then(comparable),
     })
 }

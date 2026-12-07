@@ -68,6 +68,17 @@ fn outliner_editing() {
     let focused = run.focused();
     run.check("Backspace in an empty row removes it and goes to the end of the row above", focused == Some(("Last line".into(), 9)), format!("{focused:?} rows {:?}", run.texts()));
 
+    // Escape in an empty draft keeps it as a blank text (EDT-06), as on the web: `ori-view`'s exit rule decides.
+    let blanks = |run: &Run| std::fs::read_dir(format!("/tmp/ori-rune-spike-{}/my/{PAGE}", run.port)).unwrap().filter_map(|entry| entry.ok()).filter(|entry| entry.file_name().to_string_lossy().starts_with("untitled")).count();
+    let before = blanks(&run);
+    run.tap(&format!("add:{}", run.uid("Last line")));
+    run.settle();
+    let drafted = run.rt.state.tab().focused().is_some_and(|i| run.rt.state.tab().lines[i].draft.is_some());
+    run.press("Escape (empty draft)", Key::Escape, NONE);
+    run.settle();
+    let after = blanks(&run);
+    run.check("Escape in an empty draft keeps it as a blank text", drafted && after == before + 1, format!("drafted {drafted} blanks {before} -> {after} rows {:?}", run.texts()));
+
     // Tab and Shift-Tab move the row into the todo above and out again.
     run.click("Plan the desktop client now", 4);
     run.press("Tab (indent)", Key::Tab, NONE);

@@ -49,7 +49,7 @@ impl Engine {
         let metadata = self.metadata_fields(&host.absolute);
         let entries: Vec<String> = crate::engine::place(self.children(&host)?, &metadata).into_iter().map(|child| child.item.path).collect();
         let own: HashSet<String> = entries.iter().cloned().collect();
-        let (items, _) = self.query_results(&host.item, &metadata, &own, clock, None)?;
+        let (items, _, _) = self.query_results(&host.item, &metadata, &own, clock, None)?;
         Ok(Some(QueryLayout { entries, results: items.into_iter().map(|item| item.path).collect(), order: stored_order(&metadata) }))
     }
 

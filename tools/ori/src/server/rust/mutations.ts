@@ -1,4 +1,6 @@
-import { basename } from "node:path";
+import { randomUUID } from "node:crypto";
+import { link, mkdir, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import type { OriComment, OriItem, OriPasteItem } from "../contracts";
 import type { ItemDisplay } from "../../shared/item-display";
 import type { PlacementPosition } from "../../shared/query-order";
@@ -132,6 +134,30 @@ export class RustMutationService {
         if (input.type === "query") validateQueryDefinition(input.fields);
         return (await this.mutate({ op: "create", ...input })).item!;
       }))();
+  }
+
+  /** Writes a file of any content into a folder under the first free name `name(copy)` gives; `create` takes only text. The engine records no undo step for it. */
+  async addBinary(parentPath: string, name: (copy: number) => string, bytes: Uint8Array): Promise<OriItem> {
+    const { engine } = this.rust;
+    const temp = join(engine.root, ".ori", "cache", `add-${randomUUID()}`);
+    await mkdir(dirname(temp), { recursive: true });
+    await writeFile(temp, bytes);
+    try {
+      for (let copy = 1; ; copy += 1) {
+        const path = parentPath ? `${parentPath}/${name(copy)}` : name(copy);
+        try {
+          await link(temp, join(engine.root, path));
+        } catch (error) {
+          if (Reflect.get(error as object, "code") === "EEXIST") continue;
+          throw error;
+        }
+        await engine.call("index-refresh", { paths: [path] });
+        await this.rust.changed([path], null);
+        return await engine.call<OriItem>("get", { path });
+      }
+    } finally {
+      await rm(temp, { force: true });
+    }
   }
 
   createMany(input: CreateManyInput): Promise<OriItem[]> {

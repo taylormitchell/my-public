@@ -7,7 +7,7 @@ use crate::outline::tab_keys;
 use crate::page;
 use crate::panes::{Edge, Node, Pane, PaneId, TabId};
 use crate::sync::{Dot, FOCUS_GRACE};
-use crate::tab::{Conn, Open, Status, Tab};
+use crate::tab::{ConfigRead, Conn, Open, Status, Tab};
 use crate::workspace::{Choice, Memory};
 use rune::{AppSpec, Key, KeyEvent, Latest, TextEdit, Tx, Waker};
 use serde::{Deserialize, Serialize};
@@ -663,6 +663,7 @@ impl State {
                 self.after(id);
             }
             if conn.changed.swap(false, Ordering::Relaxed) {
+                conn.config_read.set(ConfigRead::Due);
                 for tab in self.tabs.values_mut() { if Rc::ptr_eq(&tab.conn, &conn) { tab.reload(); } }
                 changed = true;
             }
@@ -702,6 +703,7 @@ impl State {
     pub fn settle_blocking(&mut self) {
         let start = std::time::Instant::now();
         while start.elapsed().as_secs() < 10 {
+            self.follow_config();
             self.take_answers();
             self.ask_live();
             let live = self.conns.values().any(|conn| conn.live.asking() || conn.changed.load(Ordering::Relaxed));
@@ -803,6 +805,17 @@ impl State {
     pub fn regained_focus(&mut self) {
         let now = std::time::Instant::now();
         for conn in self.conns.values() { conn.sync.lock().unwrap().doubt(now, FOCUS_GRACE); }
+    }
+
+    /// Reads each workspace's config while it is due and its change stream is not failing, through one of its tabs, the active
+    /// one first.
+    fn follow_config(&mut self) {
+        for conn in self.conns.values().cloned().collect::<Vec<_>>() {
+            if conn.config_read.get() != ConfigRead::Due || conn.sync.lock().unwrap().failing() { continue; }
+            let active = self.active_id().filter(|id| self.tabs.get(id).is_some_and(|tab| Rc::ptr_eq(&tab.conn, &conn)));
+            let Some(id) = active.or_else(|| self.tabs.iter().find(|(_, tab)| Rc::ptr_eq(&tab.conn, &conn)).map(|(id, _)| *id)) else { continue };
+            if let Some(tab) = self.tabs.get_mut(&id) { tab.read_config(); }
+        }
     }
 
     /// Ends a workspace's doubt once the reload its poll asked for has landed, and shows the worst state of any workspace as the
@@ -1033,8 +1046,21 @@ fn setup(s: &mut State, waker: Waker) {
     *s.waker.lock().unwrap() = Some(waker);
 }
 
+/// `--screen <file>`: where the run writes the active tab's `ori-view` tree and hovered row (`scripts/parity-trees.ts`), as `--tree` writes the elements.
+fn write_screen(s: &State) {
+    static PATH: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    let Some(path) = PATH.get_or_init(|| std::env::args().skip_while(|arg| arg != "--screen").nth(1)) else { return };
+    let Some(tab) = s.active_tab() else { return };
+    let hovered = tab.hovered.and_then(|uid| tab.lines.iter().find(|line| line.uid == uid)).map(|line| line.row.key.clone());
+    let text = serde_json::json!({ "screen": tab.screen_tree(), "hovered": hovered }).to_string();
+    let mut last = LAST.lock().unwrap();
+    if *last != text { let _ = std::fs::write(path, &text); *last = text; }
+}
+
 fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     tx.instant();
+    write_screen(s);
     if !s.framed { s.framed = rune_mac::remember_frame(WINDOW); }
     let drawn = std::mem::take(&mut s.rects.borrow_mut().drawn);
     for id in drawn {
@@ -1064,6 +1090,7 @@ fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     changed |= s.follow_toast(tx);
     changed |= s.follow_update(tx);
     changed |= s.follow_sync(tx);
+    s.follow_config();
     s.follow_live(tx);
     for id in s.root.panes().iter().filter_map(|pane| pane.active_tab()).collect::<Vec<_>>() {
         if let Some(tab) = s.tabs.get_mut(&id) && tab.unshown { tab.show(); changed = true; }
@@ -1087,6 +1114,20 @@ fn expanded_todo(s: &mut State, title: &str, close_metadata: bool) {
         if let Some(path) = tab.lines.iter().find_map(|line| if let crate::page::Kind::Properties { path } = &line.row.kind { Some(path.clone()) } else { None }) { if !tab.collapsed_metadata.contains(&path) { tab.toggle_item_metadata(&path); } }
         s.settle_blocking();
     }
+}
+
+/// A launch whose first config read failed, as at login before the network is up: no favourites and the config due while the
+/// change stream fails, then the stream answers and the sidebar must show the favourites.
+fn offline_launch(s: &mut State) {
+    s.settle_blocking();
+    let conn = s.home.clone().unwrap();
+    conn.favourites.borrow_mut().clear();
+    conn.favourite_items.borrow_mut().clear();
+    conn.config_read.set(ConfigRead::Due);
+    conn.sync.lock().unwrap().failed(std::time::Instant::now());
+    s.settle_blocking();
+    conn.sync.lock().unwrap().confirmed(std::time::Instant::now());
+    s.settle_blocking();
 }
 
 pub fn spec() -> AppSpec<State> {
@@ -1113,6 +1154,7 @@ pub fn spec() -> AppSpec<State> {
             ("expanded-todo", |s| expanded_todo(s, "Plan the trip", false)),
             ("expanded-todo-closed", |s| expanded_todo(s, "Plan the trip", true)),
             ("expanded-empty-todo", |s| expanded_todo(s, "Call the plumber", false)),
+            ("offline-launch", offline_launch),
             ("toast", |s| { s.settle_blocking(); s.tab_mut().status = Status::error("Undid Complete “Call the plumber”, except 1 part changed since"); }),
             ("drawer", |s| { s.settle_blocking(); s.tab_mut().toggle_metadata(); }),
             ("settings", |s| { s.settle_blocking(); s.open_settings(); }),
@@ -1124,12 +1166,12 @@ pub fn spec() -> AppSpec<State> {
             ("selection", |s| {
                 s.settle_blocking();
                 let tab = s.tab_mut();
-                if let Some(i) = tab.lines.iter().position(|line| line.edit.text == "Plan the trip") { tab.select_only(i); tab.extend_selection(1); }
+                if let Some(i) = tab.lines.iter().position(|line| line.edit.text == "Plan the trip") { let id = tab.sid(i); tab.select(ori_view::selection::Event::HandleClick { id }); tab.extend_selection(1); }
             }),
             ("selection-three", |s| {
                 s.settle_blocking();
                 let tab = s.tab_mut();
-                if let Some(i) = tab.lines.iter().position(|line| line.edit.text == "Call the plumber") { tab.select_only(i); tab.extend_selection(1); tab.extend_selection(1); }
+                if let Some(i) = tab.lines.iter().position(|line| line.edit.text == "Call the plumber") { let id = tab.sid(i); tab.select(ori_view::selection::Event::HandleClick { id }); tab.extend_selection(1); tab.extend_selection(1); }
             }),
             ("folded", |s| {
                 s.settle_blocking();

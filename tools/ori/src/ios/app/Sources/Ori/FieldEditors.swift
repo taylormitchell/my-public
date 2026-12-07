@@ -52,6 +52,8 @@ struct TextFieldEditor: View {
     /// Gets the text trimmed, or nil when it is empty (which clears the field).
     let save: (String?) async throws -> Void
     @State private var text: String
+    @State private var selection: TextSelection?
+    @State private var linking = false
     @State private var error: String?
     @FocusState private var focused: Bool
 
@@ -65,7 +67,7 @@ struct TextFieldEditor: View {
     var body: some View {
         Form {
             Section {
-                TextField(field.title, text: $text, axis: .vertical)
+                TextField(field.title, text: $text, selection: $selection, axis: .vertical)
                     .lineLimit(lines)
                     .focused($focused)
                     .keyboardType(field == .url ? .URL : .default)
@@ -74,6 +76,20 @@ struct TextFieldEditor: View {
                     .accessibilityIdentifier("field-text")
             } footer: {
                 if let footer { Text(footer) }
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .keyboardBar(visible: focused) {
+            if field == .description || field == .next || field == .review {
+                Button { linking = true } label: { Label("Insert Item Link", systemImage: "at").labelStyle(.iconOnly) }
+            }
+            Spacer()
+            Button("Done") { focused = false }.fontWeight(.semibold)
+        }
+        .sheet(isPresented: $linking, onDismiss: { focused = true }) {
+            OriItemChooser(title: "Link to Item") { item in
+                linking = false
+                text.insertAtCaret("[[\(item.path)]]", &selection)
             }
         }
         .errorFooter(error)

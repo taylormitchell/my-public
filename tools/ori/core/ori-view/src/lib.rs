@@ -11,7 +11,10 @@ mod json;
 mod menu;
 mod placement;
 mod predict;
+mod quick_schedule;
 mod rows;
+mod screen;
+pub mod selection;
 mod store;
 mod todo;
 
@@ -22,10 +25,13 @@ use std::sync::Arc;
 
 pub use chips::{Chip, ChipAction, ChipKind};
 pub use rows::{ItemRef, Mode, Options, Row};
+pub use screen::{Action, Component, Node, Place};
 pub use store::Store;
 pub use dates::status_label;
+pub use quick_schedule::{next_monday, quick_schedule, quick_schedule_hint};
+pub use dates::format_calendar_date;
 #[cfg(not(target_arch = "wasm32"))]
-pub use dates::{format_calendar_date, schedule_summary};
+pub use dates::schedule_summary;
 
 /// Markdown source styling for editors (`markdown::tokens`), shared by the clients that style raw Markdown as it is typed.
 /// Native builds only until the web takes it through a wasm export, so the committed wasm stays as it is until then.
@@ -77,6 +83,18 @@ impl View {
         to_json(&Page { rows })
     }
 
+    /// The rows of the page `options` describes, as `rows` answers them, and the typed tree of its regions; `request` is `{ "client", "ui": { "metadataFlipped" } }` (see `screen.rs`).
+    pub fn screen_parts(&self, options: &str, request: &str) -> Result<(String, Node), String> {
+        let answer = screen::run(&self.store, parse_options(options)?, request)?;
+        Ok((answer.rows_json(), answer.screen))
+    }
+
+    /// `screen_parts` as `{ "rows": [...], "screen": Node }` JSON, for clients that cannot take the typed tree (wasm).
+    pub fn screen(&self, options: &str, request: &str) -> Result<String, String> {
+        let answer = screen::run(&self.store, parse_options(options)?, request)?;
+        Ok(format!("{{\"rows\":[{}],\"screen\":{}}}", answer.rows.join(","), to_json(&answer.screen)?))
+    }
+
     /// What a placement request makes of the page `options` describes (the page's row options plus `crossedSymlink`, `selectionActive` and `selectionRowKeys`), as JSON: `structure` (Move up, down, to top, to bottom, Indent, Outdent), `hosts`, `carried`, `drag-candidates`, `drop`, `flat-drag` and `flat-drop`.
     pub fn placement(&self, options: &str, request: &str) -> Result<String, String> {
         placement::run(&self.store, &self.placed, options, parse_options(options)?, request)
@@ -122,15 +140,18 @@ impl View {
     pub fn field_block(&self, item: &str, options: &str, base: &str, depth: usize, away: bool) -> Result<String, String> {
         let options = parse_options(options)?;
         let item: Arc<Value> = Arc::new(serde_json::from_str(item).map_err(|error| error.to_string())?);
-        let store = Store::default();
-        let fc = fields::FieldCtx { store: &store, options: &options, own_query: options.field_query_order.as_ref() };
-        to_json(&fields::field_block(&fc, &item, &ItemRef::given(), base, depth, away))
+        to_json(&fields::detached_block(&item, &options, base, depth, away))
     }
 }
 
 /// One draft event or stateless creation rule, as JSON: `type`, `retype`, `enter`, `exit`, `backspace`, `choice`, `enter-text-item`, `rename`, `first-child`, `place`, `slash`, `slash-query`, `draft-of`, `turn-into`, `heading-level` (see `creation.rs`).
 pub fn draft(request: &str) -> Result<String, String> {
     creation::run(request)
+}
+
+/// What one selection event does to the row cursor and selection, as JSON: the request is `{lines, state, event}` and the answer `{state, error, focus, blur, message}` (see `selection.rs`).
+pub fn select(request: &str) -> Result<String, String> {
+    selection::run(request)
 }
 
 /// Every command with a rule: its id, name, opposite name, group, web icon and aliases, as JSON.
@@ -213,6 +234,10 @@ mod wasm {
             self.0.rows(options).map_err(error)
         }
 
+        pub fn screen(&self, options: &str, request: &str) -> Result<String, JsError> {
+            self.0.screen(options, request).map_err(error)
+        }
+
         pub fn placement(&self, options: &str, request: &str) -> Result<String, JsError> {
             self.0.placement(options, request).map_err(error)
         }
@@ -238,6 +263,18 @@ mod wasm {
     #[wasm_bindgen(js_name = commandCatalogue)]
     pub fn command_catalogue() -> String {
         super::command_catalogue()
+    }
+
+    /// The schedule JSON a quick schedule action writes over `schedule` (JSON), or `null` when it cannot be computed.
+    #[wasm_bindgen(js_name = quickSchedule)]
+    pub fn quick_schedule(schedule: &str, action: &str, today: &str) -> Result<String, JsError> {
+        let schedule: serde_json::Value = serde_json::from_str(schedule).map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(super::quick_schedule(&schedule, action, today).map_or_else(|| "null".into(), |next| serde_json::Value::Object(next).to_string()))
+    }
+
+    #[wasm_bindgen(js_name = quickScheduleHint)]
+    pub fn quick_schedule_hint(action: &str, today: &str) -> String {
+        super::quick_schedule_hint(action, today)
     }
 
     #[wasm_bindgen]

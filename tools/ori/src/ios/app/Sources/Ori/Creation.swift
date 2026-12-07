@@ -77,6 +77,8 @@ struct Draft: Identifiable, Equatable {
     let id = UUID()
     var kind: DraftKind
     var text: String
+    /// A continuation Return started in which nothing has been typed: empty, it leaves nothing (EDT-06).
+    var untouched = false
 }
 
 /// A submitted draft waiting for its entry to exist (ASY-01, EDT-09). A failed one holds back the ones after it until Retry.
@@ -101,7 +103,6 @@ final class OriComposer: ObservableObject {
     /// The last entry this session created: the block of pending rows and draft sits under it.
     @Published private(set) var anchor: String?
     @Published private(set) var placement = DraftPlacement(page: "")
-    @Published var choosingLink = false
 
     private var store: OriStore?
     private var running = false
@@ -138,11 +139,10 @@ final class OriComposer: ObservableObject {
 
     /// The draft as `ori-view`'s draft rules take it.
     private func shared(_ draft: Draft) -> [String: Any] {
-        ["id": draft.id.uuidString, "anchor": ["directoryPath": placement.page, "position": "end"], "depth": 0, "type": draft.kind.draftType, "text": draft.text]
+        ["id": draft.id.uuidString, "anchor": ["directoryPath": placement.page, "position": "end"], "depth": 0, "type": draft.kind.draftType, "text": draft.text, "untouched": draft.untouched]
     }
 
-    /// The iOS profile of EDT-06: leaving or Return on an empty line ends composing and keeps nothing.
-    private let policy: [String: Any] = ["flat": false, "keepsEmptyLineOnLeave": false]
+    private let policy: [String: Any] = ["flat": false]
 
     /// Takes what the field now holds and returns what it should hold: a typed `[] ` or `> ` turns a text draft into a todo or folder and is dropped from the text (NEW-06), and Return submits it.
     @discardableResult
@@ -155,6 +155,7 @@ final class OriComposer: ObservableObject {
             return ""
         }
         allowBreak = false
+        draft.untouched = false
         if draft.kind == .text, let typed = RowSource.draft(["event": "type", "draft": shared(draft), "text": text]) as? [String: Any], let type = typed["type"] as? String, type != "text" {
             draft.kind = DraftKind(draftType: type, text: "")
             draft.text = typed["text"] as? String ?? ""
@@ -172,6 +173,33 @@ final class OriComposer: ObservableObject {
         self.draft = draft
     }
 
+    /// A type menu entry (NEW-05): the draft becomes its type with its starting text, or a link to an item or session made where the draft is.
+    func choose(_ option: SlashOption) {
+        guard var draft else { return }
+        switch option.creates {
+        case "symlink", "session-link":
+            draft.text = ""
+            self.draft = draft
+            link(option.creates == "symlink" ? .item : .session)
+        default:
+            draft.kind = option.kind
+            draft.text = option.text
+            self.draft = draft
+        }
+    }
+
+    /// Link to item and Link to session (LNK-04): the chooser, then the link where the draft is; the draft itself ends.
+    func link(_ choice: OriTyping.Choice) {
+        OriTyping.shared.choose(choice) { [self] pick in
+            finish()
+            switch pick {
+            case .item(let item): Task { await link(to: item) }
+            case .session(let session): Task { await link(to: session) }
+            case nil: break
+            }
+        }
+    }
+
     func insertLineBreak() {
         guard var draft else { return }
         allowBreak = true
@@ -179,13 +207,10 @@ final class OriComposer: ObservableObject {
         self.draft = draft
     }
 
-    /// Return (BLK-03, NEW-04, EDT-06): queues the draft and opens its continuation below it, a list item's with its bullet. An empty one ends composing; one that still needs a name or title stays open.
+    /// Return (BLK-03, NEW-04, EDT-06): queues the draft and opens its continuation below it, a list item's with its bullet. Return on an empty line ends composing, as leaving does (PA-08); one that still needs a name or title stays open.
     func submit() {
         guard let draft else { return }
-        guard draft.text.trimmed != nil else {
-            self.draft = nil
-            return
-        }
+        guard draft.text.trimmed != nil else { return finish() }
         guard let step = RowSource.draft(["event": "enter", "draft": shared(draft), "caret": draft.text.utf16.count, "policy": policy, "nextId": UUID().uuidString]) as? [String: Any] else { return }
         guard step["kind"] as? String == "submit" else {
             if let message = step["message"] as? String { store?.banner = message }
@@ -194,15 +219,15 @@ final class OriComposer: ObservableObject {
         queue(draft, step)
         let next = step["next"] as? [String: Any]
         let text = next?["text"] as? String ?? ""
-        self.draft = Draft(kind: DraftKind(draftType: next?["type"] as? String ?? "text", text: text), text: text)
+        self.draft = Draft(kind: DraftKind(draftType: next?["type"] as? String ?? "text", text: text), text: text, untouched: next?["untouched"] as? Bool ?? false)
         run()
     }
 
-    /// Leaving the field (EDT-04): what was typed is kept as an item; nothing typed, or a type still without its name, creates nothing.
+    /// Leaving the field by any route (EDT-04) ends the draft as `ori-view`'s `exit` rule says (EDT-06): an empty one stays as a blank text.
     func finish() {
         guard let draft else { return }
         self.draft = nil
-        guard draft.text.trimmed != nil, let step = RowSource.draft(["event": "exit", "draft": shared(draft), "how": "leave", "policy": policy]) as? [String: Any], step["kind"] as? String == "submit" else { return }
+        guard let step = RowSource.draft(["event": "exit", "draft": shared(draft), "how": "leave", "policy": policy]) as? [String: Any], step["kind"] as? String == "submit" else { return }
         queue(draft, step)
         run()
     }
@@ -233,6 +258,19 @@ final class OriComposer: ObservableObject {
             anchor = created
         } catch where !error.isCancellation {
             store.banner = "Could not link \(item.label): \(error.localizedDescription)"
+        } catch {}
+    }
+
+    /// Creates a link to an agent session, a `.uri` file named for it, under the block.
+    func link(to session: OriSessionSummary) async {
+        guard let store else { return }
+        let place = createPlacement
+        do {
+            let created = try await store.api.createSessionLink(parent: place.page, title: session.title, uri: session.uri, relativeTo: place.relativeTo, position: place.position)
+            await store.load(place.page)
+            anchor = created
+        } catch where !error.isCancellation {
+            store.banner = "Could not link \(session.title): \(error.localizedDescription)"
         } catch {}
     }
 
@@ -332,6 +370,11 @@ extension OriAPI {
         return try JSONDecoder().decode(Created.self, from: try await transport.call("/symlink/create", body: JSONEncoder().encode(request))).path
     }
 
+    func createSessionLink(parent: String, title: String, uri: String, relativeTo: String?, position: String) async throws -> String {
+        let request = CreateRequest(parentPath: parent, name: "\(title).uri", body: "\(uri)\n", relativeTo: relativeTo, position: position)
+        return try JSONDecoder().decode(Created.self, from: try await transport.call("/file/create", body: JSONEncoder().encode(request))).path
+    }
+
     func createDatabase(parent: String, name: String) async throws -> String {
         let data = try await transport.call("/database/create", body: JSONEncoder().encode(DatabaseRequest(parentPath: parent, name: name)))
         return try JSONDecoder().decode(Created.self, from: data).path
@@ -373,7 +416,8 @@ struct NewItemButton: View {
                 }
             }
             Section {
-                Button { start(.text, linking: true) } label: { Label("Link to Item…", systemImage: "link") }
+                Button { start(.text, linking: .item) } label: { Label("Link to Item…", systemImage: "link") }
+                Button { start(.text, linking: .session) } label: { Label("Link to Session…", systemImage: "terminal") }
                 Button { name = ""; naming = true } label: { Label("New Database…", systemImage: "cylinder.split.1x2") }
             }
         } label: {
@@ -391,13 +435,6 @@ struct NewItemButton: View {
         }
     }
 
-    /// A query whose `type:` predicate names todos or folders starts its drafts as one (NEW-04, QRY-13).
-    private func defaultKind(_ page: String) -> DraftKind {
-        let answer = store.source.creation(RowPage(path: page, zoom: nil), data: store.rowData(), ["kind": "default-type", "directoryPath": page])
-        let type = answer.flatMap { try? JSONSerialization.jsonObject(with: $0, options: [.fragmentsAllowed]) } as? String
-        return DraftKind(draftType: type ?? "text", text: "")
-    }
-
     private func destination(_ kind: DraftKind?) async -> DraftPlacement {
         guard fromHome else { return placement ?? DraftPlacement(page: page) }
         let settings = try? await store.api.settings()
@@ -407,11 +444,11 @@ struct NewItemButton: View {
         return DraftPlacement(page: parent)
     }
 
-    private func start(_ kind: DraftKind?, linking: Bool = false) {
+    private func start(_ kind: DraftKind?, linking: OriTyping.Choice? = nil) {
         Task {
             let target = await destination(kind)
-            composer.start(kind ?? defaultKind(target.page), in: target, store: store)
-            composer.choosingLink = linking
+            composer.start(kind ?? store.defaultDraftKind(target.page), in: target, store: store)
+            if let linking { composer.link(linking) }
         }
     }
 
@@ -427,6 +464,15 @@ struct NewItemButton: View {
                 store.banner = "Could not create \(name): \(error.localizedDescription)"
             } catch {}
         }
+    }
+}
+
+extension OriStore {
+    /// A query whose `type:` predicate names todos or folders starts its drafts as one (NEW-04, QRY-13).
+    func defaultDraftKind(_ page: String) -> DraftKind {
+        let answer = source.creation(RowPage(path: page, zoom: nil), data: rowData(), ["kind": "default-type", "directoryPath": page])
+        let type = answer.flatMap { try? JSONSerialization.jsonObject(with: $0, options: [.fragmentsAllowed]) } as? String
+        return DraftKind(draftType: type ?? "text", text: "")
     }
 }
 
@@ -469,7 +515,9 @@ struct ComposerRow: View {
 private struct DraftRow: View {
     let draft: Draft
     @ObservedObject private var composer = OriComposer.shared
+    @ObservedObject private var typing = OriTyping.shared
     @State private var text: String
+    @State private var selection: TextSelection?
     @FocusState private var focused: Bool
 
     init(draft: Draft) {
@@ -477,26 +525,59 @@ private struct DraftRow: View {
         _text = State(initialValue: draft.text)
     }
 
+    private var kind: DraftKind { composer.draft?.kind ?? draft.kind }
+
+    /// The type menu (NEW-05) while a text draft holds `/` and a filter.
+    private func menu(_ text: String, _ selection: TextSelection?) -> [SlashOption]? {
+        kind == .text ? SlashOption.menu(text, selection) : nil
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
-            DraftGlyph(kind: composer.draft?.kind ?? draft.kind).frame(width: 28)
-            TextField(draft.kind.placeholder, text: $text, axis: .vertical)
-                .focused($focused)
-                .submitLabel(.next)
-                .accessibilityIdentifier("draft-field")
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                DraftGlyph(kind: kind).frame(width: 28)
+                TextField(kind.placeholder, text: $text, selection: $selection, axis: .vertical)
+                    .focused($focused)
+                    .submitLabel(.next)
+                    // A hardware keyboard's Escape leaves the draft, as any exit does (EDT-04).
+                    .onKeyPress(.escape) { composer.finish(); return .handled }
+                    .accessibilityIdentifier("draft-field")
+            }
+            if let options = menu(text, selection), !options.isEmpty {
+                SlashMenu(options: options) { composer.choose($0) }
+            }
         }
         .frame(minHeight: 32)
         .pageRow()
         .task { focused = true }
-        .onChange(of: text) { _, now in
+        .onChange(of: text) { old, now in
+            if now.contains("\n"), let first = menu(old, nil)?.first {
+                text = old
+                composer.choose(first)
+                return
+            }
             let shown = composer.type(now)
-            if shown != now { text = shown }
+            if shown != now {
+                text = shown
+                selection = TextSelection(insertionPoint: shown.endIndex)
+            }
         }
         .onChange(of: composer.draft?.text) { _, now in
-            if let now, now != text { text = now }
+            if let now, now != text {
+                text = now
+                selection = TextSelection(insertionPoint: now.endIndex)
+            }
         }
         .onChange(of: focused) { _, now in
-            if !now, composer.draft?.id == draft.id, !composer.choosingLink { composer.finish() }
+            if now { Task { selection = TextSelection(insertionPoint: text.endIndex) } }
+            if !now, composer.draft?.id == draft.id, typing.choosing == nil { composer.finish() }
+        }
+        .onChange(of: typing.linkRequests) { _, _ in
+            guard focused else { return }
+            typing.choose(.item) { pick in
+                if case .item(let item) = pick { text.insertAtCaret("[[\(item.path)]]", &selection) }
+                focused = true
+            }
         }
     }
 }
@@ -545,53 +626,51 @@ private struct PendingRow: View {
 }
 
 extension View {
-    /// The bar above the keyboard while a draft on `page` has focus (NEW-05): the draft's type, Insert Item Link, Insert Line Break and Done.
+    /// The bar above the keyboard while a draft on `page` has focus (NEW-05): the draft's type, Insert Item Link, Insert Line Break and Done; while a text item is edited in place, Insert Item Link and Done.
     func composerBar(page: String) -> some View { modifier(ComposerBarModifier(page: page)) }
 }
 
 private struct ComposerBarModifier: ViewModifier {
     let page: String
     @ObservedObject private var composer = OriComposer.shared
+    @ObservedObject private var typing = OriTyping.shared
+
+    private var drafting: Bool { composer.draft != nil && composer.page == page }
 
     func body(content: Content) -> some View {
-        content.keyboardBar(visible: composer.draft != nil && composer.page == page) { bar }
+        content
+            .keyboardBar(visible: drafting || typing.editing == page) { bar }
+            .scrollDismissesKeyboard(.interactively)
     }
 
     private var bar: some View {
         HStack(spacing: 20) {
-            Menu {
-                ForEach(DraftKind.allCases) { kind in
-                    Button { composer.retype(kind) } label: { Label(kind.label, systemImage: kind.symbol) }
+            if drafting {
+                Menu {
+                    Section {
+                        ForEach(DraftKind.allCases) { kind in
+                            Button { composer.retype(kind) } label: { Label(kind.label, systemImage: kind.symbol) }
+                        }
+                    }
+                    Section {
+                        Button { composer.link(.item) } label: { Label("Link to Item…", systemImage: "link") }
+                        Button { composer.link(.session) } label: { Label("Link to Session…", systemImage: "terminal") }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: composer.draft.map { $0.kind.symbol } ?? "text.alignleft")
+                        Text(composer.draft?.kind.label ?? "")
+                    }
                 }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: composer.draft.map { $0.kind.symbol } ?? "text.alignleft")
-                    Text(composer.draft?.kind.label ?? "")
-                }
+                .accessibilityIdentifier("draft-type")
             }
-            Button { composer.choosingLink = true } label: { Label("Insert Item Link", systemImage: "at").labelStyle(.iconOnly) }
-            Button { composer.insertLineBreak() } label: { Label("Insert Line Break", systemImage: "return").labelStyle(.iconOnly) }
+            Button { typing.requestLink() } label: { Label("Insert Item Link", systemImage: "at").labelStyle(.iconOnly) }
+            if drafting {
+                Button { composer.insertLineBreak() } label: { Label("Insert Line Break", systemImage: "return").labelStyle(.iconOnly) }
+            }
             Spacer()
-            Button("Done") { composer.finish() }.fontWeight(.semibold)
+            Button("Done") { if drafting { composer.finish() } else { hideKeyboard() } }.fontWeight(.semibold)
         }
         .font(.body)
-    }
-}
-
-extension View {
-    /// The chooser `@` opens in a draft: picking an item creates a link to it where the draft is.
-    func linkChooser() -> some View { modifier(LinkChooserModifier()) }
-}
-
-private struct LinkChooserModifier: ViewModifier {
-    @ObservedObject private var composer = OriComposer.shared
-
-    func body(content: Content) -> some View {
-        content.sheet(isPresented: $composer.choosingLink, onDismiss: { composer.finish() }) {
-            OriItemChooser(title: "Link to Item") { item in
-                composer.choosingLink = false
-                Task { await composer.link(to: item) }
-            }
-        }
     }
 }

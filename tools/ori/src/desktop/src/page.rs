@@ -64,6 +64,7 @@ impl Spec {
             "groupings": groupings, "todoProperties": true,
             "addingField": self.adding_field.as_ref().map(|(base, name)| json!({ "base": base, "name": name })),
             "scoped": true, "crossedSymlink": false, "selectionActive": false, "selectionRowKeys": [], "showHidden": self.show_hidden, "zoomStack": self.zoom,
+            "screen": { "client": { "platform": "desktop", "input": "pointer" }, "ui": { "metadataFlipped": self.metadata_flipped } },
         })
     }
 }
@@ -107,19 +108,18 @@ pub enum Kind {
     /// A text item: a one-line Markdown file whose text is the row; `as_file` when Document shows it as its file instead.
     Text { heading: Option<usize>, as_file: bool },
     /// An entry, a query result or a comment; a todo's title is its text.
-    Item { item: Value, todo: Option<Todo>, symlink: bool, chips: Vec<ori_view::Chip>, comment: bool, content: Option<Content> },
-    Group { label: String, count: usize, collapsed: bool },
-    Filtered { collection: String, count: usize, revealed: bool },
-    CommentsHeading { count: usize, collapsed: bool },
+    Item { item: Value, todo: Option<Todo>, symlink: bool, comment: bool, content: Option<Content> },
+    Group,
+    Filtered { collection: String },
+    CommentsHeading,
     CommentAdd,
-    CommentsOlder { count: usize },
-    /// A field of a todo or folder (`item`), with its value as the row shows it; `adding` when Add field put it there, and
-    /// `addable` when Insert below has a field to add beside it.
-    Field { name: String, label: String, value: String, item: Value, adding: bool, addable: bool },
+    CommentsOlder,
+    /// A field of a todo or folder (`item`), with its value as the row shows it.
+    Field { name: String, label: String, value: String, item: Value },
     FieldValue { label: String, value: String },
     Detail { label: String, value: String },
-    Ghost { label: String },
-    Preview { line: String, number: usize },
+    Ghost,
+    Preview,
     ShowMore { count: usize },
     Loading,
     Error { message: String },
@@ -193,6 +193,8 @@ pub struct Built {
     pub content: Option<(String, Option<String>, bool)>,
     /// The items whose metadata is closed, as the workspace's shared view state has it (DIS-09).
     pub collapsed_metadata: BTreeSet<String>,
+    /// The tree of the page's regions from `ori-view`, which the page's header and rows draw from.
+    pub screen: Option<ori_view::Node>,
 }
 
 const SESSION_FIELDS: [&str; 4] = ["link", "assignee", "reviewLink", "sessionLinks"];
@@ -298,7 +300,6 @@ fn build(worker: &mut Worker, spec: &Spec) -> Result<Built> {
     let resolver = worker.store.resolver();
     let rows: Vec<Row> = built.rows.iter().filter_map(|row| convert(&resolver, row, &Value::Null)).collect();
     let fields: Vec<Row> = built.fields["rows"].as_array().into_iter().flatten().filter_map(|row| convert(&resolver, row, &built.item)).collect();
-    let (rows, fields) = (with_addable(worker, spec, &built.options, rows), with_addable(worker, spec, &built.options, fields));
     let unset = built.fields["unset"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
     let content = built.content.as_ref().and_then(|read| {
         let text = read["content"].as_str()?.to_owned();
@@ -306,19 +307,7 @@ fn build(worker: &mut Worker, spec: &Spec) -> Result<Built> {
         Some((text, read["contentHash"].as_str().map(str::to_owned), editable))
     });
     let collapsed_metadata = built.view_state["collapsedMetadata"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
-    Ok(Built { spec_path: spec.path.clone(), spec_zoom: spec.zoom.clone(), item: built.item, rows, fields, unset, content, collapsed_metadata })
-}
-
-/// Marks each field row `addable` when `ori-view` says Insert below applies to it, which the row's gutter shows as Add.
-fn with_addable(worker: &Worker, spec: &Spec, options: &str, mut rows: Vec<Row>) -> Vec<Row> {
-    for row in &mut rows {
-        let key = row.key.clone();
-        let Kind::Field { addable, .. } = &mut row.kind else { continue };
-        let request = json!({ "keys": [key], "client": { "platform": "desktop" }, "drawer": spec.path });
-        let answer: Value = worker.store.view().commands(options, &request.to_string()).ok().and_then(|answer| serde_json::from_str(&answer).ok()).unwrap_or_default();
-        *addable = answer["commands"].as_array().into_iter().flatten().any(|command| command["id"] == "item.insert-below" && command["available"] == true);
-    }
-    rows
+    Ok(Built { spec_path: spec.path.clone(), spec_zoom: spec.zoom.clone(), item: built.item, rows, fields, unset, content, collapsed_metadata, screen: built.screen })
 }
 
 /// Shows tab `tab` what `ori-view` predicts `request` makes of the page it last built (ASY-01), at once and without fetching,
@@ -392,22 +381,22 @@ fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Ro
             row.text = if comment { comment_text(&item) } else { item_text(&item) };
             if comment { row.directory = String::new(); }
             let content = raw["content"].as_str().filter(|kind| matches!(*kind, "markdown" | "text")).map(|kind| Content { markdown: kind == "markdown", body: store.text(&row.path) });
-            Kind::Item { item, todo, symlink: raw["symlink"].as_bool().unwrap_or(false), chips: serde_json::from_value(raw["chips"].clone()).unwrap_or_default(), comment, content }
+            Kind::Item { item, todo, symlink: raw["symlink"].as_bool().unwrap_or(false), comment, content }
         }
-        "group" => Kind::Group { label: string("label"), count: count("count"), collapsed: raw["collapsed"].as_bool().unwrap_or(false) },
-        "filtered" => Kind::Filtered { collection: string("collectionPath"), count: count("count"), revealed: raw["revealed"].as_bool().unwrap_or(false) },
-        "comments-heading" => Kind::CommentsHeading { count: count("count"), collapsed: raw["collapsed"].as_bool().unwrap_or(true) },
+        "group" => Kind::Group,
+        "filtered" => Kind::Filtered { collection: string("collectionPath") },
+        "comments-heading" => Kind::CommentsHeading,
         "comment-add" => Kind::CommentAdd,
-        "comments-older" => Kind::CommentsOlder { count: count("count") },
+        "comments-older" => Kind::CommentsOlder,
         "field" => {
             let name = string("name");
             let item = store.resolve(&raw["item"], given).unwrap_or_default();
-            Kind::Field { label: string("label"), value: crate::fields::display(&name, &item), name, item, adding: raw["adding"] == true, addable: false }
+            Kind::Field { label: string("label"), value: crate::fields::display(&name, &item), name, item }
         }
         "field-value" => Kind::FieldValue { label: string("label"), value: string("value") },
         "detail" => Kind::Detail { label: string("label"), value: string("value") },
-        "ghost" => { row.directory = string("directoryPath"); Kind::Ghost { label: string("label") } }
-        "preview" => Kind::Preview { line: string("line"), number: count("number") },
+        "ghost" => { row.directory = string("directoryPath"); Kind::Ghost }
+        "preview" => Kind::Preview,
         "show-more" => Kind::ShowMore { count: count("count") },
         "loading" => Kind::Loading,
         "expansion-error" => Kind::Error { message: string("message") },

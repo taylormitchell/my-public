@@ -165,9 +165,6 @@ impl Tab {
         });
     }
 
-    /// Whether the page lists entries and so has a metadata drawer under its title: open by default on a todo, closed on a folder.
-    pub fn has_drawer(&self) -> bool { !self.spec.path.is_empty() && page::is_directory(&self.header.item) && self.header.content.is_none() }
-
     /// A todo's drawer is the shared choice of its item (default open); a folder's is this page's own (default closed), as web's.
     pub fn metadata_open(&self) -> bool {
         if self.header.item["type"] == "todo" { !self.collapsed_metadata.contains(&self.spec.path) } else { self.spec.metadata_flipped }

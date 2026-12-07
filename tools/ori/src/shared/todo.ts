@@ -106,7 +106,7 @@ function calendarDate(year: number, month: number, day: number): string | null {
   return formatLocalDate(new Date(year, month, day)) === date ? date : null;
 }
 
-/** A typed date such as "tomorrow", "fri", "nov 12", "12 nov 2027", "in 3 days", "+2w" or "2026-11-12", as a calendar date. */
+/** A typed date such as "tomorrow", "fri", "nov 12", "12 nov 2027", "in 3 days", "+2w", "next week" (the next Monday) or "2026-11-12", as a calendar date. */
 export function normalizeScheduleDate(input: string, asOf = todayLocalDate()): string | null {
   const text = input.trim().toLowerCase().replace(/\s+/g, " ").replace(/,/g, "");
   if (!text) return null;
@@ -119,6 +119,8 @@ export function normalizeScheduleDate(input: string, asOf = todayLocalDate()): s
 
   const offset = text.match(/^(?:in |\+)?(\d+) ?(d|day|days|w|wk|wks|week|weeks)$/);
   if (offset) return addDays(asOf, Number(offset[1]) * (offset[2]!.startsWith("w") ? 7 : 1));
+
+  if (/^next ?(?:week|wk)$/.test(text)) return addDays(asOf, 7 - ((parseDate(asOf).getDay() + 6) % 7));
 
   const weekday = text.match(/^(?:next |this )?([a-z]{3,9})$/);
   const weekdayIndex = weekday ? WEEKDAY_NAMES.findIndex((name) => name.startsWith(weekday[1]!)) : -1;
@@ -260,31 +262,6 @@ export function formatCalendarDate(date: string, kind: keyof typeof dateLabelOpt
 
 export function calendarDaysBetween(from: string, to: string): number {
   return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
-}
-
-export function quickSchedule(schedule: TodoSchedule | undefined, action: "today" | "tomorrow" | "this-weekend" | "next-week" | "later", today: string): TodoSchedule {
-  const current = scheduleState(schedule, today);
-  const { laterCount: _, ...rest } = schedule ?? {};
-  if (action === "today" || action === "tomorrow") {
-    const date = action === "today" ? today : addDays(today, 1);
-    return { ...rest, from: date, by: date };
-  }
-  const sunday = addDays(today, (7 - parseDate(today).getDay()) % 7);
-  if (action === "this-weekend") {
-    const saturday = addDays(sunday, -1);
-    return { ...rest, from: saturday > today ? saturday : today, by: sunday };
-  }
-  if (action === "next-week") {
-    const nextSunday = addDays(sunday, 7);
-    const from = current.on ? undefined : current.from;
-    return { ...rest, from, by: from && from > nextSunday ? from : nextSunday };
-  }
-  const laterCount = (schedule?.laterCount ?? 0) + 1;
-  const anchor = current.by ?? current.from ?? today;
-  const moved = scheduleLaterDate(anchor > today ? anchor : today, laterCount);
-  if (current.on || !current.scheduled) return { ...rest, from: moved, by: moved, laterCount };
-  if (!current.by) return { ...rest, from: moved, laterCount };
-  return { ...rest, from: current.from, by: current.from && current.from > moved ? current.from : moved, laterCount };
 }
 
 export function todayLocalDate(asOf: Date = new Date()): string {

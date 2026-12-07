@@ -1,0 +1,48 @@
+- sidebar-toggle (toggle)
+- item-search (search)
+- draft (create)
+- favourites
+  - favourite [path:home] (item.open)
+  - favourite [path:views/Open%20todos] (item.open)
+- main-area
+  - pane
+    - tab (select)
+    - history
+    - history
+    - location
+    - header-menu (menu)
+    - page [kind:folder state:ideal]
+      - identity-line
+      - metadata-drawer [place:page state:closed] (toggle)
+      - contents [kind:entries state:ideal]
+        - item [path:chores/fix-the-drawer placement:result type:todo] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:ready type:todo] (todo.toggle)
+          - label [type:todo] (rename)
+          - chip [format:relative kind:overdue place:after-label presence:standing]
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:chores/water-the-plants placement:result type:todo] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:ready type:todo] (todo.toggle)
+          - label [type:todo] (rename)
+          - chip [format:relative kind:overdue place:after-label presence:standing]
+          - open-control (item.open)
+          - disclosure (toggle)
+        - item [path:views/Today/work-on-the-puzzle.md placement:placed type:text] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - label [type:text]
+          - open-control (item.open)
+        - item [path:views/Today/maybe.md placement:placed type:heading] (edit)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - label [type:heading]
+          - fold (toggle)
+          - open-control (item.open)

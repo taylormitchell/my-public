@@ -3,7 +3,7 @@ import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { todayLocalDate } from "../../shared/todo";
 import {
-  BACKSPACE, CTRL_K, CTRL_X, ENTER, ESCAPE, LEFT, RIGHT, SHIFT_DOWN, addLocalDays, bracketedPaste, command, jump, order, rightClickRow, scheduleOf, screen, searchVisibleList, send, storedScheduleDate, todo, todoFile, todoPathByTitle, waitForCursorRow, waitForDirectoryTextItems, waitForRoute, waitForTodoBlocked, waitForCreated, withOri, workspace,
+  BACKSPACE, CTRL_C, CTRL_K, CTRL_X, ENTER, ESCAPE, LEFT, RIGHT, SHIFT_DOWN, addLocalDays, bracketedPaste, command, jump, order, rightClickRow, scheduleOf, screen, searchVisibleList, send, storedScheduleDate, todo, todoFile, todoPathByTitle, waitForCursorRow, waitForDirectoryTextItems, waitForRoute, waitForTodoBlocked, waitForCreated, withOri, workspace,
 } from "./harness";
 
 test("T1 capture and navigate: quick note, history, hidden items, text items, conversions, restart", async () => {
@@ -88,6 +88,13 @@ test("T1 capture and navigate: quick note, history, hidden items, text items, co
     await session.screen.waitUntil(({ text }) => text.includes("# Today  …") && !text.includes("first"));
     await send(session, "l");
     await session.screen.waitUntil(({ text }) => text.includes("first") && text.includes("Ship Ori"));
+
+    // Leaving an empty draft by any route keeps it as a blank text (EDT-06); quitting is one.
+    await send(session, "n");
+    await session.screen.waitForText("New text item");
+    await send(session, CTRL_C);
+    const blank = (await waitForDirectoryTextItems(root, "notes", 4)).filter((name) => name.endsWith(".md"));
+    expect((await Promise.all(blank.map((name) => readFile(join(root, "notes", name), "utf8")))).filter((text) => !text.trim())).toHaveLength(1);
   });
 
   await withOri(root, "notes", "01-capture-restart", async (session) => {

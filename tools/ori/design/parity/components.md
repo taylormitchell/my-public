@@ -8,6 +8,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 
 - `errands` (`errands`): Errands: overdue, repeating, blocked, URL and review chips, and a symlink
 - `agents` (`agents`): A todo in each agent state
+- `today-chips` (`views/Today`): A Today-like view: query results with an overdue chip and an overdue repeating chip, standing after their titles, beside a text and a heading
 - `saved-view` (`views/Open todos`): A saved view with its results, texts and a heading
 - `grouped` (`views/By status`): A saved view grouped by status
 - `view-texts` (`views/Parked`): A saved view with a blank text, a multi-line text and a folded heading
@@ -29,6 +30,9 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 - `empty` (`drawer`): An empty folder
 - `error` (`views/broken`): A view whose query cannot run
 - `toast` (`home`): An error toast over a folder
+- `draft-escape` (`home`): Add below a todo, then Escape: the empty draft stays as a blank text
+- `draft-enter` (`home`): Add below a todo, type, Enter, type, Escape: two todos, the second from Enter's continuation
+- `draft-enter-enter-escape` (`home`): Add below a todo, type its title, then Enter, Enter, Escape: the todo and one blank line after it (EDT-06)
 
 ## Components
 
@@ -45,10 +49,10 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Glyph | yes | yes | yes | yes | out |
 | Label | yes | yes | yes | untagged | out |
 | Contents | yes | yes | yes | untagged | out |
-| Preview | yes | **missing** | **missing** | untagged | out |
+| Preview | yes | yes | yes | untagged | out |
 | Group heading | yes | yes | yes | untagged | out |
 | Filtered row | yes | yes | yes | untagged | out |
-| Ghost row | yes | yes | yes | untagged | out |
+| Ghost row | yes | **missing** | yes | untagged | out |
 | Expansion | unseeded | unseeded | unseeded | unseeded | out |
 | Fold | yes | yes | yes | untagged | out |
 | Focus | yes | yes | untagged | untagged | out |
@@ -77,6 +81,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | More commands | yes | yes | yes | untagged | out |
 | Sidebar toggle | yes | PA-54 | yes | PA-54 | out |
 | Field | yes | **missing** | yes | yes | out |
+| Sync dot | unseeded | unseeded | unseeded | unseeded | out |
 | Toast | yes | yes | yes | **missing** | out |
 | Comments | yes | yes | yes | yes | out |
 | Selection pill | yes | PA-54 | yes | PA-54 | out |
@@ -109,13 +114,15 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Chip / kind:review | yes | PA-53 | yes | PA-53 | out |
 | Chip / kind:overdue | yes | yes | yes | yes | out |
 | Chip / kind:schedule | yes | PA-53 | yes | PA-53 | out |
-| Chip / kind:blocked | yes | PA-53 | **missing** | PA-53 | out |
+| Chip / kind:blocked | yes | PA-53 | yes | PA-53 | out |
 | Chip / kind:waiting | unseeded | unseeded | unseeded | unseeded | out |
-| Chip / kind:url | yes | PA-53 | **missing** | PA-53 | out |
+| Chip / kind:url | yes | PA-53 | yes | PA-53 | out |
 | Chip / kind:away | unseeded | unseeded | unseeded | unseeded | out |
-| Chip / kind:agent | unseeded | unseeded | unseeded | unseeded | out |
+| Chip / kind:agent | yes | PA-53 | **missing** | PA-53 | out |
 | Chip / kind:symlink | yes | PA-53 | **missing** | PA-53 | out |
 | Chip / kind:result | unseeded | unseeded | unseeded | unseeded | out |
+| Chip / presence:standing | yes | yes | no variants | no variants | out |
+| Chip / presence:quiet | yes | **missing** | no variants | no variants | out |
 | Glyph / type:todo | yes | yes | yes | yes | out |
 | Glyph / type:folder | yes | **missing** | yes | **missing** | out |
 | Glyph / type:file | yes | **missing** | yes | **missing** | out |
@@ -154,15 +161,15 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Field / name:location | unseeded | unseeded | unseeded | unseeded | out |
 | Field / name:status | yes | **missing** | yes | yes | out |
 | Field / name:schedule | yes | **missing** | yes | yes | out |
-| Field / name:reminder | **missing** | **missing** | yes | **missing** | out |
+| Field / name:reminder | yes | **missing** | yes | **missing** | out |
 | Field / name:calendar | unseeded | unseeded | unseeded | unseeded | out |
-| Field / name:description | **missing** | **missing** | yes | **missing** | out |
-| Field / name:next | **missing** | **missing** | yes | **missing** | out |
+| Field / name:description | yes | **missing** | yes | **missing** | out |
+| Field / name:next | yes | **missing** | yes | **missing** | out |
 | Field / name:url | yes | **missing** | yes | yes | out |
-| Field / name:links | **missing** | **missing** | yes | **missing** | out |
+| Field / name:links | yes | **missing** | yes | **missing** | out |
 | Field / name:blocked | yes | **missing** | yes | yes | out |
-| Field / name:review | **missing** | **missing** | yes | **missing** | out |
-| Field / name:assignee | **missing** | **missing** | yes | **missing** | out |
+| Field / name:review | yes | **missing** | yes | **missing** | out |
+| Field / name:assignee | yes | **missing** | yes | **missing** | out |
 | Field / name:upvotes | unseeded | unseeded | unseeded | unseeded | out |
 | Field / name:expression | unseeded | unseeded | unseeded | unseeded | out |
 | Field / name:sort | unseeded | unseeded | unseeded | unseeded | out |
@@ -188,16 +195,16 @@ Each object attribute and relationship, and whether a component that shows it (c
 | todo.location (Field) | unseeded | unseeded | unseeded | unseeded | out |
 | todo.status (Glyph, Field) | yes | yes | yes | yes | out |
 | todo.schedule (Chip, Field) | yes | yes | yes | yes | out |
-| todo.reminder (Field) | **missing** | **missing** | yes | **missing** | out |
+| todo.reminder (Field) | yes | **missing** | yes | **missing** | out |
 | todo.calendar (Field) | unseeded | unseeded | unseeded | unseeded | out |
-| todo.description (Field) | **missing** | **missing** | yes | **missing** | out |
-| todo.next (Field) | **missing** | **missing** | yes | **missing** | out |
+| todo.description (Field) | yes | **missing** | yes | **missing** | out |
+| todo.next (Field) | yes | **missing** | yes | **missing** | out |
 | todo.url (Chip, Field) | yes | **missing** | yes | yes | out |
-| todo.links (Field) | **missing** | **missing** | yes | **missing** | out |
+| todo.links (Field) | yes | **missing** | yes | **missing** | out |
 | todo.blocked (Chip, Field) | yes | **missing** | yes | yes | out |
 | todo.review (Chip, Field) | yes | **missing** | yes | **missing** | out |
 | todo.upvotes (Field) | unseeded | unseeded | unseeded | unseeded | out |
-| todo.assignee (Chip, Field) | **missing** | **missing** | yes | **missing** | out |
+| todo.assignee (Chip, Field) | yes | **missing** | yes | **missing** | out |
 | todo.reviewLink | unshown | unshown | unshown | unshown | unshown |
 | todo.sessionLinks | unshown | unshown | unshown | unshown | unshown |
 | todo.comments (Comments) | yes | yes | yes | yes | out |
@@ -211,6 +218,6 @@ Each object attribute and relationship, and whether a component that shows it (c
 | folder.comments (Comments) | yes | yes | yes | yes | out |
 | text.presentationKind (Item) | yes | yes | yes | **missing** | out |
 | text.text (Label) | yes | yes | yes | untagged | out |
-| file.body (Preview) | yes | **missing** | **missing** | untagged | out |
+| file.body (Preview) | yes | yes | yes | untagged | out |
 | link.target | unshown | unshown | unshown | unshown | unshown |
 | symlink.targetPath (Chip) | yes | PA-53 | **missing** | PA-53 | out |

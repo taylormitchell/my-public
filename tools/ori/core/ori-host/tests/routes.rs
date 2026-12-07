@@ -85,6 +85,10 @@ fn placement_in_queries_views_headings_and_links() {
     let heading = order.iter().position(|path| path.ends_with("plan.md")).unwrap();
     assert_eq!(order[heading + 1], placed["path"].as_str().unwrap());
 
+    let shared = post(&host, "/file/create", json!({ "parentPath": "Todos", "name": "Page.uri", "body": "https://a.example" }));
+    let again = post(&host, "/file/create", json!({ "parentPath": "Todos", "name": "Page.uri", "body": "https://b.example" }));
+    assert_eq!((shared["name"].as_str(), again["name"].as_str()), (Some("Page.uri"), Some("Page-2.uri")));
+
     let entries = |reply: &Value| reply["entries"].as_array().unwrap().len();
     let link = post(&host, "/paste", json!({ "parentPath": "", "items": [{ "kind": "heading-link", "directoryPath": "Todos", "entryPath": "Todos/plan.md", "text": "Plan" }], "position": "end" }));
     assert_eq!(link["items"][0]["name"], "plan.uri");

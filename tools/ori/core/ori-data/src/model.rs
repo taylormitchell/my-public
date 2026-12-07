@@ -24,6 +24,16 @@ pub enum LinkTarget {
 pub struct Link {
     pub uri: String,
     pub target: Option<LinkTarget>,
+    /// A link file's `# key: value` comments, in file order (LNK-12).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub metadata: Vec<LinkMetadata>,
+}
+
+/// One key of a link file's metadata; a value of several lines is written as one comment line per line.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LinkMetadata {
+    pub key: String,
+    pub value: String,
 }
 
 /// An agent session or review link of a todo. Live session details are hydrated by the host, never here.
@@ -80,6 +90,9 @@ pub struct Item {
     /// Todos only: the newest of creation, completion, metadata write and comment. Absent on other items, null when a todo has none.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "present")]
     pub activity_at: Option<Option<String>>,
+    /// Todos only: the newer of `activity_at` and the last activity of its assignee's session (`agent_activity`). Absent on other items.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "present")]
+    pub touched_at: Option<Option<String>>,
     /// Todos only: the newest comment.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "present")]
     pub latest_comment: Option<Option<LatestComment>>,
@@ -146,6 +159,8 @@ pub struct Listing {
     pub truncated: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<ListingGroups>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<String>,
 }
 
 /// What `complete` returns: the todo item as `get` would now return it, and whether a repeat moved it forward.

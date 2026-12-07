@@ -4,7 +4,7 @@ This document owns creation: entry points, types, draft types, typed prefixes, n
 
 ## Shared rules
 
-**NEW-01 Nothing exists until commit.** A creation draft has an insertion point and a type, and creates no file, directory, or order entry until it is committed. Abandoning it leaves no trace. An empty text draft committed explicitly with Escape or Enter becomes a blank text (EDT-06). Each committed creation is one undo step (UND-04).
+**NEW-01 Nothing exists until commit.** A creation draft has an insertion point and a type, and creates no file, directory, or order entry until it is committed. Abandoning it leaves no trace. An empty draft left by any route becomes a blank text (EDT-06). Each committed creation is one undo step (UND-04).
 
 **NEW-02 Entry points.** Creation starts from Add, Insert above or below a row, Add inside a container row, Add to section on a heading, an Enter continuation, multi-line paste into an empty draft, or a New command in command search. Each places its draft at the insertion point (PLC-02), revealing it if folded or collapsed. Creation is unavailable inside a file, a link entry, or a symlink to a non-container; through a symlink to a container, or inside an inline expansion, it creates in that container. Insert above or below a query result creates in the query directory and shows in its group when the page is grouped (LAY-24); Add inside a container result creates in that container (QRY-07). The page fills the new item's empty fields, and a todo that fits the query is created as a result in the Todos destination (QRY-13, QRY-14).
 
@@ -49,7 +49,6 @@ Enter while creating an item or editing its name or title saves it and starts a 
 
 ### Web
 
-- NEW-01: An empty draft of any type becomes a blank text when the user leaves it (EDT-06).
 - NEW-02: Insert above, Insert below, Add inside, and Add to section are in the action sheets, and the search panel has a New command for each type.
 - NEW-05, NEW-06: The type menu and the typed prefixes work in an empty draft and in an existing blank text. Enter or a tap chooses the first or tapped option.
 

@@ -1,5 +1,16 @@
 import SwiftUI
 
+/// The display states of a todo (TDO-02). `ori-view` decides which one an item shows and what it is called; Swift only names the cases it draws.
+enum TodoState: String, Codable {
+    case ready, backlog, active, review, blocked, scheduled, done, closed
+
+    var isFinished: Bool { self == .done || self == .closed }
+}
+
+enum AgentState: String, Codable {
+    case working, watching, permission, question, failed
+}
+
 /// A checkbox whose shape, not color, shows the todo's state, as the web client's does (PRE-01, PRE-02). An agent state that outranks the todo's own takes the inside of the box.
 struct TodoGlyph: View {
     let state: TodoState

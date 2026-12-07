@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { createRunningClients } from "../../server/clients";
 import { createOriServer } from "../../server/http";
 import { buildLookSeed, withSessions, type Answered } from "../../desktop/look-seed";
-import { buildFixture } from "./fixture";
+import { buildFixture, withFixtureSessions } from "./fixture";
 
 const run = resolve(process.argv[2] ?? "");
 if (!run.startsWith("/tmp/ori-ios-e2e/")) throw new Error(`The run directory must be under /tmp/ori-ios-e2e/, not ${run}`);
@@ -38,10 +38,11 @@ const server = Bun.serve({
   port: 0,
   fetch: async (request) => {
     const path = new URL(request.url).pathname;
-    if (process.env.ORI_IOS_FIXTURE === "look" && path.startsWith("/api/live")) {
+    const look = process.env.ORI_IOS_FIXTURE === "look";
+    if (path === "/api/live" || (!look && path === "/api/get")) {
       const response = await app.fetch(request);
       const body = await response.json() as Answered & { items?: Answered[] };
-      withSessions([body, ...(body.items ?? [])]);
+      (look ? withSessions : withFixtureSessions)([body, ...(body.items ?? [])]);
       return Response.json(body, { status: response.status });
     }
     if (path !== "/host/sync") return app.fetch(request);
