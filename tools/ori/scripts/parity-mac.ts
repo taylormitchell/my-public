@@ -3,7 +3,8 @@
 //
 //   bun scripts/parity-mac.ts            run what is due: the native section when its inputs changed since its verdict; iOS when
 //                                        its inputs changed and its verdict is over 20 hours old, and no other iOS build or test runs;
-//                                        neither while the Mac is busy, since the desktop's tests hold frame-time budgets
+//                                        neither while the Mac is busy, since the desktop's tests hold frame-time budgets, unless the
+//                                        verdict is over half the hours the check allows (STALE_AFTER_HOURS) old
 //   bun scripts/parity-mac.ts --force    run both now, unless the Mac is busy (iOS also skips while another iOS build or test runs)
 //   bun scripts/parity-mac.ts --install  install the launchd agent com.taylor.ori-parity (every 30 minutes while awake) and start it;
 //                                        the desktop app's auto-apply runs this after each build (src/desktop/package.json)
@@ -15,7 +16,7 @@ import { cpus, homedir, hostname, loadavg, userInfo } from "node:os";
 import { join } from "node:path";
 import { stories, type Story } from "./parity-lib";
 import { desktop, expectedPath, ios, treeDiff, webDesktop, type Client } from "./parity-trees";
-import { REPORT, inputsHash, ori, readReport, type Result, type Run, type Section } from "./parity-verdict";
+import { REPORT, STALE_AFTER_HOURS, inputsHash, ori, readReport, type Result, type Run, type Section } from "./parity-verdict";
 
 const LABEL = "com.taylor.ori-parity";
 const LOG = "/tmp/ori-parity.log";
@@ -121,8 +122,10 @@ async function runDue(force: boolean) {
     for (const section of ["native", "ios"] as const) {
       const inputs = inputsHash(section);
       if (!due(section, inputs)) { log(`${section}: inputs unchanged or run recently, skipped`); continue; }
-      // The desktop's tests hold frame-time budgets that a busy Mac misses, so a busy Mac waits for the next run.
-      if (loadavg()[0] > cpus().length * 0.75) { log(`${section}: the Mac is busy (load ${loadavg()[0].toFixed(1)} on ${cpus().length} cores), skipped until the next run`); continue; }
+      // The desktop's tests hold frame-time budgets that a busy Mac misses, so a busy Mac waits for the next run, until the verdict is half as old as the check allows.
+      const last = readReport()[section];
+      const starved = last && Date.now() - Date.parse(last.ranAt) > (STALE_AFTER_HOURS[section] / 2) * 3_600_000;
+      if (!starved && loadavg()[0] > cpus().length * 0.75) { log(`${section}: the Mac is busy (load ${loadavg()[0].toFixed(1)} on ${cpus().length} cores), skipped until the next run`); continue; }
       if (section === "ios" && (sh(["pgrep", "-x", "xcodebuild"]).ok || sh(["pgrep", "-f", "src/ios/(build|test/run)\\.ts"]).ok)) { log("ios: another iOS build or test run is going, skipped"); continue; }
       log(`${section}: running`);
       const ranAt = new Date().toISOString();
