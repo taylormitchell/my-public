@@ -6,7 +6,7 @@ struct PaletteOpening: Equatable {
 }
 
 extension View {
-    /// The bar at the bottom of a page (ORI-177): the search pill and, where the page can add, the `+`. It gives way to the keyboard, so it hides while a text field is focused.
+    /// The bar at the bottom of a page (ORI-177): the search pill and, where the page can add, the `+`. It gives way to the keyboard, so it hides while a text field is focused, and to the palette, which a hardware keyboard opens with no software keyboard to hide it.
     func searchBar(page: String?, plus: Bool = false, fromHome: Bool = false, hidden: Bool = false) -> some View {
         modifier(SearchBar(page: page, plus: plus, fromHome: fromHome, hidden: hidden))
     }
@@ -22,7 +22,7 @@ private struct SearchBar: ViewModifier {
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if !hidden, !keyboard.shown {
+            if !hidden, !keyboard.shown, presenter.palette == nil {
                 GlassEffectContainer(spacing: 12) {
                     HStack(spacing: 12) {
                         Button { presenter.palette = PaletteOpening(page: page) } label: {
