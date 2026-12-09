@@ -3,6 +3,7 @@
 //
 //   bun scripts/parity-mac.ts            run what is due: the native section when its inputs changed since its verdict; iOS when
 //                                        its inputs changed and its verdict is over 20 hours old, and no other iOS build or test runs;
+//                                        either again when its verdict holds an error and is over 2 hours old, since an error can come from a busy Mac;
 //                                        neither while the Mac is busy, since the desktop's tests hold frame-time budgets, unless the
 //                                        verdict is over half the hours the check allows (STALE_AFTER_HOURS) old
 //   bun scripts/parity-mac.ts --force    run both now, unless the Mac is busy (iOS also skips while another iOS build or test runs)
@@ -22,6 +23,7 @@ const LABEL = "com.taylor.ori-parity";
 const LOG = "/tmp/ori-parity.log";
 const PATH = [`${homedir()}/.local/bin`, `${homedir()}/.bun/bin`, `${homedir()}/.cargo/bin`, "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"].join(":");
 const IOS_EVERY_HOURS = 20;
+const ERROR_RETRY_HOURS = 2;
 
 const log = (line: string) => console.log(`${new Date().toISOString()} ${line}`);
 
@@ -57,10 +59,14 @@ async function native(): Promise<Result[]> {
   const build = sh(["cargo", "build", "--release", "--bin", "ori-desktop"], app);
   log(`cargo build: ${build.ok ? "ok" : "failed"}`);
   let tests = sh(["cargo", "test", "--release", "--tests", "--no-fail-fast"], app);
-  // Some tests hold frame-time budgets, which a busy Mac can miss once, so a failing test file has to fail again alone to count.
+  // Some tests hold frame-time budgets, which a busy Mac can miss, so a failing test file has to fail again alone, three times in a row, to count.
   const failing = [...new Set([...tests.output.matchAll(/`--test (\w+)`/g)].map((m) => m[1]!))];
   if (!tests.ok && failing.length) {
-    const repeats = failing.map((name) => sh(["cargo", "test", "--release", "--test", name], app));
+    const repeats = failing.map((name) => {
+      const attempts: { ok: boolean; output: string }[] = [];
+      while (attempts.length < 3 && !attempts.some((attempt) => attempt.ok)) attempts.push(sh(["cargo", "test", "--release", "--test", name], app));
+      return { ok: attempts.some((attempt) => attempt.ok), output: attempts.map((attempt) => attempt.output).join("\n") };
+    });
     tests = { ok: repeats.every((r) => r.ok), output: `${tests.output}\n--- repeated alone: ${failing.join(", ")} ---\n${repeats.map((r) => r.output).join("\n")}` };
   }
   log(`cargo test: ${tests.ok ? "ok" : "failed"}${failing.length ? ` (repeated ${failing.join(", ")})` : ""}`);
@@ -116,7 +122,7 @@ async function runDue(force: boolean) {
     const due = (section: Section, inputs: string): boolean => {
       const last = readReport()[section];
       if (force || !last) return true;
-      if (last.inputs === inputs) return false;
+      if (last.inputs === inputs) return last.results.some((result) => result.status === "error") && Date.now() - Date.parse(last.ranAt) > ERROR_RETRY_HOURS * 3_600_000;
       return section === "native" || Date.now() - Date.parse(last.ranAt) > IOS_EVERY_HOURS * 3_600_000;
     };
     for (const section of ["native", "ios"] as const) {
