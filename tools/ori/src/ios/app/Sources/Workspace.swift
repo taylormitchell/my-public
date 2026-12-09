@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import OriCore
 import os
+import UIKit
 
 /// UI-test mode, chosen by `-oriTestWorkspace <run directory>` (made by `bun run ios:test`, under `/tmp/ori-ios-e2e/`): the replica, Tide's state and a folder store all live in that directory, so a test never reaches R2, the real workspace or my-pc.
 enum TestMode {
@@ -43,6 +44,8 @@ final class Workspace: ObservableObject {
     }
     private var missed: Bool?
     private var syncAgain = false
+    /// Callers whose sync joined the one running; they return when it ends.
+    private var joined: [CheckedContinuation<Void, Never>] = []
     private var scanWanted = false
     private var scanScheduled = false
     private var lastScan = Date.distantPast
@@ -94,13 +97,20 @@ final class Workspace: ObservableObject {
     }
     #endif
 
-    /// A sync asked for while one runs follows it, so a write made meanwhile is published. A sync pulls without walking the whole replica (about a second), so what arrived shows at once; a full scan, which finds files changed behind Tide's back, follows a few seconds later at launch, after a targeted scan failed and every ten minutes, or at once with `scan`.
+    /// A sync asked for while one runs follows it, so a write made meanwhile is published, and its caller waits for it. A sync pulls without walking the whole replica (about a second), so what arrived shows at once; a full scan, which finds files changed behind Tide's back, follows a few seconds later at launch, after a targeted scan failed and every ten minutes, or at once with `scan`.
+    /// It runs under a background task: a sync iOS suspended mid-request when the app left the front stayed "running" until its request timed out with the app in front again, and every sync asked for meanwhile, the background refresh's too, only joined it, so a phone opened for a few seconds at a time went a day without pulling or publishing.
     func sync(_ trigger: String, scan: Bool = false) async {
         if scan { scanWanted = true }
         triggers.insert(trigger)
-        guard !syncing else { syncAgain = true; return }
+        guard !syncing else {
+            syncAgain = true
+            await withCheckedContinuation { joined.append($0) }
+            return
+        }
         guard tokenSet else { status.text = Self.notSetUp; return }
         syncing = true
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "sync") { MainActor.assumeIsolated { self.endBackgroundTask() } }
+        defer { endBackgroundTask() }
         repeat {
             syncAgain = false
             let scanning = scanWanted || UserDefaults.standard.bool(forKey: "oriFullScan")
@@ -126,7 +136,17 @@ final class Workspace: ObservableObject {
             if let onSynced { onSynced(moved) } else { missed = (missed ?? false) || moved }
         } while syncAgain
         syncing = false
+        joined.forEach { $0.resume() }
+        joined = []
         if Self.scanFailed.withLock({ $0 }) || Date().timeIntervalSince(lastScan) > 600 { scheduleScan() }
+    }
+
+    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 
     /// Sends one sync to telemetry. The 15-second timer's syncs only when they moved something, failed or were slow, so an idle app in front stays quiet.
