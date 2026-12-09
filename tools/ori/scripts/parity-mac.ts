@@ -6,7 +6,7 @@
 //                                        either again when its verdict holds an error and is over 2 hours old, since an error can come from a busy Mac;
 //                                        neither while the Mac is busy, since the desktop's tests hold frame-time budgets, unless the
 //                                        verdict is over half the hours the check allows (STALE_AFTER_HOURS) old
-//   bun scripts/parity-mac.ts --force    run both now, unless the Mac is busy (iOS also skips while another iOS build or test runs)
+//   bun scripts/parity-mac.ts --force    run both now, busy or not (iOS still skips while another iOS build or test runs)
 //   bun scripts/parity-mac.ts --install  install the launchd agent com.taylor.ori-parity (every 30 minutes while awake) and start it;
 //                                        the desktop app's auto-apply runs this after each build (src/desktop/package.json)
 //
@@ -131,7 +131,7 @@ async function runDue(force: boolean) {
       // The desktop's tests hold frame-time budgets that a busy Mac misses, so a busy Mac waits for the next run, until the verdict is half as old as the check allows.
       const last = readReport()[section];
       const starved = last && Date.now() - Date.parse(last.ranAt) > (STALE_AFTER_HOURS[section] / 2) * 3_600_000;
-      if (!starved && loadavg()[0] > cpus().length * 0.75) { log(`${section}: the Mac is busy (load ${loadavg()[0].toFixed(1)} on ${cpus().length} cores), skipped until the next run`); continue; }
+      if (!force && !starved && loadavg()[0] > cpus().length * 0.75) { log(`${section}: the Mac is busy (load ${loadavg()[0].toFixed(1)} on ${cpus().length} cores), skipped until the next run`); continue; }
       if (section === "ios" && (sh(["pgrep", "-x", "xcodebuild"]).ok || sh(["pgrep", "-f", "src/ios/(build|test/run)\\.ts"]).ok)) { log("ios: another iOS build or test run is going, skipped"); continue; }
       log(`${section}: running`);
       const ranAt = new Date().toISOString();
