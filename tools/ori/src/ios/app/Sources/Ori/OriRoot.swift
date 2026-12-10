@@ -140,20 +140,24 @@ struct OriRoot: View {
         }
         .onAppear {
             if !workspace.tokenSet { presenter.sheet = .syncSetup }
-            // `xcrun simctl launch booted org.taylormitchell.ori -open <path>` opens a path in the Tide replica and `-oriOpen <path>` in Ori, for checking a view in the simulator.
-            if let path = UserDefaults.standard.string(forKey: "open"), let link = URL(string: "ori://open/\(path)") { open(link) }
-            if let path = UserDefaults.standard.string(forKey: "oriOpen") {
-                let parts = path.split(separator: "/").map(String.init)
-                for index in parts.indices.dropLast() { nav.openPage(parts[...index].joined(separator: "/")) }
-                var directory: ObjCBool = false
-                let isFile = FileManager.default.fileExists(atPath: Workspace.replicaRoot.appending(path: path).path, isDirectory: &directory) && !directory.boolValue
-                if isFile { nav.path.append(OriRoute.file(path)) } else { nav.openPage(path) }
-            }
+            // `xcrun simctl launch booted org.taylormitchell.ori -oriOpen <path>` opens a path in Ori, for checking a view in the simulator.
+            if let path = UserDefaults.standard.string(forKey: "oriOpen") { openInOri(path) }
             // `-oriZoom "<page>|<heading path>"` opens a heading's section in the simulator.
             if let zoom = UserDefaults.standard.string(forKey: "oriZoom")?.split(separator: "|").map(String.init), zoom.count == 2 {
                 nav.path.append(OriRoute.section(page: zoom[0], heading: zoom[1]))
             }
         }
+    }
+
+    /// Opens a path as Ori pages: each folder above it, then the file in its file view or the folder as a page, so Back goes up to the parent. A path that has not synced yet opens as a page, which loads or shows its usual not-found state.
+    private func openInOri(_ path: String) {
+        presenter.sheet = nil
+        nav.path = NavigationPath()
+        let parts = path.split(separator: "/").map(String.init)
+        for index in parts.indices.dropLast() { nav.openPage(parts[...index].joined(separator: "/")) }
+        var directory: ObjCBool = false
+        let isFile = FileManager.default.fileExists(atPath: Workspace.replicaRoot.appending(path: path).path, isDirectory: &directory) && !directory.boolValue
+        if isFile { nav.path.append(OriRoute.file(path)) } else { nav.openPage(path) }
     }
 
     private func show(_ path: String) {
@@ -175,7 +179,7 @@ struct OriRoot: View {
         }
     }
 
-    // ori://open/areas/home/note.md pushes each folder of the replica on the way, then the file; ori://sync-token sets this phone's R2 token; ori://share applies what was shared; ori://show and ori://new are the Today widget's.
+    // ori://open/areas/home/note.md opens each folder as an Ori page, then the file; ori://sync-token sets this phone's R2 token; ori://share applies what was shared; ori://show and ori://new are the Today widget's.
     private func open(_ link: URL) {
         if link.host() == "share" {
             let opening = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "open" }?.value
@@ -211,15 +215,7 @@ struct OriRoot: View {
             return
         }
         guard link.scheme == "ori", link.host() == "open" else { return }
-        var url = workspace.root
-        nav.path = NavigationPath()
-        for part in link.pathComponents.dropFirst() {
-            url.append(path: part)
-            var isFolder: ObjCBool = false
-            FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder)
-            url = URL(filePath: url.path, directoryHint: isFolder.boolValue ? .isDirectory : .notDirectory)
-            nav.path.append(url)
-        }
+        openInOri(String(link.path.dropFirst()))
     }
 }
 
