@@ -233,6 +233,9 @@ pub struct ItemState {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub activity: Option<String>,
     pub reply: bool,
+    /// A decision's status, which its glyph shows: `open`, `answered` or `withdrawn` (DCN-05).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision: Option<&'static str>,
 }
 
 pub fn item_state(item: &Value, today: &str) -> ItemState {
@@ -253,5 +256,6 @@ pub fn item_state(item: &Value, today: &str) -> ItemState {
     });
     let live = get(get(item, "link"), "session");
     let activity = if live.is_object() { read_session(live).1.map(str::to_string) } else { None };
-    ItemState { todo, signal: if live.is_object() { session_signal(live) } else { None }, activity, reply: unread_reply(item, today) }
+    let decision = (item_type(item) == "decision").then(|| crate::decision::status_value(item));
+    ItemState { todo, signal: if live.is_object() { session_signal(live) } else { None }, activity, reply: unread_reply(item, today), decision }
 }

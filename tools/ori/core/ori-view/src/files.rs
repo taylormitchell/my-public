@@ -19,6 +19,8 @@ pub enum Viewer {
     Audio,
     Video,
     Font,
+    /// A decision's answer form (DCN-05); its file is Markdown.
+    Decision,
     None,
 }
 
@@ -134,6 +136,9 @@ pub fn extension(name: &str) -> String {
 
 /// What a file with this name (or path) is.
 pub fn file_kind(name: &str) -> FileKind {
+    if crate::decision::is_decision_name(name) {
+        return FileKind { media_type: "text/markdown", served_type: "text/plain; charset=utf-8", text: true, viewer: Viewer::Decision, language: Some("markdown") };
+    }
     let extension = extension(name);
     let kind = KINDS.iter().find(|kind| kind.extensions.contains(&extension.as_str())).unwrap_or(&OTHER);
     FileKind { media_type: kind.media_type, served_type: kind.served_type, text: kind.text, viewer: kind.viewer, language: kind.language }

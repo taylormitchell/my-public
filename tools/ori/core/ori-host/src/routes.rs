@@ -24,6 +24,7 @@ pub const ROUTES: &[&str] = &[
     "/comments/list", "/comments/get",
     "/settings/update", "/view-state/update", "/listing/update", "/field-order/set", "/query/remove", "/query/order/clear",
     "/document/read", "/document/write", "/document/patch", "/file/replace-blank", "/file/convert-to-todos", "/view/drop",
+    "/decision/create", "/decision/update",
 ];
 
 /// What a served route answered, and the workspace paths it wrote (for the host's change journal).
@@ -546,6 +547,20 @@ impl Request<'_> {
                 Ok(Some(self.mutation(Self::with_op("write-file", input))?["item"].clone()))
             }
 
+            "/decision/create" => {
+                need!(string(body, "title"));
+                need!(body.get("questions"));
+                let mut mutation = pick(body, &["parentPath", "author", "asOf"]);
+                mutation.entry("parentPath").or_insert(json!(""));
+                mutation.insert("decision".into(), Value::Object(pick(body, &["title", "context", "questions", "links", "about"])));
+                self.place(body, &mut mutation)?;
+                Ok(Some(self.mutation(Self::with_op("create-decision", mutation))?["item"].clone()))
+            }
+            "/decision/update" => {
+                need!(string(body, "path"));
+                need!(body.get("change"));
+                Ok(Some(self.mutation(Self::with_op("decide", pick(body, &["path", "change"])))?["item"].clone()))
+            }
             "/fs/read" => Ok(Some(engine.file_read(&need!(string(body, "path")))?)),
             "/todo/get" => {
                 let todo = need!(string(body, "path"));

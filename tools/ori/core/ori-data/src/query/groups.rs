@@ -106,7 +106,7 @@ fn group_value(frontmatter: &Fields, derived: Option<&str>, field: &str, today: 
         value = current.cloned();
     }
     match (&value, field) {
-        (Some(Value::String(text)), "createdAt" | "activityAt" | "touchedAt") => Some(Value::String(normalize_date(text).unwrap_or_else(|| text.clone()))),
+        (Some(Value::String(text)), "createdAt" | "activityAt" | "touchedAt" | "answeredAt" | "deliveredAt") => Some(Value::String(normalize_date(text).unwrap_or_else(|| text.clone()))),
         _ => value,
     }
 }

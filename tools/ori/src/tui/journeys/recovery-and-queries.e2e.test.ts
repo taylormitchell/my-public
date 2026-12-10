@@ -133,7 +133,7 @@ test("T7 queries: save a filter, own entries with results, insertion, manual ord
     expect(filtered).not.toContain("note.md");
     expect(filtered).toContain("2 filtered · show");
     expect(JSON.parse(await readFile(join(root, ".ori", "settings.json"), "utf8"))).toMatchObject({
-      filter: "-status:done -status:closed -status:completed type:todo",
+      filter: "-status:done -status:closed -status:completed -status:answered -status:withdrawn type:todo",
     });
 
     await command(session, "save view", "Save view as query…");

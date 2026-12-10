@@ -3,6 +3,7 @@
 use crate::agent_activity::AgentActivity;
 use crate::model::*;
 use crate::schedule;
+use ori_view::decision;
 use crate::text::*;
 use crate::query::{collate_compare, ListOptions};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
@@ -19,7 +20,7 @@ const METADATA: &str = ".ori/meta.json";
 const COMMENT_FOLDERS: [&str; 2] = ["log", ".ori/comments"];
 const COMMENTS_SCHEMA_VERSION: u64 = 3;
 pub(crate) const DEFAULT_HIDDEN: &str = "-dot:true -log:true";
-pub(crate) const DEFAULT_FILTER: &str = "-status:done -status:closed -status:completed";
+pub(crate) const DEFAULT_FILTER: &str = "-status:done -status:closed -status:completed -status:answered -status:withdrawn";
 
 pub struct Engine {
     pub(crate) index: std::sync::Mutex<Option<crate::index::Index>>,
@@ -317,6 +318,8 @@ impl Engine {
             activity_at: None,
             touched_at: None,
             latest_comment: None,
+            decision: None,
+            open_decisions: None,
             has_children: false,
             editable_source: !read.truncated && read.valid,
         }))
@@ -462,6 +465,8 @@ impl Engine {
             activity_at: None,
             touched_at: None,
             latest_comment: None,
+            decision: None,
+            open_decisions: None,
             has_children: false,
             editable_source: false,
         };
@@ -495,6 +500,11 @@ impl Engine {
         }
         item.item_type = declared.unwrap_or_else(|| if ext == ".uri" { "link".into() } else if ext.len() > 1 && ext != ".link" { ext[1..].to_string() } else { "file".into() });
         item.title = item.frontmatter.get("title").and_then(Value::as_str).map(str::to_string);
+        if ext == ".md" && decision::is_decision_name(&item.name) {
+            item.item_type = "decision".into();
+            item.decision = text.as_deref().map(decision::parse);
+            item.title = item.title.filter(|title| !title.trim().is_empty()).or_else(|| Some(item.name[..item.name.len() - decision::EXTENSION.len()].to_string()));
+        }
         item.editable_source = match editable {
             Some(flag) => flag,
             None if ori_view::file_kind(&item.name).text => {
@@ -561,6 +571,13 @@ impl Engine {
             .map(|links| links.iter().filter_map(|value| linked(Some(value))).filter(|l| matches!(l.target, Some(LinkTarget::OpencodeSession { .. }))).collect())
             .unwrap_or_default();
         item.owner = item.frontmatter.get("owner").and_then(Value::as_str).map(str::to_string);
+        item.open_decisions = Some(
+            names
+                .iter()
+                .filter(|name| decision::is_decision_name(name))
+                .filter(|name| read_bounded(&directory.join(name), FRONTMATTER_READ_LIMIT).is_ok_and(|read| decision::status_of(&read.text) == "open"))
+                .count(),
+        );
         let newest = self.newest_comment(directory, names);
         let latest_comment = newest.map(|(name, text)| {
             let (frontmatter, body) = parse_document(&text);

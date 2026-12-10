@@ -89,6 +89,8 @@ const schemas: Record<string, ZodTypeAny> = {
   "/file/replace-blank": contracts.OriItemSchema,
   "/file/convert-to-todos": contracts.OriFileConvertToTodosResultSchema,
   "/view/drop": contracts.OriViewDropResultSchema,
+  "/decision/create": contracts.OriItemSchema,
+  "/decision/update": contracts.OriItemSchema,
 };
 
 // One sample request per route, over a scratch workspace; each answer must parse with the schema the server's route documents.
@@ -188,6 +190,8 @@ test.skipIf(!available)("every route in the shared table answers with the contra
   const dropped = await post("/view/drop", { paths: [todo, todo], group: { field: "status", key: "active" }, hostKind: "listing", hostPath: inbox, position: "end", ...when });
   expect(dropped.paths).toEqual([todo]);
   expect((await post("/get", { path: todo })).frontmatter.status).toBe("active");
+  const asked = await post("/decision/create", { parentPath: todo, title: "Pick one", questions: [{ title: "Which?", options: ["A", "B"] }] });
+  expect((await post("/decision/update", { path: asked.path, change: { action: "accept-recommendations" } })).decision.questions[0].options[0].chosen).toBe(true);
   const removal = await post("/remove", { paths: [todo] });
   await post("/trash/preview", { id: removal.records[0].id });
   await post("/trash/list");

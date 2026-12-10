@@ -2,7 +2,7 @@
 
 import { buildClientParams, type Client, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { HealthCheckResponses, OriChangesPollResponses, OriClientsListResponses, OriClientsOpenErrors, OriClientsOpenResponses, OriClientsReportResponses, OriCommentsAddResponses, OriCommentsGetResponses, OriCommentsListResponses, OriCommentsUpdateResponses, OriConfigGetResponses, OriCopyErrors, OriCopyResponses, OriDatabaseCreateErrors, OriDatabaseCreateResponses, OriDatabaseSqlErrors, OriDatabaseSqlResponses, OriDirectoryCreateErrors, OriDirectoryCreateResponses, OriDisplaySetDefaultErrors, OriDisplaySetDefaultResponses, OriDisplaySetErrors, OriDisplaySetResponses, OriDocumentPatchErrors, OriDocumentPatchResponses, OriDocumentReadErrors, OriDocumentReadResponses, OriDocumentWriteErrors, OriDocumentWriteResponses, OriFacetsResponses, OriFieldOrderSetErrors, OriFieldOrderSetResponses, OriFileConvertToTodosErrors, OriFileConvertToTodosResponses, OriFileCreateErrors, OriFileCreateManyErrors, OriFileCreateManyResponses, OriFileCreateResponses, OriFileReplaceBlankErrors, OriFileReplaceBlankResponses, OriFileShiftManyErrors, OriFileShiftManyResponses, OriFsAddErrors, OriFsAddResponses, OriFsImageErrors, OriFsImageResponses, OriFsLocalErrors, OriFsLocalResponses, OriFsReadErrors, OriFsReadResponses, OriFsWriteErrors, OriFsWriteResponses, OriGetErrors, OriGetResponses, OriHistoryCloseResponses, OriHistoryLatestErrors, OriHistoryLatestResponses, OriHistoryOpenResponses, OriHistoryRedoErrors, OriHistoryRedoResponses, OriHistoryReleaseErrors, OriHistoryReleaseResponses, OriHistoryUndoErrors, OriHistoryUndoResponses, OriIndexRebuildResponses, OriIndexRefreshResponses, OriIndexStatusResponses, OriLinkClipErrors, OriLinkClipPageErrors, OriLinkClipPageResponses, OriLinkClipResponses, OriListErrors, OriListingUpdateResponses, OriListResponses, OriLiveResponses, OriMigrationsPreviewResponses, OriMigrationsRunResponses, OriMigrationsStatusResponses, OriMoveAndLeaveLinksErrors, OriMoveAndLeaveLinksResponses, OriMoveAndLinkErrors, OriMoveAndLinkResponses, OriMoveErrors, OriMoveManyResponses, OriMoveResponses, OriOpencodeAgentsErrors, OriOpencodeAgentsResponses, OriOpencodeMessageAgentErrors, OriOpencodeMessageAgentResponses, OriOpencodeSessionsSearchResponses, OriOpencodeSessionsViewErrors, OriOpencodeSessionsViewResponses, OriPasteErrors, OriPasteResponses, OriQueryClearOrderErrors, OriQueryClearOrderResponses, OriQueryCreateErrors, OriQueryCreateResponses, OriQueryEvaluateResponses, OriQueryGetErrors, OriQueryGetResponses, OriQueryRemoveErrors, OriQueryRemoveResponses, OriRemoveErrors, OriRemoveResponses, OriRenameErrors, OriRenameResponses, OriReorderErrors, OriReorderManyResponses, OriReorderResponses, OriSearchResponses, OriSettingsUpdateErrors, OriSettingsUpdateResponses, OriSymlinkCreateErrors, OriSymlinkCreateResponses, OriTelemetryCommandsResponses, OriTelemetryInteractionsResponses, OriTodoAssignErrors, OriTodoAssignResponses, OriTodoBlockTimeResponses, OriTodoCompleteErrors, OriTodoCompleteManyResponses, OriTodoCompleteResponses, OriTodoCreateResponses, OriTodoGetErrors, OriTodoGetResponses, OriTodoLinkEventResponses, OriTodoLogsAppendResponses, OriTodoLogsListResponses, OriTodoScheduleLaterResponses, OriTodoScheduleManyErrors, OriTodoScheduleManyResponses, OriTodoStartAgentErrors, OriTodoStartAgentResponses, OriTodoStatusesResponses, OriTodoUpdateManyResponses, OriTodoUpdateResponses, OriTrashDeletePermanentlyErrors, OriTrashDeletePermanentlyResponses, OriTrashListResponses, OriTrashPasteCutErrors, OriTrashPasteCutManyErrors, OriTrashPasteCutManyResponses, OriTrashPasteCutResponses, OriTrashPreviewErrors, OriTrashPreviewResponses, OriTrashRestoreResponses, OriViewDropErrors, OriViewDropResponses, OriViewStateGetResponses, OriViewStateUpdateErrors, OriViewStateUpdateResponses } from './types.gen';
+import type { HealthCheckResponses, OriChangesPollResponses, OriClientsListResponses, OriClientsOpenErrors, OriClientsOpenResponses, OriClientsReportResponses, OriCommentsAddResponses, OriCommentsGetResponses, OriCommentsListResponses, OriCommentsUpdateResponses, OriConfigGetResponses, OriCopyErrors, OriCopyResponses, OriDatabaseCreateErrors, OriDatabaseCreateResponses, OriDatabaseSqlErrors, OriDatabaseSqlResponses, OriDecisionsCreateResponses, OriDecisionsGetResponses, OriDecisionsUpdateErrors, OriDecisionsUpdateResponses, OriDecisionsWithdrawResponses, OriDirectoryCreateErrors, OriDirectoryCreateResponses, OriDisplaySetDefaultErrors, OriDisplaySetDefaultResponses, OriDisplaySetErrors, OriDisplaySetResponses, OriDocumentPatchErrors, OriDocumentPatchResponses, OriDocumentReadErrors, OriDocumentReadResponses, OriDocumentWriteErrors, OriDocumentWriteResponses, OriFacetsResponses, OriFieldOrderSetErrors, OriFieldOrderSetResponses, OriFileConvertToTodosErrors, OriFileConvertToTodosResponses, OriFileCreateErrors, OriFileCreateManyErrors, OriFileCreateManyResponses, OriFileCreateResponses, OriFileReplaceBlankErrors, OriFileReplaceBlankResponses, OriFileShiftManyErrors, OriFileShiftManyResponses, OriFsAddErrors, OriFsAddResponses, OriFsImageErrors, OriFsImageResponses, OriFsLocalErrors, OriFsLocalResponses, OriFsReadErrors, OriFsReadResponses, OriFsWriteErrors, OriFsWriteResponses, OriGetErrors, OriGetResponses, OriHistoryCloseResponses, OriHistoryLatestErrors, OriHistoryLatestResponses, OriHistoryOpenResponses, OriHistoryRedoErrors, OriHistoryRedoResponses, OriHistoryReleaseErrors, OriHistoryReleaseResponses, OriHistoryUndoErrors, OriHistoryUndoResponses, OriIndexRebuildResponses, OriIndexRefreshResponses, OriIndexStatusResponses, OriLinkClipErrors, OriLinkClipPageErrors, OriLinkClipPageResponses, OriLinkClipResponses, OriListErrors, OriListingUpdateResponses, OriListResponses, OriLiveResponses, OriMigrationsPreviewResponses, OriMigrationsRunResponses, OriMigrationsStatusResponses, OriMoveAndLeaveLinksErrors, OriMoveAndLeaveLinksResponses, OriMoveAndLinkErrors, OriMoveAndLinkResponses, OriMoveErrors, OriMoveManyResponses, OriMoveResponses, OriOpencodeAgentsErrors, OriOpencodeAgentsResponses, OriOpencodeMessageAgentErrors, OriOpencodeMessageAgentResponses, OriOpencodeSessionsSearchResponses, OriOpencodeSessionsViewErrors, OriOpencodeSessionsViewResponses, OriPasteErrors, OriPasteResponses, OriQueryClearOrderErrors, OriQueryClearOrderResponses, OriQueryCreateErrors, OriQueryCreateResponses, OriQueryEvaluateResponses, OriQueryGetErrors, OriQueryGetResponses, OriQueryRemoveErrors, OriQueryRemoveResponses, OriRemoveErrors, OriRemoveResponses, OriRenameErrors, OriRenameResponses, OriReorderErrors, OriReorderManyResponses, OriReorderResponses, OriSearchResponses, OriSettingsUpdateErrors, OriSettingsUpdateResponses, OriSymlinkCreateErrors, OriSymlinkCreateResponses, OriTelemetryCommandsResponses, OriTelemetryInteractionsResponses, OriTodoAssignErrors, OriTodoAssignResponses, OriTodoBlockTimeResponses, OriTodoCompleteErrors, OriTodoCompleteManyResponses, OriTodoCompleteResponses, OriTodoCreateResponses, OriTodoGetErrors, OriTodoGetResponses, OriTodoLinkEventResponses, OriTodoLogsAppendResponses, OriTodoLogsListResponses, OriTodoScheduleLaterResponses, OriTodoScheduleManyErrors, OriTodoScheduleManyResponses, OriTodoStartAgentErrors, OriTodoStartAgentResponses, OriTodoStatusesResponses, OriTodoUpdateManyResponses, OriTodoUpdateResponses, OriTrashDeletePermanentlyErrors, OriTrashDeletePermanentlyResponses, OriTrashListResponses, OriTrashPasteCutErrors, OriTrashPasteCutManyErrors, OriTrashPasteCutManyResponses, OriTrashPasteCutResponses, OriTrashPreviewErrors, OriTrashPreviewResponses, OriTrashRestoreResponses, OriViewDropErrors, OriViewDropResponses, OriViewStateGetResponses, OriViewStateUpdateErrors, OriViewStateUpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -1181,6 +1181,153 @@ export class Comments extends HeyApiClient {
         return (options?.client ?? this.client).post<OriCommentsUpdateResponses, unknown, ThrowOnError, 'data'>({
             responseStyle: 'data',
             url: '/comments/update',
+            ...options,
+            ...params,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options?.headers,
+                ...params.headers
+            }
+        });
+    }
+}
+
+export class Decisions extends HeyApiClient {
+    /**
+     * Ask Taylor a decision: write a `<slug>.decision.md` file, by default at the top of the todo it is about
+     *
+     * Each question's options are radio choices with the first as the recommendation (it gets `(recommended)`); a question with no options asks for free text, and `multiple` lets several be chosen. When Taylor answers, Ori sends the answer to the author session as a message. `author` defaults to the calling session.
+     */
+    public create<ThrowOnError extends boolean = true>(parameters?: {
+        parentPath?: string;
+        title?: string;
+        context?: string;
+        questions?: Array<{
+            title: string;
+            /**
+             * The first is the recommendation; none asks for free text
+             */
+            options?: Array<string | {
+                label: string;
+                description?: string;
+            }>;
+            /**
+             * Several options may be chosen
+             */
+            multiple?: boolean;
+        }>;
+        links?: Array<string>;
+        about?: string;
+        author?: string | null;
+        relativeTo?: string;
+        position?: 'top' | 'end' | 'above' | 'below';
+    }, options?: Options<never, ThrowOnError>) {
+        const params = buildClientParams([parameters], [{ args: [
+                    { in: 'body', key: 'parentPath' },
+                    { in: 'body', key: 'title' },
+                    { in: 'body', key: 'context' },
+                    { in: 'body', key: 'questions' },
+                    { in: 'body', key: 'links' },
+                    { in: 'body', key: 'about' },
+                    { in: 'body', key: 'author' },
+                    { in: 'body', key: 'relativeTo' },
+                    { in: 'body', key: 'position' }
+                ] }]);
+        return (options?.client ?? this.client).post<OriDecisionsCreateResponses, unknown, ThrowOnError, 'data'>({
+            responseStyle: 'data',
+            url: '/decision/create',
+            ...options,
+            ...params,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options?.headers,
+                ...params.headers
+            }
+        });
+    }
+
+    /**
+     * Answer, send, reopen or withdraw a decision; each change is written to its file
+     */
+    public update<ThrowOnError extends boolean = true>(parameters?: {
+        path?: string;
+        change?: {
+            action: 'choose';
+            question: number;
+            option: number;
+            chosen?: boolean;
+        } | {
+            action: 'note';
+            question: number;
+            text: string;
+        } | {
+            action: 'send';
+        } | {
+            action: 'accept-recommendations';
+        } | {
+            action: 'reopen';
+        } | {
+            action: 'withdraw';
+            reason?: string;
+            supersededBy?: string;
+        } | {
+            action: 'delivered';
+            at: string;
+        } | {
+            action: 'delivery-failed';
+            error: string;
+        };
+    }, options?: Options<never, ThrowOnError>) {
+        const params = buildClientParams([parameters], [{ args: [{ in: 'body', key: 'path' }, { in: 'body', key: 'change' }] }]);
+        return (options?.client ?? this.client).post<OriDecisionsUpdateResponses, OriDecisionsUpdateErrors, ThrowOnError, 'data'>({
+            responseStyle: 'data',
+            url: '/decision/update',
+            ...options,
+            ...params,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options?.headers,
+                ...params.headers
+            }
+        });
+    }
+
+    /**
+     * Withdraw a decision that no longer needs an answer, naming why and the decision that replaces it
+     */
+    public withdraw<ThrowOnError extends boolean = true>(parameters?: {
+        path?: string;
+        reason?: string;
+        supersededBy?: string;
+    }, options?: Options<never, ThrowOnError>) {
+        const params = buildClientParams([parameters], [{ args: [
+                    { in: 'body', key: 'path' },
+                    { in: 'body', key: 'reason' },
+                    { in: 'body', key: 'supersededBy' }
+                ] }]);
+        return (options?.client ?? this.client).post<OriDecisionsWithdrawResponses, unknown, ThrowOnError, 'data'>({
+            responseStyle: 'data',
+            url: '/decision/withdraw',
+            ...options,
+            ...params,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options?.headers,
+                ...params.headers
+            }
+        });
+    }
+
+    /**
+     * Read a decision: its status, questions, options, ticks and notes; `frontmatter` holds answeredAt, deliveredAt and deliveryError
+     */
+    public get<ThrowOnError extends boolean = true>(parameters?: {
+        path?: string;
+    }, options?: Options<never, ThrowOnError>) {
+        const params = buildClientParams([parameters], [{ args: [{ in: 'body', key: 'path' }] }]);
+        return (options?.client ?? this.client).post<OriDecisionsGetResponses, unknown, ThrowOnError, 'data'>({
+            responseStyle: 'data',
+            url: '/decision/get',
             ...options,
             ...params,
             headers: {
@@ -2760,6 +2907,11 @@ export class Ori extends HeyApiClient {
     private _comments?: Comments;
     get comments(): Comments {
         return this._comments ??= new Comments({ client: this.client });
+    }
+
+    private _decisions?: Decisions;
+    get decisions(): Decisions {
+        return this._decisions ??= new Decisions({ client: this.client });
     }
 
     private _listing?: Listing;

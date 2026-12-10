@@ -96,6 +96,12 @@ pub struct Item {
     /// Todos only: the newest comment.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "present")]
     pub latest_comment: Option<Option<LatestComment>>,
+    /// Decisions only: the body read as questions and options (DCN-01). Absent on other items and on a file too large to read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<ori_view::decision::Decision>,
+    /// Todos only: how many open decisions sit directly in it (DCN-06).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_decisions: Option<usize>,
     pub has_children: bool,
     pub editable_source: bool,
 }

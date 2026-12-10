@@ -280,13 +280,17 @@ impl Screen<'_> {
         let path = self.options.path.as_str();
         let header = format!("header:{path}");
         let todo = item_type(item) == "todo";
+        let decision = item_type(item) == "decision";
         let directory = is_dir(item);
-        let mut page = Node::new(Component::Page).with("kind", if todo { "todo" } else if directory { "folder" } else { "file" }).with("state", if item_type(item) == "error" { "error" } else { "ideal" });
+        let mut page = Node::new(Component::Page).with("kind", if todo { "todo" } else if decision { "decision" } else if directory { "folder" } else { "file" }).with("state", if item_type(item) == "error" { "error" } else { "ideal" });
         let mut parts = vec![];
         if self.options.zoom_stack.is_empty() {
             if todo {
                 let state = crate::todo::item_state(item, &self.options.today);
                 parts.push(Node::new(Component::Glyph).with("type", "todo").with("state", glyph_state(&state).unwrap_or_default()).does(Action::CompleteTodo { path: path.into() }).at(&header));
+            }
+            if decision {
+                parts.push(Node::new(Component::Glyph).with("type", "decision").with("state", crate::decision::status_value(item)).at(&header));
             }
             if !path.is_empty() {
                 parts.push(Node::new(Component::IdentityLine).at(&header));
@@ -408,7 +412,7 @@ impl Screen<'_> {
     fn item(&self, row: &Row, text: &str) -> Node {
         let Row::Item { key, entry_path, value, symlink, content, state, .. } = row else { return Node::bare(row.key()) };
         let todo = state.todo.is_some();
-        let kind = if *symlink { "symlink" } else if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" };
+        let kind = if *symlink { "symlink" } else if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "decision" { "decision" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" };
         let shown = content.is_some() && self.store.contents.get(entry_path).is_some_and(|content| !content.truncated && content.body.is_some());
         let title = item_text(value);
         let renames = !*symlink && item_type(value) != "error";
@@ -432,7 +436,9 @@ impl Screen<'_> {
                 let glyph = match glyph_state(state) {
                     Some(state) => Node::new(Component::Glyph).with("type", "todo").with("state", state).does(Action::CompleteTodo { path: entry_path.clone() }),
                     None => {
-                        let glyph = Node::new(Component::Glyph).with("type", if *symlink { "symlink" } else if matches!(kind, "query" | "folder") { kind } else { "file" });
+                        let glyph = Node::new(Component::Glyph).with("type", if *symlink { "symlink" } else if matches!(kind, "query" | "folder" | "decision") { kind } else { "file" });
+                        // DCN-05: a decision's glyph shows its status, and a press opens its page, since no click alone answers it.
+                        let glyph = match state.decision { Some(status) => glyph.with("state", status), None => glyph };
                         // PA-35, INT-15: a touch row opens as a whole by a tap, so its type icon is no control.
                         if self.pointer { glyph.does(open()) } else { glyph }
                     }

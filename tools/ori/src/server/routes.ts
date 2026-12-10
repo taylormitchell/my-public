@@ -3,7 +3,7 @@ import { describeRoute, validator } from "#route-docs";
 import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
-import { localDateInTimeZone } from "./todo-metadata";
+import { localDateInTimeZone, normalizeIdentity } from "./todo-metadata";
 import { parseCalendarEventReference, type OriCalendar } from "./calendar";
 import { eventLocalDate, sameTodoEvent, type TodoEvent } from "../shared/calendar-event";
 import { addressUrl } from "../shared/address";
@@ -97,6 +97,10 @@ import {
   OriTodoCreateInputSchema,
   OriTodoLogAppendInputSchema,
   OriCommentAddInputSchema,
+  OriDecisionCreateInputSchema,
+  OriDecisionReadSchema,
+  OriDecisionUpdateInputSchema,
+  OriDecisionWithdrawInputSchema,
   OriCommentListInputSchema,
   OriCommentListResultSchema,
   OriCommentPathInputSchema,
@@ -210,6 +214,7 @@ const READ_ONLY_POST_ROUTES = new Set([
   "/todo/logs/list",
   "/comments/list",
   "/comments/get",
+  "/decision/get",
   "/query/evaluate",
   "/query/get",
   "/facets",
@@ -261,6 +266,9 @@ const PATH_LOCAL_ROUTES = new Set([
   "/comments/get",
   "/comments/add",
   "/comments/update",
+  "/decision/create",
+  "/decision/update",
+  "/decision/get",
 ]);
 
 /** The routes the engine's shared route table (`core/ori-host`) serves too, as the iOS app answers them; `rust/routes.test.ts` keeps them in it. */
@@ -279,6 +287,7 @@ export const SHARED_TABLE_ROUTES = new Set([
   "/comments/list", "/comments/get",
   "/settings/update", "/view-state/update", "/listing/update", "/field-order/set", "/query/remove", "/query/order/clear",
   "/document/read", "/document/write", "/document/patch", "/file/replace-blank", "/file/convert-to-todos", "/view/drop",
+  "/decision/create", "/decision/update",
 ]);
 
 /** Adds the event, and schedules an unscheduled todo On the event's date (SCH-10). */
@@ -404,7 +413,7 @@ export function createOriRoutes({
     return by?.success ? by.data.by ?? null : null;
   };
   const commentAuthor = (item: import("./contracts").OriItem) =>
-    item.type === "comment" && typeof item.frontmatter.author === "string" ? item.frontmatter.author : null;
+    (item.type === "comment" || item.type === "decision") && typeof item.frontmatter.author === "string" ? item.frontmatter.author : null;
   /** Adds live details, in input order. A result may still carry what its input carried beyond an item; `hydrateItems` strips that. */
   const hydrate = async (items: Array<import("./contracts").OriItem>, live = false) => {
     const servers = (await readSettings()).integrations.opencode.servers;
@@ -1185,6 +1194,88 @@ export function createOriRoutes({
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;
         return c.json(requireHistoryValue(execution));
+      },
+    )
+    .post(
+      "/decision/create",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.decisions.create",
+        summary: "Ask Taylor a decision: write a `<slug>.decision.md` file, by default at the top of the todo it is about",
+        description: "Each question's options are radio choices with the first as the recommendation (it gets `(recommended)`); a question with no options asks for free text, and `multiple` lets several be chosen. When Taylor answers, Ori sends the answer to the author session as a message. `author` defaults to the calling session.",
+        responses: { 200: { description: "The new decision", content: jsonContent(OriItemSchema) } },
+      }),
+      validator("json", OriDecisionCreateInputSchema),
+      async (c) => {
+        const { parentPath, title, context, questions, links, about, author, relativeTo, position } = c.req.valid("json");
+        const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", `Ask ${title}`, async () =>
+          (await rust.mutate({
+            op: "create-decision", parentPath, author: author ? normalizeIdentity(author) : null,
+            decision: { title, context, questions, links: links ?? [], about },
+            ...(position ? { position } : {}), ...(relativeTo ? { relativeTo } : {}),
+          })).item!,
+        );
+        const failure = reportHistoryExecution(c, execution);
+        if (failure) return failure;
+        return c.json((await hydrateItems([requireHistoryValue(execution)]))[0]);
+      },
+    )
+    .post(
+      "/decision/update",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.decisions.update",
+        summary: "Answer, send, reopen or withdraw a decision; each change is written to its file",
+        responses: {
+          200: { description: "The decision", content: jsonContent(OriItemSchema) },
+          409: { description: "The change does not apply to the decision's status", content: jsonContent(ErrorStringSchema) },
+        },
+      }),
+      validator("json", OriDecisionUpdateInputSchema),
+      async (c) => {
+        const { path, change } = c.req.valid("json");
+        const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", `Answer ${path}`, async () =>
+          (await rust.mutate({ op: "decide", path, change })).item!,
+        );
+        const failure = reportHistoryExecution(c, execution);
+        if (failure) return failure;
+        return c.json((await hydrateItems([requireHistoryValue(execution)]))[0]);
+      },
+    )
+    .post(
+      "/decision/withdraw",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.decisions.withdraw",
+        summary: "Withdraw a decision that no longer needs an answer, naming why and the decision that replaces it",
+        responses: { 200: { description: "The withdrawn decision", content: jsonContent(OriItemSchema) } },
+      }),
+      validator("json", OriDecisionWithdrawInputSchema),
+      async (c) => {
+        const { path, reason, supersededBy } = c.req.valid("json");
+        const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", `Withdraw ${path}`, async () =>
+          (await rust.mutate({ op: "decide", path, change: { action: "withdraw", reason, supersededBy } })).item!,
+        );
+        const failure = reportHistoryExecution(c, execution);
+        if (failure) return failure;
+        return c.json((await hydrateItems([requireHistoryValue(execution)]))[0]);
+      },
+    )
+    .post(
+      "/decision/get",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.decisions.get",
+        summary: "Read a decision: its status, questions, options, ticks and notes; `frontmatter` holds answeredAt, deliveredAt and deliveryError",
+        responses: { 200: { description: "The decision", content: jsonContent(OriDecisionReadSchema) } },
+      }),
+      validator("json", OriItemPathInputSchema),
+      async (c) => {
+        const { path } = c.req.valid("json");
+        const item = await repository.getItem(path);
+        if (!item || item.type !== "decision") throw new OriRepositoryError(`Item is not a decision: ${path}`);
+        const answer = item.frontmatter.status === "answered" ? await rust.engine.call<string>("decision-prompt", { path }) : null;
+        return c.json({ ...(await hydrateItems([item]))[0], answer });
       },
     )
     .post(

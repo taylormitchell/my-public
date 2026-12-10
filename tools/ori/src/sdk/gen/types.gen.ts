@@ -1551,6 +1551,844 @@ export type OriCommentsUpdateResponses = {
 
 export type OriCommentsUpdateResponse = OriCommentsUpdateResponses[keyof OriCommentsUpdateResponses];
 
+export type OriDecisionsCreateData = {
+    body: {
+        /**
+         * The todo the decision is about, or a folder such as drawer
+         */
+        parentPath?: string;
+        /**
+         * What is being decided, shown on rows and the page
+         */
+        title: string;
+        /**
+         * Markdown shown above the questions: what Taylor needs to know to answer
+         */
+        context?: string;
+        questions: Array<{
+            title: string;
+            /**
+             * The first is the recommendation; none asks for free text
+             */
+            options?: Array<string | {
+                label: string;
+                description?: string;
+            }>;
+            /**
+             * Several options may be chosen
+             */
+            multiple?: boolean;
+        }>;
+        /**
+         * Material to open: URLs, workspace paths, sessions
+         */
+        links?: Array<string>;
+        /**
+         * The item it is about, only when it does not live inside it
+         */
+        about?: string;
+        author?: string | null;
+        relativeTo?: string;
+        position?: 'top' | 'end' | 'above' | 'below';
+    };
+    path?: never;
+    query?: never;
+    url: '/decision/create';
+};
+
+export type OriDecisionsCreateResponses = {
+    /**
+     * The new decision
+     */
+    200: {
+        path: string;
+        name: string;
+        type: string;
+        entryKind: 'file' | 'directory' | 'symlink';
+        targetPath: string | null;
+        title: string | null;
+        frontmatter: {
+            [key: string]: unknown;
+        };
+        link: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+        } | null;
+        assignee: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        } | null;
+        reviewLink?: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        } | null;
+        sessionLinks?: Array<{
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        }>;
+        owner?: string | null;
+        blocker?: {
+            id: string;
+            path: string;
+            title: string | null;
+            terminal: boolean;
+        } | null;
+        activityAt?: string | null;
+        touchedAt?: string | null;
+        latestComment?: {
+            createdAt: string | null;
+            summary: string | null;
+            title: string | null;
+            author: string | null;
+            authorTitle?: string | null;
+        } | null;
+        authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
+        hasChildren: boolean;
+        editableSource: boolean;
+    };
+};
+
+export type OriDecisionsCreateResponse = OriDecisionsCreateResponses[keyof OriDecisionsCreateResponses];
+
+export type OriDecisionsUpdateData = {
+    body: {
+        path: string;
+        change: {
+            action: 'choose';
+            question: number;
+            option: number;
+            chosen?: boolean;
+        } | {
+            action: 'note';
+            question: number;
+            text: string;
+        } | {
+            action: 'send';
+        } | {
+            action: 'accept-recommendations';
+        } | {
+            action: 'reopen';
+        } | {
+            action: 'withdraw';
+            reason?: string;
+            supersededBy?: string;
+        } | {
+            action: 'delivered';
+            at: string;
+        } | {
+            action: 'delivery-failed';
+            error: string;
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/decision/update';
+};
+
+export type OriDecisionsUpdateErrors = {
+    /**
+     * The change does not apply to the decision's status
+     */
+    409: {
+        error: string;
+        receipt?: {
+            id: string;
+            label: string;
+            direction: 'undo' | 'redo';
+        } | null;
+        uncapturedEffects?: Array<{
+            effect: string;
+            error: string;
+        }>;
+    };
+};
+
+export type OriDecisionsUpdateError = OriDecisionsUpdateErrors[keyof OriDecisionsUpdateErrors];
+
+export type OriDecisionsUpdateResponses = {
+    /**
+     * The decision
+     */
+    200: {
+        path: string;
+        name: string;
+        type: string;
+        entryKind: 'file' | 'directory' | 'symlink';
+        targetPath: string | null;
+        title: string | null;
+        frontmatter: {
+            [key: string]: unknown;
+        };
+        link: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+        } | null;
+        assignee: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        } | null;
+        reviewLink?: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        } | null;
+        sessionLinks?: Array<{
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        }>;
+        owner?: string | null;
+        blocker?: {
+            id: string;
+            path: string;
+            title: string | null;
+            terminal: boolean;
+        } | null;
+        activityAt?: string | null;
+        touchedAt?: string | null;
+        latestComment?: {
+            createdAt: string | null;
+            summary: string | null;
+            title: string | null;
+            author: string | null;
+            authorTitle?: string | null;
+        } | null;
+        authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
+        hasChildren: boolean;
+        editableSource: boolean;
+    };
+};
+
+export type OriDecisionsUpdateResponse = OriDecisionsUpdateResponses[keyof OriDecisionsUpdateResponses];
+
+export type OriDecisionsWithdrawData = {
+    body: {
+        path: string;
+        /**
+         * Why it no longer needs an answer
+         */
+        reason?: string;
+        /**
+         * The decision that replaces it
+         */
+        supersededBy?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/decision/withdraw';
+};
+
+export type OriDecisionsWithdrawResponses = {
+    /**
+     * The withdrawn decision
+     */
+    200: {
+        path: string;
+        name: string;
+        type: string;
+        entryKind: 'file' | 'directory' | 'symlink';
+        targetPath: string | null;
+        title: string | null;
+        frontmatter: {
+            [key: string]: unknown;
+        };
+        link: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+        } | null;
+        assignee: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        } | null;
+        reviewLink?: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        } | null;
+        sessionLinks?: Array<{
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        }>;
+        owner?: string | null;
+        blocker?: {
+            id: string;
+            path: string;
+            title: string | null;
+            terminal: boolean;
+        } | null;
+        activityAt?: string | null;
+        touchedAt?: string | null;
+        latestComment?: {
+            createdAt: string | null;
+            summary: string | null;
+            title: string | null;
+            author: string | null;
+            authorTitle?: string | null;
+        } | null;
+        authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
+        hasChildren: boolean;
+        editableSource: boolean;
+    };
+};
+
+export type OriDecisionsWithdrawResponse = OriDecisionsWithdrawResponses[keyof OriDecisionsWithdrawResponses];
+
+export type OriDecisionsGetData = {
+    body: {
+        path?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/decision/get';
+};
+
+export type OriDecisionsGetResponses = {
+    /**
+     * The decision
+     */
+    200: {
+        path: string;
+        name: string;
+        type: string;
+        entryKind: 'file' | 'directory' | 'symlink';
+        targetPath: string | null;
+        title: string | null;
+        frontmatter: {
+            [key: string]: unknown;
+        };
+        link: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+        } | null;
+        assignee: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        } | null;
+        reviewLink?: {
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        } | null;
+        sessionLinks?: Array<{
+            uri: string;
+            target: {
+                kind: 'opencode-session';
+                sessionId: string;
+            } | {
+                kind: 'ori-heading';
+                directoryPath: string;
+                entryPath: string;
+            } | null;
+            session: {
+                availability: 'available' | 'unavailable' | 'missing';
+                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
+                activity: string | null;
+                directory: string | null;
+                serverId: string | null;
+                serverUrl: string | null;
+                webUrl: string | null;
+                updatedAt: number | null;
+                reply?: {
+                    at: number;
+                    state: 'idle' | 'watching';
+                    activity: string;
+                } | null;
+            } | null;
+            metadata?: Array<{
+                key: string;
+                value: string;
+            }>;
+            title: string | null;
+        }>;
+        owner?: string | null;
+        blocker?: {
+            id: string;
+            path: string;
+            title: string | null;
+            terminal: boolean;
+        } | null;
+        activityAt?: string | null;
+        touchedAt?: string | null;
+        latestComment?: {
+            createdAt: string | null;
+            summary: string | null;
+            title: string | null;
+            author: string | null;
+            authorTitle?: string | null;
+        } | null;
+        authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
+        hasChildren: boolean;
+        editableSource: boolean;
+        /**
+         * The answer as the asking session receives it; null while the decision is open
+         */
+        answer: string | null;
+    };
+};
+
+export type OriDecisionsGetResponse = OriDecisionsGetResponses[keyof OriDecisionsGetResponses];
+
 export type OriTodoLogsAppendData = {
     body: {
         path: string;
@@ -1938,6 +2776,22 @@ export type OriOpencodeMessageAgentResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         };
@@ -2242,6 +3096,22 @@ export type OriListingUpdateResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -2433,6 +3303,22 @@ export type OriFieldOrderSetResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -2638,6 +3524,22 @@ export type OriQueryRemoveResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -2843,6 +3745,22 @@ export type OriQueryClearOrderResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -3017,6 +3935,22 @@ export type OriQueryEvaluateResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         }>;
@@ -3420,6 +4354,22 @@ export type OriQueryGetResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         };
@@ -3577,6 +4527,22 @@ export type OriQueryGetResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
             isResult?: boolean;
@@ -3733,6 +4699,22 @@ export type OriQueryGetResponses = {
                     authorTitle?: string | null;
                 } | null;
                 authorTitle?: string | null;
+                decision?: {
+                    context: string;
+                    questions: Array<{
+                        title: string;
+                        multiple: boolean;
+                        options: Array<{
+                            label: string;
+                            description?: string;
+                            recommended: boolean;
+                            chosen: boolean;
+                        }>;
+                        note?: string;
+                        prose?: string;
+                    }>;
+                };
+                openDecisions?: number;
                 hasChildren: boolean;
                 editableSource: boolean;
             } | null;
@@ -3893,6 +4875,22 @@ export type OriQueryGetResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         }>;
@@ -4107,6 +5105,22 @@ export type OriListResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         };
@@ -4260,6 +5274,22 @@ export type OriListResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
             isResult?: boolean;
@@ -4416,6 +5446,22 @@ export type OriListResponses = {
                     authorTitle?: string | null;
                 } | null;
                 authorTitle?: string | null;
+                decision?: {
+                    context: string;
+                    questions: Array<{
+                        title: string;
+                        multiple: boolean;
+                        options: Array<{
+                            label: string;
+                            description?: string;
+                            recommended: boolean;
+                            chosen: boolean;
+                        }>;
+                        note?: string;
+                        prose?: string;
+                    }>;
+                };
+                openDecisions?: number;
                 hasChildren: boolean;
                 editableSource: boolean;
             } | null;
@@ -4843,6 +5889,22 @@ export type OriFileCreateResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -5065,6 +6127,22 @@ export type OriLinkClipResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -5374,6 +6452,22 @@ export type OriFileReplaceBlankResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -5731,6 +6825,22 @@ export type OriFileCreateManyResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         }>;
@@ -5927,6 +7037,22 @@ export type OriDirectoryCreateResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -6123,6 +7249,22 @@ export type OriSymlinkCreateResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -6321,6 +7463,22 @@ export type OriQueryCreateResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -6532,6 +7690,22 @@ export type OriMoveResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         };
@@ -6742,6 +7916,22 @@ export type OriCopyResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -6966,6 +8156,22 @@ export type OriPasteResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         }>;
@@ -7144,6 +8350,22 @@ export type OriMoveManyResponses = {
                     authorTitle?: string | null;
                 } | null;
                 authorTitle?: string | null;
+                decision?: {
+                    context: string;
+                    questions: Array<{
+                        title: string;
+                        multiple: boolean;
+                        options: Array<{
+                            label: string;
+                            description?: string;
+                            recommended: boolean;
+                            chosen: boolean;
+                        }>;
+                        note?: string;
+                        prose?: string;
+                    }>;
+                };
+                openDecisions?: number;
                 hasChildren: boolean;
                 editableSource: boolean;
             };
@@ -7358,6 +8580,22 @@ export type OriMoveAndLeaveLinksResponses = {
                     authorTitle?: string | null;
                 } | null;
                 authorTitle?: string | null;
+                decision?: {
+                    context: string;
+                    questions: Array<{
+                        title: string;
+                        multiple: boolean;
+                        options: Array<{
+                            label: string;
+                            description?: string;
+                            recommended: boolean;
+                            chosen: boolean;
+                        }>;
+                        note?: string;
+                        prose?: string;
+                    }>;
+                };
+                openDecisions?: number;
                 hasChildren: boolean;
                 editableSource: boolean;
             };
@@ -7585,6 +8823,22 @@ export type OriMoveAndLinkResponses = {
                     authorTitle?: string | null;
                 } | null;
                 authorTitle?: string | null;
+                decision?: {
+                    context: string;
+                    questions: Array<{
+                        title: string;
+                        multiple: boolean;
+                        options: Array<{
+                            label: string;
+                            description?: string;
+                            recommended: boolean;
+                            chosen: boolean;
+                        }>;
+                        note?: string;
+                        prose?: string;
+                    }>;
+                };
+                openDecisions?: number;
                 hasChildren: boolean;
                 editableSource: boolean;
             };
@@ -7739,6 +8993,22 @@ export type OriMoveAndLinkResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         }>;
@@ -8033,6 +9303,22 @@ export type OriReorderResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -8210,6 +9496,22 @@ export type OriReorderManyResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         }>;
@@ -8420,6 +9722,22 @@ export type OriRenameResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         };
@@ -8672,6 +9990,22 @@ export type OriTodoCompleteResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         };
@@ -8849,6 +10183,22 @@ export type OriTodoCompleteManyResponses = {
                     authorTitle?: string | null;
                 } | null;
                 authorTitle?: string | null;
+                decision?: {
+                    context: string;
+                    questions: Array<{
+                        title: string;
+                        multiple: boolean;
+                        options: Array<{
+                            label: string;
+                            description?: string;
+                            recommended: boolean;
+                            chosen: boolean;
+                        }>;
+                        note?: string;
+                        prose?: string;
+                    }>;
+                };
+                openDecisions?: number;
                 hasChildren: boolean;
                 editableSource: boolean;
             };
@@ -9435,6 +10785,22 @@ export type OriGetResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -9606,6 +10972,22 @@ export type OriLiveResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         }>;
@@ -9849,6 +11231,22 @@ export type OriFsReadResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         };
@@ -10047,6 +11445,22 @@ export type OriFsWriteResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -10253,6 +11667,22 @@ export type OriFsAddResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -10580,6 +12010,22 @@ export type OriDatabaseCreateResponses = {
             authorTitle?: string | null;
         } | null;
         authorTitle?: string | null;
+        decision?: {
+            context: string;
+            questions: Array<{
+                title: string;
+                multiple: boolean;
+                options: Array<{
+                    label: string;
+                    description?: string;
+                    recommended: boolean;
+                    chosen: boolean;
+                }>;
+                note?: string;
+                prose?: string;
+            }>;
+        };
+        openDecisions?: number;
         hasChildren: boolean;
         editableSource: boolean;
     };
@@ -10752,6 +12198,22 @@ export type OriSearchResponses = {
                 authorTitle?: string | null;
             } | null;
             authorTitle?: string | null;
+            decision?: {
+                context: string;
+                questions: Array<{
+                    title: string;
+                    multiple: boolean;
+                    options: Array<{
+                        label: string;
+                        description?: string;
+                        recommended: boolean;
+                        chosen: boolean;
+                    }>;
+                    note?: string;
+                    prose?: string;
+                }>;
+            };
+            openDecisions?: number;
             hasChildren: boolean;
             editableSource: boolean;
         }>;

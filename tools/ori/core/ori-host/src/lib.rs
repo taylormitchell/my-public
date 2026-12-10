@@ -211,6 +211,11 @@ impl Host {
             "search" => to_value(json!({ "items": engine.search(&text(input, "text").unwrap_or_default(), input["limit"].as_u64().unwrap_or(50) as usize)? })),
             "todo-references" => Ok(Value::Array(engine.todo_references(&strings(input, "ids"))?)),
             "todo-statuses" => Ok(Value::Object(engine.todo_statuses()?)),
+            "decision-prompt" => {
+                let item = engine.get(&path())?;
+                let decision = item.decision.as_ref().filter(|_| item.item_type == "decision").ok_or_else(|| data::Error::Invalid(format!("Item is not a readable decision: {}", item.path)))?;
+                Ok(json!(ori_view::decision::prompt(item.title.as_deref().unwrap_or(&item.name), &item.path, decision)))
+            }
             "index-status" => to_value(engine.index_status()?),
             "index-rebuild" => to_value(engine.index_rebuild()?),
             "index-refresh" => to_value(engine.index_refresh(&strings(input, "paths"))?),

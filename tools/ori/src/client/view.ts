@@ -478,7 +478,7 @@ export type QuickScheduleAction = "today" | "tomorrow" | "this-weekend" | "next-
 
 /** The schedule a quick schedule action writes over `schedule` (SCH-04), the one rule the web, TUI, service, iOS and desktop share. */
 /** How a file's page shows it (FIL-11). */
-export type FileViewer = "markdown" | "html" | "code" | "text" | "table" | "json" | "link" | "image" | "pdf" | "audio" | "video" | "font" | "none";
+export type FileViewer = "markdown" | "html" | "code" | "text" | "table" | "json" | "link" | "image" | "pdf" | "audio" | "video" | "font" | "decision" | "none";
 
 /** What a file with this name is: its media type, the type its raw bytes are served with, whether Ori edits it as text, its viewer, and the language a code viewer highlights. */
 export type FileKind = { mediaType: string; servedType: string; text: boolean; viewer: FileViewer; language: string | null };

@@ -62,6 +62,26 @@ export const ORI_OPERATIONS = [
     "summary": "Run SQL on a linked SQLite database, reading or writing"
   },
   {
+    "path": "decisions.create",
+    "operationId": "ori.decisions.create",
+    "summary": "Ask Taylor a decision: write a `<slug>.decision.md` file, by default at the top of the todo it is about"
+  },
+  {
+    "path": "decisions.get",
+    "operationId": "ori.decisions.get",
+    "summary": "Read a decision: its status, questions, options, ticks and notes; `frontmatter` holds answeredAt, deliveredAt and deliveryError"
+  },
+  {
+    "path": "decisions.update",
+    "operationId": "ori.decisions.update",
+    "summary": "Answer, send, reopen or withdraw a decision; each change is written to its file"
+  },
+  {
+    "path": "decisions.withdraw",
+    "operationId": "ori.decisions.withdraw",
+    "summary": "Withdraw a decision that no longer needs an answer, naming why and the decision that replaces it"
+  },
+  {
     "path": "directory.create",
     "operationId": "ori.directory.create",
     "summary": "Create a directory"

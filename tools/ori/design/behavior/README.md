@@ -47,6 +47,7 @@ A contract is a paragraph that starts with its bold ID and title, states current
 | [features/links-and-symlinks.md](features/links-and-symlinks.md) | Symlinks, link entries, heading, URL and remote links (LNK) |
 | [features/todos.md](features/todos.md) | Todo states, completion, fields, blocked, review (TDO) |
 | [features/comments.md](features/comments.md) | Comments (COM) |
+| [features/decisions.md](features/decisions.md) | Decisions: the file, answering, delivery, rows and page (DCN) |
 | [features/scheduling-and-reminders.md](features/scheduling-and-reminders.md) | Schedules, repeats, reminders, calendar events (SCH) |
 | [features/agents.md](features/agents.md) | Assignment, live state, sessions, review handoff (AGT) |
 | [features/queries.md](features/queries.md) | Queries, manual order, groups, results (QRY) |

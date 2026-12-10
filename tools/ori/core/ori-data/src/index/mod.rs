@@ -190,6 +190,10 @@ impl Index {
             if crate::text::is_comment_path(&path) || self.has_item(&path)? != engine.absolute(&path).symlink_metadata().is_ok() {
                 singles.extend(build::ancestors(&path));
             }
+            // A todo counts its open decisions (DCN-06), so a decision's change is its parent's too.
+            if ori_view::decision::is_decision_name(path.rsplit('/').next().unwrap_or_default()) {
+                singles.insert(path.rfind('/').map_or(String::new(), |index| path[..index].to_string()));
+            }
         }
         let mut prepared = Vec::new();
         for subtree in &subtrees {

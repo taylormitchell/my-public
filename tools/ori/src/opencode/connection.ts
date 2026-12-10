@@ -105,12 +105,12 @@ export async function connectOpenCodeServer(serverId: string, service: OpenCodeS
         );
         return sessionId;
       },
-      async send(sessionId, text, signal) {
+      async send(sessionId, text, signal, id) {
         await v2Request(
           endpoint,
           "POST",
           `/api/session/${encodeURIComponent(sessionId)}/prompt`,
-          { text },
+          { text, ...(id ? { id } : {}) },
           signal,
         );
       },

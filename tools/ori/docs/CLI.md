@@ -99,6 +99,7 @@ Ori opens the file in process when the link's host is the machine it runs on, an
 ori api document.read '{"path":"views/today"}'
 ori api document.write - < request.json
 ori api --list
+ori api decisions.create '{"parentPath":"drawer","title":"Pick one","questions":[{"title":"Which?","options":["A","B"]}]}'
 ```
 
 `ori api` resolves dot-separated operation IDs from the generated SDK, accepts

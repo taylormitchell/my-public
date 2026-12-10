@@ -13,12 +13,13 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | Container | A directory that accepts entries: a folder or a todo. |
 | Folder | A directory that is not a todo, with or without a query. Its label is its name. |
 | Titled item | An item whose label is a title in its metadata, not its name: a todo. |
-| Item type | What an item is to the user: todo, folder, text, file, link, or symlink; "type" alone means this. Storage classifies differently (MOD-03); rules about storage say storage classification. |
+| Item type | What an item is to the user: todo, folder, text, file, decision, link, or symlink; "type" alone means this. Storage classifies differently (MOD-03); rules about storage say storage classification. |
 | Text | A type at the UI level: a Markdown file in content mode, prose among the other items, with no glyph. A heading is a text. Storage classification: named file (MOD-07). Why: ORI-169. |
 | Blank text | A text whose content is empty or whitespace only, kept as a spacer. Why: ORI-06. |
 | Named file | A file shown by its exact filename; text files can be previewed and edited, binary ones and ones over the edit limit cannot. Its type is file. |
 | Content mode | A Markdown file shown in Document as its content; the other mode is file. Set per directory with per-item overrides, stored in the parent's `.ori/meta.json` and undoable (LAY-12). Also called item display. |
 | Link entry | A `.uri` file holding a URI (LNK-12). |
+| Decision | A `.decision.md` file asking Taylor one or more questions, each with options, the first recommended; open, answered, or withdrawn. Its answer is sent to the session that asked (DCN-01, DCN-04). Not a `decision`-tagged comment, which records a decision worth keeping. Why: ORI-201. |
 | Symlink entry | A filesystem symlink placed in a directory; it is the entry and what it points to is its target. Its type is symlink. |
 | Target type | A symlink's target's item type through any chain of symlinks; none if the target is missing, outside the workspace, or in a cycle. |
 | Effective type | A rule's view of an item: its target type for a symlink, its item type otherwise. Never changes what placement commands act on (MOD-11). |

@@ -6,6 +6,7 @@ import { loadOriConfig } from "./config";
 import { createRunningClients, remoteRunningClients } from "./clients";
 import { AGENT_ACTIVITY_INTERVAL_MS, recordAgentActivity } from "./agent-activity";
 import { connectOpenCodeServer } from "../opencode/connection";
+import { DECISION_DELIVERY_INTERVAL_MS, deliverDecisions } from "./decision-delivery";
 
 const webRoot = process.env.ORI_WEB_ROOT ?? join(import.meta.dir, "../../dist/web");
 // Clients report here unless ORI_CLIENTS_URL names the service they share, as on my-pc.
@@ -20,6 +21,28 @@ const recordActivity = () => recordAgentActivity({
 }).catch((error) => console.error("ori: recording agent activity failed", error));
 void recordActivity();
 setInterval(recordActivity, AGENT_ACTIVITY_INTERVAL_MS);
+
+const post = async (path: string, body: unknown) => {
+  const response = await app.request(`/api${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
+  return response.json();
+};
+let delivering = false;
+const deliver = async () => {
+  if (delivering) return;
+  delivering = true;
+  await deliverDecisions({
+    root: config.root,
+    openCode: connectOpenCodeServer,
+    store: {
+      answered: async (expression) => (await post("/query/evaluate", { expression })).items,
+      get: (path) => post("/get", { path }).catch(() => null),
+      record: async (path, change) => void await post("/decision/update", { path, change }),
+      prompt: async (path) => (await post("/decision/get", { path })).answer,
+    },
+  }).catch((error) => console.error("ori: delivering decisions failed", error)).finally(() => { delivering = false; });
+};
+setInterval(deliver, DECISION_DELIVERY_INTERVAL_MS);
 
 const staticOptions = {
   root: webRoot,

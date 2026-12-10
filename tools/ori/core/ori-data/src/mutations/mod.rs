@@ -1,6 +1,7 @@
 //! Ori's writes: create, rename, move with placement and reference rewrites, todo field updates and comments. Each follows
 //! the TypeScript `OriMutationService` and writes the same files; `scripts/diff-mutations.ts` holds the two to byte equality.
 
+mod decision;
 mod document;
 mod ops;
 mod placement;
@@ -147,6 +148,10 @@ pub enum Mutation {
     ReplaceBlank(ReplaceBlank),
     ViewDrop { paths: Vec<String>, group: ViewGroup, host_kind: ReorderHost, host_path: String, #[serde(flatten)] placement: Placement, #[serde(flatten)] clock: Clock },
     ConvertToTodos { entries: Vec<ConvertEntry>, view: Option<ViewContext>, todo_parent: String, #[serde(flatten)] clock: Clock },
+    /// Answers, sends, reopens or withdraws a decision, or records its delivery (DCN-03).
+    Decide { path: String, change: ori_view::decision::Change },
+    /// Writes a new decision file (DCN-02).
+    CreateDecision { parent_path: String, decision: ori_view::decision::NewDecision, author: Option<String>, as_of: Option<String>, #[serde(flatten)] placement: Placement },
 }
 
 fn default_remove_command() -> String {
@@ -208,6 +213,9 @@ fn numbered_name(requested: &str, copy: u32, file: bool) -> String {
 }
 
 fn extension_case(name: &str) -> String {
+    if ori_view::decision::is_decision_name(name) {
+        return name[name.len() - ori_view::decision::EXTENSION.len()..].to_string();
+    }
     match name.rfind('.') {
         Some(index) if index > 0 => name[index..].to_string(),
         _ => String::new(),
@@ -798,6 +806,8 @@ impl Engine {
             Mutation::SetDisplay { paths, .. } => format!("Change display of {}", many(paths)),
             Mutation::SetDirectoryDisplay { path, .. } => format!("Change display of {}", name(path)),
             Mutation::WriteFile { path, .. } => format!("Edit {}", name(path)),
+            Mutation::Decide { path, change } => decision::label(change, &name(path)),
+            Mutation::CreateDecision { decision, .. } => format!("Ask {}", decision.title.trim()),
             Mutation::UpdateSettings { .. } => "Update workspace settings".into(),
             Mutation::UpdateListingField { field, .. } => if field == "query" { "Update saved query".into() } else { format!("Update {field}") },
             Mutation::SetFieldOrder { path, .. } => format!("Reorder fields of {}", name(path)),
@@ -876,6 +886,8 @@ impl Engine {
             Mutation::DocumentPatch { path, changes, view } => self.document_patch(&path, &changes, &view, lookup).map(|()| Outcome { old_path: None, item: None, trash: None, items: None, changed_paths: vec![] }),
             Mutation::ViewDrop { paths, group, host_kind, host_path, placement, clock } => self.view_drop(&paths, &group, host_kind, &host_path, &placement, &clock, lookup).map(|dropped| Outcome { old_path: None, item: None, trash: Some(serde_json::json!({ "paths": dropped })), items: None, changed_paths: vec![] }),
             Mutation::ReplaceBlank(input) => self.replace_blank(&input, lookup).map(item),
+            Mutation::Decide { path, change } => self.decide(&path, &change).map(item),
+            Mutation::CreateDecision { parent_path, decision, author, as_of, placement } => self.create_decision(&parent_path, &decision, author.as_deref(), as_of.as_deref(), placement).map(item),
             Mutation::ConvertToTodos { entries, view, todo_parent, clock } => Ok(Outcome { old_path: None, item: None, trash: Some(self.convert_to_todos(&entries, view.as_ref(), &clock, &todo_parent, lookup)?), items: None, changed_paths: vec![] }),
         }
     }

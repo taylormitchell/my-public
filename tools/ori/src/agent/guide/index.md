@@ -36,5 +36,6 @@ Read one with `return await tools.ori.guide({ topic })`:
 
 - `todos`: create, update, comment, move, complete, statuses, schedules, reminders
 - `working`: required steps when you are asked to work on a todo
+- `decisions`: ask Taylor a decision and get his answer back as a message
 - `documents`: read and edit folders and files as documents
 - `files`: the workspace's file formats by schema version (`.ori.json` and `log/`, or `.ori/meta.json` and `.ori/comments/`), for editing with plain file tools where Ori is unavailable

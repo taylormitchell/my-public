@@ -13,7 +13,7 @@ import { openCodeSessionUri } from "../server/link";
 
 const ASSIGN_OPERATION = "ori.todo.assign";
 /** Operations whose `author` defaults to the calling session. */
-const AUTHORED_OPERATIONS = new Set(["ori.comments.add", "ori.todo.logs.append"]);
+const AUTHORED_OPERATIONS = new Set(["ori.comments.add", "ori.todo.logs.append", "ori.decisions.create"]);
 
 export interface OpenCodeToolCatalog {
   operations: AgentOperation[];

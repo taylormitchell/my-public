@@ -2,7 +2,7 @@
 export const DEFAULT_HIDDEN = "-dot:true -log:true";
 /** Predicates whose non-matches fold behind a per-collection "filtered" row. */
 export const DEFAULT_FILTER =
-  "-status:done -status:closed -status:completed";
+  "-status:done -status:closed -status:completed -status:answered -status:withdrawn";
 
 export interface VisibilitySettings {
   hidden: string;
@@ -11,7 +11,7 @@ export interface VisibilitySettings {
 
 export const QUERY_FIELDS = new Set([
   "type", "path", "name", "title", "id", "description", "status",
-  "createdAt", "completedAt", "activityAt", "touchedAt", "upvotes", "assignee", "owner", "next", "url", "links",
+  "createdAt", "completedAt", "activityAt", "touchedAt", "answeredAt", "deliveredAt", "upvotes", "assignee", "owner", "next", "url", "links",
   "author", "tag", "about",
   "schedule", "schedule.from", "schedule.by", "schedule.next", "schedule.repeat", "schedule.description", "schedule.laterCount",
   "reminder.at", "blocked.reason", "blocked.by", "review.ask",

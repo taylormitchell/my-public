@@ -102,6 +102,26 @@ export const OriLatestCommentSchema = z.object({
   authorTitle: z.string().nullable().optional(),
 });
 
+export const OriDecisionChoiceSchema = z.object({
+  label: z.string(),
+  description: z.string().optional(),
+  recommended: z.boolean(),
+  chosen: z.boolean(),
+});
+
+export const OriDecisionQuestionSchema = z.object({
+  title: z.string(),
+  multiple: z.boolean(),
+  options: z.array(OriDecisionChoiceSchema),
+  note: z.string().optional(),
+  prose: z.string().optional(),
+});
+
+export const OriDecisionSchema = z.object({
+  context: z.string(),
+  questions: z.array(OriDecisionQuestionSchema),
+});
+
 export const OriItemSchema = z.object({
   path: z.string(),
   name: z.string(),
@@ -125,8 +145,12 @@ export const OriItemSchema = z.object({
   touchedAt: z.string().nullable().optional(),
   /** Todos only: the newest log entry, if any. */
   latestComment: OriLatestCommentSchema.nullable().optional(),
-  /** Comments only: the live title of the authoring session, when the author is one and a server answers for it. */
+  /** Comments and decisions: the live title of the authoring session, when the author is one and a server answers for it. */
   authorTitle: z.string().nullable().optional(),
+  /** Decisions only: the body read as questions and options (DCN-01). */
+  decision: OriDecisionSchema.optional(),
+  /** Todos only: how many open decisions sit directly in it (DCN-06). */
+  openDecisions: z.number().int().optional(),
   hasChildren: z.boolean(),
   editableSource: z.boolean(),
 });
@@ -1035,6 +1059,54 @@ export const OriCommentListResultSchema = z.object({
   total: z.number().int().nonnegative(),
   entries: z.array(OriCommentSchema),
 });
+
+const OriDecisionOptionInputSchema = z.union([
+  z.string().trim().min(1),
+  z.object({ label: z.string().trim().min(1), description: z.string().optional() }).strict(),
+]);
+
+export const OriDecisionCreateInputSchema = z.object({
+  parentPath: z.string().default("").describe("The todo the decision is about, or a folder such as drawer"),
+  title: z.string().trim().min(1).describe("What is being decided, shown on rows and the page"),
+  context: z.string().optional().describe("Markdown shown above the questions: what Taylor needs to know to answer"),
+  questions: z.array(z.object({
+    title: z.string().trim().min(1),
+    options: z.array(OriDecisionOptionInputSchema).default([]).describe("The first is the recommendation; none asks for free text"),
+    multiple: z.boolean().optional().describe("Several options may be chosen"),
+  }).strict()).min(1),
+  links: z.array(z.string().trim().min(1)).optional().describe("Material to open: URLs, workspace paths, sessions"),
+  about: z.string().trim().min(1).optional().describe("The item it is about, only when it does not live inside it"),
+  author: z.string().trim().url().nullable().optional(),
+  relativeTo: z.string().optional(),
+  position: z.enum(["top", "end", "above", "below"]).optional(),
+}).strict();
+
+export const OriDecisionChangeSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("choose"), question: z.number().int().min(0), option: z.number().int().min(0), chosen: z.boolean().optional() }).strict(),
+  z.object({ action: z.literal("note"), question: z.number().int().min(0), text: z.string() }).strict(),
+  z.object({ action: z.literal("send") }).strict(),
+  z.object({ action: z.literal("accept-recommendations") }).strict(),
+  z.object({ action: z.literal("reopen") }).strict(),
+  z.object({ action: z.literal("withdraw"), reason: z.string().optional(), supersededBy: z.string().optional() }).strict(),
+  /** The delivery job's records (DCN-04). */
+  z.object({ action: z.literal("delivered"), at: z.string() }).strict(),
+  z.object({ action: z.literal("delivery-failed"), error: z.string() }).strict(),
+]);
+
+export const OriDecisionUpdateInputSchema = z.object({
+  path: z.string().min(1),
+  change: OriDecisionChangeSchema,
+}).strict();
+
+export const OriDecisionReadSchema = OriItemSchema.extend({
+  answer: z.string().nullable().describe("The answer as the asking session receives it; null while the decision is open"),
+});
+
+export const OriDecisionWithdrawInputSchema = z.object({
+  path: z.string().min(1),
+  reason: z.string().optional().describe("Why it no longer needs an answer"),
+  supersededBy: z.string().optional().describe("The decision that replaces it"),
+}).strict();
 
 export const OriCommentAddInputSchema = z.object({
   path: z.string().default(""),

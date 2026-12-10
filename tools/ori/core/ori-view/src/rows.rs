@@ -832,6 +832,13 @@ struct Slotted {
 
 fn attention_of(ctx: &Ctx, item: &Value) -> &'static str {
     let today = &ctx.options.today;
+    // DCN-06: an open decision, and a todo holding one, wait on you.
+    if item_type(item) == "decision" {
+        return if crate::decision::status_value(item) == "open" { "needs" } else { "rest" };
+    }
+    if item_type(item) == "todo" && get(item, "openDecisions").as_u64().is_some_and(|open| open > 0) && !matches!(todo::display_state(item, today), "done" | "closed") {
+        return "needs";
+    }
     let state = if item_type(item) == "todo" { Some(todo::display_state(item, today)) } else { None };
     let Some(state) = state.filter(|state| !matches!(*state, "done" | "closed")) else { return "rest" };
     if todo::unread_reply(item, today) {
@@ -970,7 +977,7 @@ fn group_value(frontmatter: &Value, derived: Option<&str>, field: &str, today: &
         current.cloned()
     };
     match (&value, field) {
-        (Some(Value::String(raw)), "createdAt" | "activityAt" | "touchedAt") => Some(Value::String(dates::normalize_date(raw, today).unwrap_or_else(|| raw.clone()))),
+        (Some(Value::String(raw)), "createdAt" | "activityAt" | "touchedAt" | "answeredAt" | "deliveredAt") => Some(Value::String(dates::normalize_date(raw, today).unwrap_or_else(|| raw.clone()))),
         _ => value,
     }
 }

@@ -387,8 +387,8 @@ export interface OpenCodeConnection {
   agents(signal: AbortSignal): Promise<string[]>;
   /** Without an agent, the server's default agent runs the session. */
   start(input: { agent?: string; prompt: string }, signal: AbortSignal): Promise<string>;
-  /** Admits a message to an existing session without waiting for the reply. */
-  send(sessionId: string, text: string, signal: AbortSignal): Promise<void>;
+  /** Admits a message to an existing session without waiting for the reply; OpenCode answers a repeated `id` with the message it already has. */
+  send(sessionId: string, text: string, signal: AbortSignal, id?: string): Promise<void>;
   /** Records that the owner has seen the reply the session went idle with at `idle`, as the OpenCode apps do when it is on screen. */
   view(sessionId: string, idle: number, signal: AbortSignal): Promise<void>;
 }

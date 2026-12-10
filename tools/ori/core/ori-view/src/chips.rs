@@ -14,6 +14,16 @@ pub enum ChipKind {
     Error,
     Reply,
     Review,
+    /// A todo's open decisions (DCN-06).
+    Decisions,
+    /// An open decision's question count.
+    Questions,
+    /// An answered decision's answer in short.
+    Answered,
+    /// A withdrawn decision's reason.
+    Withdrawn,
+    /// Who asked a decision.
+    Author,
     Overdue,
     Schedule,
     Blocked,
@@ -154,6 +164,12 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
             None => chip,
         });
     }
+    if let Some(open) = get(item, "openDecisions").as_u64().filter(|open| todo && !done && *open > 0) {
+        chips.push(Chip::new(ChipKind::Decisions, format!("{open} decision{}", if open == 1 { "" } else { "s" }), true).title("Open decisions need your answer"));
+    }
+    if item_type(item) == "decision" {
+        chips.extend(decision_chips(item));
+    }
     let schedule = if todo { read_schedule(item) } else { None };
     let label = schedule_label(schedule.as_ref(), today);
     if !label.is_empty() {
@@ -201,6 +217,37 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
     }
     if let Some(parent) = result_parent.filter(|_| !todo) {
         chips.push(Chip::new(ChipKind::Result, parent, false).title("Query result"));
+    }
+    chips
+}
+
+/// A decision's chips (DCN-05): what it waits on while open, its answer once answered, why it was withdrawn, and who asked.
+fn decision_chips(item: &Value) -> Vec<Chip> {
+    let fields = frontmatter(item);
+    let decision: Option<crate::decision::Decision> = serde_json::from_value(get(item, "decision").clone()).ok();
+    let mut chips = vec![];
+    if let Some(error) = text(fields, "deliveryError").filter(|error| !error.is_empty()) {
+        chips.push(Chip::new(ChipKind::Error, "Not delivered", true).title(error));
+    }
+    match text(fields, "status") {
+        Some("answered") => {
+            let summary = decision.as_ref().map(|decision| decision.answer_summary()).unwrap_or_default();
+            chips.push(Chip::new(ChipKind::Answered, if summary.is_empty() { "Answered".into() } else { format!("Answered: {summary}") }, true));
+        }
+        Some("withdrawn") => {
+            let reason = text(fields, "withdrawnReason").filter(|reason| !reason.is_empty());
+            chips.push(Chip::new(ChipKind::Withdrawn, reason.map_or_else(|| "Withdrawn".into(), |reason| format!("Withdrawn: {}", crate::decision::cut(reason, 48))), true));
+        }
+        _ => {
+            let count = decision.as_ref().map_or(0, |decision| decision.questions.len());
+            if count > 0 {
+                chips.push(Chip::new(ChipKind::Questions, format!("{count} question{}", if count == 1 { "" } else { "s" }), true));
+            }
+        }
+    }
+    if let Some(author) = text(fields, "author").filter(|author| !author.trim().is_empty()) {
+        let name = text(item, "authorTitle").map(str::trim).filter(|name| !name.is_empty()).unwrap_or(author);
+        chips.push(Chip::new(ChipKind::Author, name, false).title(format!("Asked by {name}")).acts(format!("Open {name}"), ChipAction::Url { url: author.to_string() }));
     }
     chips
 }

@@ -8,7 +8,7 @@ static PREDICATE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(-?)([a-zA-Z0-9_][a-zA-Z0-9_.-]*)(!=|<=|>=|:|<|>)([^\s:<>!=][^\s]*)$").unwrap());
 
 const FIELDS: &[&str] = &[
-    "type", "path", "name", "title", "id", "description", "status", "createdAt", "completedAt", "activityAt", "touchedAt", "upvotes", "assignee", "owner", "next", "url", "links", "author", "tag", "about",
+    "type", "path", "name", "title", "id", "description", "status", "createdAt", "completedAt", "activityAt", "touchedAt", "answeredAt", "deliveredAt", "upvotes", "assignee", "owner", "next", "url", "links", "author", "tag", "about",
     "schedule", "schedule.from", "schedule.by", "schedule.next", "schedule.repeat", "schedule.description", "schedule.laterCount", "reminder.at", "blocked.reason", "blocked.by", "review.ask",
     "query", "sort", "group", "order", "blocked", "review", "actionable", "due", "assigned", "owned", "scheduled", "reminder", "booked", "dot", "log", "directory", "linked-from",
 ];

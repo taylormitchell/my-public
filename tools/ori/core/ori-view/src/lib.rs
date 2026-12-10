@@ -6,6 +6,7 @@ mod chips;
 mod commands;
 mod creation;
 mod dates;
+pub mod decision;
 mod fields;
 pub mod files;
 mod json;
