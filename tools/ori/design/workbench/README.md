@@ -42,10 +42,13 @@ What each skin cannot match, also shown under its frame.
 
 ## Run or stop
 
-`run.sh` serves it on my-pc on port 8456, behind `tailscale serve --https=8455`, and starts `server.ts` again whenever it exits (Bun has segfaulted it). my-pc has no lingering systemd user manager (it stops when no session is open), so a `systemd-run --user` unit does not survive; nothing starts the workbench after WSL restarts.
+The systemd user service `ori-workbench` serves it on my-pc on port 8456, behind `tailscale serve --https=8455`. Its unit is `ori-workbench.service` here, copied to `~/.config/systemd/user/` and enabled; it restarts on any exit (Bun has segfaulted it), and since linger is on for taylormitchell it starts with WSL.
 
 ```bash
-setsid nohup ~/my/tools/ori/design/workbench/run.sh > /dev/null 2>&1 < /dev/null &   # start (log: /tmp/ori-workbench.log)
-pkill -f workbench/run.sh; pkill -f "bun server.ts$"                                 # stop; start again after changing server.ts (static files are read live)
-tailscale serve --https=8455 off                                                    # remove the tailnet entry
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+systemctl --user status ori-workbench
+systemctl --user restart ori-workbench         # after changing server.ts (static files are read live)
+journalctl --user -u ori-workbench -n 50       # its log
+cp ori-workbench.service ~/.config/systemd/user/ && systemctl --user daemon-reload   # after changing the unit
+tailscale serve --https=8455 off               # remove the tailnet entry
 ```

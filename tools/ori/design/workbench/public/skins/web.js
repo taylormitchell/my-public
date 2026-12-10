@@ -59,7 +59,8 @@ function build(input) {
       let main;
       if (!phone) main = `<div class="item-main desktop-main">${p.walk(label, node)}${meta}${quiet.length || of("open-control").length ? `<span class="row-hover">${quiet.length ? `<span class="quiet-chips">${p.walk(quiet, node)}</span>` : ""}${p.walk(of("open-control"), node)}</span>` : ""}</div>`;
       else if (v.type === "todo") main = `<div class="item-main todo-main"><button type="button" class="todo-open" ${p.act(label[0]?.action)}></button>${p.walk(label, node)}${meta}</div>`;
-      else main = `<button type="button" class="item-main" ${p.act(label[0]?.action)}>${p.walk(label, node)}${meta}</button>`;
+      // Web nests the label's button in this one through React; an HTML string can't (the parser closes the outer button), so it is a div.
+      else main = `<div class="item-main" role="button" ${p.act(label[0]?.action)}>${p.walk(label, node)}${meta}</div>`;
       return `<div class="row item type-${v.type}${deferred}${cur}${phone ? "" : " openable"}" ${p.stamp(node)} ${p.act(node.action)} data-row-key="${esc(node.key)}" ${indent(row?.depth ?? 0)} tabindex="0">${p.walk(of("gutter"), node)}${p.walk(before, node)}${main}${p.walk(trailing, node)}</div>`;
     },
     "group-heading": (n, p) => `<button type="button" class="group-label" ${p.stamp(n)} ${p.act(n.action)} aria-expanded="${!n.collapsed}"><span class="fold">${icon("chevron", 14)}</span>${esc(n.label || "(none)")}<span class="count">${n.count ?? ""}</span></button>`,
