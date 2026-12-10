@@ -15,6 +15,7 @@ import { TodoStateShape } from "../ui/TodoStateShape";
 import { itemState } from "../../../client/view";
 import { remoteFilePath } from "../../../shared/remote-file";
 import { variantFormat, variantType } from "../../lib/components";
+import { DecisionGlyph } from "../decision/DecisionGlyph";
 import type { Stamp } from "./ScreenRow";
 
 function chipAction(open: () => void, title: string, label = title) {
@@ -88,15 +89,15 @@ export function ItemGlyph({ row, opens, stamp, press }: { row: ItemRow; opens: b
         : item.type === "link" || item.type === "symlink"
         ? "link"
         : "file";
-  const { signal, activity } = itemState(item);
-  const shape = signal ? <SessionStateShape signal={signal} /> : <TypeIcon item={item} name={icon} size={17} />;
+  const { signal, activity, decision } = itemState(item);
+  const shape = signal ? <SessionStateShape signal={signal} /> : decision ? <DecisionGlyph status={decision} size={15} /> : <TypeIcon item={item} name={icon} size={17} />;
   if (opens) {
     return (
       <button
         type="button"
         className="glyph type-icon open-icon"
         data-component="glyph"
-        data-variant={`type:${variantType(item.type)}`}
+        data-variant={`type:${variantType(item.type)}${decision ? ` state:${decision}` : ""}`}
         data-action="item.open"
         {...stamp}
         title={activity}

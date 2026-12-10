@@ -14,7 +14,7 @@ export const variantPath = (path: string): string => path.replace(/[%|\s]/g, (c)
 export const variantFormat = (label: string): string => (/\d/.test(label) ? "absolute" : "relative");
 
 /** An item's type as a component variant: a file's extension (`md`, `json`) is a file. */
-export const variantType = (type: string): string => ["todo", "folder", "query", "link", "symlink", "error"].includes(type) ? type : "file";
+export const variantType = (type: string): string => ["todo", "folder", "query", "link", "symlink", "error", "decision"].includes(type) ? type : "file";
 
 function setToken(element: Element | null | undefined, token: string, on: boolean): void {
   if (!(element instanceof HTMLElement)) return;
