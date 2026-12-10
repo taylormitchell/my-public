@@ -1,23 +1,25 @@
 // The one client core every skin draws from: the committed ori-view wasm builds the page's rows and screen tree from the
 // engine's data, one shared UI state holds what the user did, and `dispatch` runs a node's typed Action once for every skin.
-import init, { View } from "/ori_view.js";
-import { buildIndex } from "/docs.js";
+import init, { View } from "./ori_view.js";
+import { buildIndex } from "./docs.js";
 
-await init({ module_or_path: "/ori_view_bg.wasm" });
+export const API = "/api/workbench";
+
+await init({ module_or_path: "./ori_view_bg.wasm" });
 const view = new View();
 
 const PALETTE = ["#ff375f", "#0a84ff", "#30d158", "#ff9f0a", "#bf5af2", "#64d2ff", "#ffd60a", "#ac8e68", "#5e5ce6", "#ff453a", "#66d4cf", "#e5a00d", "#8944ab", "#32ade6", "#a2845e", "#34c759", "#ff6482", "#7d7aff", "#e0457b", "#30b0c7"];
 export const knowledge = { mapping: { components: {}, scenes: {} }, docs: [], index: null };
 export const componentId = (name) => name.toLowerCase().replaceAll(" ", "-");
 export async function reloadKnowledge() {
-  const [mapping, docs] = await Promise.all([fetch("/components.json", { cache: "no-store" }).then((r) => r.json()), fetch("/wb/docs").then((r) => r.json())]);
+  const [mapping, docs] = await Promise.all([fetch("./components.json", { cache: "no-store" }).then((r) => r.json()), fetch(`${API}/wb/docs`).then((r) => r.json())]);
   Object.entries(mapping.components).forEach(([, c], i) => { c.color ??= PALETTE[i % PALETTE.length]; });
   knowledge.mapping = mapping;
   knowledge.docs = docs.files;
   knowledge.index = buildIndex(docs.files);
 }
 export async function saveDoc(path, content) {
-  const response = await fetch("/wb/docs/save", { method: "POST", body: JSON.stringify({ path, content }) });
+  const response = await fetch(`${API}/wb/docs/save`, { method: "POST", body: JSON.stringify({ path, content }) });
   const json = await response.json();
   if (!json.ok) throw new Error(json.error);
   await reloadKnowledge();
@@ -65,7 +67,7 @@ function resolveItem(ref) {
 }
 
 async function api(path, body) {
-  const response = await fetch(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+  const response = await fetch(`${API}${path}`, { method: "POST", body: JSON.stringify(body ?? {}) });
   const json = await response.json();
   if (!response.ok || json.ok === false) throw new Error(json.error ?? response.statusText);
   return json;
@@ -152,7 +154,7 @@ async function watchChanges() {
   const client = `workbench-${Math.random().toString(36).slice(2)}`;
   for (;;) {
     try {
-      const response = await fetch("/api/changes/poll", { method: "POST", headers: { "content-type": "application/json", "x-ori-client": client }, body: JSON.stringify(after === undefined ? {} : { after }) });
+      const response = await fetch(`${API}/changes/poll`, { method: "POST", headers: { "content-type": "application/json", "x-ori-client": client }, body: JSON.stringify(after === undefined ? {} : { after }) });
       const { revision, changed } = await response.json();
       if (after !== undefined && changed) await reload();
       after = revision;

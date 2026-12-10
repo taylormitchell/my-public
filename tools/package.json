@@ -5,6 +5,7 @@
   "workspaces": [
     "./*",
     "./ori/core",
+    "./ori/design/workbench",
     "./ori/src/desktop"
   ],
   "overrides": {

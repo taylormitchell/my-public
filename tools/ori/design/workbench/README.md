@@ -2,8 +2,10 @@
 
 The workbench where Taylor designs Ori across platforms with an agent. How agents use it when building a real client is in [../AGENTS.md](../AGENTS.md). One page shows any combination of four skins side by side: the macOS app, Ori web desktop, Ori web phone and the iOS app. Each skin is a web rendering of that platform's look and layout. All four draw the same sample workspace from the same Rust core, so a press in one skin changes the others within a second. A docs panel renders and edits Ori's behavior docs in [../behavior](../behavior/README.md) in place. What's settled here is recorded in the behavior docs and applied to Ori web, which the native apps follow.
 
-- URL: https://my-pc.tailc0f1bc.ts.net:8455/
-- Server: `server.ts` (Bun, port 8456, behind `tailscale serve --https=8455`). It seeds a workspace in `/tmp/ori-workbench/my`, runs one Ori engine on it and serves Ori's API under `/api/`, the workbench's own API under `/wb/`, the committed `ori-view` wasm, and Ori web's built stylesheet (built into `tools/ori/.e2e/workbench-web` at start whenever web's sources are newer). Agent sessions on two todos are faked in the engine's answers, so their glyphs show an agent's state in every skin. "Reset data" reseeds.
+- URL: https://workbench.taylors.tech/ (tailnet only, like every `*.taylors.tech` app; my-server hosts it as the app-server app `workbench`)
+- API: `api.ts`, the app's handler. It seeds a throwaway sample workspace in `$TMPDIR/ori-workbench/my` when it starts and on Reset, runs one Ori engine on it and serves Ori's API under `/api/workbench/` and the workbench's own API under `/api/workbench/wb/`. Agent sessions on two todos are faked in the engine's answers, so their glyphs show an agent's state in every skin. "Reset data" reseeds.
+- Static: `stage.ts` gathers `public/`, `components.json`, the committed `ori-view` wasm and Ori web's built stylesheet (`web.css`, taken from Ori's own `dist/web` when it is current, else built into `tools/ori/.e2e/workbench-web`) into `dist/`. The page's own files are fetched by relative path; the API is the one constant `API` in `public/core.js`.
+- Docs Save writes `../behavior/` in the checkout the handler runs from. On my-server that is the live repo, so a Save there is committed by my-sync like any edit.
 
 ## How it works
 
@@ -32,7 +34,7 @@ What each skin cannot match, also shown under its frame.
 ## Files
 
 - `components.json`: the component catalogue (ORI-183). Each component names a glossary term (or a definition when no term fits), `web: true` when Ori web stamps it, governing contract IDs, PA rows, variants and aliases. Its ids are the `data-component` values the skins stamp from the tree. Edit it and reload the page.
-- `server.ts`: the seeded workspace, the Ori engine and the `/wb/` API (snapshot, act, reset, docs, web-css).
+- `api.ts`: the app-server handler: the seeded workspace, the Ori engine and the `/wb/` API (snapshot, act, reset, docs, docs save). `stage.ts`: builds the static folder. `deploy.ts`: publishes both. `server.ts`: the local dev server.
 - `public/index.html`, `host.js`, `host.css`: the page, the skin picker, scaling, the overlay switch and the docs panel.
 - `public/core.js`: the shared client core and dispatcher. `public/docs.js`: the Markdown renderer and the index of contracts, glossary terms and PA rows.
 - `public/skin.html`, `skin.js`: the page one skin frame loads: render, press delegation, overlay boxes.
@@ -40,15 +42,8 @@ What each skin cannot match, also shown under its frame.
 - `ref/`: web and iOS reference captures. `screenshots/`: earlier shots up to `v7`, and `v8` for this workbench.
 - `../behavior/`: the behavior docs the panel renders and saves, read live.
 
-## Run or stop
+## Deploy and dev loop
 
-The systemd user service `ori-workbench` serves it on my-pc on port 8456, behind `tailscale serve --https=8455`. Its unit is `ori-workbench.service` here, copied to `~/.config/systemd/user/` and enabled; it restarts on any exit (Bun has segfaulted it), and since linger is on for taylormitchell it starts with WSL.
+`@my/ori-workbench` (this folder's `package.json`) is auto-applied on my-server: a landed change here, or to Ori's `src/web`, `src/client`, `src/shared` or `src/server`, runs `deploy.ts`, which publishes the API (`publishApi`) and the staged static folder (`publishStatic`) as the app `workbench`. Ori's own apply, which it depends on, builds `dist/web` first. To apply by hand on my-server: `ssh my-server 'cd ~/my/tools/ori/design/workbench && bun run apply'`.
 
-```bash
-export XDG_RUNTIME_DIR=/run/user/$(id -u)
-systemctl --user status ori-workbench
-systemctl --user restart ori-workbench         # after changing server.ts (static files are read live)
-journalctl --user -u ori-workbench -n 50       # its log
-cp ori-workbench.service ~/.config/systemd/user/ && systemctl --user daemon-reload   # after changing the unit
-tailscale serve --https=8455 off               # remove the tailnet entry
-```
+To iterate locally, run `bun server.ts` here (port 8456, or `PORT=`) and open `http://127.0.0.1:8456/`. It serves the same page and handler on one origin; reloading the page restages the static files, and a change to `api.ts` needs a restart. Use a different `MOCK_WORKSPACE` if another copy runs on the machine.

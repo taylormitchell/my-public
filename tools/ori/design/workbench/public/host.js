@@ -1,5 +1,5 @@
-import { renderDoc, renderInline, relatedPassages, paSides, slug } from "/docs.js";
-import { model, subscribe, dispatch, back, goto, setCursor, closeMenu, resetData, knowledge, saveDoc, colorOf, componentId } from "/core.js";
+import { renderDoc, renderInline, relatedPassages, paSides, slug } from "./docs.js";
+import { model, subscribe, dispatch, back, goto, setCursor, closeMenu, resetData, knowledge, saveDoc, colorOf, componentId } from "./core.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -42,7 +42,7 @@ function layout() {
     const [w, h] = SIZES[skin.id];
     const card = document.createElement("div");
     card.className = "skin-card";
-    card.innerHTML = `<div class="caption">${esc(skin.name)}</div><div class="skin-box" style="width:${w * scale}px;height:${h * scale}px"><iframe title="${esc(skin.name)}" src="/skin.html?skin=${skin.id}" style="width:${w}px;height:${h}px;transform:scale(${scale})"></iframe></div><details class="gaps"><summary>Gaps</summary>${esc(skin.gaps)}</details>`;
+    card.innerHTML = `<div class="caption">${esc(skin.name)}</div><div class="skin-box" style="width:${w * scale}px;height:${h * scale}px"><iframe title="${esc(skin.name)}" src="./skin.html?skin=${skin.id}" style="width:${w}px;height:${h}px;transform:scale(${scale})"></iframe></div><details class="gaps"><summary>Gaps</summary>${esc(skin.gaps)}</details>`;
     stage.append(card);
     frames.set(skin.id, { card, iframe: card.querySelector("iframe"), win: null });
   }

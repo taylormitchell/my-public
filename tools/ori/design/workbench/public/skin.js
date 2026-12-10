@@ -1,7 +1,7 @@
 // The page every skin frame loads: `?skin=<id>` picks a skin module, `update(model, host)` draws it, and a press anywhere sends the node's Action to the host.
-import { colorOf } from "/core.js";
+import { colorOf } from "./core.js";
 const params = new URLSearchParams(location.search);
-const skin = (await import(`/skins/${params.get("skin")}.js`)).default;
+const skin = (await import(`./skins/${params.get("skin")}.js`)).default;
 const { host } = window.parent.workbench;
 document.title = skin.name;
 
@@ -9,8 +9,7 @@ const style = document.createElement("style");
 style.textContent = skin.css ?? "";
 const links = [];
 if (skin.webCss) {
-  const { href } = await (await fetch("/wb/web-css")).json();
-  const text = await (await fetch(href)).text();
+  const text = await (await fetch("./web.css")).text();
   const media = text.replace(/@media not all and \(hover: hover\) and \(pointer: fine\)/g, skin.input === "touch" ? "@media all" : "@media not all").replace(/@media \(hover: hover\) and \(pointer: fine\)/g, skin.input === "touch" ? "@media not all" : "@media all");
   const sheet = document.createElement("style");
   sheet.textContent = media;

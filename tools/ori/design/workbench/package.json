@@ -1,0 +1,20 @@
+{
+  "name": "@my/ori-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ori design workbench at workbench.taylors.tech",
+  "scripts": {
+    "auto-apply:info": "auto-apply-info --id ori-workbench --host my-server --depends app-server --depends ori --watch ./ --watch @my/ori:src/web/ --watch @my/ori:src/client/ --watch @my/ori:src/shared/ --watch @my/ori:src/server/ --ignore dist/ --ignore screenshots/ --ignore ref/",
+    "apply:impl": "bun install && bun deploy.ts",
+    "apply": "apply-package",
+    "deploy": "deploy-package",
+    "dev": "bun server.ts"
+  },
+  "dependencies": {
+    "@my/app-server": "workspace:*",
+    "@my/deploy-shared": "workspace:*",
+    "@my/ori": "workspace:*",
+    "hono": "^4.0.0"
+  }
+}
