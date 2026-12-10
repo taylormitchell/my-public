@@ -19,6 +19,7 @@ const NO_ZOOM: DirectoryZoom[] = [];
 
 const loadFileContents = () => import("../components/page/FileContents").then((module) => ({ default: module.FileContents }));
 const FileContents = lazy(loadFileContents);
+const DecisionPage = lazy(() => import("../components/decision/DecisionPage").then((module) => ({ default: module.DecisionPage })));
 const CommentPage = lazy(() => import("../components/comments/CommentPage").then((module) => ({ default: module.CommentPage })));
 // The markdown and YAML parsers load after startup, so the first file opens without waiting for them.
 setTimeout(() => void loadFileContents(), 2000);
@@ -43,6 +44,7 @@ export function ItemPage({ path }: { path: string }) {
   }, [directory, path, section]);
   if (!item) return null;
   if (item.type === "comment") return <Suspense fallback={<p className="page-note">Loading…</p>}><CommentPage path={path} /></Suspense>;
+  if (item.type === "decision") return <Suspense fallback={<p className="page-note">Loading…</p>}><DecisionPage path={path} /></Suspense>;
   return (
     <article className="item-page" data-component="page" data-variant={`kind:${item.type === "todo" ? "todo" : isDirectoryItem(item) ? "folder" : "file"} state:${queryError || item.type === "error" ? "error" : "ideal"}`}>
       {htmlPreview ? null : section ? sectionHeading ? <header className="page-header"><SectionHeading scope={section} /></header> : null : <PageHeader item={item} />}

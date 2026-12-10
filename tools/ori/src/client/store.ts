@@ -2,6 +2,7 @@ import type { InteractionSummary } from "./interaction-timing";
 import type { CommandUseSummary } from "./command-usage";
 import type {
   OriFileReplaceBlankData,
+  OriDecisionsUpdateData,
   OriFileShiftManyResponse,
   OriFileConvertToTodosResponse,
   OriClient,
@@ -420,6 +421,8 @@ export interface OriStoreState {
   reconcileRowSelection(rows: SelectionRow[]): void;
   selectedRows(rows: SelectionRow[]): SelectionRow[];
   setClipboard(clipboard: OriClipboard | null): void;
+  /** Answers, sends, reopens or withdraws a decision (DCN-03); the change is written to its file and is one undo step. */
+  decide(path: string, change: OriDecisionsUpdateData["body"]["change"]): Promise<OriItem | null>;
   updateFileContent(
     path: string,
     body: string,
@@ -3703,6 +3706,19 @@ export function createOriStore(
         } catch (error) {
           set({ error: formatError(error), status: formatError(error) });
           return false;
+        }
+      },
+
+      decide: async (path, change) => {
+        try {
+          const item = await runHistoryMutation(`Answer /${path}`, (options) => client.ori.decisions.update({ path, change }, options));
+          mergeItems([item]);
+          await reloadAfterMutation(undefined, [path]);
+          set({ error: null });
+          return item;
+        } catch (error) {
+          set({ error: formatError(error), status: formatError(error) });
+          return null;
         }
       },
 

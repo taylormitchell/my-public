@@ -2050,6 +2050,37 @@ body.dragging-tab * {
   color: var(--accent);
 }
 
+/* DCN-05, DCN-06: what an open decision waits on, its answer, and why it was withdrawn. */
+.chip.decisions,
+.chip.decision-questions {
+  background: color-mix(in srgb, var(--folder) 14%, transparent);
+  color: color-mix(in srgb, var(--folder) 80%, var(--text));
+}
+
+.chip.decision-answered {
+  background: color-mix(in srgb, var(--todo) 12%, transparent);
+  color: var(--todo);
+}
+
+.decision-glyph {
+  flex: none;
+}
+
+.decision-glyph.open {
+  fill: none;
+  stroke: var(--folder);
+}
+
+.decision-glyph.answered {
+  fill: var(--text-dim);
+  stroke: var(--text-dim);
+}
+
+.decision-glyph.withdrawn {
+  fill: none;
+  stroke: var(--text-faint);
+}
+
 .chip.reply[role="link"] {
   cursor: pointer;
 }
