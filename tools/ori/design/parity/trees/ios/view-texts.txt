@@ -6,10 +6,10 @@
   - disclosure [state:closed] (toggle)
 - item (click)
   - glyph [state:blocked type:todo] (todo.toggle)
-  - disclosure [state:closed] (toggle)
 - item
 - item (click)
   - disclosure [state:closed] (toggle)
 - item (click)
+- item
 - item
 - item

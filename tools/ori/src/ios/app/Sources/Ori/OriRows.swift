@@ -61,14 +61,14 @@ struct OriRow: Identifiable {
         case heading(OriItem, level: Int, folded: Bool, key: DisclosureKey)
         case text(OriItem, key: DisclosureKey)
         case item(ItemRow)
-        case filtered(count: Int, revealed: Bool, collection: String)
-        case group(label: String, count: Int, collapsed: Bool, page: String)
+        case filtered
+        case group
         case loading(path: String)
         case failure(path: String, message: String)
         case note(String)
-        case preview(String)
+        case preview
         case showMore(count: Int)
-        case commentsHeading(path: String, count: Int, collapsed: Bool)
+        case commentsHeading
         case commentAdd(path: String)
         case comment(OriComment)
         case commentsOlder(path: String, count: Int)
@@ -81,6 +81,8 @@ struct OriRow: Identifiable {
     let kind: Kind
     /// The page the row was built for, which placement answers over.
     var page = RowPage(path: "", zoom: nil)
+    /// The row's part of the page's screen tree: which parts it has and what a press on each runs; nil for rows the tree does not describe.
+    var node: ScreenNode?
 
     var todo: TodoRowState? {
         if case .item(let row) = kind { return row.todo }
@@ -155,22 +157,6 @@ struct ItemRow {
     let expandable: Bool
     let expanded: Bool
     let todo: TodoRowState?
-    var chips: [RowChip] = []
-}
-
-/// One of a row's chips (PRE-04) as `ori-view` decides it: its kind, what it reads, its tooltip, and whether it shows without hover. A phone row draws only an unread reply.
-struct RowChip: Hashable {
-    let kind: String
-    let text: String
-    let title: String?
-    let standing: Bool
-
-    init(_ json: [String: Any]) {
-        kind = json["kind"] as? String ?? ""
-        text = json["text"] as? String ?? ""
-        title = json["title"] as? String
-        standing = json["standing"] as? Bool ?? false
-    }
 }
 
 struct OriFailure {
@@ -217,11 +203,12 @@ final class RowSource {
     /// The rows of `path`'s page; `zoom` cuts them to the section under a heading. `drafts` are the drafts to place among
     /// them, as `ori-view`'s `place` takes them, given the entries the page's top level shows.
     func page(_ path: String, data: RowData, zoom: (heading: String, level: Int)? = nil, drafts: (Set<String>) -> [[String: Any]] = { _ in [] }) -> [OriRow] {
-        let raw = rawRows(path, data: data, zoom: zoom)
+        let (raw, tree) = built(path, data: data, zoom: zoom)
         let page = RowPage(path: path, zoom: zoom)
         func row(_ raw: [String: Any]) -> OriRow? {
-            var row = OriRow(raw: raw, data: data)
-            row?.page = page
+            guard var row = OriRow(raw: raw, data: data) else { return nil }
+            row.page = page
+            row.node = tree.rows[row.id]
             return row
         }
         let shown = Set(raw.filter { $0["depth"] as? Int == 0 && ["item", "text-item"].contains($0["kind"] as? String) }.compactMap { $0["entryPath"] as? String })
@@ -235,14 +222,18 @@ final class RowSource {
         }
     }
 
-    /// The rows of `path`'s page as `ori-view` builds them, before they are resolved to the Swift items.
-    func rawRows(_ path: String, data: RowData, zoom: (heading: String, level: Int)? = nil) -> [[String: Any]] {
+    /// The rows of `path`'s page as `ori-view` builds them, before they are resolved to the Swift items, and the page's screen tree, which a touch client's build answers beside them.
+    func built(_ path: String, data: RowData, zoom: (heading: String, level: Int)? = nil) -> (rows: [[String: Any]], tree: ScreenTree) {
         var options = pageOptions(RowPage(path: path, zoom: zoom), data: data)
         options["mode"] = "page"
+        options["screen"] = ["client": ["platform": "ios", "input": "touch"], "ui": ["metadataFlipped": false]] as [String: Any]
         guard let body = try? JSONSerialization.data(withJSONObject: options), let text = try? core.rows(page: storePage(path, data: data), options: String(decoding: body, as: UTF8.self)),
-              let json = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], let raw = json["rows"] as? [[String: Any]] else { return [] }
-        return raw
+              let json = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], let raw = json["rows"] as? [[String: Any]],
+              let tree = try? JSONDecoder().decode(Built.self, from: Data(text.utf8)) else { return ([], ScreenTree()) }
+        return (raw, ScreenTree(tree.screen))
     }
+
+    private struct Built: Decodable { let screen: ScreenNode }
 
     /// What `ori-view` answers to a placement request for the rows of `page`; the requests are `ori-view`'s `placement` calls (`structure`, `hosts`, `carried`, `drag-candidates`, `drop`, `flat-drag`, `flat-drop`).
     func placement(_ page: RowPage, data: RowData, selected: [String] = [], _ request: [String: Any]) -> Data? {
@@ -371,16 +362,15 @@ extension OriRow {
             let host = raw["resultOf"] as? String
             let disclosure = DisclosureKey(hostKind: host == nil ? "directory" : "query", hostPath: host ?? directory, path: text("entryPath"))
             let todo = (raw["todo"] as? [String: Any]).map(TodoRowState.init)
-            let chips = (raw["chips"] as? [[String: Any]] ?? []).map(RowChip.init)
-            self = make(.item(ItemRow(item: item, entryPath: text("entryPath"), symlink: raw["symlink"] as? Bool ?? false, key: disclosure, expandable: raw["expandable"] as? Bool ?? false, expanded: raw["expanded"] as? Bool ?? false, todo: todo, chips: chips)))
-        case "filtered": self = make(.filtered(count: raw["count"] as? Int ?? 0, revealed: raw["revealed"] as? Bool ?? false, collection: text("collectionPath")))
-        case "group": self = make(.group(label: text("label"), count: raw["count"] as? Int ?? 0, collapsed: raw["collapsed"] as? Bool ?? false, page: text("pagePath")))
+            self = make(.item(ItemRow(item: item, entryPath: text("entryPath"), symlink: raw["symlink"] as? Bool ?? false, key: disclosure, expandable: raw["expandable"] as? Bool ?? false, expanded: raw["expanded"] as? Bool ?? false, todo: todo)))
+        case "filtered": self = make(.filtered)
+        case "group": self = make(.group)
         case "loading": self = make(.loading(path: String(key.dropFirst("loading:".count))))
         case "expansion-error": self = make(.failure(path: text("path"), message: text("message")))
         case "detail": self = make(.note(raw["label"] as? String == "" ? text("value") : "\(text("label")): \(text("value"))"))
-        case "preview": self = make(.preview(text("line")))
+        case "preview": self = make(.preview)
         case "show-more": self = make(.showMore(count: raw["count"] as? Int ?? 0))
-        case "comments-heading": self = make(.commentsHeading(path: directory, count: raw["count"] as? Int ?? 0, collapsed: raw["collapsed"] as? Bool ?? true))
+        case "comments-heading": self = make(.commentsHeading)
         case "comment-add": self = make(.commentAdd(path: directory))
         case "comments-older": self = make(.commentsOlder(path: directory, count: raw["count"] as? Int ?? 0))
         default: return nil

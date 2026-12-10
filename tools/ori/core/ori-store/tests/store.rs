@@ -68,6 +68,11 @@ fn reads_only_what_it_does_not_hold() {
     let screened = store.build(&page, asked).unwrap();
     assert_eq!((plain.screen.is_none(), screened.rows == plain.rows, screened.options == plain.options), (true, true, true));
     assert_eq!(screened.screen.as_ref().map(|screen| screen.children.len()), Some(3), "the page's identity line, its closed drawer and its contents");
+    let mut asked = options(&page);
+    asked["screen"] = json!({ "client": { "input": "touch" } });
+    let text = store.rows(&page, asked).unwrap();
+    let answer: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!((answer["rows"] == json!(plain.rows), answer["screen"]["component"].as_str()), (true, Some("page")), "rows carry the tree when asked, as `build` does");
 
     page.expanded.insert("directory:a:entry:a/one".into(), "a/one".into());
     assert_eq!(load(&mut store, &client, &page), 2, "the expanded row's item and listing");

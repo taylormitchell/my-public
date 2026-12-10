@@ -644,10 +644,14 @@ impl Store {
         Ok(Built { item, rows, screen, fields, content, view_state, options })
     }
 
-    /// `build`'s rows alone, as `ori-view` answers them (`{"rows": [...]}`), for a client that decodes them itself (iOS).
-    pub fn rows(&mut self, page: &Page, options: Value) -> Result<String> {
+    /// `build`'s rows alone, as `ori-view` answers them (`{"rows": [...]}`), for a client that decodes them itself (iOS); with `screen` in the options, `{"rows": [...], "screen": Node}`.
+    pub fn rows(&mut self, page: &Page, mut options: Value) -> Result<String> {
+        let request = options.as_object_mut().and_then(|options| options.remove("screen"));
         let (_, options, wanted) = self.prepare(page, options)?;
-        let rows = self.view.rows(&options)?;
+        let rows = match request {
+            Some(request) => self.view.screen(&options, &request.to_string())?,
+            None => self.view.rows(&options)?,
+        };
         self.evict(&wanted);
         Ok(rows)
     }

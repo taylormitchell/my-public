@@ -351,6 +351,10 @@ Taylor lifted the hold: every client draws only from the Rust core, then a new w
 - **Web header (20079):** the page header, header fields and drawer seam draw from the page node on desktop; `RowGutter.tsx` and the header's hand stamps are deleted.
 - **Header link gutters (20088):** the header's link values regained their gutter, which the header slice had dropped (the `row cursor keys` journey caught it on main).
 
-Not landed: `ios-tree` (iOS rows from the tree through `PageStore.rows`). It is rebased and saved; its Mac checks after the rebase are still to run.
+- **iOS rows (20137):** item, text and heading rows, group headings, filtered rows, previews and the Comments heading draw from the tree through `PageStore.rows`, with presses through one typed-action switch; todos without children lose their trailing chevron (PA-04).
 
 Still per client: drafts and text editing; web phone's top bar and Location sheet; section zoom; the desktop's Cards, Icons, trash and menus; iOS beyond rows; keyboard handling; navigation state. Selection still runs through the shared machine only on the desktop.
+
+## Addendum 6: iOS rows from the tree (2026-12-10)
+
+`PageStore.rows` answers `{rows, screen}` when its options carry `screen` (`ori-store`'s `Store::rows`; `build` already did). iOS asks with `client: {platform: ios, input: touch}` and draws item, text and heading rows, group headings, filtered rows, previews and the Comments heading from their nodes (`ScreenNode.swift`, `OriViews.swift`). Deleted: the per-kind part choices in `ItemRowView` (disclosure on every expandable row, the hard-coded phone chip set `PhoneChip.kinds`, `RowChip`), `ItemRow.chips`, the `count`, `revealed`, `collapsed`, `line` and `path` payloads of the `OriRow.Kind` cases it replaced, and `GroupHeader`'s own collapse logic. Behaviour changes, all the tree's touch rules (web phone's): a non-todo folder or file with contents shows its disclosure in place of its icon (PA-04); a todo's disclosure shows only when it has children or is expanded; a file row's icon opens it; a heading folds only in Document layout; a text row with contents shows a disclosure. Per client still: icons by item type, fonts, the status chooser on the glyph, swipe actions, context menus and the lift; chip taps open the row, as before.

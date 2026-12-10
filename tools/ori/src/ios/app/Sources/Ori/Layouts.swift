@@ -260,8 +260,8 @@ struct OriGridView: View {
     private var sections: [Tiles] {
         var sections = [Tiles(id: "", title: nil, count: 0)]
         for row in store.rows(path) {
-            if case .group(let label, let count, _, _) = row.kind {
-                sections.append(Tiles(id: row.id, title: label, count: count))
+            if case .group = row.kind {
+                sections.append(Tiles(id: row.id, title: row.node?.label, count: row.node?.count ?? 0))
             } else if row.depth == 0, tile(for: row) {
                 sections[sections.count - 1].rows.append(row)
             }

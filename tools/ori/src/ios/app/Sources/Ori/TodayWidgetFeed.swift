@@ -85,10 +85,11 @@ final class TodayWidgetFeed {
                 if route == "/list" { data.listings[path] = try? JSONDecoder().decode(OriListing.self, from: answer) }
             }
         }
-        return source.rawRows(TodaySnapshot.page, data: data).compactMap { raw in
+        let (rows, tree) = source.built(TodaySnapshot.page, data: data)
+        return rows.compactMap { raw in
             guard raw["depth"] as? Int == 0, let row = OriRow(raw: raw, data: data), case .item(let item) = row.kind,
                   let todo = item.todo, !todo.state.isFinished else { return nil }
-            let overdue = item.chips.first { $0.kind == "overdue" }
+            let overdue = tree.rows[row.id]?.children.compactMap(\.chip).first { $0.kind == "overdue" }
             return TodaySnapshot.Row(path: item.item.path, title: item.item.label, state: todo.state, agent: todo.agentState, overdue: overdue?.text)
         }
     }

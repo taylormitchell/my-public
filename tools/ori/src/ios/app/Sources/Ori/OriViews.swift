@@ -98,22 +98,16 @@ struct OriPageView: View {
 }
 
 private struct GroupHeader: View {
-    let id: String
-    let label: String
-    let count: Int
-    let collapsed: Bool
-    let page: String
-    @EnvironmentObject private var store: OriStore
+    let node: ScreenNode
+    let press: () -> Void
 
     var body: some View {
-        Button {
-            if collapsed { store.collapsedGroups[page, default: []].remove(id) } else { store.collapsedGroups[page, default: []].insert(id) }
-        } label: {
+        Button(action: press) {
             HStack(spacing: 6) {
-                Text(label).font(.headline).foregroundStyle(.primary)
-                Text("\(count)").foregroundStyle(.secondary)
+                Text(node.label ?? "").font(.headline).foregroundStyle(.primary)
+                Text("\(node.count ?? 0)").foregroundStyle(.secondary)
                 Spacer()
-                Disclosure(open: !collapsed)
+                Disclosure(open: !node.collapsed)
             }
             .padding(.top, 8)
             .contentShape(Rectangle())
@@ -148,33 +142,38 @@ struct OriRowView: View {
         }
     }
 
+    private func press(_ action: ScreenNode.Action?) { RowPress(store: store, nav: nav).run(action, page: row.page.path) }
+
+    private func headingRow(_ item: OriItem, _ node: ScreenNode, folded: Bool, key: DisclosureKey) -> some View {
+        let title = Text(item.headingText).font((node.arrangement.label?.level ?? 1) <= 1 ? .title2.bold() : .title3.bold())
+        return Group {
+            if let fold = node.part(.fold) {
+                Button { RowPress(store: store, nav: nav).run(fold.action, item: item, key: key) } label: {
+                    HStack { title; Spacer(); Disclosure(open: !folded) }.padding(.top, 10).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                HStack { title; Spacer() }.padding(.top, 10)
+            }
+        }
+        .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder private var content: some View {
         switch row.kind {
-        case .heading(let item, let level, let folded, let key):
-            Button { store.toggleFolded(key) } label: {
-                HStack {
-                    Text(item.headingText).font(level <= 1 ? .title2.bold() : .title3.bold())
-                    Spacer()
-                    Disclosure(open: !folded)
-                }
-                .padding(.top, 10)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isHeader)
-        case .text(let item, _):
-            InlineTextRow(item: item)
+        case .heading(let item, _, let folded, let key):
+            if let node = row.node { headingRow(item, node, folded: folded, key: key) }
+        case .text(let item, let key):
+            if let node = row.node { InlineTextRow(item: item, node: node, key: key) }
         case .item(let item):
-            ItemRowView(row: item)
-        case .filtered(let count, let revealed, let collection):
-            Button {
-                if revealed { store.revealed.remove(collection) } else { store.revealed.insert(collection) }
-            } label: {
-                FilteredRow(count: count, revealed: revealed)
+            if let node = row.node { ItemRowView(row: item, node: node) }
+        case .filtered:
+            if let node = row.node {
+                Button { press(node.action) } label: { FilteredRow(count: node.count ?? 0, revealed: node.revealed) }
+                    .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
-        case .group(let label, let count, let collapsed, let page):
-            GroupHeader(id: row.id, label: label, count: count, collapsed: collapsed, page: page)
+        case .group:
+            if let node = row.node { GroupHeader(node: node, press: { press(node.action) }) }
         case .loading(let path):
             ProgressView().frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 40).task { await store.loadExpansion(path, page: page) }
         case .failure(let path, let message):
@@ -186,27 +185,29 @@ struct OriRowView: View {
             .padding(.leading, 40)
         case .note(let text):
             Text(text).font(.subheadline).foregroundStyle(.secondary).padding(.leading, 40)
-        case .preview(let line):
-            Text(line.isEmpty ? " " : line).font(.system(.footnote, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).padding(.leading, 40)
+        case .preview:
+            Text(row.node?.line.flatMap { $0.isEmpty ? nil : $0 } ?? " ").font(.system(.footnote, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).padding(.leading, 40)
         case .showMore(let count):
             Button { store.revealedFileRows.insert(String(row.id.dropFirst("show-more:".count))) } label: {
                 Text("Show \(count) More Lines").font(.subheadline).foregroundStyle(.tint).padding(.leading, 40)
             }
             .buttonStyle(.plain)
-        case .commentsHeading(let path, let count, let collapsed):
-            Button { store.toggleExpanded(CommentsSection.key(path)) } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "bubble.left").foregroundStyle(.secondary).frame(width: 28)
-                    Text("Comments").fontWeight(.semibold)
-                    Text("\(count)").foregroundStyle(.secondary)
-                    Spacer()
-                    Disclosure(open: !collapsed)
+        case .commentsHeading:
+            if let node = row.node {
+                Button { press(node.action) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "bubble.left").foregroundStyle(.secondary).frame(width: 28)
+                        Text("Comments").fontWeight(.semibold)
+                        Text("\(node.count ?? 0)").foregroundStyle(.secondary)
+                        Spacer()
+                        Disclosure(open: !node.collapsed)
+                    }
+                    .padding(.top, 12)
+                    .contentShape(Rectangle())
                 }
-                .padding(.top, 12)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("comments-header")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("comments-header")
         case .commentAdd(let path):
             Button { presenter.sheet = .addComment(path: path) } label: {
                 HStack(spacing: 12) {
@@ -236,46 +237,89 @@ struct OriRowView: View {
     }
 }
 
+/// What a press on a part of a row's node runs, onto iOS's handlers; touch has no gutter, so the actions of its parts are not pressed here.
+@MainActor struct RowPress {
+    let store: OriStore
+    let nav: OriNav
+
+    func run(_ action: ScreenNode.Action?, item: OriItem? = nil, key: DisclosureKey? = nil, page: String = "", edit: () -> Void = {}) {
+        switch action {
+        case .completeTodo: if let item { Task { await store.toggle(item) } }
+        case .openItem, .openChip: if let item { nav.open(item) }
+        case .expand: if let key { store.toggleExpanded(key) }
+        case .foldSection: if let key { store.toggleFolded(key) }
+        case .editText: edit()
+        case .collapseGroup(let id):
+            if store.collapsedGroups[page, default: []].contains(id) { store.collapsedGroups[page, default: []].remove(id) } else { store.collapsedGroups[page, default: []].insert(id) }
+        case .revealFiltered(let collection):
+            if store.revealed.contains(collection) { store.revealed.remove(collection) } else { store.revealed.insert(collection) }
+        case .toggleComments(let path): store.toggleExpanded(CommentsSection.key(path))
+        case .toggleMetadata, .insertBelow, .addFieldBeside, .addInside, .addComment, .showMoreLines, .rowMenu, .fieldMenu, .statusMenu, .editField, .rename, nil: break
+        }
+    }
+}
+
 private struct ItemRowView: View {
     let row: ItemRow
+    let node: ScreenNode
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav
 
+    private var press: RowPress { RowPress(store: store, nav: nav) }
+
     var body: some View {
         let item = row.item
+        let line = node.arrangement
         HStack(spacing: 12) {
-            glyph.frame(width: 28)
-            Button { nav.open(item) } label: {
-                HStack(spacing: 8) {
-                    Text(item.label)
-                        .lineLimit(2)
-                        .foregroundStyle(dimmed ? .secondary : .primary)
-                    ForEach(row.chips.filter { PhoneChip.kinds.contains($0.kind) }, id: \.self) { PhoneChip(chip: $0) }
-                    Spacer(minLength: 0)
+            ForEach(Array(line.leading.enumerated()), id: \.offset) { part($1).frame(width: 28) }
+            if let label = line.label {
+                Button { press.run(label.action, item: item, key: row.key) } label: {
+                    HStack(spacing: 8) {
+                        Text(item.label)
+                            .lineLimit(2)
+                            .foregroundStyle(dimmed ? .secondary : .primary)
+                        ForEach(Array(line.trailing.enumerated()), id: \.offset) { if let chip = $1.chip { PhoneChip(chip: chip, identifier: $1.identifier(label: item.label)) } }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
                 }
-                .frame(minHeight: 32)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.label)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(item.label)
-            if row.expandable {
-                Button { store.toggleExpanded(row.key) } label: { Disclosure(open: row.expanded).contentShape(Rectangle()) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(row.expanded ? "Collapse \(item.label)" : "Expand \(item.label)")
-            }
+            ForEach(Array(line.trailing.enumerated()), id: \.offset) { part($1) }
         }
     }
 
     private var dimmed: Bool { row.todo?.deferred ?? false }
 
-    @ViewBuilder private var glyph: some View {
+    @ViewBuilder private func part(_ part: ScreenNode) -> some View {
+        switch part.component {
+        case .glyph: glyph(part)
+        case .disclosure:
+            Button { press.run(part.action, item: row.item, key: row.key) } label: { Disclosure(open: row.expanded).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(row.expanded ? "Collapse \(row.item.label)" : "Expand \(row.item.label)")
+        default: EmptyView()
+        }
+    }
+
+    @ViewBuilder private func glyph(_ part: ScreenNode) -> some View {
         let item = row.item
-        if item.isTodo {
-            GlyphControl(item: item, todo: row.todo)
-        } else if let emoji = item.emoji {
+        if part.variants["type"] == "todo" {
+            GlyphControl(item: item, todo: row.todo, identifier: part.identifier(label: item.label)) { press.run(part.action, item: item, key: row.key) }
+        } else if part.action != nil {
+            Button { press.run(part.action, item: item, key: row.key) } label: { icon(item, part).frame(height: 32).contentShape(Rectangle()) }.buttonStyle(.plain)
+        } else {
+            icon(item, part)
+        }
+    }
+
+    @ViewBuilder private func icon(_ item: OriItem, _ part: ScreenNode) -> some View {
+        if let emoji = item.emoji {
             Text(emoji)
-        } else if item.type == "decision" {
-            DecisionGlyph(status: item.decisionStatus)
+        } else if part.variants["type"] == "decision" {
+            DecisionGlyph(status: OriDecision.Status(rawValue: part.variants["state"] ?? "") ?? .open)
         } else {
             switch item.kind {
             case .folder: Image(systemName: "folder.fill").foregroundStyle(.tint)
@@ -288,10 +332,10 @@ private struct ItemRowView: View {
     }
 }
 
-/// The chips a phone row shows (PRE-04): an agent's unread reply (AGT-02) and an overdue schedule.
+/// A chip a phone row draws (PRE-04): an agent's unread reply (AGT-02) and an overdue schedule, as the tree lists them.
 private struct PhoneChip: View {
-    static let kinds: Set<String> = ["reply", "overdue"]
-    let chip: RowChip
+    let chip: ScreenNode.Chip
+    let identifier: String?
 
     private var tint: Color { chip.kind == "overdue" ? .red : .orange }
 
@@ -306,7 +350,7 @@ private struct PhoneChip: View {
         .padding(.vertical, 2)
         .background(tint.opacity(0.15), in: Capsule())
         .accessibilityLabel(chip.title.map { "\(chip.text): \($0)" } ?? chip.text)
-        .accessibilityIdentifier("chip-\(chip.kind)")
+        .accessibilityIdentifier(identifier ?? "")
     }
 }
 
@@ -314,6 +358,8 @@ private struct PhoneChip: View {
 struct GlyphControl: View {
     let item: OriItem
     var todo: TodoRowState?
+    let identifier: String?
+    let press: () -> Void
     @EnvironmentObject private var store: OriStore
 
     var body: some View {
@@ -336,15 +382,13 @@ struct GlyphControl: View {
                 .opacity(store.pending.contains(item.path) ? 0.5 : 1)
                 .frame(width: 28, height: 32)
                 .contentShape(Rectangle())
-        } primaryAction: {
-            Task { await store.toggle(item) }
-        }
+        } primaryAction: { press() }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .disabled(store.pending.contains(item.path))
         .accessibilityLabel(agent == nil ? state.label : todo?.agentLabel ?? state.label)
         .accessibilityValue(state.isFinished ? "Checked" : "Unchecked")
-        .accessibilityIdentifier("glyph-\(item.label)")
+        .accessibilityIdentifier(identifier ?? "")
     }
 }
 

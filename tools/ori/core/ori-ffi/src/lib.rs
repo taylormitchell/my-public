@@ -652,7 +652,7 @@ impl PageStore {
         Ok(())
     }
 
-    /// The page's rows built from what is held, `{"rows": [...]}`, with the row options (`ori-view`'s `Options`).
+    /// The page's rows built from what is held, `{"rows": [...]}`, with the row options (`ori-view`'s `Options`); `screen` in the options (`{client, ui}`, see `ori-view`'s `screen`) adds the page's tree, `{"rows": [...], "screen": Node}`.
     pub fn rows(&self, page: String, options: String) -> Result<String, EngineError> {
         let page = store_page(&page)?;
         self.held().store.rows(&page, parsed(&options)?).map_err(invalid)

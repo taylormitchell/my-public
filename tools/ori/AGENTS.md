@@ -39,7 +39,7 @@ behavior contracts by ID rather than restating them.
   that leaves its package; run it after adding files there.
 - Changing `core/ori-view/src/screen.rs` (the screen tree): `bun run screen` runs the screen and
   selection tests, regenerates `src/client/screen-types.ts` and rebuilds the committed wasm.
-  Web draws every row of a page's contents and its Comments section only from that tree, in every layout (`src/web/components/entries/ScreenRow.tsx` maps each part of an item or text row to React, `ScreenRows.tsx` draws the other rows and the Cards and Icons tiles, `useAction.ts` maps each action to a handler), on desktop and phone; there is no flag or second path. Drafts, editors (text, rename, content) and the page header and drawer are drawn locally.
+  Web draws every row of a page's contents and its Comments section only from that tree, in every layout (`src/web/components/entries/ScreenRow.tsx` maps each part of an item or text row to React, `ScreenRows.tsx` draws the other rows and the Cards and Icons tiles, `useAction.ts` maps each action to a handler), on desktop and phone; there is no flag or second path. Drafts, editors (text, rename, content) and the page header and drawer are drawn locally. iOS draws its item, text and heading rows, group headings, filtered rows, previews and the Comments heading from the tree (`src/ios/app/Sources/Ori/ScreenNode.swift`, `RowPress`).
 - Latency: interactions should respond within 100 ms, so request work must
   scale with what it touches, never with the workspace; see "Interaction
   latency" in [ARCHITECTURE](docs/ARCHITECTURE.md). Tests fail when a request

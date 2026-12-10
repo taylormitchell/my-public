@@ -202,8 +202,11 @@ struct SlashMenu: View {
 /// A text item edited in place (EDT-04): a tap turns the row into a multi-line field holding the item's source; Return at its end, leaving the field or the keyboard bar's Done saves. On a blank text, `/` opens the type menu (NEW-05): Text or Heading edit the same text, another type stages a replacement that `/file/replace-blank` makes when it commits with a name, one Undo step; leaving it empty keeps the blank text.
 struct InlineTextRow: View {
     let item: OriItem
+    let node: ScreenNode
+    let key: DisclosureKey
     @Environment(\.pagePath) private var page
     @EnvironmentObject private var store: OriStore
+    @EnvironmentObject private var nav: OriNav
     @ObservedObject private var typing = OriTyping.shared
     @State private var target: OriTextEditing.Target?
     @State private var text = ""
@@ -248,12 +251,20 @@ struct InlineTextRow: View {
                 }
             }
         } else {
-            Text(shown.isEmpty ? " " : shown)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { begin() }
-                .accessibilityLabel(shown.isEmpty ? "Blank text item" : shown)
-                .accessibilityHint("Edits the text")
+            HStack {
+                Text(shown.isEmpty ? " " : shown)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { RowPress(store: store, nav: nav).run(node.action, item: item, key: key, edit: begin) }
+                    .accessibilityLabel(shown.isEmpty ? "Blank text item" : shown)
+                    .accessibilityHint("Edits the text")
+                if let disclosure = node.part(.disclosure) {
+                    let open = store.disclosure[key] == .expanded
+                    Button { RowPress(store: store, nav: nav).run(disclosure.action, item: item, key: key) } label: { Disclosure(open: open).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(open ? "Collapse \(item.label)" : "Expand \(item.label)")
+                }
+            }
         }
     }
 
