@@ -71,6 +71,8 @@ final class Backends: ObservableObject {
 
     /// Set by the app: starts a Tide sync.
     var syncNow: (() -> Void)?
+    /// Set by the app: Ori wrote these paths into the replica.
+    var wroteLocally: (([String]) -> Void)?
     private var syncSoon: Task<Void, Never>?
 
     /// A sync finished. The index catches up from Tide's feed when the replica changed, and always after the first sync of a launch, since it may have been left behind while the app was closed.
@@ -83,6 +85,7 @@ final class Backends: ObservableObject {
 
     /// The Rust engine wrote `paths`. Its own index is current; Tide records them in its change journal now, and the sync that publishes them follows as for any write.
     private func rustWrote(_ paths: [String]) {
+        wroteLocally?(paths)
         wrote()
         ReminderNotifications.shared.reschedule()
         TodayWidgetFeed.shared.refreshSoon()

@@ -229,8 +229,10 @@ struct HomeView: View {
     @EnvironmentObject private var workspace: Workspace
     @EnvironmentObject private var nav: OriNav
     @EnvironmentObject private var presenter: OriPresenter
+    @Environment(\.scenePhase) private var scenePhase
     @State private var query = ""
     @State private var editMode = EditMode.inactive
+    @State private var now = Date()
 
     private func remove(_ removed: [Favourite]) {
         let paths = Set(removed.map(\.path))
@@ -250,6 +252,7 @@ struct HomeView: View {
                     Text("This iPhone has no sync token, so it does not sync. Add the token from `bun run ios:token` on my-pc.")
                 }
             }
+            SyncHealthSection(status: workspace.status, now: now)
             Section("Favourites") {
                 ForEach(store.favourites) { favourite in
                     Group {
@@ -317,6 +320,12 @@ struct HomeView: View {
         .searchBar(page: nil, plus: true, fromHome: true, hidden: editMode.isEditing)
         .refreshable { await store.loadHome() }
         .task { await store.loadHome() }
+        .task(id: scenePhase) {
+            while !Task.isCancelled {
+                now = Date()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
         .banner()
     }
 
@@ -329,6 +338,46 @@ struct HomeView: View {
             Text(emoji)
         } else {
             Image(systemName: item.isContainer ? "folder" : "doc").foregroundStyle(.tint)
+        }
+    }
+}
+
+/// Home's word that this iPhone's copy may be behind (WSP-11), and nothing while sync is healthy. A tap syncs; a failure says why.
+struct SyncHealthSection: View {
+    @EnvironmentObject private var workspace: Workspace
+    @ObservedObject var status: SyncStatus
+    let now: Date
+
+    var body: some View {
+        if let warning = status.warning(at: now) {
+            Section {
+                Button { Task { await workspace.sync("indicator") } } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(warning.title)
+                            Group {
+                                if status.syncing {
+                                    Text("Syncing…")
+                                } else if let failure = status.failure {
+                                    Text("Couldn't sync: \(failure)").lineLimit(3)
+                                } else if let detail = warning.detail {
+                                    Text(detail)
+                                }
+                            }
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        if status.syncing {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "exclamationmark.arrow.triangle.2.circlepath").foregroundStyle(.orange)
+                        }
+                    }
+                }
+                .disabled(status.syncing)
+                .accessibilityIdentifier("sync-health")
+            }
         }
     }
 }

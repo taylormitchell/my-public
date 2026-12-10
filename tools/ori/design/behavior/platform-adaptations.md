@@ -72,6 +72,7 @@ The register of intentional differences between the TUI, web desktop, and web ph
 | PA-54 | NAV-01, NAV-05, NAV-09, PRE-11, INT-05 | Tabs, split panes and their dividers, the sidebar toggle, the location bar and the selection pill are desktop only. Web phone and iOS show one page at a time, go back by swipe and Up through the page's location sheet or title menu, and act on a selection from a bottom toolbar. Why: ORI-172, ORI-185. | A phone's screen holds one page. |
 | PA-55 | SCH-12 | iOS delivers reminders as notifications on the phone, scheduled from its replica, with Complete and Remind in 1 Hour; the TUI and the web leave delivery to the server's push (SCH-07). | Only a native app can schedule notifications on its device that fire while it is closed. |
 | PA-56 | LNK-17, LNK-20 | iOS adds links, text and files shared from other apps through the system share sheet, into a chosen folder; the TUI and the web add only from inside Ori (paste, drop, the file picker, `ori add`). | Only a native app can appear in the phone's share sheet. |
+| PA-57 | WSP-11 | iOS keeps its own copy of the workspace and shows its sync health on Home; the TUI and the web read a service's checkout and show none, and the native desktop app shows only its sync dot (ORI-187). Why: ORI-198. | Only a client that holds its own copy can fall behind it. |
 
 ## Known gaps
 

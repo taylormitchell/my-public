@@ -36,6 +36,8 @@ The document text form lists a directory's visible entries as lines, and writing
 
 **WSP-09 Ignored paths.** Settings may list `ignore` patterns in `.gitignore` syntax, and `gitignore` (on by default) adds everything Git ignores when the workspace is its repository's root. Ignored paths are invisible to Ori: never listed, opened, searched, queried, or scanned for links, like `.git/` and `node_modules/`. Links inside ignored files are not rewritten when their targets move. Why: ORI-33.
 
+**WSP-11 Sync health of a device's own copy.** A client that keeps its own synced copy of the workspace says when that copy may be behind, on its Home screen and nowhere else, and shows nothing while sync is healthy. When no sync has completed for 3 hours it shows how long ago the last one did; when a change made on the device has not been sent for 15 minutes it shows how many changes are waiting, with the time of the last sync. Activating it syncs at once, shows that it is syncing, and says why when the sync fails; it goes away once a sync succeeds. A sync whose store has not answered for a minute is cancelled and run again once, so a stuck sync never holds up the syncs after it. Why: ORI-198.
+
 **WSP-10 Backend choice.** When the deployment offers several named backends, the active name is visible and Workspace settings has a Backend field to select another. Choosing one remembers it in this browser profile and reloads the whole page; the first configured backend is the default, including when a remembered name is no longer offered. State and drafts from one backend never become another's. The choice stays available when the selected service is unreachable, and the control says switching reloads Ori. With no list or one entry, no backend controls show. It is a browser preference, not a shared setting or an undo step. Why: DEC-58, ORI-82.
 
 A workspace without Git still works; outside changes are noticed only by an explicit Refresh index ([async-and-recovery.md](../patterns/async-and-recovery.md) ASY-06). A machine where only Ori writes a workspace can list it as sole-writer in its global config, and Ori then never looks for outside changes (DEC-54). Nested Git repositories are not indexed: their contents can be browsed but not queried or searched. Invalid settings on disk show as a persistent error while clients keep working with defaults.
@@ -65,3 +67,7 @@ WSP-10: The active backend name shows beside Workspace settings in the header me
 ### Web desktop
 
 WSP-04: The sidebar lists the favourites in order (PA-37).
+
+### iOS
+
+WSP-11: The phone's replica is the device's own copy (PA-57). The row sits at the top of Home, above Favourites, with an orange sync icon: "1 change not sent" with "Last synced 2 h ago" under it, or "Last synced 8 h ago" alone; while a sync runs it shows a spinner and "Syncing…", and after a failure "Couldn't sync:" and the reason. A tap syncs. The waiting changes are the paths Ori wrote on the phone; a file changed only through Files on this iPhone is sent by the next full scan and is not counted.

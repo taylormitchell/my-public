@@ -8,6 +8,8 @@ final class Telemetry: @unchecked Sendable {
     private let url = URL(string: "https://ori.taylors.tech/api/telemetry/events")!
     private let release = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
     private let machine = "iPhone \(ProcessInfo.processInfo.operatingSystemVersionString)"
+    /// Stays the same across iOS updates, unlike `machine`, so the stale-sync monitor can tell devices apart.
+    private let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? "unknown"
     private let lock = NSLock()
     private var pending: [[String: Any]] = []
     private var flushScheduled = false
@@ -21,7 +23,7 @@ final class Telemetry: @unchecked Sendable {
             "kind": "log",
             "message": String(message.prefix(4000)),
             "logger": "fresh",
-            "context": context,
+            "context": context.merging(["deviceId": deviceId]) { mine, _ in mine },
             "device": ["machine": machine],
         ]
         let schedule = lock.withLock {

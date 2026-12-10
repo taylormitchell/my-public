@@ -47,6 +47,18 @@ pub extern "C" fn ori_scan(request: *const c_char) -> *mut c_char {
     CString::new(reply.to_string()).unwrap_or_default().into_raw()
 }
 
+// Cancels the sync running now (`tide::store::cancel_requests`): it returns an error once its request in flight times out. A sync started afterwards is not affected.
+#[no_mangle]
+pub extern "C" fn ori_cancel_sync() {
+    tide::store::cancel_requests();
+}
+
+// When a sync's request last got an answer, in ms since the Unix epoch; 0 before the first.
+#[no_mangle]
+pub extern "C" fn ori_sync_answered() -> u64 {
+    tide::store::last_answer_ms()
+}
+
 #[no_mangle]
 pub extern "C" fn ori_free(text: *mut c_char) {
     if !text.is_null() {
@@ -84,6 +96,10 @@ fn sync(request: &str) -> Result<Value> {
     let started = Instant::now();
     let store = open_store(&config)?;
     let lock = acquire_lock(&config.state, "sync")?;
+    // `stall` (seconds, the simulator's `-oriSyncStall`) holds the sync here as a frozen request would, to see the app's watchdog cancel it.
+    if let Some(seconds) = request["stall"].as_u64() {
+        std::thread::sleep(std::time::Duration::from_secs(seconds));
+    }
     let fresh = !State::open(&config.state, &config.prefix)?.initialised();
     let device = if fresh { Device::init(config, store, false)? } else { Device::open(config, store)? };
     let opened = started.elapsed();

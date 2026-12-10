@@ -28,13 +28,13 @@ struct OriApp: App {
             switch phase {
             case .active:
                 Fresh.mark("foreground")
-                Telemetry.shared.log("foreground", context: ["status": workspace.status.text])
+                Telemetry.shared.log("foreground", context: workspace.status.telemetry.merging(["status": workspace.status.text]) { _, new in new })
                 Task { await workspace.syncOnForeground() }
                 ReminderNotifications.shared.reschedule()
                 TodayWidgetFeed.shared.refreshSoon()
             case .background:
                 scheduleRefresh()
-                Telemetry.shared.log("background")
+                Telemetry.shared.log("background", context: workspace.status.telemetry)
                 Telemetry.shared.flushInBackground()
             default: break
             }
@@ -59,6 +59,7 @@ struct OriApp: App {
             .task {
                 workspace.onSynced = { backends.workspaceSynced(changed: $0) }
                 backends.syncNow = { Task { await workspace.sync("write") } }
+                backends.wroteLocally = { workspace.wrote($0) }
                 ReminderNotifications.shared.start(api: backends.api(.rust)) { await workspace.sync("reminders", scan: $0) }
                 SharedItems.shared.start(api: backends.api(.rust))
                 TodayWidgetFeed.shared.start(api: backends.api(.rust))

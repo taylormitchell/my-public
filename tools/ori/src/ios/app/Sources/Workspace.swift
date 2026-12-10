@@ -20,6 +20,46 @@ enum TestMode {
 final class SyncStatus: ObservableObject {
     @Published fileprivate(set) var syncing = false
     @Published fileprivate(set) var text = "Not synced yet"
+    /// When a sync last ended without an error; nil until the first.
+    @Published fileprivate(set) var lastSynced = UserDefaults.standard.object(forKey: "lastSyncedAt") as? Date {
+        didSet { UserDefaults.standard.set(lastSynced, forKey: "lastSyncedAt") }
+    }
+    /// The paths Ori wrote here that no sync has published yet, with when each was first written.
+    @Published fileprivate(set) var unsent = (UserDefaults.standard.dictionary(forKey: "unsentWrites") as? [String: Date]) ?? [:] {
+        didSet { UserDefaults.standard.set(unsent, forKey: "unsentWrites") }
+    }
+    /// Why the last sync failed; nil after one that did not.
+    @Published fileprivate(set) var failure: String?
+
+    static let staleAfter: TimeInterval = 3 * 3600
+    static let unsentAfter: TimeInterval = 15 * 60
+
+    /// What Home says while this phone's copy may be behind (WSP-11): no completed sync for `staleAfter`, or a change not sent for `unsentAfter`. Nil while sync is healthy.
+    func warning(at now: Date) -> (title: String, detail: String?)? {
+        let synced = lastSynced.map { "Last synced \(Self.ago(now.timeIntervalSince($0)))" }
+        if let oldest = unsent.values.min(), now.timeIntervalSince(oldest) >= Self.unsentAfter {
+            return (unsent.count == 1 ? "1 change not sent" : "\(unsent.count) changes not sent", synced)
+        }
+        if let lastSynced, now.timeIntervalSince(lastSynced) >= Self.staleAfter, let synced { return (synced, nil) }
+        return nil
+    }
+
+    /// The sync health every sync, foreground and background event carries, for the stale-sync monitor in observe.
+    var telemetry: [String: Any] {
+        [
+            "unsent": unsent.count,
+            "unsentAgeMs": unsent.values.min().map { Int(Date().timeIntervalSince($0) * 1000) as Any } ?? NSNull(),
+            "lastSyncedAt": lastSynced.map { Int($0.timeIntervalSince1970 * 1000) as Any } ?? NSNull(),
+        ]
+    }
+
+    private static func ago(_ seconds: TimeInterval) -> String {
+        switch seconds {
+        case ..<3600: "\(max(1, Int(seconds / 60))) min ago"
+        case ..<(48 * 3600): "\(Int(seconds / 3600)) h ago"
+        default: "\(Int(seconds / 86400)) days ago"
+        }
+    }
 }
 
 // The replica of ~/my on this phone: a Tide device that syncs both ways, so what Ori writes here reaches the other devices and what they write reaches Ori.
@@ -52,6 +92,10 @@ final class Workspace: ObservableObject {
     private var syncStarted = Date.distantPast
     private var triggers: Set<String> = []
     private var lastHead: Int?
+    /// A sync whose store has not answered for this long is stuck: the watchdog cancels it and syncs again.
+    private static let stuckAfter: TimeInterval = 60
+    /// How long a cancelled sync has to return; past it, it is left running and the sync ends as failed.
+    private static let cancelGrace: TimeInterval = 40
     private static let scanFailed = OSAllocatedUnfairLock(initialState: false)
 
     private static let support = TestMode.directory?.appendingPathComponent("app", isDirectory: true) ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -85,6 +129,12 @@ final class Workspace: ObservableObject {
 
     private static let notSetUp = "Sync is not set up: add this iPhone's token"
 
+    /// Ori wrote `paths` here; they count as unsent until a sync that started after the write ends without an error.
+    func wrote(_ paths: [String]) {
+        let now = Date()
+        for path in paths where status.unsent[path] == nil { status.unsent[path] = now }
+    }
+
     #if targetEnvironment(simulator)
     /// The UI test runner reinstalls the app, which wipes its data, so an empty install starts from a snapshot of a synced replica and its Tide state in /tmp/ori-sim-snapshot (`my/` and `tide-state/`) when there is one, instead of pulling 440 MB again.
     private static func seedFromSnapshot() {
@@ -107,10 +157,11 @@ final class Workspace: ObservableObject {
             await withCheckedContinuation { joined.append($0) }
             return
         }
-        guard tokenSet else { status.text = Self.notSetUp; return }
+        guard tokenSet else { status.text = Self.notSetUp; status.failure = Self.notSetUp; return }
         syncing = true
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "sync") { MainActor.assumeIsolated { self.endBackgroundTask() } }
         defer { endBackgroundTask() }
+        var retried = false
         repeat {
             syncAgain = false
             let scanning = scanWanted || UserDefaults.standard.bool(forKey: "oriFullScan")
@@ -120,14 +171,28 @@ final class Workspace: ObservableObject {
             if scanning { Self.scanFailed.withLock { $0 = false } }
             status.text = "Syncing…"
             syncStarted = Date()
+            let journaled = scanning || !Self.scanFailed.withLock { $0 }
             Fresh.mark("sync start scan=\(scanning)")
-            let (reply, before, after) = await Task.detached(priority: .userInitiated) { () -> ([String: Any], Int, Int) in
+            let stall = Self.stall()
+            let call = Task.detached(priority: .userInitiated) { () -> SyncCall in
                 let before = Self.latestCursor()
-                let reply = Self.request(scan: scanning).map(Self.call) ?? ["error": Self.notSetUp]
-                return (reply, before, Self.latestCursor())
-            }.value
+                let reply = Self.request(scan: scanning, stall: stall).map(Self.call) ?? ["error": Self.notSetUp]
+                return SyncCall(reply: reply, before: before, after: Self.latestCursor())
+            }
+            let (done, stuck) = await watch(call, triggers: cause)
+            let (reply, before, after) = (done.reply, done.before, done.after)
+            if stuck, !retried {
+                retried = true
+                syncAgain = true
+                triggers.insert("watchdog")
+            }
             let moved = after != before
             if scanning || reply["fresh"] as? Bool == true { lastScan = Date() }
+            status.failure = reply["error"] as? String
+            if status.failure == nil {
+                status.lastSynced = Date()
+                if journaled { status.unsent = status.unsent.filter { $0.value >= syncStarted } }
+            }
             status.text = Self.describe(reply)
             UserDefaults.standard.set(status.text, forKey: "lastStatus")
             Fresh.mark("sync end moved=\(moved) " + String(decoding: (try? JSONSerialization.data(withJSONObject: ["timings": reply["timings"] ?? [:], "requests": reply["requests"] ?? []])) ?? Data(), as: UTF8.self))
@@ -138,7 +203,64 @@ final class Workspace: ObservableObject {
         syncing = false
         joined.forEach { $0.resume() }
         joined = []
+        // Before the background task ends: a sync that ran after the app left would otherwise log after it is suspended, and the monitor would keep seeing an unsent change until the next open.
+        await Telemetry.shared.flush()
         if Self.scanFailed.withLock({ $0 }) || Date().timeIntervalSince(lastScan) > 600 { scheduleScan() }
+    }
+
+    private struct SyncCall: @unchecked Sendable {
+        let reply: [String: Any]
+        let before: Int
+        let after: Int
+    }
+
+    /// Waits for a sync's call. When the store has not answered for `stuckAfter` (a request iOS froze, or one that never ends), it cancels the call, which then fails once its request in flight times out; a call that has still not returned `cancelGrace` later is left running and the sync ends as failed, so a frozen sync never holds up the ones after it. Either way the caller syncs again once.
+    private func watch(_ call: Task<SyncCall, Never>, triggers: [String]) async -> (SyncCall, stuck: Bool) {
+        while true {
+            if let done = await Self.first(call, within: 5) { return (done, false) }
+            let answered = Date(timeIntervalSince1970: Double(ori_sync_answered()) / 1000)
+            let idle = Date().timeIntervalSince(max(syncStarted, answered))
+            guard idle >= Self.stuckAfter else { continue }
+            ori_cancel_sync()
+            Fresh.mark("sync watchdog idle=\(Int(idle))")
+            let done = await Self.first(call, within: Self.cancelGrace)
+            Telemetry.shared.log("sync watchdog fired", level: "warn", context: [
+                "triggers": triggers,
+                "ms": Int(Date().timeIntervalSince(syncStarted) * 1000),
+                "idleMs": Int(idle * 1000),
+                "returned": done != nil,
+                "error": (done?.reply["error"] as? String).map { $0 as Any } ?? NSNull(),
+            ])
+            return (done ?? SyncCall(reply: ["error": "Sync was stuck for \(Int(idle)) s and did not stop"], before: -1, after: -1), true)
+        }
+    }
+
+    /// The task's value, or nil when it has not finished within `seconds`; the task keeps running either way.
+    private static func first<T: Sendable>(_ task: Task<T, Never>, within seconds: TimeInterval) async -> T? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            let resumed = OSAllocatedUnfairLock(initialState: false)
+            let resume: @Sendable (T?) -> Void = { value in
+                if resumed.withLock({ was in defer { was = true }; return !was }) { continuation.resume(returning: value) }
+            }
+            Task { resume(await task.value) }
+            Task {
+                try? await Task.sleep(for: .seconds(seconds))
+                resume(nil)
+            }
+        }
+    }
+
+    /// `-oriSyncStall <seconds>` in the simulator holds the launch's first sync that long, as a frozen request would, to see the watchdog cancel it.
+    private static var stalled = false
+    private static func stall() -> Int? {
+        #if targetEnvironment(simulator)
+        let seconds = UserDefaults.standard.integer(forKey: "oriSyncStall")
+        guard seconds > 0, !stalled else { return nil }
+        stalled = true
+        return seconds
+        #else
+        return nil
+        #endif
     }
 
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
@@ -177,6 +299,7 @@ final class Workspace: ObservableObject {
             "timings": reply["timings"] ?? [:],
             "fresh": reply["fresh"] as? Bool ?? false,
         ]
+        context.merge(status.telemetry) { mine, _ in mine }
         if let error { context["error"] = error }
         let summary = error.map { "sync failed: \($0)" } ?? "sync \(triggers.joined(separator: "+")) to changeset \(head ?? 0), \(written) written, \(deleted) deleted, \(published) published"
         Telemetry.shared.log(summary, level: error == nil && cursors.before >= 0 && cursors.after >= 0 ? "info" : "warn", context: context)
@@ -228,13 +351,15 @@ final class Workspace: ObservableObject {
     }
 
     /// Nil without a token, outside test mode.
-    nonisolated private static func request(scan: Bool = true) -> String? {
+    nonisolated private static func request(scan: Bool = true, stall: Int? = nil) -> String? {
         var env: [String: String] = [:]
         if !TestMode.enabled {
             let token = SyncToken.current
             env = ["TIDE_R2_ACCOUNT_ID": token.account, "TIDE_R2_ACCESS_KEY_ID": token.accessKeyId, "TIDE_R2_SECRET_ACCESS_KEY": token.secretAccessKey]
         }
-        let data = try! JSONSerialization.data(withJSONObject: ["config": tideConfig(), "env": env, "scan": scan])
+        var request: [String: Any] = ["config": tideConfig(), "env": env, "scan": scan]
+        if let stall { request["stall"] = stall }
+        let data = try! JSONSerialization.data(withJSONObject: request)
         return String(decoding: data, as: UTF8.self)
     }
 
