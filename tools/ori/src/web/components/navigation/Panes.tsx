@@ -8,6 +8,7 @@ import { PaneMirror } from "../../lib/pane-mirror";
 import { Icon } from "../ui/Icon";
 import { TopBar } from "./TopBar";
 import { openSearch } from "./actions";
+import { openPathActions } from "../../lib/actions";
 
 const LivePage = createContext<ReactNode>(null);
 
@@ -99,6 +100,7 @@ function TabStrip({ pane }: { pane: Pane }) {
 
 function TabView({ pane, tab, active }: { pane: Pane; tab: Tab; active: boolean }) {
   const label = tabLabel(tab.entry);
+  const path = entryPath(tab.entry);
   return (
     <div
       className={`tab${active ? " active" : ""}`}
@@ -110,6 +112,7 @@ function TabView({ pane, tab, active }: { pane: Pane; tab: Tab; active: boolean 
       title={label}
       onPointerDown={(event) => startTabDrag(event, pane, tab)}
       onAuxClick={(event) => { if (event.button === 1) usePanes.getState().closeTab(pane.id, tab.id); }}
+      onContextMenu={path === null ? undefined : (event) => { event.preventDefault(); openPathActions(path, label); }}
     >
       <span className="tab-label">{label}</span>
       <button type="button" className="tab-close" aria-label={`Close ${label}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => usePanes.getState().closeTab(pane.id, tab.id)}>

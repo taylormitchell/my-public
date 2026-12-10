@@ -40,6 +40,8 @@ A page's address is an item path plus, for a section page, the heading's path. A
 
 **NAV-16 Open from elsewhere.** An agent, a script, or the CLI can see the clients running now and ask one to open a page. Each running client reports the page it shows, its device, whether it is on screen, and when the owner last used it. A request names a client, or goes to the one used most recently. The client runs Open with a physical route, so Back returns to the page it left, and resolves an active editor first (NAV-12). A client on screen opens the page within a few seconds; one off screen opens it when next on screen, unless five minutes pass and the request lapses. It changes nothing in the workspace, is not an undo step, and never affects another client. A request for a path that does not exist is refused. Why: ORI-154.
 
+**NAV-17 Copy path.** A tab and each path segment of the location offer Copy path in their menus (right-click). It copies the repo-relative path of the page the tab shows, or of the folder or item the segment opens, as text, and says "Copied path". The workspace root has the empty path, which copies as `.`. A zoomed section's segment and the Trash tab have no path and no menu. It is not an undo step. Why: ORI-199.
+
 ## Client profiles
 
 ### TUI
@@ -67,6 +69,7 @@ A page's address is an item path plus, for a section page, the heading's path. A
 - NAV-02, ORI-60: Favourites lists the workspace settings' favourites in order, with a dim "Right-click an item to add it" hint while empty. A row shows what its path shows (a symlink shows its target's title and icon); a favourite that no longer resolves shows dim and cannot be opened. Choosing a row opens it as a row in the page would and leaves the page's expansion alone.
 - NAV-02, ORI-60: Favourites is one keyboard tab stop; arrows move between rows and Escape returns to the page's row cursor. A row's menu has Open, Move up, Move down, and Remove from favourites. A hover × removes it, dragging within Favourites reorders, Delete or Backspace removes the focused row, and Alt+Shift with Up or Down moves it. Dragging a page row into Favourites is not offered.
 - NAV-05, NAV-09, ORI-172, ORI-179: With the design flag on, the main area holds tabs and split panes. Each pane has a tab strip, drawn as Obsidian's: the open tab has the page's colour and joins it, the others sit bare on the strip, nothing is outlined in the accent colour, and a pane that is not focused dims its open tab's text; each tab has its own page and Back and Forward (the buttons left of the location, ORI-186), and the URL is the focused tab's page. A Control or Command click on a row, an Open control, crumb, or favourite opens it in a new tab, and an Alt click or Cmd-Enter opens it to the side. Tabs drag along a strip, into another pane, or to a pane's edge to split it. A pane that is not focused shows its page live and takes input after a click focuses it. The layout comes back on reload. Without the flag the main area shows one page, and a Control or Command click on a row opens it in a new browser tab (ORI-176).
+- NAV-17, ORI-199: With the design flag on, right-clicking a tab or a location segment opens a menu with Copy path. Without it the location has no tabs and its segments have the same menu.
 
 ### Web phone
 

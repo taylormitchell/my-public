@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type MouseEvent } from "react";
 import { useOriStore } from "../../../client/store";
 import { goForward, goToPreviousEntry, openPath, openRouteSegment, openZoomScopes, revealInFolder, useLocation } from "../../lib/location";
 import { store } from "../../lib/api";
@@ -15,8 +15,10 @@ import { longPress } from "../../lib/gestures";
 import { useFileMode } from "../../lib/file-mode";
 import { commandTitle } from "../../lib/commands";
 import { commandName } from "../../../client/commands";
+import { openPathActions } from "../../lib/actions";
 
-type Crumb = { key: string; label: string; icon: IconName; current?: boolean; onClick: () => void };
+/** `path` is the folder or item a location segment stands for; a zoomed section has none. */
+type Crumb = { key: string; label: string; icon: IconName; path?: string; current?: boolean; onClick: () => void };
 
 function CrumbLabel({ crumb }: { crumb: Crumb }) {
   return <>{crumb.icon === "chain" ? <Icon name="chain" size={12} /> : null}{crumb.label}</>;
@@ -24,10 +26,12 @@ function CrumbLabel({ crumb }: { crumb: Crumb }) {
 
 /** A location segment; the current one opens the whole location when `onCurrent` is given. */
 function CrumbView({ crumb, onCurrent }: { crumb: Crumb; onCurrent?: (anchor: HTMLElement) => void }) {
-  if (crumb.current && !onCurrent) return <span className="crumb current" aria-current="location" title={crumb.label}><CrumbLabel crumb={crumb} /></span>;
+  const menu = crumb.path === undefined ? undefined : (event: MouseEvent) => { event.preventDefault(); openPathActions(crumb.path!, crumb.label); };
+  if (crumb.current && !onCurrent) return <span className="crumb current" aria-current="location" title={crumb.label} onContextMenu={menu}><CrumbLabel crumb={crumb} /></span>;
   return (
     <button
       type="button"
+      onContextMenu={menu}
       className={`crumb${crumb.current ? " current" : ""}`}
       aria-current={crumb.current ? "location" : undefined}
       aria-haspopup={crumb.current ? "dialog" : undefined}
@@ -141,6 +145,7 @@ export function TopBar() {
       key: "root",
       label: rootLabel,
       icon: "folder" as const,
+      path: "",
       onClick: () => currentPath || ancestors.length ? void openRouteSegment("", ancestors[0]?.path) : void openZoomScopes([], zoomStack[0]?.entryPath),
     }] : []),
     ...ancestors.map((level, index): Crumb => {
@@ -148,6 +153,7 @@ export function TopBar() {
       return {
         key: `${level.path}:${index}`,
         label: levelLabel(level),
+        path: level.path,
         icon: level.crossedSymlink ? "chain" : itemsByPath[level.path] ? itemIcon(itemsByPath[level.path]!) : "folder",
         current: last && !zoomStack.length,
         onClick: () => last ? void openZoomScopes([], zoomStack[0]?.entryPath) : void openRouteSegment(level.path, focusNextRouteEntry(index)),
@@ -234,7 +240,7 @@ export function TopBar() {
       </> : null}
       <nav className="crumbs" data-component="location" aria-label="Location">
         {view === "trash" ? <>
-          <button type="button" className="crumb" onClick={() => void openPath("")}>{workspaceRoot?.split("/").filter(Boolean).at(-1) ?? "Workspace"}</button>
+          <button type="button" className="crumb" onClick={() => void openPath("")} onContextMenu={(event) => { event.preventDefault(); openPathActions("", rootLabel); }}>{workspaceRoot?.split("/").filter(Boolean).at(-1) ?? "Workspace"}</button>
           <span className="crumb current" aria-current="location">Trash</span>
         </> : <>
           {crumbList.length > 4 && desktop ? <>

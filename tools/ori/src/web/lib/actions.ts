@@ -29,6 +29,11 @@ function writeClipboard(text: string, label: string): void {
   );
 }
 
+/** The menu of a tab or a location segment: Copy path, which copies the repo-relative path, `.` for the workspace root. */
+export function openPathActions(path: string, title: string): void {
+  useSheet.getState().open({ kind: "actions", title, actions: [{ label: "Copy path", run: () => writeClipboard(path || ".", "path") }] });
+}
+
 const AGENT_FIELDS = { "assign-agent": "assign", "start-agent": "start", "link-session": "link", "session-details": "assignee" } as const;
 
 const ui: ClientUi = {

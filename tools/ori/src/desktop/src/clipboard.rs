@@ -56,6 +56,12 @@ impl Tab {
         });
     }
 
+    /// Copy path from a tab or a breadcrumb: the repo-relative path as text, `.` for the workspace root.
+    pub fn copy_path(&mut self, path: &str) {
+        self.effects.push(Effect::Copy(if path.is_empty() { ".".to_owned() } else { path.to_owned() }));
+        self.status = "Copied path".into();
+    }
+
     /// Cut: the entries go to the trash with the Cut command, and the clipboard holds their records for Paste.
     pub fn cut_rows(&mut self, paths: Vec<String>) {
         let total = paths.len();

@@ -563,16 +563,26 @@ fn tab_button(s: &State, t: &Look, tab: &Tab, shown: bool, active_pane: bool) ->
         .on_secondary_press(move |s: &mut State, press: PointerPress, tx: &mut Tx| tab_menu(s, id, press, tx))
 }
 
+/// A tab's or a location segment's menu: Copy path.
+fn path_menu(id: TabId, path: String, press: PointerPress, tx: &mut Tx) {
+    tx.popup_menu(PopupMenu::new().item(PopupItem::new("copy-path", "Copy path")), press, move |s: &mut State, picked, _| {
+        if picked.is_some() { s.act(id, |tab| tab.copy_path(&path)); }
+    });
+}
+
 fn tab_menu(s: &mut State, id: TabId, press: PointerPress, tx: &mut Tx) {
     let pinned = s.tabs.get(&id).is_some_and(|tab| tab.pinned);
-    let menu = PopupMenu::new()
+    let path = s.tabs.get(&id).filter(|tab| tab.trash.is_none()).map(|tab| tab.spec.path.clone());
+    let mut menu = PopupMenu::new()
         .item(PopupItem::new("pin", if pinned { "Unpin" } else { "Pin" }))
         .item(PopupItem::new("split-right", "Split right"))
         .item(PopupItem::new("split-down", "Split down"))
         .separator()
         .item(PopupItem::new("close", "Close").enabled(!pinned))
         .item(PopupItem::new("close-others", "Close others"));
+    if path.is_some() { menu = menu.separator().item(PopupItem::new("copy-path", "Copy path")); }
     tx.popup_menu(menu, press, move |s: &mut State, picked, _| match picked {
+        Some("copy-path") => if let Some(path) = &path { s.act(id, |tab| tab.copy_path(path)); },
         Some("pin") => s.toggle_pin(id),
         Some("split-right") => { s.focus_tab(id); s.split(Edge::Right) }
         Some("split-down") => { s.focus_tab(id); s.split(Edge::Bottom) }
@@ -613,7 +623,8 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
         let last = i + 1 == levels.len() && tab.spec.zoom.is_empty();
         let shown = crumb(crumb_label(path), last).key(format!("crumb:{path}"));
         if i > 0 { crumbs = crumbs.child(slash()); }
-        crumbs = crumbs.child(link(shown, id, path.clone()));
+        let menu_path = path.clone();
+        crumbs = crumbs.child(link(shown, id, path.clone()).on_secondary_press(move |_: &mut State, press: PointerPress, tx: &mut Tx| path_menu(id, menu_path.clone(), press, tx)));
     }
     if tab.trash.is_some() { crumbs = crumbs.child(slash()).child(crumb("Trash".into(), true).key("crumb-trash")); }
     // A zoomed section's headings follow the page's crumb, each showing its own section (web's zoom crumbs).

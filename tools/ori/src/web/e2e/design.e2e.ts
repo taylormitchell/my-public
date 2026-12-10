@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "./fixtures";
 import { addressUrl } from "../../shared/address";
-import { api, entryRow, newFolder, options, selectRow } from "./helpers";
+import { api, entryRow, menuItem, newFolder, options, selectRow } from "./helpers";
 
 const desktop = () => test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
 
@@ -77,6 +77,25 @@ test.describe("design", () => {
     for (const component of await stamped(page)) seen.add(component);
 
     expect(components.filter((component) => !seen.has(component))).toEqual([]);
+  });
+
+  test("a tab and each location segment offer Copy path, which copies its path and `.` for the root", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => { (window as unknown as { copied: string }).copied = text; } } });
+    });
+    const dir = await newFolder("copy-path", ["A note"]);
+    await page.goto(`${addressUrl(dir.path)}?design=on`);
+    const copied = () => page.evaluate(() => (window as unknown as { copied: string }).copied);
+    const copyPath = async (target: ReturnType<Page["locator"]>) => {
+      await target.click({ button: "right" });
+      await menuItem(page, "Copy path").click();
+    };
+    await copyPath(page.locator(".pane.focused .tab.active"));
+    expect(await copied()).toBe(dir.path);
+    await copyPath(page.locator(".crumbs .crumb").first());
+    expect(await copied()).toBe(".");
+    await copyPath(page.locator(".crumbs .crumb").last());
+    expect(await copied()).toBe(dir.path);
   });
 
   test("tabs and panes: hidden without the design flag; with it, splits, modified clicks, Back per tab, one page live in two panes, and the layout restored", async ({ page }) => {

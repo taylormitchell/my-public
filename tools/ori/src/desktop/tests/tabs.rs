@@ -28,6 +28,30 @@ fn tabs_and_splits() {
     let second = run.rt.state.active_id().unwrap();
     run.check("Cmd-click on a row's Open opens it in a new tab after this one", second != first && path_of(&run, second) == groceries && path_of(&run, first) == PAGE && panes(&run) == [[PAGE.to_owned(), groceries.clone()]], format!("{:?}", panes(&run)));
 
+    let right_click = |run: &mut Run, key: &str| {
+        let (x, y) = run.rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
+        run.rt.secondary_down(x, y);
+        run.rt.secondary_up(x, y);
+        run.settle();
+        run.rt.popup_menu().map(|menu| menu.entries().iter().filter_map(|entry| match entry { rune::PopupEntry::Item(item) => Some(item.title().to_owned()), _ => None }).collect::<Vec<_>>()).unwrap_or_default()
+    };
+    let tab_menu = right_click(&mut run, &format!("tab:{second}"));
+    let _ = run.rt.resolve_popup(Some("copy-path"));
+    run.settle();
+    let tab_copied = run.rt.state.tabs[&second].status.text.clone();
+    let crumb_menu = right_click(&mut run, "crumb:drawer");
+    let _ = run.rt.resolve_popup(Some("copy-path"));
+    run.settle();
+    let (mut nested, mut root) = (false, false);
+    run.rt.update(|s, _| {
+        let tab = s.tab_mut();
+        tab.copy_path("drawer");
+        nested = matches!(tab.effects.pop(), Some(ori_desktop::commands::Effect::Copy(text)) if text == "drawer");
+        tab.copy_path("");
+        root = matches!(tab.effects.pop(), Some(ori_desktop::commands::Effect::Copy(text)) if text == ".");
+    });
+    run.check("a tab's and a breadcrumb's menu offer Copy path, which copies the path and `.` for the root", tab_menu.last().is_some_and(|title| title == "Copy path") && crumb_menu == ["Copy path"] && tab_copied == "Copied path" && nested && root, format!("{tab_menu:?} {crumb_menu:?} {tab_copied:?}"));
+
     run.press("Cmd-1", Key::Command('1'), CMD);
     let after_one = run.rt.state.active_id();
     run.press("Cmd-Shift-]", Key::Command(']'), Mods { shift: true, ..CMD });
