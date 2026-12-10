@@ -16,6 +16,14 @@ A Markdown file (`.md`) previews rendered for reading, with typography matching 
 
 An HTML file (`.html`, `.htm`) previews running as a page, in place of the file's title: its scripts run, files beside it load as from a server, and its requests reach the workspace's services. The Edit key works while the page has focus, and Preview runs the saved file. Other text files preview by their viewer (FIL-11). Why: ORI-02, OD-06, ORI-55, ORI-124, ORI-178, ORI-182.
 
+**FIL-12 Links in an HTML page.** Ori decides where a link or navigation in a running HTML page (FIL-05) goes, so pages use plain links:
+
+- To a workspace path: a relative or absolute path, the file's raw address (`/api/fs/raw/<path>`), or its Ori address (`https://ori.taylors.tech/<path>`, with or without `?app`). It opens that path as an Ori page on the page's Back and Forward history, as following a link in Markdown does; an HTML target runs as its own Ori page and a folder opens as a folder. A link that asks for a new window, or a Cmd or Ctrl click, opens the Ori page in a new tab instead.
+- Within the page: an anchor (`#...`), a link to the same file with another query, and a page's own script routing (history changes, links its script handles) stay in the page, so a single-page app keeps its routes.
+- Anywhere else (an `https:` or `mailto:` address): it opens outside Ori, in the system browser or a new browser tab.
+
+Other requests a page makes, such as its scripts, pictures, form posts and calls to the workspace's services, load in the page as before. Why: ORI-202.
+
 **FIL-06 Editing is raw source.** Files are edited as raw source, Markdown syntax and frontmatter included, and rendered reading never changes the file. A frontmatter title does not change the row label; named files show their exact name (PRE-03).
 
 **FIL-07 Line endings and final newline.** Saving unchanged text writes nothing. Saving changed text keeps CRLF when the original used CRLF exclusively and uses LF otherwise, and keeps the edited text's final newline, neither adding nor removing one. Line commands preserve both.
@@ -69,3 +77,4 @@ PA-11 records why the two clients differ.
 
 - FIL-11: Source is highlighted with the desktop app's highlighter, CSV and TSV show as a table and JSON as a tree; media files show in Quick Look from the phone's copy of the workspace, or from my-server when the phone does not hold the file yet (PA-58).
 - FIL-05: The running HTML page fills the space below the navigation bar, as on the web, and reaches the same services at the same paths: its own files come from the phone's copy of the workspace and Ori's operations from Ori on the phone, so a page that reads only those works offline; an app's own API (`/api/<app>/...`) and files whose bytes live elsewhere come from my-server over the tailnet. When my-server can't be reached, a bar above the page says so, with Retry.
+- FIL-12: The phone has no tabs, so a link that asks for a new window opens its Ori page as any other link does.

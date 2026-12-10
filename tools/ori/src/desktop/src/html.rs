@@ -4,11 +4,13 @@
 //! scheme's handler answers them through the tab's workspace client (`OriClient::serve`), the local engine or the server.
 //!
 //! The view says each frame which pages are on screen and where (`Plan`), and `sync` moves, shows, hides, reloads and drops
-//! the web views to match; a tab whose page is not on screen keeps its web view hidden, so it comes back as it was. Clicks and
-//! window keys inside a web view come back to the window through `take_events`.
+//! the web views to match; a tab whose page is not on screen keeps its web view hidden, so it comes back as it was. Clicks,
+//! window keys and links inside a web view come back to the window through `take_events`; where a link goes is `target`'s
+//! (FIL-12).
 
-use crate::client::{OriClient, Served, percent_encode};
+use crate::client::{OriClient, Served, percent_decode, percent_encode};
 use crate::panes::TabId;
+use crate::tab::Open;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -43,8 +45,56 @@ pub struct Plan { pub shown: Vec<Shown>, pub hidden: Vec<TabId> }
 pub enum Event {
     /// A click in the tab's page, which makes its pane the active one.
     Pressed(TabId),
-    /// The page asked for a new window on a workspace file, which opens in a new tab.
-    Open(TabId, String),
+    /// The page followed a link to a workspace path, which opens here or in a new tab.
+    Open(TabId, String, Open),
+}
+
+/// Where a navigation of a running page goes (FIL-12).
+#[derive(Debug, PartialEq)]
+pub enum Target { Stay, Path(String), Outside }
+
+const ORI_ORIGIN: &str = "https://ori.taylors.tech";
+
+/// Where `href`, an absolute address the page at `page` navigates to, goes: another workspace path opens as an Ori page, a
+/// change within the same file stays in the page, and any other address leaves Ori.
+pub fn target(href: &str, page: &str) -> Target {
+    let ((origin, path), (page_origin, page_path)) = (split(href), split(page));
+    if origin != page_origin && origin != ORI_ORIGIN {
+        let web = ["https://", "http://", "mailto:", "tel:"].iter().any(|scheme| href.starts_with(scheme));
+        return if web { Target::Outside } else { Target::Stay };
+    }
+    if path == page_path || path == "/api" || (path.starts_with("/api/") && !path.starts_with("/api/fs/raw/")) { return Target::Stay; }
+    Target::Path(percent_decode(path.trim_start_matches("/api/fs/raw").trim_matches('/')))
+}
+
+/// An absolute address's origin (scheme and host) and path, without its query or fragment.
+fn split(url: &str) -> (&str, &str) {
+    let url = url.split(['?', '#']).next().unwrap_or_default();
+    let Some(after) = url.find("://").map(|at| at + 3) else { return (url, "") };
+    let at = url[after..].find('/').map_or(url.len(), |at| after + at);
+    (&url[..at], &url[at..])
+}
+
+/// Hands each click on a link in the page's main frame that the page's own scripts left alone, and that leaves the file, to
+/// `follow`; Cmd or Ctrl and `target="_blank"` ask for a new tab.
+const LINKS: &str = r#"addEventListener("DOMContentLoaded", () => addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.button !== 0) return;
+  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  if (!link || link.hasAttribute("download")) return;
+  const url = new URL(link.getAttribute("href"), document.baseURI);
+  if (url.protocol === "javascript:" || (url.protocol === location.protocol && url.host === location.host && url.pathname === location.pathname)) return;
+  event.preventDefault();
+  window.ipc.postMessage((event.metaKey || event.ctrlKey || link.getAttribute("target") === "_blank" ? "+" : "=") + url.href);
+}));"#;
+
+/// Follows a link `LINKS` reported, `+` or `=` (a new tab or here) and its address.
+fn follow(tab: TabId, page: &str, message: &str) {
+    let (new_tab, href) = (message.starts_with('+'), message.get(1..).unwrap_or_default());
+    match target(href, page) {
+        Target::Path(path) => push(Event::Open(tab, path, if new_tab { Open::NewTab } else { Open::Here })),
+        Target::Outside => crate::markdown::open_external(href),
+        Target::Stay => PAGES.with(|pages| if let Ok(pages) = pages.try_borrow() && let Some(page) = pages.get(&tab) { let _ = page.view.load_url(href); }),
+    }
 }
 
 thread_local! {
@@ -110,11 +160,12 @@ fn bounds([x, y, w, h]: [f32; 4]) -> wry::Rect {
     wry::Rect { position: wry::dpi::LogicalPosition::new(x as f64, y as f64).into(), size: wry::dpi::LogicalSize::new(w as f64, h as f64).into() }
 }
 
-/// A web view over `shown.rect` running its page. It has no bridge into the app: what it reaches is its workspace's API through
-/// the scheme, as on the web. A new window on a workspace file opens it in a new tab, and any other in the browser.
+/// A web view over `shown.rect` running its page. Its only bridge into the app is its links (`LINKS`): what it reaches is its
+/// workspace's API through the scheme, as on the web. A new window on a workspace file opens it in a new tab, and any other in
+/// the browser; a navigation of the page by its scripts to another workspace file opens that file here.
 fn build(window: &rune::WindowHandle, shown: &Shown, client: Arc<dyn OriClient>) -> Result<wry::WebView, String> {
     let tab = shown.tab;
-    let prefix = shown.url.split("/api/fs/raw/").next().unwrap_or_default().to_owned() + "/api/fs/raw/";
+    let (page, loaded, opened) = (shown.url.clone(), shown.url.clone(), shown.url.clone());
     let builder = wry::WebViewBuilder::new()
         .with_url(&shown.url)
         .with_bounds(bounds(shown.rect))
@@ -140,11 +191,15 @@ fn build(window: &rune::WindowHandle, shown: &Shown, client: Arc<dyn OriClient>)
                 if let Ok(response) = response { responder.respond(response); }
             });
         })
+        .with_initialization_script_for_main_only(LINKS, true)
+        .with_ipc_handler(move |request| follow(tab, &page, request.body()))
+        .with_on_page_load_handler(move |event, url| {
+            if matches!(event, wry::PageLoadEvent::Started) && let Target::Path(path) = target(&url, &loaded) { push(Event::Open(tab, path, Open::Here)); }
+        })
         .with_new_window_req_handler(move |url, _| {
-            match url.strip_prefix(&prefix) {
-                Some(path) => push(Event::Open(tab, crate::client::percent_decode(path.split(['?', '#']).next().unwrap_or_default()))),
-                None if url.starts_with("https:") || url.starts_with("http:") || url.starts_with("mailto:") => { let _ = std::process::Command::new("open").arg(&url).spawn(); }
-                None => {}
+            match target(&url, &opened) {
+                Target::Path(path) => push(Event::Open(tab, path, Open::NewTab)),
+                _ => crate::markdown::open_external(&url),
             }
             wry::NewWindowResponse::Deny
         });
@@ -214,7 +269,24 @@ mod native {
 
 #[cfg(test)]
 mod tests {
-    use super::byte_range;
+    use super::{Target, byte_range, target};
+
+    #[test]
+    fn link_targets() {
+        let page = "ori://my/api/fs/raw/gifts/index.html";
+        let path = |path: &str| Target::Path(path.into());
+        assert_eq!(target("ori://my/api/fs/raw/gifts/gallery/index.html", page), path("gifts/gallery/index.html"));
+        assert_eq!(target("ori://my/api/fs/raw/gifts/our%20story/", page), path("gifts/our story"));
+        assert_eq!(target("ori://my/gifts/notes.md?app", page), path("gifts/notes.md"));
+        assert_eq!(target("https://ori.taylors.tech/gifts/notes.md?app", page), path("gifts/notes.md"));
+        assert_eq!(target("https://ori.taylors.tech/api/fs/raw/gifts/a.html", page), path("gifts/a.html"));
+        assert_eq!(target("ori://my/api/fs/raw/gifts/index.html#top", page), Target::Stay);
+        assert_eq!(target("ori://my/api/fs/raw/gifts/index.html?template=a", page), Target::Stay);
+        assert_eq!(target("ori://my/api/podcasts/export.csv", page), Target::Stay);
+        assert_eq!(target("data:text/plain,hi", page), Target::Stay);
+        assert_eq!(target("https://example.com/a", page), Target::Outside);
+        assert_eq!(target("mailto:a@b.c", page), Target::Outside);
+    }
 
     #[test]
     fn byte_ranges() {

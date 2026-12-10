@@ -36,3 +36,16 @@ export function legacyAddressUrl(pathname: string, search: string): string | nul
   params.delete("path");
   return addressUrl(legacy, params);
 }
+
+const ORI_HOST = "ori.taylors.tech";
+const RAW = "/api/fs/raw/";
+
+/** Where a navigation of a running HTML page goes (FIL-12): another workspace path opens as an Ori page, a change within the same file stays in the page, and any other address leaves Ori. `page` is the page's raw address. */
+export function pageLinkTarget(href: URL, page: URL): { kind: "stay" } | { kind: "path"; path: string } | { kind: "outside" } {
+  const ori = href.origin === page.origin || (href.protocol === "https:" && href.hostname === ORI_HOST);
+  if (!ori) return /^(https?|mailto|tel):$/.test(href.protocol) ? { kind: "outside" } : { kind: "stay" };
+  if (href.pathname === page.pathname) return { kind: "stay" };
+  if (href.pathname.startsWith(RAW)) return { kind: "path", path: trimSlashes(href.pathname.slice(RAW.length).split("/").map(decodeSegment).join("/")) };
+  if (SERVED_ROOT.test(trimSlashes(href.pathname))) return { kind: "stay" };
+  return { kind: "path", path: addressFromLocation(href.pathname, href.search) };
+}

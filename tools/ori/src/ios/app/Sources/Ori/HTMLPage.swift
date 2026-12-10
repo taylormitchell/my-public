@@ -2,15 +2,16 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
 
-/// An HTML file running as a page (FIL-05, ORI-124), as on the web and the desktop. It loads at `ori://workspace/api/fs/raw/<path>`, the web's raw URL on a scheme of the app's own, so the files beside it and its `/api/...` requests resolve as they do at Ori's web origin, and `PageScheme` answers them. When a request needs my-server and cannot reach it, a bar says so with Retry.
+/// An HTML file running as a page (FIL-05, ORI-124), as on the web and the desktop. It loads at `ori://workspace/api/fs/raw/<path>`, the web's raw URL on a scheme of the app's own, so the files beside it and its `/api/...` requests resolve as they do at Ori's web origin, and `PageScheme` answers them; `PageLinks` decides where its links go (FIL-12). When a request needs my-server and cannot reach it, a bar says so with Retry.
 struct HTMLPage: View {
     let path: String
     @EnvironmentObject private var backends: Backends
+    @EnvironmentObject private var nav: OriNav
     @State private var unreachable = false
     @State private var attempt = 0
 
     var body: some View {
-        PageWebView(url: PageScheme.url(path), scheme: PageScheme(engine: OriBackend.chosen.runsOnPhone ? backends.rust : nil, onUnreachable: { unreachable = true }))
+        PageWebView(url: PageScheme.url(path), scheme: PageScheme(engine: OriBackend.chosen.runsOnPhone ? backends.rust : nil, onUnreachable: { unreachable = true }), open: { nav.openPage($0) })
             .id(attempt)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if unreachable {
@@ -33,17 +34,64 @@ struct HTMLPage: View {
 private struct PageWebView: UIViewRepresentable {
     let url: URL
     let scheme: PageScheme
+    let open: (String) -> Void
+
+    func makeCoordinator() -> PageLinks { PageLinks(page: url, open: open) }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(scheme, forURLScheme: PageScheme.scheme)
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.isInspectable = true
+        view.navigationDelegate = context.coordinator
+        view.uiDelegate = context.coordinator
         view.load(URLRequest(url: url))
         return view
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+/// Decides where a page's navigations go (FIL-12): another workspace path opens as an Ori page, a change within the same file and anything in a frame inside the page stay in the page, and any other web or mail address opens outside Ori. A link that asks for a new window opens as any other, since the phone has no tabs.
+final class PageLinks: NSObject, WKNavigationDelegate, WKUIDelegate {
+    enum Target: Equatable { case stay, path(String), outside }
+
+    private let page: URL
+    private let open: (String) -> Void
+
+    init(page: URL, open: @escaping (String) -> Void) {
+        self.page = page
+        self.open = open
+    }
+
+    @MainActor func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard action.targetFrame?.isMainFrame != false, let url = action.request.url else { return .allow }
+        return follow(url) ? .cancel : .allow
+    }
+
+    @MainActor func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url { _ = follow(url) }
+        return nil
+    }
+
+    /// Follows `url` unless it stays in the page, and reports whether it did.
+    @MainActor private func follow(_ url: URL) -> Bool {
+        switch Self.target(url, page: page) {
+        case .stay: return false
+        case .path(let path): open(path)
+        case .outside: UIApplication.shared.open(url)
+        }
+        return true
+    }
+
+    static func target(_ href: URL, page: URL) -> Target {
+        let ori = (href.scheme == page.scheme && href.host() == page.host()) || (href.scheme == "https" && href.host() == "ori.taylors.tech")
+        guard ori else { return ["https", "http", "mailto", "tel"].contains(href.scheme ?? "") ? .outside : .stay }
+        let path = href.path(percentEncoded: true)
+        if path == page.path(percentEncoded: true) || path == "/api" || (path.hasPrefix("/api/") && !path.hasPrefix("/api/fs/raw/")) { return .stay }
+        let file = (path.hasPrefix("/api/fs/raw/") ? String(path.dropFirst("/api/fs/raw/".count)) : path).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return .path(file.removingPercentEncoding ?? file)
+    }
 }
 
 /// Answers a page's requests: files from the Tide replica, Ori's operations from the engine when Ori runs on this phone, and everything else from my-server's tailnet door, `ori.taylors.tech`, which routes it as it routes the web's (an app's own API at `/api/<app>/...`, Ori's operations the engine does not serve, files not on this phone, and link files, whose bytes are in Dropbox). So a page that is only its files, or reads only Ori, runs offline.

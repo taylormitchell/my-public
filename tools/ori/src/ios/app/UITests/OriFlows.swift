@@ -123,6 +123,10 @@ final class OriFlows: XCTestCase {
         tap("page.html")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
         try shot("16-html")
+        app.webViews.firstMatch.links["Open notes"].tap()
+        XCTAssertTrue(app.navigationBars["notes.md"].waitForExistence(timeout: 20))
+        back()
+        XCTAssertTrue(app.webViews.firstMatch.links["Open notes"].waitForExistence(timeout: 20))
         tap("Edit")
         let source = app.textViews["file-editor"]
         XCTAssertTrue(source.waitForExistence(timeout: 20))

@@ -1084,7 +1084,7 @@ fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
         changed = true;
         match event {
             crate::html::Event::Pressed(id) => { s.focus_tab(id); tx.blur(); }
-            crate::html::Event::Open(id, path) => s.open_from(id, &path, Open::NewTab),
+            crate::html::Event::Open(id, path, how) => s.open_from(id, &path, how),
         }
     }
     for tab in s.tabs.values_mut() { changed |= tab.check_slow(); }

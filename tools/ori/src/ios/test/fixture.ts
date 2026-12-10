@@ -77,7 +77,7 @@ export async function buildFixture(root: string) {
     await todo(sub, "Todo inside folder");
     await ori.file.create({ parentPath: base, name: "notes.md", body: "# Native notes\n\nSome **bold** text and a [link](https://example.com).\n\n- one\n- two\n" }, options);
     await ori.file.create(
-      { parentPath: base, name: "page.html", body: '<html><body style="font-family:sans-serif"><h1>Hello page</h1><p>Live HTML</p></body></html>' },
+      { parentPath: base, name: "page.html", body: '<html><body style="font-family:sans-serif"><h1>Hello page</h1><p>Live HTML</p><p><a href="notes.md" style="font-size:32px">Open notes</a></p></body></html>' },
       options,
     );
     const viewers = await dir(base, "viewers");

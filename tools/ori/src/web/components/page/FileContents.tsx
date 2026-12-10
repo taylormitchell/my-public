@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useOriStore } from "../../../client/store";
 import { store } from "../../lib/api";
-import { addressUrl } from "../../../shared/address";
+import { addressUrl, pageLinkTarget } from "../../../shared/address";
 import { openPath } from "../../lib/location";
 import { imageUrl, rawUrl, renderMarkdown, workspacePath } from "../../lib/markdown";
 import { autosize } from "../entries/list";
@@ -374,7 +374,8 @@ function TextView({ text, onEdit }: { text: string; onEdit: (caret?: number) => 
 
 /**
  * Runs a saved HTML file at its raw URL, so its scripts and the files beside it load as they would on any site. The page
- * shares Ori's origin, so the Edit key works while it has focus.
+ * shares Ori's origin, so the Edit key works while it has focus, and Ori decides where its links go (FIL-12): a click on a
+ * link the page leaves alone is followed here, and a navigation that landed on another workspace file opens it as Ori's page.
  */
 function HtmlView({ path, version, onToggleKey }: { path: string; version: string; onToggleKey: () => void }) {
   return (
@@ -383,14 +384,40 @@ function HtmlView({ path, version, onToggleKey }: { path: string; version: strin
       className="html-view"
       title={path}
       src={rawUrl(path)}
-      onLoad={(event) => event.currentTarget.contentWindow?.addEventListener("keydown", (key) => {
-        if (!togglesPreview(key)) return;
-        key.preventDefault();
-        onToggleKey();
-      })}
+      onLoad={(event) => {
+        const frame = event.currentTarget.contentWindow;
+        if (!frame) return;
+        const page = new URL(rawUrl(path), location.href);
+        let landed: URL;
+        try { landed = new URL(frame.location.href); } catch { return; }
+        const target = pageLinkTarget(landed, page);
+        if (target.kind === "path") return void openPath(target.path, { physical: true });
+        frame.addEventListener("keydown", (key) => {
+          if (!togglesPreview(key)) return;
+          key.preventDefault();
+          onToggleKey();
+        });
+        frame.addEventListener("click", (click) => followPageLink(click, frame));
+      }}
+      allow="fullscreen"
       sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads"
     />
   );
+}
+
+/** Follows a link clicked in a running HTML page that the page's own scripts left alone (FIL-12). */
+function followPageLink(click: globalThis.MouseEvent, frame: Window) {
+  if (click.defaultPrevented || click.button !== 0) return;
+  const link = (click.target as Element | null)?.closest?.("a[href]");
+  const href = link?.getAttribute("href");
+  if (!link || href === null || href === undefined || link.hasAttribute("download")) return;
+  const url = new URL(href, frame.document.baseURI);
+  const target = pageLinkTarget(url, new URL(frame.location.href));
+  if (target.kind === "stay") return;
+  click.preventDefault();
+  if (target.kind === "outside") window.open(url.href, "_blank", "noopener");
+  else if (click.metaKey || click.ctrlKey || link.getAttribute("target") === "_blank") window.open(addressUrl(target.path), "_blank", "noopener");
+  else void openPath(target.path, { physical: true });
 }
 
 /** Shows the Dropbox file a link file points at, read through the link's raw URL, as the page's content. */
