@@ -3,7 +3,7 @@ import { useOriStore } from "../../../client/store";
 import { store } from "../../lib/api";
 import { addressUrl } from "../../../shared/address";
 import { openPath } from "../../lib/location";
-import { rawUrl, renderMarkdown, workspacePath } from "../../lib/markdown";
+import { imageUrl, rawUrl, renderMarkdown, workspacePath } from "../../lib/markdown";
 import { autosize } from "../entries/list";
 import { Icon } from "../ui/Icon";
 import { ItemImage } from "../ui/ItemImage";
@@ -22,11 +22,30 @@ const togglesPreview = (event: globalThis.KeyboardEvent) => pressesCommand(event
 
 export function FileContents({ path }: { path: string }) {
   const content = useOriStore((state) => state.contentByPath[path]);
+  if (PICTURE.test(path)) return <PictureView path={path} size={content?.size ?? null} />;
   if (!content) return <p className="page-note">Loading…</p>;
   if (content.body === null || content.truncated || content.contentHash === null) {
     return <p className="page-note">{content.mediaType} · {formatBytes(content.size)} · {content.truncated ? "This file exceeds the edit limit." : "Ori cannot show or edit this file type."}</p>;
   }
   return <FileEditor key={path} path={path} body={content.body} hash={content.contentHash} />;
+}
+
+const PICTURE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico|heic|heif)$/i;
+
+/**
+ * An image file as the picture, scaled to the page's width. HEIC is sent as it is: Safari and iOS decode it, and
+ * where a browser cannot, the picture falls back to the file's type and size with a link to open it.
+ */
+function PictureView({ path, size }: { path: string; size: number | null }) {
+  const [failed, setFailed] = useState(false);
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const heic = /\.hei[cf]$/i.test(path);
+  if (failed) return <p className="page-note">{heic ? "This browser cannot show HEIC images." : "This image cannot be shown."}{size === null ? "" : ` ${formatBytes(size)}.`} <a href={rawUrl(path)} target="_blank" rel="noreferrer">Open {name}</a></p>;
+  return (
+    <div className="picture-view">
+      <a href={rawUrl(path)} target="_blank" rel="noreferrer"><img src={heic ? rawUrl(path) : imageUrl(path)} alt={name} decoding="async" onError={() => setFailed(true)} /></a>
+    </div>
+  );
 }
 
 /**

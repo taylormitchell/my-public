@@ -2690,6 +2690,19 @@ body.linking .drop-indicator {
   padding: 0;
 }
 
+.picture-view {
+  padding-bottom: 48px;
+}
+
+.picture-view img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 80dvh;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
 .remote-view {
   display: grid;
   gap: 12px;

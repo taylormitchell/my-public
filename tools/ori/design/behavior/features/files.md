@@ -20,7 +20,7 @@ An HTML file (`.html`, `.htm`) previews running as a page, in place of the file'
 
 **FIL-07 Line endings and final newline.** Saving unchanged text writes nothing. Saving changed text keeps CRLF when the original used CRLF exclusively and uses LF otherwise, and keeps the edited text's final newline, neither adding nor removing one. Line commands preserve both.
 
-**FIL-08 Unsupported files.** Binary files and text files over the edit limit open to show their type, size, and a notice saying why Ori cannot show or edit them. They accept every structural command (rename, move, copy, delete) but have no preview, partial view, or editor, and no download or external open. Why: ORI-20.
+**FIL-08 Unsupported files.** An image file (png, jpg, gif, webp, avif, svg, bmp, ico) opens as the picture, scaled to the page's width; a HEIC or HEIF file is sent as it is, so it shows where the browser decodes it and otherwise shows its type, size and a link to open it. Other binary files and text files over the edit limit open to show their type, size, and a notice saying why Ori cannot show or edit them. They accept every structural command (rename, move, copy, delete) but have no preview, partial view, or editor, and no download or external open. Why: ORI-20.
 
 **FIL-10 Files as content.** In Document, Show as content puts a Markdown file, plain text file, or image in place of its row: Markdown and plain text rendered and editable in place with an inline editor, an image as the picture (LAY-14, LAY-15). Content has no preview mode; activating it edits in place. The file page stays the one route to Save, Preview, and the leave guard. Rendered Markdown also shows tables, read-only task lists, and images.
 
