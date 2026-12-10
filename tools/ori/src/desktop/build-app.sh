@@ -42,12 +42,12 @@ if pgrep -f "^$HOME/Applications/Ori.app/Contents/MacOS/ori-desktop" >/dev/null;
 import argparse, sys
 sys.path.insert(0, sys.argv[1])
 import mac_app_install as install
-args = argparse.Namespace(bin="target/release/ori-desktop", exe="ori-desktop", icon="target/Ori.icns", name="Ori", id="tech.taylors.ori-desktop", scheme=None, mic=None, bundle=None)
+args = argparse.Namespace(bin="target/release/ori-desktop", exe="ori-desktop", icon="target/Ori.icns", name="Ori", id="tech.taylors.ori-desktop", scheme="ori", mic=None, bundle=None)
 with install.Bundle(install.Path.home() / "Applications/Ori.app") as bundle:
     install.build(bundle.stage, args)
     bundle.publish()
     bundle.committed = True
 PY
 else
-  "$rune/scripts/mac-app" --name "Ori" --id tech.taylors.ori-desktop --exe ori-desktop --bin target/release/ori-desktop --icon target/Ori.icns $relaunch
+  "$rune/scripts/mac-app" --name "Ori" --id tech.taylors.ori-desktop --scheme ori --exe ori-desktop --bin target/release/ori-desktop --icon target/Ori.icns $relaunch
 fi

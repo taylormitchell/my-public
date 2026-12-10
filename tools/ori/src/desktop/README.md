@@ -15,6 +15,18 @@ cd ~/my/tools/ori/src/desktop && bun run apply   # what auto-apply runs
 
 The script uses Rune's installer code (`scripts/mac_app_install.py`), which builds an ad hoc signed development bundle (id `tech.taylors.ori-desktop`). The window remembers its frame, and its panes and tabs.
 
+## `ori://` links
+
+Ori.app handles the `ori` scheme (`build-app.sh` declares it in the bundle's `Info.plist`, `CFBundleURLTypes`, and registers it with Launch Services). Rune hands the app each link through `App::on_open_url`, the one that launches it too, which `src/links.rs` opens in the active tab and brings the app forward. The hosts are iOS's:
+
+- `ori://open/<path>` opens the folder or file as a page, with the folders above it, from the workspace root, kept for Back, so Back climbs to the parent.
+- `ori://show/<path>` opens the page over Today (`views/today`), so Back returns to Today; with no path it opens Today.
+- `ori://new/<page>` opens the page over Today with a new item draft at its top (on the page already open, just the draft).
+- `ori://sync-token` and `ori://share` are the phone's and do nothing here.
+- A path with `..` is ignored. A path the workspace does not have opens its nearest folder that exists with a toast naming the path, when the active tab's workspace is This Mac, which can check; a my-server or my-pc tab opens the path and shows the error. A pinned tab opens the page in a new tab.
+
+Try `open 'ori://open/drawer'` in a terminal, with Ori running or not.
+
 ## Updating itself
 
 A rebuild never quits the running app: `build-app.sh` swaps the new bundle in atomically (Rune's `Bundle`, an `RENAME_SWAP` of the whole `.app`) and the app relaunches itself (`src/update.rs`, `State::follow_update`).

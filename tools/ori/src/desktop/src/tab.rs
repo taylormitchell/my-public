@@ -202,6 +202,8 @@ pub struct Tab {
     pub loading: bool,
     /// A tab restored from the last run that has not been shown yet: it builds when it first is (`show`).
     pub unshown: bool,
+    /// A New link's page, whose first build ends in a draft at its top.
+    pub draft_on_load: bool,
     pub lines: Vec<Line>,
     /// The row cursor while no field has focus (Escape leaves a field for it).
     pub cursor: Option<usize>,
@@ -290,7 +292,7 @@ impl Tab {
 
     fn with(id: TabId, conn: Rc<Conn>, path: &str, unshown: bool) -> Tab {
         let mut tab = Tab {
-            id, conn, pinned: false, spec: Spec::default(), pending: None, shared_spec: Arc::default(), specs: HashMap::new(), header: Header::default(), screen: None, nodes: Vec::new(), contents_rows: 0, collapsed_metadata: Default::default(), loading: false, unshown,
+            id, conn, pinned: false, spec: Spec::default(), pending: None, shared_spec: Arc::default(), specs: HashMap::new(), header: Header::default(), screen: None, nodes: Vec::new(), contents_rows: 0, collapsed_metadata: Default::default(), loading: false, unshown, draft_on_load: false,
             lines: Vec::new(), cursor: None, status: Status::default(), back: Vec::new(), forward: Vec::new(),
             redo: Vec::new(), log: Vec::new(), in_flight: 0, busy_since: None, slow: false, hovered: None, removing: HashSet::new(), queued_build: None,
             scroll: Rc::default(), scrolls: HashMap::new(), restore_scroll: None, restore_cursor: None,
@@ -504,6 +506,7 @@ impl Tab {
         if let Some(cursor) = self.cursor {
             self.cursor = (!self.lines.is_empty()).then(|| cursor_uid.and_then(|uid| self.index_of_uid(uid)).unwrap_or(cursor).min(self.lines.len() - 1));
         }
+        if std::mem::take(&mut self.draft_on_load) { self.new_item(); }
     }
 
     /// The selected or cursor line a placement moved to a new key (Indent, Outdent): the unclaimed one with the same file name and text, so the selection and cursor follow it.
@@ -549,6 +552,16 @@ impl Tab {
         if self.trash.is_none() && path == self.target().path && self.target().zoom.is_empty() { return; }
         if self.pinned { self.opens.push((path.to_owned(), Open::NewTab)); return; }
         self.back.push(self.visit());
+        self.forward.clear();
+        self.navigate(path);
+    }
+
+    /// Opens a page with `trail`, the pages above it, kept for Back after the current one: an `ori://` link's folders.
+    pub fn open_trail(&mut self, trail: Vec<String>, path: &str) {
+        if self.trash.is_none() && path == self.target().path && self.target().zoom.is_empty() { return; }
+        if self.pinned { self.opens.push((path.to_owned(), Open::NewTab)); return; }
+        self.back.push(self.visit());
+        for page in trail { if self.back.last() != Some(&page) { self.back.push(page); } }
         self.forward.clear();
         self.navigate(path);
     }
