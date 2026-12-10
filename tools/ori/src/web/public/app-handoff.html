@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Ori</title>
+    <style>
+      body { font: 16px system-ui, sans-serif; margin: 3em 1.5em; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <p>Opening Ori&hellip;</p>
+    <p><a id="web">Open on the web instead</a></p>
+    <script>
+      const query = location.search.slice(1).split("&").filter((part) => part && part.split("=")[0] !== "app").join("&");
+      const webUrl = location.pathname + (query ? "?" + query : "") + location.hash;
+      const segments = location.pathname.split("/").slice(1).map((segment) => {
+        try {
+          return encodeURIComponent(decodeURIComponent(segment));
+        } catch {
+          return segment;
+        }
+      });
+      document.getElementById("web").href = webUrl;
+      const timer = setTimeout(() => location.replace(webUrl), 1000);
+      const handedOff = () => clearTimeout(timer);
+      document.addEventListener("visibilitychange", () => document.hidden && handedOff());
+      addEventListener("pagehide", handedOff);
+      addEventListener("blur", handedOff);
+      location.href = "ori://open/" + segments.join("/");
+    </script>
+  </body>
+</html>

@@ -31,6 +31,10 @@ const staticOptions = {
   },
 };
 
+// An address with ?app gets a small page that opens Ori's native app and falls back to the web client; see src/web/public/app-handoff.html.
+const handoff = serveStatic({ ...staticOptions, path: "/app-handoff.html" });
+app.get("/*", (c, next) => (/^\/(?:api|assets|_media)(?:\/|$)/.test(c.req.path) || !new URL(c.req.url).searchParams.has("app") ? next() : handoff(c, next)));
+
 // The web client is built into dist/web; the API stays under /api.
 app.use("/*", serveStatic(staticOptions));
 

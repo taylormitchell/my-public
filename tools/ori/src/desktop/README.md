@@ -25,7 +25,7 @@ Ori.app handles the `ori` scheme (`build-app.sh` declares it in the bundle's `In
 - `ori://sync-token` and `ori://share` are the phone's and do nothing here.
 - A path with `..` is ignored. A path the workspace does not have opens its nearest folder that exists with a toast naming the path, when the active tab's workspace is This Mac, which can check; a my-server or my-pc tab opens the path and shows the error. A pinned tab opens the page in a new tab.
 
-Try `open 'ori://open/drawer'` in a terminal, with Ori running or not.
+Try `open 'ori://open/drawer'` in a terminal, with Ori running or not. `https://ori.taylors.tech/<path>?app` (and the same on my-pc's web origin) opens the same page from a browser: it hands the path to `ori://open/<path>`, and loads the web client when the app does not take it (`docs/IOS.md`, "Links").
 
 ## Updating itself
 

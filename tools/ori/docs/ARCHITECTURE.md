@@ -873,10 +873,15 @@ and [Directory metadata migration](DIRECTORY_METADATA_MIGRATION.md#assignment-mi
   serves the built web client. In development it runs directly; on `my-pc`,
   `ori-api.service` runs it and `tailscale serve` exposes it at
   `https://my-pc.tailc0f1bc.ts.net:8443`. Any path that is not a built file, `/api/*`, or
-  `/assets/*` gets `index.html`, so a web address loads on a hard refresh.
+  `/assets/*` gets `index.html`, so a web address loads on a hard refresh. An address with
+  `?app` (any value) outside `/api`, `/assets` and `/_media` gets `app-handoff.html`
+  instead: a small page with no bundle that opens `ori://open/<path>` and, still visible
+  after a second (not hidden, left or blurred), replaces itself with the address without `?app`, which `entry.ts`
+  also strips if it is ever loaded with it.
 - `src/server/production.ts`: the app-server handler. On `my-server`, app-server
   serves the API and nginx serves `dist/web`, both at `https://ori.taylors.tech`.
-  Nginx's `try_files` falls back to `index.html` for a web address. Top-level workspace
+  Nginx's `try_files` falls back to `index.html` for a web address; for Ori's addresses with
+  `?app` it serves `app-handoff.html` first (`$app_handoff`, `tools/app-server/src/nginx`). Top-level workspace
   names that collide with `/api`, `/assets`, `/_media`, or a built file keep the
   `/?path=…` URL form.
 - `src/web/entry.ts`: the web client's entry. It starts loading the workspace
