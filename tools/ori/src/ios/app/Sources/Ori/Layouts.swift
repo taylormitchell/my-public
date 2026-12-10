@@ -357,6 +357,8 @@ struct TileGlyph: View {
             TodoGlyph(state: store.state(of: item, todo: todo), agent: store.predicted[item.path] == nil ? (todo ?? item.todoRow)?.agentState : nil, size: size)
         } else if let emoji = item.emoji {
             Text(emoji).font(.system(size: size))
+        } else if item.type == "decision" {
+            DecisionGlyph(status: item.decisionStatus, size: size)
         } else {
             switch item.kind {
             case .folder: Image(systemName: "folder.fill").font(.system(size: size * 1.1)).foregroundStyle(.tint)

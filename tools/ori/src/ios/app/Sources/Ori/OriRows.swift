@@ -33,7 +33,7 @@ extension OriItem {
 
     /// PRE-03: a todo or folder shows its title, falling back to its name.
     var label: String {
-        if isTodo || entryKind == "directory", let title = title?.trimmed { return title }
+        if isTodo || entryKind == "directory" || type == "decision", let title = title?.trimmed { return title }
         return kind == .link || kind == .database ? name.replacingOccurrences(of: ".uri", with: "", options: [.anchored, .backwards]) : name
     }
 

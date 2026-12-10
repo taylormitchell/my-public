@@ -274,6 +274,8 @@ private struct ItemRowView: View {
             GlyphControl(item: item, todo: row.todo)
         } else if let emoji = item.emoji {
             Text(emoji)
+        } else if item.type == "decision" {
+            DecisionGlyph(status: item.decisionStatus)
         } else {
             switch item.kind {
             case .folder: Image(systemName: "folder.fill").foregroundStyle(.tint)

@@ -68,7 +68,7 @@ struct OriRoot: View {
                 .navigationDestination(for: OriRoute.self) { route in
                     switch route {
                     case .page(let path): OriPageView(path: path)
-                    case .file(let path): OriFileView(path: path)
+                    case .file(let path): if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path) }
                     case .note(let path): OriFileView(path: path, quickNote: true)
                     case .section(let page, let heading): OriSectionView(page: page, heading: heading)
                     case .comment(let path): CommentPage(path: path)

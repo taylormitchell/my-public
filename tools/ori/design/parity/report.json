@@ -154,11 +154,11 @@
     ]
   },
   "ios": {
-    "ranAt": "2026-12-09T09:24:29.940Z",
+    "ranAt": "2026-12-10T09:44:15.292Z",
     "host": "my-macbook",
-    "changeset": 19358,
-    "commit": "97cf178af7",
-    "inputs": "c782ad47dad3078b",
+    "changeset": 20071,
+    "commit": "396f22279b",
+    "inputs": "cf16374a22f04966",
     "results": [
       {
         "client": "ios",
@@ -210,7 +210,8 @@
       {
         "client": "ios",
         "subject": "tree:draft-enter",
-        "status": "ok"
+        "status": "error",
+        "error": "Error: the ParityStories suite wrote no /tmp/ori-parity-trees/ios-raw/draft-enter.txt (exit 1)\n    at ios (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:487:38)\n    at tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at iosTrees (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:89:24)"
       }
     ]
   }
