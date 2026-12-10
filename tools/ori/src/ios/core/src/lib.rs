@@ -110,7 +110,8 @@ fn sync(request: &str) -> Result<Value> {
     let result = device.sync(&mut |_| {})?;
     let synced = started.elapsed();
     let ms = |d: std::time::Duration| (d.as_secs_f64() * 1000.0).round();
-    let reply = json!({"fresh": fresh, "head": device.state.head()?, "sync": result_json(&result), "store": device.store.stats().json(), "timings": {"open": ms(opened), "scan": ms(scanned - opened), "sync": ms(synced - scanned)}, "requests": device.store.objects.take_trace()});
+    let problems: Vec<Value> = device.state.problems()?.into_iter().map(|problem| json!({"path": problem.path, "reason": problem.reason})).collect();
+    let reply = json!({"fresh": fresh, "head": device.state.head()?, "sync": result_json(&result), "problems": problems, "store": device.store.stats().json(), "timings": {"open": ms(opened), "scan": ms(scanned - opened), "sync": ms(synced - scanned)}, "requests": device.store.objects.take_trace()});
     drop(lock);
     Ok(reply)
 }

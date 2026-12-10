@@ -306,6 +306,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-196 | 2026-12-06 | Selection edge cases follow Ori web, and the shared state machine matches | current | [2026-12.md](2026-12.md) |
 | ORI-198 | 2026-12-09 | The phone says on Home when its copy may be behind, and a stuck sync heals itself | current | [2026-12.md](2026-12.md) |
 | ORI-199 | 2026-12-09 | Tabs and location segments offer Copy path | current | [2026-12.md](2026-12.md) |
+| ORI-200 | 2026-12-10 | No file is hidden by its name, and Show hidden reveals everything a collection leaves out | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

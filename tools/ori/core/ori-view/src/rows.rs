@@ -504,7 +504,7 @@ fn entries_rows(ctx: &Ctx, directory_path: &str, src: &'static str, entries: &[A
     }
     let scope_path = scope.map(|scope| scope.entry_path.as_str());
     let shows = ctx.shows_disclosure();
-    let visible: Vec<&Arc<Entry>> = entries.into_iter().filter(|entry| (shows || !is_blank(entry)) && (Some(entry.path.as_str()) == scope_path || ctx.options.show_hidden || !hidden.contains(&entry.path))).collect();
+    let visible: Vec<&Arc<Entry>> = entries.into_iter().filter(|entry| ctx.options.show_hidden || ((shows || !is_blank(entry)) && (Some(entry.path.as_str()) == scope_path || !hidden.contains(&entry.path)))).collect();
     let mut rows = vec![];
     let shown: Vec<&Arc<Entry>> = visible.iter().copied().filter(|entry| Some(entry.path.as_str()) == scope_path || !filtered.contains(&entry.path)).collect();
     append_entries(ctx, &mut rows, directory_path, src, &shown, results.as_ref(), depth, ancestors, scope_path);

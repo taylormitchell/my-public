@@ -92,6 +92,7 @@ final class Workspace: ObservableObject {
     private var syncStarted = Date.distantPast
     private var triggers: Set<String> = []
     private var lastHead: Int?
+    private var lastProblems: [String] = []
     /// A sync whose store has not answered for this long is stuck: the watchdog cancels it and syncs again.
     private static let stuckAfter: TimeInterval = 60
     /// How long a cancelled sync has to return; past it, it is left running and the sync ends as failed.
@@ -280,8 +281,13 @@ final class Workspace: ObservableObject {
         let published = sync["changes"] as? Int ?? 0
         let error = reply["error"] as? String
         let head = reply["head"] as? Int
-        defer { if let head { lastHead = head } }
-        let quiet = written + deleted + published == 0 && cursors.before == cursors.after && cursors.before >= 0 && error == nil && seconds < 5
+        let problems = (reply["problems"] as? [[String: Any]] ?? []).map { "\($0["path"] as? String ?? ""): \($0["reason"] as? String ?? "")" }
+        let problemsMoved = error == nil && problems != lastProblems
+        defer {
+            if let head { lastHead = head }
+            if error == nil { lastProblems = problems }
+        }
+        let quiet = written + deleted + published == 0 && cursors.before == cursors.after && cursors.before >= 0 && error == nil && seconds < 5 && !problemsMoved
         if triggers == ["timer"], quiet { return }
         var context: [String: Any] = [
             "triggers": triggers,
@@ -293,6 +299,8 @@ final class Workspace: ObservableObject {
             "deleted": deleted,
             "published": published,
             "failed": (sync["failed"] as? [Any])?.count ?? 0,
+            "problems": problems.count,
+            "problemPaths": Array(problems.prefix(20)),
             "feedCursorBefore": cursors.before,
             "feedCursorAfter": cursors.after,
             "moved": cursors.after != cursors.before,

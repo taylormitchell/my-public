@@ -10,7 +10,7 @@ The `hidden` and `filter` expressions are workspace settings ([model.md](../foun
 
 **VIS-01 Three layers.** Ignored items are excluded by workspace ignore rules (WSP-09) and no surface shows them. Hidden items are those the `hidden` expression does not keep; every collection omits them unless Show hidden is on. Filtered items are those `hidden` keeps that the `filter` expression does not keep; every collection folds them behind a filtered row. A collection is any list of rows, such as a directory listing (opened or inline), a section, or a query's Contents or Results. Both expressions judge an entry by its link target, except that a dot-named entry is hidden by its own name.
 
-**VIS-02 Show hidden.** Show hidden reveals hidden items in every collection and in item search for the session, marking each row hidden; Hide hidden items reverses it. Storage metadata is never shown ([model.md](../foundations/model.md) MOD-03).
+**VIS-02 Show hidden.** Show hidden reveals hidden items in every collection and in item search for the session, marking each row hidden; Hide hidden items reverses it. It reveals every entry a collection leaves out for any reason, including the blank texts the List and other non-document layouts drop, so a file that exists and is not ignored always shows with Show hidden on. No file name, `index.html` included, hides an entry except through the `hidden` expression. Storage metadata is never shown ([model.md](../foundations/model.md) MOD-03). Why: ORI-200.
 
 **VIS-03 Opening something hidden.** Visibility rules never block explicit navigation: opening a hidden or filtered item through an address, link, or search result shows it normally, with its location marked hidden when it is.
 
