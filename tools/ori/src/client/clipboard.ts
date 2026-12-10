@@ -1,3 +1,5 @@
+import { headingLinkUri } from "../shared/heading-link";
+
 export type OriClipboardEntry =
   | { kind: "entry"; path: string; targetPath?: string; paste: "copy" | "link"; sourcePath?: string }
   | { kind: "cut-entry"; path: string; trashPath: string; recordId?: string; groupId?: string }
@@ -27,17 +29,15 @@ export function remapClipboard(clipboard: OriClipboard | null, oldPath: string, 
   };
 }
 
-export function clipboardPlainText(clipboard: OriClipboard, workspaceRoot?: string): string {
+/** The plain-text form (CLP-05): an entry as its repo-relative path, `.` for the workspace root, on every client and device. */
+export function clipboardPlainText(clipboard: OriClipboard): string {
   return clipboard.entries.map((entry) => {
     if (entry.kind === "text") return entry.text;
-    if (entry.kind === "heading-link") {
-      const directory = entry.directoryPath.split("/").map(encodeURIComponent).join("/");
-      return `ori:/${directory}#${encodeURIComponent(entry.entryPath)}`;
-    }
+    if (entry.kind === "heading-link") return headingLinkUri(entry);
     const path = entry.kind === "entry" && entry.paste === "link"
       ? entry.targetPath ?? entry.path
       : entry.path;
-    return workspaceRoot ? `${workspaceRoot}/${path}` : path;
+    return path || ".";
   }).join("\n");
 }
 

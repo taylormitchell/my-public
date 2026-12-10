@@ -30,7 +30,6 @@ The register of intentional differences between the TUI, web desktop, and web ph
 | PA-11 | FIL-03, FIL-04, FIL-05, FIL-09 | The TUI edits files by line commands and an external editor; the web has one file page that opens as a preview and edits the whole raw source. Why: ORI-02, OD-06, ORI-55, ORI-178. | A browser has a text area. |
 | PA-12 | FIL-02 | The TUI's preview lines accept line commands; the web's preview is read-only and a tap on a line opens the file page. | As PA-11. |
 | PA-13 | PRE-06 | The TUI shows `#` markers in a heading style; the web a typographic scale. Why: ORI-29. | Terminals cannot vary font size. |
-| PA-14 | CLP-05 | The TUI writes an absolute local path as plain text; the web the workspace path. | Absolute paths need filesystem access. |
 | PA-15 | CLP-09 | The TUI writes through the OS or a terminal escape; the web writes during the gesture and reads on Paste when permitted, else uses the Ori clipboard. | Browsers gate clipboard reads. |
 | PA-16 | ST-12 | The TUI shares the Ori clipboard among its processes on the machine; the web keeps it per browser profile. | A browser is sandboxed. |
 | PA-17 | NAV-05, NAV-09 | The TUI keeps in-app history and takes a launch path; the web uses browser history, swipe-back, and the URL, each entry's route in history state. | Browsers own history. |

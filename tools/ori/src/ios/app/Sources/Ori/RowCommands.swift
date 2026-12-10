@@ -162,8 +162,7 @@ struct CommandRunner {
                 attempt("Could not \(completing ? "complete" : "reopen")", predicting: ["kind": "complete", "paths": targets.map(\.item.path), "completed": completing], finish) { try await store.api.completeMany(targets.map(\.item.path), completed: completing) }
             },
             "item.copy": { targets, finish in
-                keep("item.copy", targets)
-                pasteboard(targets.map { "\(store.config?.workspaceRoot ?? "")/\($0.item.path)" }.joined(separator: "\n"), "Copied \(targets.count == 1 ? targets[0].label : "\(targets.count) items")")
+                keep("item.copy", targets, targets.count == 1 ? targets[0].label : "\(targets.count) items")
                 finish()
             },
             "item.copy-rendered": { targets, finish in
@@ -171,13 +170,7 @@ struct CommandRunner {
                 finish()
             },
             "item.copy-links": { targets, finish in
-                keep("item.copy-links", targets)
-                let root = store.config?.workspaceRoot ?? ""
-                pasteboard(targets.map { target in
-                    target.kind == .heading
-                        ? "ori:/\(target.hostPath.split(separator: "/").map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String($0) }.joined(separator: "/"))#\(target.entryPath.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? target.entryPath)"
-                        : "\(root)/\(target.item.path)"
-                }.joined(separator: "\n"), targets.count == 1 ? "Copied link" : "Copied \(targets.count) links")
+                keep("item.copy-links", targets, targets.count == 1 ? "link" : "\(targets.count) links")
                 finish()
             },
             "item.favourite": { targets, finish in

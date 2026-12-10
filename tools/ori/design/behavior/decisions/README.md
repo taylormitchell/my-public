@@ -309,6 +309,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-200 | 2026-12-10 | No file is hidden by its name, and Show hidden reveals everything a collection leaves out | current | [2026-12.md](2026-12.md) |
 | ORI-201 | 2026-12-10 | Decisions are files that answer back to the agent that asked, and replace review asks | current | [2026-12.md](2026-12.md) |
 | ORI-202 | 2026-12-10 | Ori decides where links in an HTML page go | current | [2026-12.md](2026-12.md) |
+| ORI-203 | 2026-12-10 | A copied path is repo-relative on every client | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

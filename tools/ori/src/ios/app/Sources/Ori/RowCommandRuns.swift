@@ -5,6 +5,23 @@ import SwiftUI
 final class OriClipboard {
     static let shared = OriClipboard()
     var entries: [[String: Any]] = []
+
+    /// The plain-text form (CLP-05), as web's `clipboardPlainText`: text as it is, a heading as its `ori:` link, an entry as its repo-relative path, `.` for the workspace root.
+    static func plainText(_ entries: [[String: Any]]) -> String {
+        let unreserved = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.!~*'()")
+        func encoded(_ text: String) -> String { text.addingPercentEncoding(withAllowedCharacters: unreserved) ?? text }
+        return entries.map { entry in
+            switch entry["kind"] as? String {
+            case "text": return entry["text"] as? String ?? ""
+            case "heading-link":
+                let directory = (entry["directoryPath"] as? String ?? "").split(separator: "/", omittingEmptySubsequences: false).map { encoded(String($0)) }.joined(separator: "/")
+                return "ori:/\(directory)#\(encoded(entry["entryPath"] as? String ?? ""))"
+            default:
+                let path = (entry["paste"] as? String == "link" ? entry["targetPath"] as? String : nil) ?? entry["path"] as? String ?? ""
+                return path.isEmpty ? "." : path
+            }
+        }.joined(separator: "\n")
+    }
 }
 
 /// The work behind the row commands that take more than one call; `CommandRunner.handlers` names them by id.
@@ -17,9 +34,11 @@ extension CommandRunner {
         return store.source.creation(page, data: store.rowData(), request).flatMap { try? JSONSerialization.jsonObject(with: $0, options: [.fragmentsAllowed]) }
     }
 
-    /// Copy and Copy link keep `ori-view`'s clipboard entries for Paste, and put the text on the system pasteboard.
-    func keep(_ command: String, _ targets: [CommandTarget]) {
-        if let entries = creation(["kind": "clipboard", "command": command], targets) as? [[String: Any]] { OriClipboard.shared.entries = entries }
+    /// Copy and Copy link keep `ori-view`'s clipboard entries for Paste, and put their plain-text form on the system pasteboard.
+    func keep(_ command: String, _ targets: [CommandTarget], _ status: String) {
+        guard let entries = creation(["kind": "clipboard", "command": command], targets) as? [[String: Any]], !entries.isEmpty else { return }
+        OriClipboard.shared.entries = entries
+        copy(OriClipboard.plainText(entries), status, {})
     }
 
     /// Insert above and Insert below: the draft starts where `ori-view`'s insertion puts it (PLC-02).

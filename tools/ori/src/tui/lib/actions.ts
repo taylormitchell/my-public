@@ -8,11 +8,11 @@ import { commandKeys, commandName, commandsByKey, isKeySequence, tuiKeyLabel, ty
 import { fileLineSelectionRows, selectionRowForKey } from "./selection";
 import {
   clipboardForPaste,
-  clipboardText,
   sharedClipboard,
   writeTerminalClipboard,
   type OriClipboard,
 } from "./clipboard";
+import { clipboardPlainText } from "../../client/clipboard";
 import {
   directoryTextItemDraftValue,
 } from "./directory-text-item-text";
@@ -1466,7 +1466,7 @@ function setClipboard(
 ): void {
   context.state.setClipboard(clipboard);
   writeTerminalClipboard(
-    clipboardText(clipboard, context.clipboardScope),
+    clipboardPlainText(clipboard),
     clipboard,
     context.clipboardScope,
   );

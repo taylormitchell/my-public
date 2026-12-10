@@ -6,9 +6,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { headingLinkUri } from "../../server/link";
-import type { OriClipboard, OriClipboardEntry } from "../../client/clipboard";
+import { join } from "node:path";
+import { clipboardPlainText, type OriClipboard, type OriClipboardEntry } from "../../client/clipboard";
 
 export type { OriClipboard, OriClipboardEntry };
 
@@ -21,20 +20,6 @@ type SharedClipboard = {
 
 /** One file per user, shared by every TUI on the machine; `ORI_CLIPBOARD_FILE` moves it, as the journeys do. */
 export const sharedClipboardPath = () => process.env.ORI_CLIPBOARD_FILE ?? join(tmpdir(), `ori-clipboard-${process.getuid?.() ?? "user"}.json`);
-
-export function clipboardText(clipboard: OriClipboard, scope = ""): string {
-  return clipboard.entries
-    .map((entry) => {
-       if (entry.kind === "entry")
-         return scope ? resolve(scope, entry.path) : entry.path;
-       if (entry.kind === "heading-link")
-          return headingLinkUri(entry);
-       if (entry.kind === "cut-entry")
-         return scope ? resolve(scope, entry.path) : entry.path;
-       return entry.text;
-    })
-    .join("\n");
-}
 
 export function writeTerminalClipboard(
   text: string,
@@ -73,7 +58,7 @@ export function clipboardForPaste(
     return shared.clipboard;
   if (
     localClipboard &&
-    clipboardText(localClipboard, scope) === terminalText
+    clipboardPlainText(localClipboard) === terminalText
   )
     return localClipboard;
 

@@ -7,9 +7,9 @@ use crate::commands::{Effect, Targets};
 use crate::tab::{Status, Tab};
 use serde_json::{Value, json};
 
-/// The clipboard's plain text, as web's `clipboardPlainText`: text as it is, a heading as its `ori:` link, an entry as its
-/// path under the workspace's root.
-pub fn plain_text(entries: &[Value], root: Option<&str>) -> String {
+/// The clipboard's plain text, as web's `clipboardPlainText` (CLP-05): text as it is, a heading as its `ori:` link, an entry
+/// as its repo-relative path, `.` for the workspace root.
+pub fn plain_text(entries: &[Value]) -> String {
     entries.iter().map(|entry| match entry["kind"].as_str() {
         Some("text") => entry["text"].as_str().unwrap_or_default().to_owned(),
         Some("heading-link") => {
@@ -18,7 +18,7 @@ pub fn plain_text(entries: &[Value], root: Option<&str>) -> String {
         }
         _ => {
             let path = if entry["paste"] == "link" { entry["targetPath"].as_str().or(entry["path"].as_str()) } else { entry["path"].as_str() }.unwrap_or_default();
-            match root { Some(root) => format!("{root}/{path}"), None => path.to_owned() }
+            if path.is_empty() { ".".to_owned() } else { path.to_owned() }
         }
     }).collect::<Vec<_>>().join("\n")
 }
@@ -27,8 +27,7 @@ impl Tab {
     /// Replaces the clipboard, writes its text to the system clipboard and ends the selection, so a following Paste lands at
     /// the cursor (INT-05).
     fn set_clipboard(&mut self, entries: Vec<Value>, status: String) {
-        let root = self.conn.config.borrow()["workspaceRoot"].as_str().map(str::to_owned);
-        self.effects.push(Effect::Copy(plain_text(&entries, root.as_deref())));
+        self.effects.push(Effect::Copy(plain_text(&entries)));
         *self.conn.clipboard.borrow_mut() = entries;
         self.clear_selection();
         self.status = status.into();
