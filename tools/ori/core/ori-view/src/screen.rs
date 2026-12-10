@@ -370,11 +370,7 @@ impl Screen<'_> {
                 self.field(key, name, held.as_ref(), &key[..key.len() - name.len() - 1], *away)
             }
             Row::Detail { key, .. } => Node::part(Part::Detail).at(key),
-            Row::FieldValue { key, name, item, .. } => {
-                let held = commands::item_of(self.store, item);
-                let add = self.pointer && *name == "links" || held.is_some_and(|held| self.pointer && self.can_add(&held, &key[..key.rfind(':').unwrap_or(key.len())], false));
-                Node::part(Part::FieldValue).at(key).holding(if *name == "calendar" { vec![] } else { self.gutter(add.then(|| Action::AddFieldBeside { key: key.clone() }), Action::FieldMenu { key: key.clone() }).into_iter().collect() })
-            }
+            Row::FieldValue { key, name, item, .. } => self.field_value(key, name, commands::item_of(self.store, item).as_ref()),
             Row::ShowMore { key, .. } => Node::part(Part::ShowMore).does(Action::ShowMoreLines { key: key.clone() }).at(key),
             Row::CommentAdd { key, directory_path, .. } => Node::part(Part::CommentAdd).does(Action::AddComment { path: directory_path.clone() }).at(key),
         }
@@ -392,8 +388,15 @@ impl Screen<'_> {
     fn field_or_value(&self, row: &Row, item: Option<&Arc<Value>>, base: &str, away: bool) -> Node {
         match row {
             Row::Field { key, name, .. } => self.field(key, name, item, base, away),
+            Row::FieldValue { key, name, .. } => self.field_value(key, name, item),
             other => Node::bare(other.key()),
         }
+    }
+
+    /// A link or calendar value under its field, with the gutter the field's own rows have (ORI-163); a calendar event has none.
+    fn field_value(&self, key: &str, name: &str, held: Option<&Arc<Value>>) -> Node {
+        let add = self.pointer && name == "links" || held.is_some_and(|held| self.pointer && self.can_add(held, &key[..key.rfind(':').unwrap_or(key.len())], false));
+        Node::part(Part::FieldValue).at(key).holding(if name == "calendar" { vec![] } else { self.gutter(add.then(|| Action::AddFieldBeside { key: key.to_owned() }), Action::FieldMenu { key: key.to_owned() }).into_iter().collect() })
     }
 
     /// A comment of the Comments section (COM-05): its glyph, title, tag and about chips, byline and `›`. A link or symlink to a comment is marked and has no byline (COM-13).

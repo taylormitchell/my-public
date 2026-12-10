@@ -341,3 +341,16 @@ Web slice `web-tree-2`. Web draws every row of a page's contents and its Comment
 - **Realisation check.** `scripts/parity-trees.ts` compares everything web drew below the header (contents and Comments, without drafts) with the tree, no longer only rows marked as drawn from nodes.
 - **Local on purpose.** Drafts, the text, rename and content editors, the Retry, Show older and preview presses (their nodes carry no action, because an action would print in the trees the desktop matches), and the page header.
 - **Behaviour changes.** A comment-typed result outside the Comments section now draws as an ordinary item row; comment look stays for the section only. Phone Cards tiles no longer draw a gutter (PA-04).
+
+## Addendum 4: overnight migration, 2026-12-09 to 10
+
+Taylor lifted the hold: every client draws only from the Rust core, then a new workbench on top. Landed tonight:
+
+- **Workbench (19938):** four skins (macOS 1100x720, web desktop 1280x900, web phone and iOS 390x844) drawn side by side from one wasm core's pointer and touch trees, live (a press in one updates all), with a component-label overlay linked to the docs. The old iOS skin, inspector and web frame bridge are deleted. Each skin's gaps are listed in the page and in `workbench/README.md`.
+- **Web contents (20051):** every contents row, the Comments section, and Cards and Icons tiles draw from the tree on desktop and phone. New `Part`s and actions in `screen.rs`; `EntryTile.tsx`, `CommentRows.tsx` and the per-kind row switch are deleted.
+- **Web header (20079):** the page header, header fields and drawer seam draw from the page node on desktop; `RowGutter.tsx` and the header's hand stamps are deleted.
+- **Header link gutters (20088):** the header's link values regained their gutter, which the header slice had dropped (the `row cursor keys` journey caught it on main).
+
+Not landed: `ios-tree` (iOS rows from the tree through `PageStore.rows`). It is rebased and saved; its Mac checks after the rebase are still to run.
+
+Still per client: drafts and text editing; web phone's top bar and Location sheet; section zoom; the desktop's Cards, Icons, trash and menus; iOS beyond rows; keyboard handling; navigation state. Selection still runs through the shared machine only on the desktop.
