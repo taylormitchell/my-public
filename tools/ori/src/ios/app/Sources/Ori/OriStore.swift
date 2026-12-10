@@ -71,6 +71,7 @@ final class OriStore: ObservableObject {
         data.groupings = OriViewOptions.shared.groupings
         data.contents = contents
         data.allComments = allComments
+        data.heldItem = source.item
         return data
     }
 

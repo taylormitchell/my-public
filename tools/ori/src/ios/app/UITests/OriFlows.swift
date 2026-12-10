@@ -134,6 +134,9 @@ final class OriFlows: XCTestCase {
         try shot("17-html-source")
         tap("Cancel")
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 20))
+        // A file opened from its folder is still listed there after Back (ORI-200).
+        back()
+        XCTAssertTrue(app.buttons["page.html"].waitForExistence(timeout: 20))
     }
 
     /// Each file opens by the viewer the Rust core gives its name (FIL-11): code highlighted, CSV a table, JSON a tree.

@@ -72,6 +72,7 @@ final class TodayWidgetFeed {
     private static func rows(_ api: OriAPI) async -> [TodaySnapshot.Row]? {
         let source = RowSource()
         var data = RowData()
+        data.heldItem = source.item
         let page = source.storePage(TodaySnapshot.page, data: data)
         for _ in 0..<10 {
             guard let text = try? source.core.reads(page: page), let reads = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]] else { return nil }

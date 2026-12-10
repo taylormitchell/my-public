@@ -182,12 +182,24 @@ struct RowData {
     /// Rows a page shows the contents of without being expanded, by page.
     var contents: [String: Set<String>] = [:]
     var allComments: Set<String> = []
+    /// The item `ori-store` holds for a path, which a `store` ref names: any item a read brought, a file's too.
+    var heldItem: (String) -> OriItem? = { _ in nil }
 }
 
 /// A page's rows from `ori-store` (`PageStore`), which reads what the page needs, holds it in its `ori-view` and builds every layout's rows, folds, filtered rows, groups, comments section and todo state. One build per page draw.
 final class RowSource {
     let core = PageStore()
     private var answers: [String: Data] = [:]
+    private var items: [String: (stamp: UInt64, item: OriItem?)] = [:]
+
+    /// The item the store holds for `path`, decoded again only when its answer changed.
+    func item(_ path: String) -> OriItem? {
+        guard let stamp = (try? core.stamp(kind: "item", path: path)) ?? nil else { return nil }
+        if let cached = items[path], cached.stamp == stamp { return cached.item }
+        let item = ((try? core.heldJson(kind: "item", path: path)) ?? nil).flatMap { try? JSONDecoder().decode(OriItem.self, from: Data($0.utf8)) }
+        items[path] = (stamp, item)
+        return item
+    }
 
     /// Forgets the placement, command and creation answers, after what the store holds changed.
     func invalidate() { answers = [:] }
@@ -400,7 +412,7 @@ extension RowData {
         let path = ref["path"] as? String ?? "", host = ref["host"] as? String ?? ""
         let found: OriItem?
         switch ref["src"] as? String {
-        case "store": found = listings[path]?.directory ?? queries[path]?.query
+        case "store": found = heldItem(path) ?? listings[path]?.directory ?? queries[path]?.query
         case "entry": found = listings[host]?.byPath[path]
         case "child": found = queries[host]?.childByPath[path]
         case "target": found = (listings[host]?.byPath[path] ?? queries[host]?.childByPath[path])?.resolved
