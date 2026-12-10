@@ -14,6 +14,8 @@ import { reminderLabel } from "../../../shared/reminder";
 import { todoSchedule, todoStatus } from "../../../client/types";
 import { formAnchor, useSheet } from "../../lib/sheet";
 import { openPath, revealInFolder } from "../../lib/location";
+import type { Node } from "../../../client/screen-types";
+import { Parts, stamp } from "../entries/ScreenRow";
 import { useDesktop } from "../../lib/desktop";
 import { rowAttributes, type FieldAction } from "../../lib/field-rows";
 import { longPress } from "../../lib/gestures";
@@ -70,17 +72,26 @@ function FieldsFoot({ item, unset, hidden }: { item: OriItem; unset: FieldName[]
   );
 }
 
-const FieldRowContext = createContext<FieldBlockRow | null>(null);
+const FieldRowContext = createContext<{ row: FieldBlockRow; node?: Node } | null>(null);
+
+/** The stamps of a field row: from its screen node when the tree drew it, else (the page's own drawer, which the tree does not draw yet) the hand-written ones. */
+function useFieldMarks(legacy: Record<string, string | undefined>) {
+  const node = useContext(FieldRowContext)?.node;
+  return node ? stamp(node) : legacy;
+}
 
 /** One field or list item of the metadata, as a row of a drawer's list or of the page's. */
-export function FieldRowView({ row, cursor }: { row: FieldBlockRow; cursor: boolean }) {
-  return <FieldRowContext.Provider value={cursor ? row : null}><FieldRowBody row={row} cursor={cursor} /></FieldRowContext.Provider>;
+export function FieldRowView({ row, cursor, node }: { row: FieldBlockRow; cursor: boolean; node?: Node }) {
+  return <FieldRowContext.Provider value={cursor ? { row, node } : null}><FieldRowBody row={row} cursor={cursor} /></FieldRowContext.Provider>;
 }
 
 /** The hover controls in the margin left of a field or link row, as an entry row has: add beside it, and drag it or open its actions (ORI-163). Calendar events have none, since events are ordered by time. */
 function FieldGutter() {
-  const row = useContext(FieldRowContext);
-  if (!row || (row.kind === "field-value" && row.name === "calendar")) return null;
+  const context = useContext(FieldRowContext);
+  if (!context) return null;
+  const { row, node } = context;
+  if (node) return <Parts nodes={(node.children ?? []).filter((part) => part.component === "gutter")} row={row} owner={node} />;
+  if (row.kind === "field-value" && row.name === "calendar") return null;
   const label = fieldRowTitle(row);
   return (
     <span className="row-gutter" data-component="gutter" data-no-select>
@@ -258,9 +269,10 @@ function baseOf(row: FieldRow): string {
 }
 
 function Property({ label, rowKey, onRemove, actions, className, variant, action, children }: { label: string; rowKey?: string; onRemove?: () => void; actions?: ReactNode; className?: string; variant?: string; action?: string; children: ReactNode }) {
-  const row = useContext(FieldRowContext);
+  const row = useContext(FieldRowContext)?.row ?? null;
+  const marks = useFieldMarks({ "data-component": "field", "data-variant": row && "name" in row ? `name:${row.name}${variant ? ` ${variant}` : ""}` : undefined, "data-action": action ?? (onRemove ? "edit" : undefined) });
   return (
-    <div className={`property todo-property${className ? ` ${className}` : ""}`} data-component="field" data-variant={row && "name" in row ? `name:${row.name}${variant ? ` ${variant}` : ""}` : undefined} data-action={action ?? (onRemove ? "edit" : undefined)} {...rowAttributes(rowKey)} {...dragAttributes(rowKey === undefined ? null : row)}>
+    <div className={`property todo-property${className ? ` ${className}` : ""}`} {...marks} {...rowAttributes(rowKey)} {...dragAttributes(rowKey === undefined ? null : row)}>
       {rowKey === undefined ? null : <FieldGutter />}
       <dt>{label}</dt>
       <dd>{children}</dd>
@@ -278,7 +290,7 @@ function Property({ label, rowKey, onRemove, actions, className, variant, action
 
 /** A list item's row, lined up under its field's value. */
 function ValueProperty({ label, rowKey, field, className, actions, children }: { label: string; rowKey?: string; field?: string; className: string; actions: ReactNode; children: ReactNode }) {
-  const row = useContext(FieldRowContext);
+  const row = useContext(FieldRowContext)?.row ?? null;
   return (
     <div className={`property todo-property field-value ${className}`} {...rowAttributes(rowKey, field)} {...dragAttributes(rowKey === undefined ? null : row)}>
       {rowKey === undefined ? null : <FieldGutter />}
@@ -656,17 +668,18 @@ function ListingField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
   const name = row.name as "expression" | "sort" | "group" | "order" | "filters";
   const drag = rowKey === undefined ? null : row;
   const gutter = rowKey === undefined ? null : <FieldGutter />;
+  const marks = useFieldMarks({ "data-component": "field", "data-variant": `name:${name}` });
   if (name === "order") {
     const order = query?.query.frontmatter.order;
     const count = Array.isArray(order) ? order.filter((key) => typeof key === "string" && key.startsWith("/")).length : 0;
-    return <div className="property" data-component="field" data-variant={`name:${name}`} {...rowAttributes(rowKey)} {...dragAttributes(drag)}>{gutter}<dt>{row.label}</dt><dd>{count} {count === 1 ? "item" : "items"} placed</dd></div>;
+    return <div className="property" {...marks} {...rowAttributes(rowKey)} {...dragAttributes(drag)}>{gutter}<dt>{row.label}</dt><dd>{count} {count === 1 ? "item" : "items"} placed</dd></div>;
   }
   if (name === "filters") {
-    return <div className="property" data-component="field" data-variant={`name:${name}`} {...rowAttributes(rowKey)} {...dragAttributes(drag)}>{gutter}<dt>{row.label}</dt><dd><button type="button" onClick={() => editQueryField(item.path, "filters")}>Edit filters…</button></dd></div>;
+    return <div className="property" {...marks} {...rowAttributes(rowKey)} {...dragAttributes(drag)}>{gutter}<dt>{row.label}</dt><dd><button type="button" onClick={() => editQueryField(item.path, "filters")}>Edit filters…</button></dd></div>;
   }
   const text = name === "expression" ? query ? query.expression || "(all items)" : String(item.frontmatter.query ?? "") : savedListingField(item, name) ?? "";
   return (
-    <div className={name === "expression" ? "property" : "property todo-property"} data-component="field" data-variant={`name:${name}`} {...rowAttributes(rowKey)} {...dragAttributes(drag)}>
+    <div className={name === "expression" ? "property" : "property todo-property"} {...marks} {...rowAttributes(rowKey)} {...dragAttributes(drag)}>
       {gutter}
       <dt>{row.label}</dt>
       <dd><button type="button" onClick={() => editQueryField(item.path, name)}>{text}</button></dd>

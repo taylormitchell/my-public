@@ -44,8 +44,8 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Item | yes | yes | yes | yes | out |
 | Chip | yes | yes | yes | yes | out |
 | Open control | yes | PA-35 | yes | PA-35 | out |
-| Gutter | yes | yes | yes | untagged | out |
-| Add control | yes | yes | yes | untagged | out |
+| Gutter | yes | **missing** | yes | untagged | out |
+| Add control | yes | **missing** | yes | untagged | out |
 | Disclosure | yes | yes | yes | untagged | out |
 | Glyph | yes | yes | yes | yes | out |
 | Label | yes | yes | yes | untagged | out |
@@ -60,7 +60,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Action target | yes | yes | untagged | untagged | out |
 | Contextual menu | yes | **missing** | untagged | untagged | out |
 | Header menu | yes | **missing** | yes | untagged | out |
-| Drag handle | yes | yes | yes | untagged | out |
+| Drag handle | yes | **missing** | yes | untagged | out |
 | Draft | yes | **missing** | yes | yes | out |
 | Activation | unseeded | unseeded | unseeded | unseeded | out |
 | Location | yes | PA-54 | yes | yes | out |

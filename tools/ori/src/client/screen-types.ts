@@ -23,6 +23,21 @@ export type Component =
   | "preview"
   | "comments";
 
+export type Part =
+  | "detail"
+  | "field-value"
+  | "show-more"
+  | "comment-add"
+  | "comment"
+  | "comment-glyph"
+  | "comment-title"
+  | "comment-tag"
+  | "comment-about"
+  | "comment-byline"
+  | "comment-open"
+  | "content"
+  | "tile-body";
+
 export type Action =
   | { kind: "complete-todo"; path: string; verb: "todo.toggle" }
   | { kind: "open-item"; path: string; verb: "item.open" }
@@ -35,6 +50,8 @@ export type Action =
   | { kind: "insert-below"; key: string; verb: "create" }
   | { kind: "add-field-beside"; key: string; verb: "create" }
   | { kind: "add-inside"; key: string; verb: "create" }
+  | { kind: "add-comment"; path: string; verb: "create" }
+  | { kind: "show-more-lines"; key: string; verb: "toggle" }
   | { kind: "row-menu"; key: string; verb: "menu" }
   | { kind: "field-menu"; key: string; verb: "menu" }
   | { kind: "status-menu"; key: string; verb: "menu" }
@@ -46,6 +63,7 @@ export type Action =
 /** One region or part of a page's screen (`View.screen`): `children` in the order a client draws them. An item or text row's node has an `fp`, and arrives as only its `key` and `fp` when the request's `known` listed it. */
 export type Node = {
   component?: Component;
+  part?: Part;
   variants?: Record<string, string>;
   action?: Action;
   key?: string;

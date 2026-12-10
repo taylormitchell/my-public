@@ -70,12 +70,12 @@ fn pressable_tx(element: El, action: &str, handler: impl Fn(&mut State, &mut Tx)
 fn marked(element: El, action: &str) -> El { element.child(action_marker(action, None)) }
 
 /// A node's part of the component `name`.
-fn part(node: &Part, component: Component) -> Option<&Part> { node.children.iter().find(|child| is(child, component)) }
+pub(crate) fn part(node: &Part, component: Component) -> Option<&Part> { node.children.iter().find(|child| is(child, component)) }
 
 fn is(node: &Part, component: Component) -> bool { node.component == Some(component) }
 
 /// `element` reporting the variants `names` of `node` to `--tree` (`variant:<name>:<value>` children), as the tree names them.
-fn reporting(element: El, node: Option<&Part>, names: &[&str]) -> El {
+pub(crate) fn reporting(element: El, node: Option<&Part>, names: &[&str]) -> El {
     let Some(node) = node else { return element };
     names.iter().filter_map(|name| node.variants.get(*name).map(|value| (name, value))).fold(element, |element, (name, value)| element.child(variant_marker(name, value)))
 }
@@ -133,6 +133,7 @@ fn press(part: &Part, at: &At) -> Option<Press> {
         Action::StatusMenu { .. } => Press::Field(true),
         Action::EditField { .. } => Press::Field(false),
         Action::OpenChip { .. } => Press::Chip(part.chip.clone()?),
+        Action::AddComment { .. } | Action::ShowMoreLines { .. } => return None,
     })
 }
 
@@ -649,6 +650,7 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
         if previews { mode = mode.child(icon(&look::EDIT, 14.0).color(t.text)); }
         toolbar = toolbar.child(pressable(mode.child(text(label).font(look::SMALL).color(t.text)), "toggle", on(id, |tab| tab.toggle_preview())));
     }
+    if let Some(reopen) = crate::decision::reopen_button(tab, t) { toolbar = toolbar.child(reopen); }
     toolbar = toolbar.child(page_menu_button(tab, t));
     let toolbar = toolbar.child(el().key("busy").absolute(0.0, look::TOOLBAR_H - 2.0).w_full().h(2.0).fill(if busy { t.accent.alpha(0.5) } else { Color::TRANSPARENT }));
     if runs { return html_page(s, tab, toolbar, cx); }
@@ -659,10 +661,12 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
     let mut body = col().w_full().gap(4.0);
     if tab.trash.is_some() {
         body = body.child(crate::trash::page(tab, t).pl(GUTTER - 16.0));
-    } else {
+    } else if !tab.shows_decision() {
         body = body.child(header(tab, t).pl(GUTTER));
     }
     if tab.trash.is_some() {
+    } else if tab.shows_decision() {
+        body = body.child(crate::decision::page(tab, t));
     } else if let Some(file) = &tab.header.content {
         let markdown = tab.spec.path.ends_with(".md");
         let kind = ori_view::file_kind(&tab.spec.path);
@@ -1006,6 +1010,8 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
     let c = part.chip.as_ref()?;
     let color = match c.kind {
         ChipKind::Overdue | ChipKind::Error => t.danger,
+        ChipKind::Decisions | ChipKind::Questions => crate::decision::attention(t),
+        ChipKind::Answered => t.todo,
         ChipKind::Reply | ChipKind::Url | ChipKind::Away | ChipKind::Agent => t.accent,
         ChipKind::Review if c.action.is_some() => t.accent,
         _ => t.text_secondary,
@@ -1022,6 +1028,7 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
     };
     let mut shown = chip(lead, c.text.clone(), color, t);
     if c.kind == ChipKind::Review { shown = row().gap(3.0).center_y().h(19.0).px(6.0).radius(5.0).fill(t.hover).child(el_dot(t.accent)).child(text(c.text.clone()).font(look::CHIP).color(color)); }
+    if matches!(c.kind, ChipKind::Decisions | ChipKind::Questions | ChipKind::Answered) { shown = shown.fill(color.alpha(0.14)); }
     shown = reporting(shown, Some(part), &["presence", "format"]);
     if c.repeat { shown = shown.child(icon(&look::REPEAT, 12.0).color(color)); }
     if c.kind == ChipKind::Review && c.action.is_some() { shown = shown.child(icon(&look::LINK, 12.0).color(color)); }
@@ -1038,6 +1045,7 @@ fn glyph(node: &Part, at: &At, line: &Line, t: &Look) -> El {
     let cell = || rune::row().w(GLYPH_W).h(ROW_H).center();
     let kind = node.variants.get("type").map_or("", String::as_str);
     if let Some(todo) = line.row.todo().filter(|_| kind == "todo") { return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t); }
+    if kind == "decision" { return drawn(cell().key(format!("glyph:{uid}")).child(crate::decision::glyph(node.variants.get("state").map_or("open", String::as_str), 16.0, t)), node, at, t); }
     let shape = match kind { "symlink" => &look::CHAIN, "query" => &look::QUERY, "folder" => &look::FOLDER, _ => &look::FILE };
     drawn(cell().key(format!("glyph:{uid}")).child(icon(shape, 16.0).color(t.text_secondary)), node, at, t)
 }

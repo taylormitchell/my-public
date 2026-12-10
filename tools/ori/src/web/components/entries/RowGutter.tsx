@@ -1,13 +1,14 @@
 import { parseDirectoryText } from "../../../shared/directory";
 import { displayTitle } from "../../../client/types";
-import type { TextItemRow, ItemRow } from "../../../client/rows";
+import type { TextItemRow, ItemRow, Row } from "../../../client/rows";
+import { fieldRowTitle, isFieldRow } from "../../../client/fields";
 import { canInsertDraft, gutterDraft, selectAndOpenRowActions } from "../../lib/row-actions";
 import { Icon } from "../ui/Icon";
 import { useListRows } from "./list";
 
 /** Desktop hover controls in the margin left of a row: insert beside it, and drag or open its actions. */
-export function rowName(row: ItemRow | TextItemRow): string {
-  return row.kind === "item" ? displayTitle(row.item) : parseDirectoryText(row.rawText).text.trim() || "text item";
+export function rowName(row: Row): string {
+  return row.kind === "item" ? displayTitle(row.item) : row.kind === "text-item" ? parseDirectoryText(row.rawText).text.trim() || "text item" : isFieldRow(row) ? fieldRowTitle(row) : "row";
 }
 
 export function RowGutter({ row }: { row: ItemRow | TextItemRow }) {

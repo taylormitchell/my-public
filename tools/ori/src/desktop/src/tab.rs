@@ -235,6 +235,8 @@ pub struct Tab {
     /// The field a vertical arrow is leaving for, until the caret offset there is read.
     pub(crate) crossing: Option<String>,
     pub(crate) scratch: TextEdit,
+    /// The note fields of an open decision page.
+    pub notes: crate::decision::Notes,
     /// The row being dragged, if any.
     pub drag: Option<crate::drag::Dragging>,
     /// Row rects the view records while a drag is live, which the drag reads.
@@ -296,7 +298,7 @@ impl Tab {
             lines: Vec::new(), cursor: None, status: Status::default(), back: Vec::new(), forward: Vec::new(),
             redo: Vec::new(), log: Vec::new(), in_flight: 0, busy_since: None, slow: false, hovered: None, removing: HashSet::new(), queued_build: None,
             scroll: Rc::default(), scrolls: HashMap::new(), restore_scroll: None, restore_cursor: None,
-            pass_vertical: false, crossing: None, scratch: TextEdit::new(""), drag: None, rects: Default::default(),
+            pass_vertical: false, crossing: None, scratch: TextEdit::new(""), notes: Default::default(), drag: None, rects: Default::default(),
             took_focus: false, wrote: false, opens: Vec::new(), editor: None, saving: HashMap::new(), menu: None, selected: Vec::new(), anchor: None, band: None, press_selects: false, effects: Vec::new(), pending_key: None, palette_answer: None, focus_title: false, pending_field: None, field_drag: None, field_site: None, undone: String::new(), editing: None, title: TextEdit::new(""), title_shown: Default::default(), trash: None, file_over: false,
         };
         tab.navigate(path);
@@ -471,6 +473,7 @@ impl Tab {
         let (nodes, contents_rows) = take_row_nodes(screen.as_mut());
         self.screen = screen;
         self.header = Header { item: built.item, fields: built.fields, unset: built.unset, content };
+        self.notes.sync(&self.header.item);
         self.learn_titles();
         self.saving.retain(|_, saving| !saving.answered);
         let cursor_uid = self.cursor.and_then(|i| self.lines.get(i)).map(|line| line.uid);

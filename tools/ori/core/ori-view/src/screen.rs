@@ -6,7 +6,7 @@ use crate::chips::{self, Chip, ChipKind};
 use crate::commands::{self, Client, Input};
 use crate::fields::{self, FieldBlock};
 use crate::json::{self, get, item_type, string};
-use crate::rows::{self, Options, Row};
+use crate::rows::{self, DisplayKind, Options, Row};
 use crate::store::Store;
 use crate::todo::ItemState;
 use serde::{Deserialize, Serialize};
@@ -38,6 +38,31 @@ components!(
     Gutter = "gutter", AddControl = "add-control", DragHandle = "drag-handle", Label = "label", Fold = "fold", Chip = "chip", OpenControl = "open-control",
     Disclosure = "disclosure", GroupHeading = "group-heading", FilteredRow = "filtered-row", GhostRow = "ghost-row", Preview = "preview", Comments = "comments",
 );
+
+/// What a node the catalogue does not name is: a row's own parts (a comment's, a content row's or a tile's) and the rows with no component. Printers walk through them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Part {
+    Detail,
+    FieldValue,
+    ShowMore,
+    CommentAdd,
+    Comment,
+    CommentGlyph,
+    CommentTitle,
+    CommentTag,
+    CommentAbout,
+    CommentByline,
+    CommentOpen,
+    /// The file's own content drawn in place of an item row's glyph and label (DIS-05); its `state` variant is `image`, `loading` or `shown`.
+    Content,
+    /// A Cards tile's preview text or image.
+    TileBody,
+}
+
+impl Part {
+    pub const ALL: &'static [Part] = &[Part::Detail, Part::FieldValue, Part::ShowMore, Part::CommentAdd, Part::Comment, Part::CommentGlyph, Part::CommentTitle, Part::CommentTag, Part::CommentAbout, Part::CommentByline, Part::CommentOpen, Part::Content, Part::TileBody];
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -76,6 +101,8 @@ actions! {
     InsertBelow { key: String } "create";
     AddFieldBeside { key: String } "create";
     AddInside { key: String } "create";
+    AddComment { path: String } "create";
+    ShowMoreLines { key: String } "toggle";
     RowMenu { key: String } "menu";
     FieldMenu { key: String } "menu";
     StatusMenu { key: String } "menu";
@@ -106,6 +133,8 @@ fn say<S: serde::Serializer>(action: &Option<Action>, serializer: S) -> Result<S
 pub struct Node {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub component: Option<Component>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<Part>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub variants: BTreeMap<String, String>,
     /// What a press does.
@@ -147,6 +176,10 @@ pub struct Node {
 impl Node {
     fn new(component: Component) -> Node {
         Node { component: Some(component), ..Node::default() }
+    }
+
+    fn part(part: Part) -> Node {
+        Node { part: Some(part), ..Node::default() }
     }
 
     fn bare(key: &str) -> Node {
@@ -321,7 +354,7 @@ impl Screen<'_> {
     fn row(&self, row: &Row, text: &str) -> Node {
         match row {
             Row::TextItem { key, entry_path, raw_text, heading_level, as_file, expandable, .. } => self.known(key, text, (), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable)),
-            Row::Item { comments_of: Some(_), key, .. } => Node::bare(key).holding(self.gutter(None, Action::RowMenu { key: key.clone() }).into_iter().collect()),
+            Row::Item { comments_of: Some(_), .. } => self.comment(row),
             Row::Item { .. } => self.item(row, text),
             Row::Group { key, label, count, collapsed, .. } => Node { label: Some(label.clone()), count: Some(*count), collapsed: *collapsed, ..Node::new(Component::GroupHeading).does(Action::CollapseGroup { key: key.clone() }).at(key) },
             Row::Filtered { key, collection_path, count, revealed, .. } => Node { count: Some(*count), revealed: *revealed, ..Node::new(Component::FilteredRow).does(Action::RevealFiltered { collection: collection_path.clone() }).at(key) },
@@ -336,7 +369,14 @@ impl Screen<'_> {
                 let held = commands::item_of(self.store, item);
                 self.field(key, name, held.as_ref(), &key[..key.len() - name.len() - 1], *away)
             }
-            Row::Detail { key, .. } | Row::FieldValue { key, .. } | Row::ShowMore { key, .. } | Row::CommentAdd { key, .. } => Node::bare(key),
+            Row::Detail { key, .. } => Node::part(Part::Detail).at(key),
+            Row::FieldValue { key, name, item, .. } => {
+                let held = commands::item_of(self.store, item);
+                let add = self.pointer && *name == "links" || held.is_some_and(|held| self.pointer && self.can_add(&held, &key[..key.rfind(':').unwrap_or(key.len())], false));
+                Node::part(Part::FieldValue).at(key).holding(if *name == "calendar" { vec![] } else { self.gutter(add.then(|| Action::AddFieldBeside { key: key.clone() }), Action::FieldMenu { key: key.clone() }).into_iter().collect() })
+            }
+            Row::ShowMore { key, .. } => Node::part(Part::ShowMore).does(Action::ShowMoreLines { key: key.clone() }).at(key),
+            Row::CommentAdd { key, directory_path, .. } => Node::part(Part::CommentAdd).does(Action::AddComment { path: directory_path.clone() }).at(key),
         }
     }
 
@@ -344,7 +384,7 @@ impl Screen<'_> {
     fn known(&self, key: &str, text: &str, facts: impl Hash, node: impl FnOnce() -> Node) -> Node {
         let Some(known) = self.known else { return node() };
         let mut hasher = DefaultHasher::new();
-        (text, facts, self.pointer, self.document).hash(&mut hasher);
+        (text, facts, self.pointer, self.document, self.options.layout.as_deref()).hash(&mut hasher);
         let fp = hasher.finish() & ((1 << 52) - 1);
         if known.contains(&fp) { Node { fp: Some(fp), ..Node::bare(key) } } else { Node { fp: Some(fp), ..node() } }
     }
@@ -354,6 +394,28 @@ impl Screen<'_> {
             Row::Field { key, name, .. } => self.field(key, name, item, base, away),
             other => Node::bare(other.key()),
         }
+    }
+
+    /// A comment of the Comments section (COM-05): its glyph, title, tag and about chips, byline and `›`. A link or symlink to a comment is marked and has no byline (COM-13).
+    fn comment(&self, row: &Row) -> Node {
+        let Row::Item { key, entry_path, value, symlink, .. } = row else { return Node::bare(row.key()) };
+        let fields = json::frontmatter(value);
+        let has = |name: &str| !string(fields, name).is_empty();
+        let link = *symlink || item_type(value) != "comment";
+        let mut parts: Vec<Node> = self.gutter(None, Action::RowMenu { key: key.clone() }).into_iter().collect();
+        parts.push(Node::part(Part::CommentGlyph).with("type", if link { "link" } else { "comment" }));
+        parts.push(Node::part(Part::CommentTitle));
+        if has("tag") {
+            parts.push(Node::part(Part::CommentTag));
+        }
+        if has("about") {
+            parts.push(Node::part(Part::CommentAbout));
+        }
+        if !link {
+            parts.push(Node::part(Part::CommentByline));
+        }
+        parts.push(Node::part(Part::CommentOpen));
+        Node { action: Some(Action::OpenItem { path: entry_path.clone() }), ..Node::part(Part::Comment).at(key) }.holding(parts)
     }
 
     fn gutter(&self, add: Option<Action>, handle: Action) -> Option<Node> {
@@ -413,18 +475,29 @@ impl Screen<'_> {
         let Row::Item { key, entry_path, value, symlink, content, state, .. } = row else { return Node::bare(row.key()) };
         let todo = state.todo.is_some();
         let kind = if *symlink { "symlink" } else if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "decision" { "decision" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" };
-        let shown = content.is_some() && self.store.contents.get(entry_path).is_some_and(|content| !content.truncated && content.body.is_some());
+        let loaded = self.store.contents.get(entry_path);
+        let shown = content.is_some() && loaded.is_some_and(|content| !content.truncated && content.body.is_some());
+        let content_state = match content {
+            Some(DisplayKind::Image) => Some("image"),
+            Some(_) if loaded.is_none() => Some("loading"),
+            Some(_) if shown => Some("shown"),
+            _ => None,
+        };
         let title = item_text(value);
         let renames = !*symlink && item_type(value) != "error";
-        self.known(key, text, (kind, &title, shown, renames), || self.item_node(row, kind, shown, renames, &title))
+        self.known(key, text, (kind, &title, shown, renames, content_state), || self.item_node(row, kind, shown, renames, &title, content_state))
     }
 
-    fn item_node(&self, row: &Row, kind: &str, shown: bool, renames: bool, title: &str) -> Node {
+    fn item_node(&self, row: &Row, kind: &str, shown: bool, renames: bool, title: &str, content: Option<&str>) -> Node {
         let Row::Item { key, directory_path, entry_path, value, symlink, expandable, expanded, state, chips, .. } = row else { return Node::bare(row.key()) };
         let open = || Action::OpenItem { path: entry_path.clone() };
         let node = Node::new(Component::Item).with("type", kind).with("placement", if directory_path.is_none() { "result" } else { "placed" }).with("path", variant_path(entry_path)).does(if shown { Action::EditText { key: key.clone() } } else { open() }).at(key);
         let mut parts: Vec<Node> = self.gutter((!entry_path.is_empty()).then(|| Action::InsertBelow { key: key.clone() }), Action::RowMenu { key: key.clone() }).into_iter().collect();
+        parts.extend(content.map(|state| Node::part(Part::Content).with("state", state)));
         let todo = state.todo.is_some();
+        let layout = self.options.layout.as_deref();
+        let cards = layout == Some("cards");
+        let tile = cards || layout == Some("icons");
         let folds = !shown && self.document && *expandable;
         // PA-04, DIS-02: a touch row has no hover gutter, so a non-todo's disclosure takes its glyph's place and a todo's shows only when it has something to show.
         let leading = folds && !self.pointer && !todo;
@@ -446,18 +519,23 @@ impl Screen<'_> {
                 parts.push(glyph);
             }
             // PA-34, PA-35: a touch client renames only from the long-press sheet, so a tap on the label opens.
-            let mut label = Node::new(Component::Label).with("type", kind).does(if renames && self.pointer { Action::Rename { key: key.clone() } } else { open() });
+            let mut label = Node::new(Component::Label).with("type", kind).does(if renames && (self.pointer || (tile && todo)) { Action::Rename { key: key.clone() } } else { open() });
             label.text = Some(title.to_owned());
             parts.push(label);
+            parts.extend(cards.then(|| Node::part(Part::TileBody)));
             // PA-53, PRE-04: a touch row shows only an overdue schedule and an unread reply, and a non-todo row is itself the press that opens, so its chips are labels.
             let listed = |chip: &Chip| self.pointer || matches!(chip.kind, ChipKind::Overdue | ChipKind::Reply);
             let pressable = self.pointer || todo;
-            parts.extend(chips.iter().enumerate().filter(|(_, chip)| chip.standing && listed(chip)).map(|(index, chip)| self.chip(key, index, chip, pressable)));
-            if self.pointer {
+            if !tile || cards {
+                parts.extend(chips.iter().enumerate().filter(|(_, chip)| chip.standing && listed(chip)).map(|(index, chip)| self.chip(key, index, chip, pressable)));
+            }
+            if self.pointer && (!tile || cards) {
                 parts.extend(chips.iter().enumerate().filter(|(_, chip)| !chip.standing).map(|(index, chip)| self.chip(key, index, chip, pressable)));
             }
         }
-        parts.extend(self.open_control(entry_path));
+        if !tile || cards {
+            parts.extend(self.open_control(entry_path));
+        }
         if trailing {
             parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.clone() }));
         }
@@ -625,6 +703,24 @@ mod tests {
     }
 
     #[test]
+    fn a_grid_tile_has_a_body_and_icons_leave_out_chips_and_open() {
+        let overdue = json!({ "status": "ready", "schedule": { "by": "2026-12-03" } });
+        let mut view = View::new();
+        view.put("item", "home", &entry("home", "directory", "folder", json!({})).to_string()).unwrap();
+        view.put("listing", "home", &json!({ "entries": [entry("home/call-the-plumber", "directory", "todo", overdue)], "display": { "default": "content" } }).to_string()).unwrap();
+        let tile = |layout: &str, input: &str| {
+            let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": layout, "scoped": true }).to_string();
+            let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "input": input } }).to_string()).unwrap()).unwrap();
+            let row = answer["screen"]["children"].as_array().unwrap().iter().find(|part| part["component"] == "contents").unwrap()["children"][0].clone();
+            let parts: Vec<String> = row["children"].as_array().unwrap().iter().map(|part| part["part"].as_str().or(part["component"].as_str()).unwrap().to_owned()).collect();
+            (parts, row["children"].as_array().unwrap().iter().find(|part| part["component"] == "label").unwrap()["action"]["kind"].clone())
+        };
+        assert_eq!(tile("cards", "pointer"), (["gutter", "glyph", "label", "tile-body", "chip", "open-control"].map(String::from).to_vec(), json!("rename")));
+        assert_eq!(tile("icons", "pointer"), (["gutter", "glyph", "label"].map(String::from).to_vec(), json!("rename")));
+        assert_eq!(tile("cards", "touch"), (["glyph", "label", "tile-body", "chip"].map(String::from).to_vec(), json!("rename")));
+    }
+
+    #[test]
     fn a_todo_page_with_its_fields() {
         let todo = entry("showcase/book-the-venue", "directory", "todo", json!({ "status": "ready", "schedule": { "by": "2026-12-07" }, "blocked": { "reason": "Waiting on the quote" } }));
         let mut view = View::new();
@@ -680,6 +776,7 @@ mod tests {
             other => panic!("no TypeScript type for {other}"),
         };
         let components: Vec<String> = Component::ALL.iter().map(|component| format!("\"{}\"", component.id())).collect();
+        let parts: Vec<String> = Part::ALL.iter().map(|part| serde_json::to_string(part).unwrap()).collect();
         let actions: Vec<String> = ACTIONS.iter().map(|(variant, fields, verb)| {
             let fields: String = fields.iter().map(|(name, ty)| format!(" {name}: {};", ts(ty))).collect();
             format!("  | {{ kind: \"{}\";{fields} verb: \"{verb}\" }}\n", kebab(variant))
@@ -688,10 +785,12 @@ mod tests {
             "// Generated from core/ori-view/src/screen.rs: `UPDATE_SCREEN_TYPES=1 cargo test -p ori-view screen` in core rewrites it, and the same test fails when it is out of date.\n\
              import type {{ Chip }} from \"./rows\";\n\n\
              export type Component =\n  | {};\n\n\
+             export type Part =\n  | {};\n\n\
              export type Action =\n{};\n\n\
              /** One region or part of a page's screen (`View.screen`): `children` in the order a client draws them. An item or text row's node has an `fp`, and arrives as only its `key` and `fp` when the request's `known` listed it. */\n\
-             export type Node = {{\n  component?: Component;\n  variants?: Record<string, string>;\n  action?: Action;\n  key?: string;\n  fp?: number;\n  reveal?: \"hover\";\n  text?: string;\n  chip?: Chip;\n  level?: number;\n  label?: string;\n  count?: number;\n  collapsed?: true;\n  revealed?: true;\n  line?: string;\n  children?: Node[];\n}};\n",
+             export type Node = {{\n  component?: Component;\n  part?: Part;\n  variants?: Record<string, string>;\n  action?: Action;\n  key?: string;\n  fp?: number;\n  reveal?: \"hover\";\n  text?: string;\n  chip?: Chip;\n  level?: number;\n  label?: string;\n  count?: number;\n  collapsed?: true;\n  revealed?: true;\n  line?: string;\n  children?: Node[];\n}};\n",
             components.join("\n  | "),
+            parts.join("\n  | "),
             actions.concat().trim_end()
         )
     }

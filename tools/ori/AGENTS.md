@@ -39,10 +39,7 @@ behavior contracts by ID rather than restating them.
   that leaves its package; run it after adding files there.
 - Changing `core/ori-view/src/screen.rs` (the screen tree): `bun run screen` runs the screen and
   selection tests, regenerates `src/client/screen-types.ts` and rebuilds the committed wasm.
-  Web draws the item and text rows of Document and List only from that tree (`src/web/components/entries/ScreenRow.tsx`
-  maps each part to React, `useAction.ts` each action to a handler), on desktop and phone; there is no flag or second
-  path. Cards, Icons, content rows, groups, filtered rows, ghosts, fields, comments, drafts and the header are still
-  drawn from the rows alone.
+  Web draws every row of a page's contents and its Comments section only from that tree, in every layout (`src/web/components/entries/ScreenRow.tsx` maps each part of an item or text row to React, `ScreenRows.tsx` draws the other rows and the Cards and Icons tiles, `useAction.ts` maps each action to a handler), on desktop and phone; there is no flag or second path. Drafts, editors (text, rename, content) and the page header and drawer are drawn locally.
 - Latency: interactions should respond within 100 ms, so request work must
   scale with what it touches, never with the workspace; see "Interaction
   latency" in [ARCHITECTURE](docs/ARCHITECTURE.md). Tests fail when a request

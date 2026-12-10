@@ -66,6 +66,19 @@ export async function buildLookSeed(root: string) {
     await ori.directory.create({ parentPath: "", name: "agents", position: "end" }, options);
     for (const title of Object.keys(agentSessions)) await ori.todo.create({ parentPath: "agents", title, assignee: "opencode://session/ses_look", ...(title === "Agent is done" ? { review: { ask: "Approve the draft" } } : {}), position: "end" }, options);
     await ori.symlink.create({ parentPath: "errands", targetPath: "home/notes.md", name: "notes.md", position: "end" }, options);
+    // An open decision and an answered one in a folder of their own (DCN-05); the folder is no story's page and holds no todo, so no list of todos changes.
+    await ori.directory.create({ parentPath: "", name: "asks", position: "end" }, options);
+    await ori.decisions.create({
+      parentPath: "asks", title: "Fun money fund setup", links: ["https://example.com/budget"], context: "A monthly fund you can spend without checking.",
+      questions: [
+        { title: "Start month", options: ["January", "December"] },
+        { title: "Amount per month", options: [{ label: "$200", description: "What November's review suggested." }, "$150", "$300"] },
+        { title: "Which accounts can it draw from?", options: ["Chequing", "Visa"], multiple: true },
+        { title: "Anything else the review should watch?" },
+      ],
+    }, options);
+    const account = await ori.decisions.create({ parentPath: "asks", title: "Which account holds the fund?", context: "One account keeps it simple.", questions: [{ title: "Account", options: ["EQ Bank", "Chequing"] }] }, options);
+    await ori.decisions.update({ path: account.path, change: { action: "accept-recommendations" } }, options);
     // A page shared from Safari with text selected and a note, its metadata as comments in the link file (LNK-12).
     await ori.directory.create({ parentPath: "", name: "reading", position: "end" }, options);
     await ori.file.create({

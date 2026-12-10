@@ -323,9 +323,6 @@
         ]
       },
       "Disclosure": {},
-      "Gutter": {},
-      "Add control": {},
-      "Drag handle": {},
       "Focus": {},
       "Fold": {},
       "Item search": {},
@@ -376,9 +373,6 @@
         ]
       },
       "Disclosure": {},
-      "Gutter": {},
-      "Add control": {},
-      "Drag handle": {},
       "Item search": {},
       "Placement intent": {}
     },
@@ -958,8 +952,6 @@
       },
       "Focus": {},
       "Comments": {},
-      "Gutter": {},
-      "Drag handle": {},
       "Item search": {},
       "Placement intent": {}
     },

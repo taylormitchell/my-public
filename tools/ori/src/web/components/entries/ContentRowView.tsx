@@ -3,21 +3,15 @@ import { useOriStore } from "../../../client/store";
 import { displayTitle, parentItemPath } from "../../../client/types";
 import { store } from "../../lib/api";
 import { useCompose } from "../../lib/compose";
-import { useDesktop } from "../../lib/desktop";
 import { clearRecovery, readRecovery, registerEditorLeaveGuard, writeRecovery } from "../../lib/editor-recovery";
-import { canOpenRow } from "../../lib/item";
-import { runRowAction } from "../../lib/actions";
 import { keepKeyboardOpen } from "../../lib/keyboard";
 import type { Node } from "../../../client/screen-types";
 import { contentEditKey, type ItemRow } from "../../../client/rows";
-import { variantPath, variantType } from "../../lib/components";
 import { renderMarkdown } from "../../lib/markdown";
 import { remoteFilePath } from "../../../shared/remote-file";
 import { followMarkdownLink, restoreLineEndings } from "../page/FileContents";
 import { autosize, indentStyle } from "./list";
-import { ScreenRow } from "./ScreenRow";
-import { RowGutter } from "./RowGutter";
-import { Icon } from "../ui/Icon";
+import { Parts, ScreenRow, stamp } from "./ScreenRow";
 import { ItemImage } from "../ui/ItemImage";
 
 /** Where a click on rendered text falls in its source, or the end when the words cannot be found there. */
@@ -29,53 +23,31 @@ function sourceOffset(text: string, event: MouseEvent): number {
   return at < 0 ? text.length : at + range.startOffset;
 }
 
-function OpenControl({ row }: { row: ItemRow }) {
-  const desktop = useDesktop();
-  if (!desktop || !canOpenRow(row)) return null;
-  return (
-    <button
-      type="button"
-      className="open-pill"
-      tabIndex={-1}
-      aria-label={`Open ${displayTitle(row.item)}`}
-      data-component="open-control"
-      data-action="item.open"
-      data-no-gesture
-      data-no-select
-      onClick={(event) => {
-        event.stopPropagation();
-        void runRowAction("item.open", [row]);
-      }}
-    ><Icon name="open" size={14} />Open</button>
-  );
-}
-
-/** An entry shown as its content in Document: rendered Markdown or plain text that edits in place, or a picture. */
-export function ContentRowView({ row, node }: { row: ItemRow; node: Node | undefined }) {
+/** An entry shown as its content in Document, from its node's content part: rendered Markdown or plain text that edits in place, or a picture. */
+export function ContentRowView({ row, node }: { row: ItemRow; node: Node }) {
   const item = row.item;
+  const state = node.children?.find((part) => part.part === "content")?.variants?.state;
   const renaming = useCompose((state) => state.editing?.key === row.key);
   const editing = useCompose((state) => state.editing?.key === contentEditKey(row.key) ? state.editing : null);
   const content = useOriStore((state) => state.contentByPath[item.path]);
   const listing = useOriStore((state) => state.directoriesByPath[parentItemPath(row.entryPath)]);
-  const isImage = row.content === "image";
+  const parts = (node.children ?? []).filter((part) => part.component === "gutter" || part.component === "open-control");
 
   useEffect(() => {
-    if (!isImage && !editing) void store.getState().retryExpansion(item.path);
-  }, [isImage, item.path, listing]);
+    if (state !== "image" && !editing) void store.getState().retryExpansion(item.path);
+  }, [state, item.path, listing]);
 
-  const asRow = node ? <ScreenRow row={row} node={node} /> : null;
-  if (renaming) return asRow;
-  if (isImage) {
+  if (renaming) return <ScreenRow row={row} node={node} />;
+  if (state === "image") {
     return (
       <div className="row content-row image-row" data-row-key={row.key} style={indentStyle(row.depth)}>
-        <RowGutter row={row} />
+        <Parts nodes={parts.filter((part) => part.component === "gutter")} row={row} owner={node} />
         <ItemImage className="content-image" path={row.entryPath} remote={remoteFilePath(item.link?.uri ?? "")} sizes="(max-width: 760px) 100vw, 760px" alt={displayTitle(item)} draggable={false} />
-        <OpenControl row={row} />
+        <Parts nodes={parts.filter((part) => part.component === "open-control")} row={row} owner={node} />
       </div>
     );
   }
-  if (!content) return <div className="row loading-row content-row" data-row-key={row.key} style={indentStyle(row.depth)} role="status">Loading…</div>;
-  if (content.body === null || content.truncated || content.contentHash === null) return asRow;
+  if (state === "loading" || !content || content.body === null || content.contentHash === null) return <div className="row loading-row content-row" data-row-key={row.key} style={indentStyle(row.depth)} role="status">Loading…</div>;
   const text = content.body.replace(/\r\n/g, "\n");
   if (editing) return <ContentEditor row={row} text={text} source={content.body} hash={content.contentHash} caret={editing.caret} />;
   const edit = (caret: number) => {
@@ -86,9 +58,7 @@ export function ContentRowView({ row, node }: { row: ItemRow; node: Node | undef
     <div
       className="row content-row"
       data-row-key={row.key}
-      data-component="item"
-      data-variant={`type:${variantType(item.type)} placement:${row.resultParent === undefined ? "placed" : "result"} path:${variantPath(row.entryPath)}`}
-      data-action="edit"
+      {...stamp(node)}
       style={indentStyle(row.depth)}
       onClick={(event) => {
         if (followMarkdownLink(event, item.path)) return;
@@ -96,11 +66,11 @@ export function ContentRowView({ row, node }: { row: ItemRow; node: Node | undef
         edit(sourceOffset(text, event));
       }}
     >
-      <RowGutter row={row} />
+      <Parts nodes={parts.filter((part) => part.component === "gutter")} row={row} owner={node} />
       {row.content === "markdown" && text.trim()
         ? <div className="md-view" dangerouslySetInnerHTML={{ __html: renderMarkdown(text, item.path) }} />
         : <div className="text-view">{text.trim() ? text : <span className="empty-label">Empty file</span>}</div>}
-      <OpenControl row={row} />
+      <Parts nodes={parts.filter((part) => part.component === "open-control")} row={row} owner={node} />
     </div>
   );
 }

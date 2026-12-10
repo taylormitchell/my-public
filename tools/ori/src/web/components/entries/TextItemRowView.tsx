@@ -1,60 +1,28 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { enterTextItem, slashOptions, slashQuery, typedShortcut, type SlashOption } from "../../../client/drafts";
-import { useOriStore } from "../../../client/store";
 import { parseDirectoryText } from "../../../shared/directory";
 import { store } from "../../lib/api";
-import { variantPath } from "../../lib/components";
 import { useCompose } from "../../lib/compose";
-import { runRowAction } from "../../lib/actions";
-import { useDesktop } from "../../lib/desktop";
 import { keepKeyboardOpen } from "../../lib/keyboard";
-import { firstTextLine, renameEditKey, type TextItemRow } from "../../../client/rows";
+import { type TextItemRow } from "../../../client/rows";
 import { autosize, editPreviousRow, indentStyle, useListRows } from "./list";
 import { caretFromPoint, InlineText } from "./InlineText";
-import { Icon } from "../ui/Icon";
 import { clearRecovery, readRecovery, registerEditorLeaveGuard, writeRecovery } from "../../lib/editor-recovery";
-import { RenameField } from "./RenameField";
 import { RowGutter } from "./RowGutter";
 import { SlashMenu } from "./SlashMenu";
 import { useInlineLinkPicker } from "./InlineLinkPicker";
 
-/**
- * Document and List draw their text rows from the screen tree (`ScreenRow`), which hands over here to edit or rename one. This draws the rest: a grid's cells, and, with `identity`, the heading shown as a section view's title, whose level marker is static.
- */
+/** A text row's editor (the screen tree draws the row itself, `ScreenRow`), or, with `identity`, the heading shown as a section view's title, whose level marker is static. */
 export function TextItemRowView({ row, identity = false }: { row: TextItemRow; identity?: boolean }) {
-  const desktop = useDesktop();
-  const listed = Boolean(row.asFile) && !identity;
   const editing = useCompose((state) => (state.editing?.key === row.key ? state.editing : null));
-  const renameCaret = useCompose((state) => (state.editing?.key === renameEditKey(row.key) ? state.editing.caret : null));
-  const entry = useOriStore((state) => state.directoriesByPath[row.directoryPath]?.entries.find((candidate) => candidate.path === row.entryPath));
-  const [recovery, setRecovery] = useState(() => readRecovery(`text-item:${row.entryPath}`));
-  if (editing) return <TextItemEditor row={row} caret={editing.caret} initialText={editing.recoveredText ?? editing.baseText ?? row.rawText} baseText={editing.baseText ?? row.rawText} baseVersion={editing.baseVersion} recovered={editing.recoveredText !== undefined} />;
-  if (renameCaret !== null && entry) {
-    return (
-      <div className="row" data-row-key={row.key} style={indentStyle(row.depth)}>
-        <RowGutter row={row} />
-        <RenameField item={entry} path={row.entryPath} editKey={renameEditKey(row.key)} caret={renameCaret} className="rename-field" />
-      </div>
-    );
-  }
   const presentation = parseDirectoryText(row.rawText);
-  const label = listed ? firstTextLine(presentation.text) : { text: presentation.text, start: 0 };
-  const rawStart = (presentation.kind === "heading" ? row.rawText.indexOf(presentation.text) : 0) + label.start;
-  const heading = row.headingLevel === null || listed ? "" : ` heading h${Math.min(row.headingLevel, 3)}`;
+  const rawStart = presentation.kind === "heading" ? row.rawText.indexOf(presentation.text) : 0;
   const level = row.headingLevel;
-  const zoom = level !== null && !identity ? () => void runRowAction("view.zoom-in", [row]) : null;
-  const openable = desktop && !identity ? row : null;
-  const toggle = (event: MouseEvent) => {
-    event.stopPropagation();
-    store.getState().toggleHeading(row.key);
-  };
+  if (editing) return <TextItemEditor row={row} caret={editing.caret} initialText={editing.recoveredText ?? editing.baseText ?? row.rawText} baseText={editing.baseText ?? row.rawText} baseVersion={editing.baseVersion} recovered={editing.recoveredText !== undefined} />;
   return (
     <div
-      className={`row text-item${heading}${listed ? " listed" : ""}`}
+      className={`row text-item${level === null ? "" : ` heading h${Math.min(level, 3)}`}`}
       data-row-key={row.key}
-      data-component="item"
-      data-variant={`type:${level !== null ? "heading" : "text"} placement:placed path:${variantPath(row.entryPath)}`}
-      data-action="edit"
       style={indentStyle(row.depth)}
       tabIndex={0}
       onClick={(event) => {
@@ -68,45 +36,10 @@ export function TextItemRowView({ row, identity = false }: { row: TextItemRow; i
       }}
     >
       <RowGutter row={row} />
-      {zoom ? (
-        <button
-          type="button"
-          className={`glyph heading-marker${row.collapsed ? " collapsed" : ""}`}
-          aria-label={`Zoom into ${presentation.text || "section"}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            zoom();
-          }}
-        >
-          {"#".repeat(level ?? 1)}
-        </button>
-      ) : identity && level !== null ? (
-        <span className="glyph heading-marker identity" aria-hidden="true">{"#".repeat(level)}</span>
-      ) : listed ? (
-        <span className="glyph type-icon" aria-hidden="true"><Icon name={row.asFile ? "file" : "text"} size={17} /></span>
-      ) : null}
-      <div className="text-item-text" data-component="label" data-variant={`type:${level !== null ? "heading" : "text"}`}>
-        {label.text ? <InlineText text={label.text} rawStart={rawStart} /> : listed ? <span className="empty-label">Blank text item</span> : <span role="img" aria-label="Blank text item">{" "}</span>}
-        {zoom && row.collapsed ? <button type="button" className="fold-badge" aria-hidden="true" tabIndex={-1} onClick={toggle}>⋯</button> : null}
+      {identity && level !== null ? <span className="glyph heading-marker identity" aria-hidden="true">{"#".repeat(level)}</span> : null}
+      <div className="text-item-text">
+        {presentation.text ? <InlineText text={presentation.text} rawStart={rawStart} /> : <span role="img" aria-label="Blank text item">{" "}</span>}
       </div>
-      {openable ? (
-        <button
-          type="button"
-          className="open-pill"
-          data-component="open-control"
-          data-action="item.open"
-          tabIndex={-1}
-          aria-hidden={zoom ? true : undefined}
-          aria-label={zoom ? undefined : `Open ${presentation.text || row.entryPath}`}
-          data-no-gesture
-          data-no-select
-          onClick={(event) => {
-            event.stopPropagation();
-            void runRowAction("item.open", [openable]);
-          }}
-        ><Icon name="open" size={14} />Open</button>
-      ) : null}
-      {recovery ? <span role="status">Unsaved text available <button type="button" onClick={(event) => { event.stopPropagation(); keepKeyboardOpen(); useCompose.getState().edit(row.key, recovery.text.length, true); }}>Recover draft</button></span> : null}
     </div>
   );
 }

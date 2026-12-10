@@ -6,7 +6,6 @@ import { sameSelectionHost, type SelectionRow } from "../../../client/interactio
 import { useOriStore } from "../../../client/store";
 import { isGridLayout } from "../../../shared/layout";
 import { store } from "../../lib/api";
-import { variantPath } from "../../lib/components";
 import { useCompose } from "../../lib/compose";
 import { withDrafts, type DraftRow } from "../../../client/drafts";
 import { isDesktop, useDesktop } from "../../lib/desktop";
@@ -16,26 +15,17 @@ import { RowGestures, RubberBand } from "../../lib/gestures";
 import { PaneMirror } from "../../lib/pane-mirror";
 import { useSheet } from "../../lib/sheet";
 import { runRowAction, sheetActions } from "../../lib/actions";
-import { addInsideDraft, canLinkRow, draggedRowKeys, linkRowsAt, moveEntry, openRowActions, queryOrderDrag } from "../../lib/row-actions";
+import { canLinkRow, draggedRowKeys, linkRowsAt, moveEntry, openRowActions, queryOrderDrag } from "../../lib/row-actions";
 import { SelectionToolbar, type ToolbarAction } from "../ui/SelectionToolbar";
 import { isCommentSectionRow, reuseRows, selectionRowFor, type Row, type RowState } from "../../../client/rows";
-import { CommentRowView, CommentSectionRowView } from "../comments/CommentRows";
-import { TextItemRowView } from "./TextItemRowView";
-import { ContentRowView } from "./ContentRowView";
-import { ItemTile } from "./EntryTile";
 import { DraftRowView } from "./DraftRowView";
-import { drawnFromScreen, nodesByKey, ScreenRow } from "./ScreenRow";
-import { FieldRowView } from "../todos/FieldRows";
-import { isFieldRow } from "../../../client/fields";
-import { Icon } from "../ui/Icon";
-import { DrawerSeam } from "../ui/DrawerSeam";
-import { indentStyle, ListRowsContext } from "./list";
+import { nodesByKey } from "./ScreenRow";
+import { ScreenRowView } from "./ScreenRows";
+import { ListRowsContext } from "./list";
 import { arriveAtRowCursor, MOUNT_ROW_EVENT, rowAtViewportY } from "../../lib/row-cursor";
-import { canOpenRow, isCommentLink, linksAway } from "../../lib/item";
+import { canOpenRow, linksAway } from "../../lib/item";
 import { intendOpen, panesEnabled } from "../../lib/panes";
 import { addressUrl } from "../../../shared/address";
-import { pendingFileLine } from "../../lib/file-line";
-import { openPath } from "../../lib/location";
 import { attachRowKeys } from "./row-keys";
 import { chunkRows } from "./chunks";
 
@@ -307,12 +297,10 @@ export function EntryList({ pagePath, rowsOf }: { pagePath: string; rowsOf: RowS
     }
   }, []);
   useEffect(() => {
-    if (mirror) return;
-    const drawn = rows.filter((row) => drawnFromScreen(row, nodes.get(row.key), layout)).map((row) => row.key);
-    (window as { __oriScreen?: unknown }).__oriScreen = { screen: screenOf(scopedRows), drawn };
-  }, [rows, nodes, scopedRows, layout, mirror]);
+    if (!mirror) (window as { __oriScreen?: unknown }).__oriScreen = { screen: screenOf(scopedRows), drawn: rows.filter((row) => row.kind !== "draft" && nodes.has(row.key)).map((row) => row.key) };
+  }, [rows, nodes, scopedRows, mirror]);
   const renderRow = (row: Row | DraftRow, mounted: boolean) => {
-    if (row.kind !== "text-item" && row.kind !== "item") return <RowView key={row.key} row={row} />;
+    if (row.kind !== "text-item" && row.kind !== "item") return <RowView key={row.key} row={row} node={nodes.get(row.key)} />;
     const selection = selectionHost ? selectionRowFor(row, zoom) : null;
     const hosted = selection !== null && selectionHost !== null && sameSelectionHost(selection.host, selectionHost);
     return (
@@ -377,18 +365,6 @@ const EntryRow = memo(function EntryRow({ row, mounted, selected, checkbox, cell
   );
 });
 
-/** A grid's cells; headings and anything with a text editor open take a whole line of it. */
-function InlineProperties({ row }: { row: Extract<Row, { kind: "properties" }> }) {
-  const path = row.item.path;
-  const open = useOriStore((state) => !state.collapsedMetadata[path]);
-  const toggleMetadata = useOriStore((state) => state.toggleMetadata);
-  return (
-    <div className="todo-properties" style={indentStyle(row.depth)}>
-      <DrawerSeam open={open} place="inline" onToggle={() => toggleMetadata(path)} />
-    </div>
-  );
-}
-
 /** Cmd or Ctrl-click on a row: a tab in the app with tabs on, otherwise a new browser tab, as a link would. */
 function openInNewTab(row: Extract<Row, { kind: "text-item" | "item" }>): void {
   if (panesEnabled || (row.kind === "item" && linksAway(row.item))) {
@@ -439,76 +415,6 @@ function SelectionBar({ rows, pickedRows, visibleRows }: { rows: SelectionRow[];
 }
 
 const RowView = memo(function RowView({ row, node }: { row: Row | DraftRow; node?: ScreenNode }) {
-  const layout = useOriStore((state) => state.layout);
-  if ((row.kind === "item" || row.kind === "text-item") && drawnFromScreen(row, node, layout)) return <ScreenRow row={row} node={node!} />;
-  switch (row.kind) {
-    case "text-item":
-      return <TextItemRowView row={row} />;
-    case "item":
-      if (row.item.type === "comment" || isCommentLink(row.item)) return <CommentRowView row={row} />;
-      if (row.content) return <ContentRowView row={row} node={node} />;
-      return <ItemTile row={row} />;
-    case "draft":
-      return <DraftRowView row={row} />;
-    case "filtered":
-      return (
-        <button
-          type="button"
-          className="row filtered-row"
-          data-component="filtered-row"
-          data-action="toggle"
-          data-row-key={row.key}
-          style={indentStyle(row.depth)}
-          onClick={() => store.getState().toggleDisclosure(row.collectionPath)}
-        >
-          <span className="glyph" />
-          {row.revealed ? "Hide" : "Show"} {row.count} filtered
-        </button>
-      );
-    case "detail":
-      return <div className="row detail-row" style={indentStyle(row.depth)}>{row.label ? <><strong>{row.label}</strong>: </> : null}{row.value}</div>;
-    case "field":
-    case "field-value":
-      return <div className="todo-properties todo-field-row" style={indentStyle(row.depth)}><dl className="properties compact"><FieldRowView row={row} cursor={isFieldRow(row)} /></dl></div>;
-    case "properties":
-      return <InlineProperties row={row} />;
-    case "ghost":
-      return (
-        <button type="button" className="row ghost-row" data-row-key={row.key} data-component="ghost-row" data-variant={`path:${variantPath(row.directoryPath)}`} data-action="create" style={indentStyle(row.depth)} onClick={() => addInsideDraft(row.directoryPath, row.depth)}>
-          <span className="glyph"><Icon name="plus" size={16} /></span>
-          {row.label}
-        </button>
-      );
-    case "preview":
-      return <div className="row preview-row" data-component="preview" style={indentStyle(row.depth)} onClick={() => { pendingFileLine.path = row.path; pendingFileLine.line = row.number; void openPath(row.path, { physical: true }); }}><span className="preview-line-number">{row.number}</span><code>{row.line || " "}</code></div>;
-    case "show-more":
-      return <button type="button" className="row show-more-row" style={indentStyle(row.depth)} onClick={() => store.getState().revealFileRows(row.key.replace(/^show-more:/, ""))}>Show {row.count} more lines</button>;
-    case "group":
-      return (
-        <button type="button" className="group-label" data-component="group-heading" data-group-key={row.key} data-action="toggle" style={indentStyle(row.depth)} aria-expanded={!row.collapsed} onClick={() => store.getState().toggleGroup(row.pagePath, row.key)}>
-          <span className="fold"><Icon name="expand" size={14} /></span>
-          {row.label || "(none)"}
-          <span className="count">{row.count}</span>
-        </button>
-      );
-    case "loading":
-      return (
-        <div className="row loading-row" style={indentStyle(row.depth)}>
-          <span className="glyph" />
-          Loading…
-        </div>
-      );
-    case "comments-heading":
-    case "comment-add":
-    case "comments-older":
-      return <CommentSectionRowView row={row} />;
-    case "expansion-error":
-      return (
-        <div className="row loading-row expansion-error-row" style={indentStyle(row.depth)} role="alert">
-          <span className="glyph" />
-          Could not load: {row.message}
-          <button type="button" onClick={() => void store.getState().retryExpansion(row.path)}>Retry</button>
-        </div>
-      );
-  }
+  if (row.kind === "draft") return <DraftRowView row={row} />;
+  return node ? <ScreenRowView row={row} node={node} /> : null;
 });

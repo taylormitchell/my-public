@@ -1,7 +1,11 @@
 import { useState, type ComponentType, type MouseEvent } from "react";
 import type { Component, Node } from "../../../client/screen-types";
-import { firstChildPlacement, type DraftRow } from "../../../client/drafts";
+import { firstChildPlacement } from "../../../client/drafts";
 import type { ItemRow, Row, TextItemRow } from "../../../client/rows";
+import { isFieldRow } from "../../../client/fields";
+import { useOriStore } from "../../../client/store";
+import { isGridLayout } from "../../../shared/layout";
+import { beginFieldDrag } from "../../lib/field-drag";
 import { displayTitle } from "../../../client/types";
 import { runRowAction } from "../../lib/actions";
 import { store } from "../../lib/api";
@@ -9,7 +13,7 @@ import { useCompose } from "../../lib/compose";
 import { useDesktop } from "../../lib/desktop";
 import { readRecovery } from "../../lib/editor-recovery";
 import { keepKeyboardOpen } from "../../lib/keyboard";
-import { canOpenRow, canRenameRow, isCommentLink } from "../../lib/item";
+import { canOpenRow, canRenameRow } from "../../lib/item";
 import { draftInsertion } from "../../lib/row-actions";
 import { renameEditKey } from "../../../client/rows";
 import { Icon } from "../ui/Icon";
@@ -30,7 +34,7 @@ export function stamp(node: Node): Stamp {
 }
 
 type Part = "gutter" | "add-control" | "drag-handle" | "glyph" | "label" | "fold" | "chip" | "open-control" | "disclosure";
-type Props = { node: Node; row: ItemRow | TextItemRow; owner: Node };
+type Props = { node: Node; row: Row; owner: Node };
 
 const PARTS: Record<Part, ComponentType<Props>> = {
   gutter: Gutter,
@@ -47,7 +51,7 @@ const PARTS: Record<Part, ComponentType<Props>> = {
 const isPart = (component: Component | undefined): component is Part => component !== undefined && component in PARTS;
 
 /** The nodes' parts, in the order the tree gives them. */
-function Parts({ nodes, row, owner }: { nodes: Node[]; row: ItemRow | TextItemRow; owner: Node }) {
+export function Parts({ nodes, row, owner }: { nodes: Node[]; row: Row; owner: Node }) {
   return nodes.map((node, index) => {
     if (!isPart(node.component)) return null;
     const Part = PARTS[node.component];
@@ -55,17 +59,10 @@ function Parts({ nodes, row, owner }: { nodes: Node[]; row: ItemRow | TextItemRo
   });
 }
 
-/** Whether the pilot draws `row` from its node: the item and text rows of the Document and List layouts. */
-export function drawnFromScreen(row: Row | DraftRow, node: Node | undefined, layout: string): boolean {
-  if (!node || node.component !== "item" || (layout !== "document" && layout !== "list")) return false;
-  if (row.kind === "text-item") return true;
-  return row.kind === "item" && !row.content && row.item.type !== "comment" && !row.commentsOf && !isCommentLink(row.item);
-}
-
-/** The page tree's contents rows by key; an item or text row's node is the object the last build gave for the same `fp`, so memoised rows do not draw again. */
+/** The nodes of the page's contents rows and its Comments section by key; an item or text row's node is the object the last build gave for the same `fp`, so memoised rows do not draw again. */
 export function nodesByKey(tree: Node | undefined): Map<string, Node> {
-  const contents = tree?.children?.find((child) => child.component === "contents" && child.key === undefined);
-  return new Map((contents?.children ?? []).flatMap((node) => node.key === undefined ? [] : [[node.key, node] as const]));
+  const regions = (tree?.children ?? []).flatMap((child) => child.component === "contents" && child.key === undefined ? child.children ?? [] : child.component === "comments" || child.part?.startsWith("comment") ? [child] : []);
+  return new Map(regions.flatMap((node) => node.key === undefined ? [] : [[node.key, node] as const]));
 }
 
 export function ScreenRow({ row, node }: { row: ItemRow | TextItemRow; node: Node }) {
@@ -95,7 +92,6 @@ function ItemScreenRow({ row, node }: { row: ItemRow; node: Node }) {
     <div
       className={`row item type-${item.type}${row.todo?.deferred ? " deferred" : ""}${desktop ? openable ? " openable" : " readonly" : ""}`}
       data-row-key={row.key}
-      data-screen-row=""
       {...stamp(node)}
       style={indentStyle(row.depth)}
       onClick={caret === null && node.action ? (event) => {
@@ -137,16 +133,25 @@ function ItemScreenRow({ row, node }: { row: ItemRow; node: Node }) {
 
 function TextScreenRow({ row, node }: { row: TextItemRow; node: Node }) {
   const press = useAction(row);
-  const editing = useCompose((state) => state.editing?.key === row.key || state.editing?.key === renameEditKey(row.key));
+  const editing = useCompose((state) => state.editing?.key === row.key);
+  const renameCaret = useCompose((state) => (state.editing?.key === renameEditKey(row.key) ? state.editing.caret : null));
+  const entry = useOriStore((state) => state.directoriesByPath[row.directoryPath]?.entries.find((candidate) => candidate.path === row.entryPath));
   const [recovery] = useState(() => readRecovery(`text-item:${row.entryPath}`));
   if (editing) return <TextItemRowView row={row} />;
+  if (renameCaret !== null && entry) {
+    return (
+      <div className="row" data-row-key={row.key} style={indentStyle(row.depth)}>
+        <Parts nodes={(node.children ?? []).filter((part) => part.component === "gutter")} row={row} owner={node} />
+        <RenameField item={entry} path={row.entryPath} editKey={renameEditKey(row.key)} caret={renameCaret} className="rename-field" />
+      </div>
+    );
+  }
   const level = node.children?.find((part) => part.component === "label")?.level;
   const heading = level === undefined || row.asFile ? "" : ` heading h${Math.min(level, 3)}`;
   return (
     <div
       className={`row text-item${heading}${row.asFile ? " listed" : ""}`}
       data-row-key={row.key}
-      data-screen-row=""
       {...stamp(node)}
       style={indentStyle(row.depth)}
       tabIndex={0}
@@ -177,7 +182,10 @@ function AddControl({ node, row }: Props) {
 function DragHandle({ node, row }: Props) {
   const press = useAction(row);
   return (
-    <button type="button" className="row-handle" {...stamp(node)} tabIndex={-1} aria-label={`Actions for ${rowName(row)}`} title="Drag to move, click for actions" onClick={(event) => { event.stopPropagation(); press(node.action!, event); }}>
+    <button type="button" className="row-handle" {...stamp(node)} tabIndex={-1} aria-label={`Actions for ${rowName(row)}`} title="Drag to move, click for actions" onPointerDown={isFieldRow(row) ? (event) => {
+      const element = event.currentTarget.closest<HTMLElement>("[data-row-key]");
+      if (element) beginFieldDrag(event.nativeEvent, row, element);
+    } : undefined} onClick={(event) => { event.stopPropagation(); press(node.action!, event); }}>
       <Icon name="grip" size={16} />
     </button>
   );
@@ -195,21 +203,22 @@ function Glyph({ node, row }: Props) {
 }
 
 function Label({ node, row, owner }: Props) {
-  return row.kind === "item" ? <ItemLabel node={node} row={row} /> : <TextLabel node={node} row={row} />;
+  return row.kind === "item" ? <ItemLabel node={node} row={row} /> : row.kind === "text-item" ? <TextLabel node={node} row={row} /> : null;
 }
 
 function ItemLabel({ node, row }: { node: Node; row: ItemRow }) {
   const press = useAction(row);
   const desktop = useDesktop();
+  const tile = useOriStore((state) => isGridLayout(state.layout));
   const title = displayTitle(row.item);
   const text = row.item.type === "todo" && row.item.title ? <TitleText title={node.text ?? title} /> : node.text;
   if (node.action?.kind !== "rename" || !canRenameRow(row)) {
-    return !desktop && row.item.type === "todo"
+    return tile ? <span className="item-title tile-title" {...stamp(node)}>{text}</span> : !desktop && row.item.type === "todo"
       ? <button type="button" className="item-title todo-title" {...stamp(node)} tabIndex={-1} aria-hidden="true" onClick={() => press(node.action!)}><span data-raw-start={0}>{text}</span></button>
       : <span className="item-title" {...stamp(node)}>{text}</span>;
   }
   return (
-    <button type="button" className={`item-title ${row.item.type === "todo" ? "todo-title" : "row-title"}`} {...stamp(node)} aria-label={row.item.type === "todo" ? `Edit title ${title}` : `Rename ${title}`} onClick={(event) => { event.stopPropagation(); press(node.action!, event); }}>
+    <button type="button" className={`item-title ${tile ? "tile-title" : row.item.type === "todo" ? "todo-title" : "row-title"}`} {...stamp(node)} aria-label={row.item.type === "todo" ? `Edit title ${title}` : `Rename ${title}`} onClick={(event) => { event.stopPropagation(); press(node.action!, event); }}>
       <span data-raw-start={0}>{text}</span>
     </button>
   );
@@ -277,8 +286,9 @@ function Chip({ node, row }: Props) {
 
 function OpenControl({ node, row }: Props) {
   const press = useAction(row);
+  const tile = useOriStore((state) => isGridLayout(state.layout));
   const label = row.kind === "item" ? displayTitle(row.item) : rowName(row);
-  const hidden = row.kind === "text-item" ? row.headingLevel !== null : row.item.type !== "todo";
+  const hidden = row.kind === "text-item" ? row.headingLevel !== null : row.kind === "item" && row.item.type !== "todo" && !tile;
   return (
     <button type="button" className="open-pill" {...stamp(node)} tabIndex={-1} aria-hidden={hidden || undefined} aria-label={hidden ? undefined : `Open ${label}`} data-no-gesture data-no-select onClick={(event) => { event.stopPropagation(); press(node.action!, event); }}>
       <Icon name="open" size={14} />Open

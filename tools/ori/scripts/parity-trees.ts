@@ -28,7 +28,7 @@ import type { Browser } from "@playwright/test";
 import { addressUrl } from "../src/shared/address";
 import { byId, componentId, components, glyphStates, lookServer, ori, parseTag, read, runDesktop, runWebSteps, stories, treeRoots, variantPath, type Story } from "./parity-lib";
 
-type Node = { component: string; variants: Record<string, string>; action: string; children: Node[]; synthesized?: boolean; fromTree?: boolean };
+type Node = { component: string; variants: Record<string, string>; action: string; children: Node[]; synthesized?: boolean };
 export type Client = "web-desktop" | "desktop" | "ios";
 type Runnable = Client | "web-phone";
 
@@ -164,7 +164,7 @@ async function webTree(s: Story, client: "web-desktop" | "web-phone", shared?: {
     const known = [...byId.keys()].filter((id) => !TRANSIENT.includes(id));
     const tree = await page.evaluate(([ids, place]: [string[], typeof PLACE]) => {
       const known = new Set(ids);
-      type Out = { component: string; variants: Record<string, string>; action: string; children: Out[]; fromTree?: boolean };
+      type Out = { component: string; variants: Record<string, string>; action: string; children: Out[] };
       const componentsOf = (el: Element) => (el.getAttribute("data-component") ?? "").split(" ").filter((id) => known.has(id));
       const reactProps = (el: Element): Record<string, unknown> => {
         const key = Object.keys(el).find((k) => k.startsWith("__reactProps$"));
@@ -188,7 +188,7 @@ async function webTree(s: Story, client: "web-desktop" | "web-phone", shared?: {
               const label = child.closest("[data-component~='item']")?.querySelector("[data-component~='label']");
               if (label) variants.place = child.getBoundingClientRect().left - label.getBoundingClientRect().left <= (label.textContent ?? "").length * parseFloat(getComputedStyle(label).fontSize) * place.em + place.gap ? "after-label" : "apart";
             }
-            const out: Out = { component: ids[0]!, variants, action: actionOf(child), children: [], ...(child.hasAttribute("data-screen-row") ? { fromTree: true } : {}) };
+            const out: Out = { component: ids[0]!, variants, action: actionOf(child), children: [] };
             // An element that is several components nests the rest as children with no text.
             let leaf = out;
             for (const extra of ids.slice(1)) { const next: Out = { component: extra, variants: {}, action: "", children: [] }; leaf.children.push(next); leaf = next; }
@@ -354,7 +354,7 @@ const pageOf = (nodes: Node[]): Node | undefined => {
 /** The realisation check's verdict: the `page` of what `ori-view`'s tree says (`--screen`) against the `page` the macOS app drew. */
 let realisation = "";
 
-/** The same check for web desktop and phone: the `contents` rows web drew from their nodes against the tree's nodes for them. */
+/** The same check for web desktop and phone: what web drew of the page below its header (the contents rows and the Comments section; drafts are web's own) against the tree's nodes for them. */
 let webRealisation = "";
 
 const contentsOf = (nodes: Node[]): Node | undefined => {
@@ -367,10 +367,12 @@ const onlyRows = (n: ScreenNode, keys: Set<string>): ScreenNode => ({ ...n, chil
 
 function realiseWeb(drawn: Node[], written: { screen: ScreenNode; drawn: string[] } | undefined, hovered: string | null, id: string, client: string): string {
   if (!written?.screen) return `${client} realisation: no screen tree (window.__oriScreen)`;
-  const shown = contentsOf(canonical(screenNodes(onlyRows(written.screen, new Set(written.drawn)), hovered)));
-  const page = contentsOf(drawn);
-  if (!shown || !page) return `${client} realisation: ${!page ? "web drew no contents" : "no contents in the screen tree"}`;
-  const [want, got] = [print([shown]), print([{ ...page, children: page.children.filter((c) => c.fromTree) }])];
+  const shown = pageOf(canonical(screenNodes(onlyRows(written.screen, new Set(written.drawn)), hovered)));
+  const page = pageOf(drawn);
+  if (!contentsOf(drawn) || !shown || !page) return `${client} realisation: ${!contentsOf(drawn) ? "web drew no contents" : "no page in the screen tree"}`;
+  const header = ["identity-line", "glyph", "field", "metadata-drawer"];
+  const body = (n: Node): Node => ({ ...n, children: n.children.filter((c) => !header.includes(c.component)).map((c) => (c.component === "contents" ? { ...c, children: c.children.filter((x) => x.component !== "draft") } : c)) });
+  const [want, got] = [print([body(shown)]), print([body(page)])];
   mkdirSync(`${outDir}/${client}`, { recursive: true });
   const wantPath = `${outDir}/${client}/${id}.screen.txt`;
   const gotPath = `${outDir}/${client}/${id}.page.txt`;

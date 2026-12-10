@@ -360,6 +360,7 @@ impl State {
         match self.tabs.get_mut(&id) {
             Some(tab) if field == "title" => &mut tab.title,
             Some(tab) if field == "content" => match &mut tab.header.content { Some(file) => &mut file.edit, None => &mut tab.scratch },
+            Some(tab) if field.starts_with("note:") => tab.notes.edit(field[5..].parse().unwrap_or(0)),
             Some(tab) if field.starts_with("fe:") => tab.editor_edit(field.rsplit(':').next().and_then(|i| i.parse().ok()).unwrap_or(usize::MAX)),
             Some(tab) => tab.edit_of(field),
             None => &mut self.scratch,

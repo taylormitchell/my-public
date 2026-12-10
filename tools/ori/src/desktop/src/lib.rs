@@ -6,6 +6,7 @@ pub mod clipboard;
 pub mod commands;
 pub mod comments;
 pub mod creation;
+pub mod decision;
 pub mod drag;
 pub mod field_gutter;
 pub mod fields;
