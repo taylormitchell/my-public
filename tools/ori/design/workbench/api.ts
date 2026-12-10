@@ -13,7 +13,7 @@ const root = process.env.MOCK_WORKSPACE ?? join(tmpdir(), "ori-workbench/my");
 const options = { throwOnError: true as const };
 
 /** One Ori engine on the seeded workspace: every skin's snapshots and actions go through `client`, and each sees the others' data changes through the engine's change cursor. */
-let application: OriApplication;
+let application: OriApplication | undefined;
 let api: Hono;
 let client: OriClient;
 
@@ -132,11 +132,21 @@ const docPaths = async () => (await Array.fromAsync(new Bun.Glob("**/*.md").scan
 
 /** The workbench's API for app-server (and the local dev server): `/api/wb/` is the workbench's own, everything else under `/api/` is Ori's. */
 export default async function createWorkbenchApi() {
-  await seed();
+  // The sample engine lives in app-server's shared API process, so it starts on the first request and is dropped after a quiet spell; the next visit seeds afresh.
+  let started: Promise<void> | undefined;
+  let idle: Timer | undefined;
+  const IDLE_MS = 30 * 60_000;
+  const awake = async () => {
+    started ??= seed();
+    await started;
+    clearTimeout(idle);
+    idle = setTimeout(async () => { started = undefined; const done = application; application = undefined; await done?.dispose(); }, IDLE_MS);
+  };
   return {
     async fetch(request: Request): Promise<Response> {
       const path = new URL(request.url).pathname;
       try {
+        if (path.startsWith("/api/")) await awake();
         if (path === "/api/wb/snapshot") return Response.json(await snapshot(((await request.json()) as { paths: string[] }).paths));
         if (path === "/api/wb/act") return Response.json({ ok: true, result: await act((await request.json()) as Act) });
         if (path === "/api/wb/reset") { await seed(); return Response.json({ ok: true }); }
