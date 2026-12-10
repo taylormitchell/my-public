@@ -9,7 +9,7 @@ struct CodeFileView: View {
 
     var body: some View {
         let lines = max(1, text.reduce(into: 1) { count, char in if char == "\n" { count += 1 } } - (text.hasSuffix("\n") ? 1 : 0))
-        ScrollView([.vertical, .horizontal]) {
+        PinnedScroll {
             HStack(alignment: .top, spacing: 12) {
                 Text((1...lines).map(String.init).joined(separator: "\n"))
                     .foregroundStyle(.tertiary)
@@ -59,6 +59,19 @@ struct CodeFileView: View {
     }
 }
 
+/// Scrolls both ways with content smaller than the screen at its top left, where a two-way `ScrollView` would centre it.
+private struct PinnedScroll<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView([.vertical, .horizontal]) {
+                content.frame(minWidth: geometry.size.width, minHeight: geometry.size.height, alignment: .topLeading)
+            }
+        }
+    }
+}
+
 /// A CSV or TSV file as a table, its first row the header (FIL-11). A tap on a column's name sorts by it, again reverses,
 /// and a third time restores the file's order.
 struct TableFileView: View {
@@ -73,7 +86,8 @@ struct TableFileView: View {
         if let header = rows.first {
             let body = sorted(Array(rows.dropFirst()))
             let columns = max(header.count, body.prefix(1000).map(\.count).max() ?? 0)
-            ScrollView([.vertical, .horizontal]) {
+            PinnedScroll {
+                VStack(alignment: .leading, spacing: 0) {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
                     GridRow {
                         ForEach(0..<columns, id: \.self) { column in
@@ -95,6 +109,7 @@ struct TableFileView: View {
                 .font(.system(.footnote, design: .monospaced))
                 .padding()
                 Text("\(body.count) \(body.count == 1 ? "row" : "rows")\(body.count > 2000 ? ", 2000 shown" : "")").font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
+                }
             }
             .accessibilityIdentifier("table-file")
         } else {
@@ -169,11 +184,13 @@ private struct JSONNode: View {
                     if children.count > 500 { Text("\(children.count - 500) more").foregroundStyle(.secondary) }
                 }
                 .padding(.leading, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
             } label: {
                 (key + Text(value is [Any] ? "[\(children.count)]" : "{\(children.count)}").foregroundStyle(.secondary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {
-            (key + leaf).textSelection(.enabled)
+            (key + leaf).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

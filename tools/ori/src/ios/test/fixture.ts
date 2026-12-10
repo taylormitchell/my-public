@@ -80,6 +80,10 @@ export async function buildFixture(root: string) {
       { parentPath: base, name: "page.html", body: '<html><body style="font-family:sans-serif"><h1>Hello page</h1><p>Live HTML</p></body></html>' },
       options,
     );
+    const viewers = await dir(base, "viewers");
+    await ori.file.create({ parentPath: viewers, name: "people.csv", body: 'name,city\nAda,"London, UK"\nLinus,Helsinki\n' }, options);
+    await ori.file.create({ parentPath: viewers, name: "data.json", body: '{"name":"Ori","tags":["a","b"],"nested":{"ok":true}}\n' }, options);
+    await ori.file.create({ parentPath: viewers, name: "app.ts", body: "export function add(a: number, b: number) {\n  // sum\n  return a + b;\n}\n" }, options);
     await texts(base, ["# Test section", "A plain text item under the heading", "## Second section", "Another text item"]);
     await ori.link.clip({ parentPath: base, url: "https://example.com/page", title: "Example link" }, options);
 

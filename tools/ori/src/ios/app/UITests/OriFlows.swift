@@ -132,6 +132,26 @@ final class OriFlows: XCTestCase {
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 20))
     }
 
+    /// Each file opens by the viewer the Rust core gives its name (FIL-11): code highlighted, CSV a table, JSON a tree.
+    func testFileViewers() throws {
+        launch(open: "ios-test/viewers")
+        try shot("19-viewers-folder")
+        tap("app.ts")
+        let code = app.descendants(matching: .any)["code-file"].firstMatch
+        let shown = code.waitForExistence(timeout: 20)
+        try shot("20-code")
+        XCTAssertTrue(shown)
+        back()
+        tap("people.csv")
+        XCTAssertTrue(app.descendants(matching: .any)["table-file"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["London, UK"].firstMatch.waitForExistence(timeout: 10))
+        try shot("21-table")
+        back()
+        tap("data.json")
+        XCTAssertTrue(app.descendants(matching: .any)["json-file"].firstMatch.waitForExistence(timeout: 20))
+        try shot("22-json")
+    }
+
     func testHeadingsTextAndLinks() throws {
         launch(open: "ios-test")
         XCTAssertTrue(app.staticTexts["A plain text item under the heading"].waitForExistence(timeout: 20))
