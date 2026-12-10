@@ -42,14 +42,10 @@ What each skin cannot match, also shown under its frame.
 
 ## Run or stop
 
-A transient systemd user unit on my-pc serves it on port 8456, behind `tailscale serve --https=8455`.
+`run.sh` serves it on my-pc on port 8456, behind `tailscale serve --https=8455`, and starts `server.ts` again whenever it exits (Bun has segfaulted it). my-pc has no lingering systemd user manager (it stops when no session is open), so a `systemd-run --user` unit does not survive; nothing starts the workbench after WSL restarts.
 
 ```bash
-export XDG_RUNTIME_DIR=/run/user/$(id -u)
-systemctl --user status ori-workbench
-systemctl --user restart ori-workbench         # after changing server.ts (static files are read live)
-systemctl --user stop ori-workbench
-tailscale serve --https=8455 off               # remove the tailnet entry
-# start again after a reboot:
-systemd-run --user --unit=ori-workbench --working-directory=$HOME/my/tools/ori/design/workbench -p Nice=10 $(which bun) server.ts
+setsid nohup ~/my/tools/ori/design/workbench/run.sh > /dev/null 2>&1 < /dev/null &   # start (log: /tmp/ori-workbench.log)
+pkill -f workbench/run.sh; pkill -f "bun server.ts$"                                 # stop; start again after changing server.ts (static files are read live)
+tailscale serve --https=8455 off                                                    # remove the tailnet entry
 ```

@@ -174,7 +174,7 @@ Bun.serve({
         await Bun.write(join(docsDir, doc), content);
         return Response.json({ ok: true, path: doc, bytes: content.length });
       }
-      if (path === "/wb/web-css") return Response.json({ href: `/assets/${(await readdir(join(webRoot, "assets"))).find((name) => name.endsWith(".css"))}` });
+      if (path === "/wb/web-css") return Response.json({ href: (await Bun.file(join(webRoot, "index.html")).text()).match(/<link rel="stylesheet"[^>]*href="([^"]+)"/)?.[1] });
       if (path === "/components.json") return new Response(Bun.file(join(here, "components.json")), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       if (path.startsWith("/api/")) return await oriApi(request);
     } catch (error) {
