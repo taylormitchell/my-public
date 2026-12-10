@@ -3,8 +3,8 @@
 `design/` is Ori's Figma file plus its product spec, for agents building the real clients: the web app, the TUI, the iOS app, and the native desktop app.
 
 - [behavior/](behavior/README.md) is the source of truth for terms and behavior: what each thing is called, what users see and can do, and what happens when they do it.
-- Ori web (`src/web`) is the reference for look and behaviour (ORI-171): the native desktop app follows it, and its desktop layout is where a settled design lands first. Tabs and panes and the workbench bridge show only under the design flag (`?design=on`, ORI-172).
-- [workbench/](workbench/README.md) is for iterating on designs and comparing desktop with iOS: Ori web (design flag on) and a skin of the iOS app side by side on one shared workspace and UI state, with an inspector that ties each element to its glossary term and contracts. It runs at https://my-pc.tailc0f1bc.ts.net:8455/.
+- Ori web (`src/web`) is the reference for look and behaviour (ORI-171): the native desktop app follows it, and its desktop layout is where a settled design lands first. Tabs and panes show only under the design flag (`?design=on`, ORI-172).
+- [workbench/](workbench/README.md) is for iterating on designs and comparing platforms: skins of the macOS app, Ori web desktop, Ori web phone and the iOS app side by side, all drawn from the Rust screen tree over one shared workspace and UI state, with an overlay that labels each element with its component and links to its glossary term and contracts. It runs at https://my-pc.tailc0f1bc.ts.net:8455/.
 
 ## Building a client from this
 

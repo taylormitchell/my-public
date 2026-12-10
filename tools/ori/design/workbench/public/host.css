@@ -13,22 +13,6 @@ kbd { font: 11px ui-monospace, monospace; border: 1px solid currentColor; border
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; border-radius: 0; }
 .main { display: flex; align-items: flex-start; }
-.stage-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.stage { min-width: 0; display: flex; gap: 20px; padding: 14px 16px; justify-content: center; }
-.pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.desktop-pane { flex: 1; max-width: 1240px; }
-.ios-pane { flex: none; }
-.caption { font-weight: 600; color: var(--muted); }
-.desktop-frame { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid rgba(0, 0, 0, .14); box-shadow: 0 8px 30px rgba(0, 0, 0, .12); }
-.desktop-frame iframe { position: absolute; top: 0; left: 0; width: 1240px; height: 800px; border: 0; transform-origin: 0 0; }
-.phone-holder { position: relative; }
-.phone { position: absolute; top: 0; left: 0; width: 426px; height: 898px; border-radius: 64px; background: #1d1d1f; padding: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.25); transform-origin: 0 0; }
-.phone iframe { width: 402px; height: 874px; border: 0; border-radius: 52px; background: #fff; display: block; }
-.island { position: absolute; top: 23px; left: 50%; transform: translateX(-50%); width: 124px; height: 36px; border-radius: 18px; background: #000; z-index: 2; pointer-events: none; }
-.pa-strip:empty { display: none; }
-.pa-strip { width: 0; min-width: 100%; background: var(--panel); border-radius: 10px; padding: 8px 12px; border: 1px solid var(--line); max-width: 100%; }
-.pa-strip .pa { margin: 2px 0 6px; }
-.pa-strip .pa b { color: var(--accent); }
 .docs-panel { width: 480px; flex: none; height: calc(100vh - 49px); position: sticky; top: 49px; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
 .docs-panel[hidden] { display: none; }
 .docs-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
@@ -77,14 +61,13 @@ kbd { font: 11px ui-monospace, monospace; border: 1px solid currentColor; border
 .hits .id { font-weight: 600; color: var(--accent); margin-right: 6px; }
 .hits .where { color: var(--muted); font-size: 11px; }
 .empty { color: var(--muted); padding: 14px 0; }
-.debug { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 16px 16px; }
-.debug[hidden] { display: none; }
-.panel { background: var(--panel); border-radius: 10px; padding: 10px 14px; }
-.panel h3 { margin: 0 0 6px; font-size: 13px; }
-#state { margin: 0; font: 11.5px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; max-height: 260px; overflow: auto; }
-#log { margin: 0; padding-left: 20px; max-height: 260px; overflow: auto; font: 12px/1.6 ui-monospace, Menlo, monospace; }
-#log .desktop { color: #0a64c8; } #log .ios { color: #c2185b; } #log .origin { color: var(--muted); }
 .term-link { color: var(--accent); cursor: pointer; }
-.action-line { align-self: center; margin: 0 16px 12px; border: 0; background: none; color: var(--muted); font-size: 12px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 32px); }
-.action-line:hover { background: var(--panel); color: var(--text); }
-.action-line b { color: var(--text); font-weight: 600; }
+
+.skins{display:flex;gap:10px}.skins label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.stage{display:flex;flex-wrap:wrap;gap:20px;padding:14px 16px;justify-content:center;align-items:flex-start}
+.skin-card{display:flex;flex-direction:column;gap:6px;min-width:0}.caption{font-weight:600;color:var(--muted)}
+.skin-box{position:relative;overflow:hidden;border-radius:10px;border:1px solid rgba(0,0,0,.14);box-shadow:0 8px 30px rgba(0,0,0,.12);background:#fff}
+.skin-box iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+.gaps{font-size:12px;color:var(--muted);max-width:480px}.gaps summary{cursor:pointer}
+.stage-col{flex:1;min-width:0}
+.bar,.bar *{white-space:nowrap}.bar .muted{overflow:hidden;text-overflow:ellipsis;min-width:0}

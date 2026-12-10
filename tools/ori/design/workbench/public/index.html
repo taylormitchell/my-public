@@ -7,30 +7,16 @@
 </head>
 <body>
 <header class="bar">
-  <strong>Ori</strong><span class="muted">design workbench · Ori web and iOS on one state</span>
+  <strong>Ori</strong><span class="muted">design workbench · one Rust core, four platform skins</span>
   <span class="spacer"></span>
-  <button id="inspect" title="Or hold Option over either platform">Inspect <kbd>⌥</kbd></button>
-  <div class="seg" id="theme"><button data-theme="system" class="on">System</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div>
+  <div class="skins" id="skins"></div>
+  <select id="goto" title="Page"></select>
+  <button id="overlay-toggle" title="Or hold Option">Components <kbd>⌥</kbd></button>
   <button id="docs-toggle">Docs</button>
   <button id="reset">Reset data</button>
-  <button id="debug-toggle" class="quiet">Debug</button>
 </header>
 <div class="main">
-  <div class="stage-col">
-  <section class="stage">
-    <div class="pane desktop-pane">
-      <div class="caption">Ori web · desktop, design flag on</div>
-      <div class="desktop-frame" id="desktop-frame"><iframe id="desktop" title="Desktop"></iframe></div>
-      <div class="pa-strip" id="pa-desktop"></div>
-    </div>
-    <div class="pane ios-pane">
-      <div class="caption">iOS · native app</div>
-      <div class="phone-holder"><div class="phone" id="phone"><div class="island"></div><iframe id="ios" title="iOS"></iframe></div></div>
-      <div class="pa-strip" id="pa-ios"></div>
-    </div>
-  </section>
-  <button class="action-line" id="action-line" hidden title="Open this action's component"></button>
-  </div>
+  <div class="stage-col"><section class="stage" id="stage"></section></div>
   <aside class="docs-panel" id="docs-panel" hidden>
     <header class="docs-head">
       <div class="seg" id="docs-tabs"><button data-tab="component" class="on">Component</button><button data-tab="docs">Docs</button></div>
@@ -52,10 +38,6 @@
     </div>
   </aside>
 </div>
-<section class="debug" id="debug" hidden>
-  <div class="panel"><h3>Shared UI state</h3><pre id="state"></pre></div>
-  <div class="panel"><h3>Dispatched actions</h3><ol id="log"></ol></div>
-</section>
 <script type="module" src="/host.js"></script>
 </body>
 </html>

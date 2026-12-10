@@ -1,42 +1,44 @@
-# Ori design workbench: Ori web and iOS on one state
+# Ori design workbench: platform skins over one Rust core
 
-The workbench where Taylor designs Ori across platforms with an agent. How agents use it when building a real client is in [../AGENTS.md](../AGENTS.md). One page shows Ori web itself, with the design flag on, beside a skin of the native iOS app. Both read one seeded workspace through one Ori engine, so a data change on either side shows on the other, and a bridge keeps their UI state in step: the page, the focused row, expansions, row menus, the command bar, the metadata drawer. A docs panel renders and edits Ori's behavior docs in [../behavior](../behavior/README.md) in place, and an inspector ties every element to its glossary term, contracts and platform adaptations. What's settled here is recorded in the behavior docs and applied to Ori web, which the native apps follow.
+The workbench where Taylor designs Ori across platforms with an agent. How agents use it when building a real client is in [../AGENTS.md](../AGENTS.md). One page shows any combination of four skins side by side: the macOS app, Ori web desktop, Ori web phone and the iOS app. Each skin is a web rendering of that platform's look and layout. All four draw the same sample workspace from the same Rust core, so a press in one skin changes the others within a second. A docs panel renders and edits Ori's behavior docs in [../behavior](../behavior/README.md) in place. What's settled here is recorded in the behavior docs and applied to Ori web, which the native apps follow.
 
 - URL: https://my-pc.tailc0f1bc.ts.net:8455/
-- Server: `server.ts` (Bun, port 8456). It seeds a workspace in `/tmp/ori-workbench/my` and runs one Ori engine on it, serving Ori's API and a build of Ori web (made into `tools/ori/.e2e/workbench-web` at start whenever web's sources are newer) on the workbench's own origin, so the workbench can read the frame's document. `/` is the workbench page except inside the frame, the workbench's own API is under `/wb/`, and every other path is Ori web. Agent sessions on two todos are faked in the engine's answers, so their glyphs show an agent's state on both sides. "Reset data" reseeds and reloads the frame.
+- Server: `server.ts` (Bun, port 8456, behind `tailscale serve --https=8455`). It seeds a workspace in `/tmp/ori-workbench/my`, runs one Ori engine on it and serves Ori's API under `/api/`, the workbench's own API under `/wb/`, the committed `ori-view` wasm, and Ori web's built stylesheet (built into `tools/ori/.e2e/workbench-web` at start whenever web's sources are newer). Agent sessions on two todos are faked in the engine's answers, so their glyphs show an agent's state in every skin. "Reset data" reseeds.
 
-## Using it
+## How it works
 
-- Use Ori web as usual on the left and the iPhone on the right (tap, chevrons, press and hold, swipe, ⓘ); the other side follows. Completing or moving rows on either side reaches the other through the workspace's change cursor.
-- **Inspect**: hold Option over either side, or press Inspect. Every mapped element gets a coloured box, the same colour on both sides (dashed when the component is missing on the other platform). Hover for the glossary term and definition; click to open the Component view: definition, where each platform shows it, platform-adaptation (PA) rows split into desktop and phone parts with their reason, the contracts that govern it, and every passage in the behavior docs that mentions the term or those IDs. The selected component stays highlighted on both sides and its PA rows show under each platform; Esc or closing the panel clears it.
-- **Show me**: a PA row with a scene (components.json `scenes`) gets a button that puts both sides into that state through the bridge: PA-01 focus, PA-02 row menus, PA-04 an expanded row, PA-17 and PA-18 a deep route. PA-07 (a drag in progress) shows on the iPhone only, because web has no drag message.
-- **Docs**: the Docs button opens the panel; the Docs tab renders every Markdown file in `../behavior/` (headings, tables, lists, links between the docs, contract and decision IDs as links to their definitions; undefined IDs and links outside the folder are dotted). Edit opens the raw Markdown; Save (or Cmd/Ctrl-S) writes the real file through `POST /wb/docs/save` and re-indexes, so the Component view and inspector update at once. Only existing files can be written.
-- **Command bar**: web's own (⌘K or Ctrl-K). Opening it shows the iPhone's analogue, the More… sheet, whose list is in `public/commands.js`.
-- **Last action**: one subtle line under the two apps names the last action as its component and where it came from ("Expand · desktop: Ori web", "Open row menu · iOS: press and hold"). Clicking it opens that component. Action components are in `components.json` (`kind: "action"`, mapped to dispatcher action names); the full log stays behind Debug.
-- **Tabs, panes, sidebar, rows**: all Ori web's, under the design flag. The iPhone follows the page focused in web.
-- **Appearance**: System / Light / Dark sets the workbench page; Ori web follows the system, and the iPhone stays light, as the original.
-- **Debug**: shows the shared UI state and the dispatched-action log.
+- `public/core.js` is the one client core in the page: the wasm `View` loads pages from the engine, and one shared UI state holds the page, history, expanded rows, folded sections, revealed filtered rows, metadata drawers, the row cursor and the open row menu. It asks `View.screen` for the page's rows and screen tree once per input kind: `pointer` (platform desktop) for the macOS and web desktop skins, `touch` (platform ios) for web phone and iOS.
+- A skin is a module in `public/skins/` with a size, an input kind, CSS and a part map from the tree's component ids to markup. It draws the tree and nothing else. `skin.html` and `skin.js` load one skin in an iframe at the platform's size (macOS 1100x720, web desktop 1280x900, phones 390x844), scaled to fit the page. The web skins draw over Ori web's real built CSS, with its hover and pointer media rules forced to the skin's input kind.
+- A press in any skin sends the node's typed `Action` (`src/client/screen-types.ts`) to `dispatch` in `core.js` once. Data changes (complete) go to the engine, UI changes to the shared state, and every skin redraws; data changes from anywhere also arrive through the engine's change cursor. Wired actions: `complete-todo`, `open-item`, `expand`, `fold-section`, `collapse-group`, `reveal-filtered`, `toggle-metadata` and `row-menu` (a list of the core's `commands`, from the drag handle or a right click; `Open` runs, the others say they are not wired). Other actions (editing, adding, chips, comments) show a note.
+- **Components overlay**: the Components button, or holding Option, outlines every element that carries `data-component` and labels it with the component id, coloured per component across all skins from `components.json`. Click a label to open the component in the docs panel: definition, glossary term, platform adaptations, governing contracts and mentions in the behavior docs.
+- **Docs**: the Docs button opens the panel; the Docs tab renders every Markdown file in `../behavior/` and Save (or Cmd/Ctrl-S) writes the real file through `POST /wb/docs/save`.
+- **Pages**: the page picker switches the shared page for all skins; pressing a row's Open control, label or glyph opens it too, and the phone skins' back arrows go back.
+- Skins on or off persist in the browser's local storage.
 
-## How the frame is wired
+## Gaps, per skin
 
-The frame is Ori web at the iPhone's page with `?design=on`, which turns on tabs and panes and the bridge below in that browser. The bridge is in `public/host.js`: it turns web's messages into dispatched actions (origin "desktop · Ori web"), mapping each row's entry path to the iPhone's row key, and posts the iPhone's and the scenes' actions into the frame. Web restores focus itself after an action sent to it; the bridge follows that without naming it the last action. Expansions are matched by reading web's `aria-expanded` on each row, since web keeps them in the workspace.
+What each skin cannot match, also shown under its frame.
 
-- **Inspector.** Web stamps each component with `"web": true` in `components.json` as `data-component` on its elements, under the component's kebab-case name (`item`, `glyph`, `label`, `chip`, `open-control`, `gutter`, `page`, `main-area`, `tab`, `pane`, `field`, `toast`, …), space-separated when one element is several (`command-bar more-commands`), and its variants as `data-variant`, space-separated `dimension:value` tokens (`type:todo state:agent-working` on a glyph, `kind:overdue` on a chip, `type:todo placement:result` on an item, `state:empty` on contents). Focus and action-target move with the row cursor and the row a menu is open on. Unfocused panes draw their page in an open shadow root, so the inspector has to look inside `.pane .mirror` shadow roots too. `src/web/e2e/design.e2e.ts` checks every web component is stamped.
-- **Bridge.** Web posts `{ source: "ori-web", action, payload }` to its parent for each UI action and page change, and applies `{ target: "ori-web", action, payload }` sent to it, using the dispatcher's names. Rows are named by their entry path (`payload.path`), not by the workbench's row keys. A message web applies is not echoed back. Data changes (complete, reorder, move) are not bridged: both sides see them through the shared workspace's change stream.
-- **Messages web posts:** `ready` (path), `navigate` (path), `set cursor` (path), `open row menu` (path), `close row menu`, `open command bar`, `close command bar`, `toggle expanded` (path), `toggle metadata` (path), `toggle sidebar`.
-- **Messages web applies:** `navigate` and `open row` (path), `back`, `set cursor` (path), `open row menu` (path), `close row menu`, `open command bar`, `close command bar`, `toggle expanded` (path), `toggle metadata` (path), `toggle sidebar`, `select tab` (pane, tab), `new tab` (pane), `close tab` (pane, tab), `split` (side: right or bottom), `open to side` (path).
+- **macOS app**: native menus, window chrome, the system font's exact metrics, text editing (caret, IME) and the Rune renderer's anti-aliasing. Sidebar, tab strip and toolbar are static sketches; only the page region follows the app. Hover shows the gutter, quiet chips and Open as the app does, from CSS `:hover`.
+- **Ori web desktop**: the markup and class names follow Ori web's rows, but the components are drawn from the tree, not Ori web's React, so behaviours that live in React (editing, drag, selection, long press) are missing. The shell (sidebar, tabs, command bar) and the comments section are missing.
+- **Ori web phone**: as web desktop, with touch media rules forced on. The bottom search bar and add button, sheets, swipe and long press are missing; a right click opens the row menu.
+- **iOS app**: plain HTML and CSS in the look of the simulator references in `ref/ios/`. No SF Symbols, Dynamic Type, glass blur, haptics, swipe or drag. The status bar is a sketch. The row menu is a plain list, not the native context menu.
+- **All skins**: light appearance only, a file's preview lines show only the line text, the metadata drawer shows fields by name with the item's frontmatter as text (the tree's field nodes carry no value), and row selection (`select`) is not wired.
+
+## Faithfulness
+
+`screenshots/v8/` has each skin (`*.skin.png`) beside a real screenshot of its client (`*.real.png`) for `home` and `views/today`. Web is Playwright against Ori web on the same seed (`MOCK_WORKSPACE=/tmp/x PORT=8467 bun server.ts` from `main` serves it at `/areas/home`), at 1280x900 and 390x844 with touch. iOS is `ref/ios/ori-01-home.png` and `ori-02-today.png`, from the simulator on a different workspace. macOS is `src/desktop/shots/look/folder-light.png` (the native app beside web on the desktop's look workspace); there is no macOS shot of the workbench seed, so the pair is for look only.
 
 ## Files
 
-- `components.json`: the component catalogue (ORI-183). Main area and Page frame the window; Item, Glyph and Label are the primary row components. Each component names a glossary term (or a definition when no term fits), `web: true` when Ori web stamps it (above), `skin`: CSS selectors in the iPhone skin, governing contract IDs, PA rows, `variants` (each dimension's values, and the skin's data attribute for it), `shows` (the object attributes it shows, for [../parity](../parity/README.md)), `clients` (locators in the native macOS and iOS apps), and aliases used when scanning the docs; `scenes` maps PA rows to show-me states. Edit it and reload the page.
-- `server.ts`: the seeded workspace, the Ori engine, Ori web's build, and the `/wb/` API (snapshot, act, reset, docs).
-- `../behavior/`: the behavior docs the Docs panel renders and saves, read live.
-- `public/core.js`: the shared store, the dispatcher (with `onAction` for the bridge), the show-me scenes, the change watcher, and the knowledge (mapping and docs index). The iPhone's rows come from the committed `ori-view` wasm (`tools/ori/src/client/view-wasm/`); Move up/down, Indent/Outdent and drops use its placement API.
-- `public/docs.js`: the Markdown renderer and the index of contracts, glossary terms and PA rows.
-- `public/ios.js`, `ios.css`: the iOS skin, recreated from the simulator screenshots in `ref/ios/`.
-- `public/inspect.js`: the inspector overlay for both sides and the shared drag-gap helpers.
-- `public/host.js`, `host.css`, `index.html`: the workbench page, the bridge, and the docs panel.
-- `screenshots/`: earlier shots, from the retired hand-made macOS skin up to `v7`.
+- `components.json`: the component catalogue (ORI-183). Each component names a glossary term (or a definition when no term fits), `web: true` when Ori web stamps it, governing contract IDs, PA rows, variants and aliases. Its ids are the `data-component` values the skins stamp from the tree. Edit it and reload the page.
+- `server.ts`: the seeded workspace, the Ori engine and the `/wb/` API (snapshot, act, reset, docs, web-css).
+- `public/index.html`, `host.js`, `host.css`: the page, the skin picker, scaling, the overlay switch and the docs panel.
+- `public/core.js`: the shared client core and dispatcher. `public/docs.js`: the Markdown renderer and the index of contracts, glossary terms and PA rows.
+- `public/skin.html`, `skin.js`: the page one skin frame loads: render, press delegation, overlay boxes.
+- `public/skins/common.js`: icons, todo boxes, the tree walk and `Pass`, one render. `macos.js`, `web.js` (with `web-desktop.js` and `web-phone.js`), `ios.js`: the skins.
+- `ref/`: web and iOS reference captures. `screenshots/`: earlier shots up to `v7`, and `v8` for this workbench.
+- `../behavior/`: the behavior docs the panel renders and saves, read live.
 
 ## Run or stop
 
@@ -44,9 +46,9 @@ A transient systemd user unit on my-pc serves it on port 8456, behind `tailscale
 
 ```bash
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
-systemctl --user status ori-workbench          # transient unit from systemd-run
+systemctl --user status ori-workbench
 systemctl --user restart ori-workbench         # after changing server.ts (static files are read live)
-systemctl --user stop ori-workbench            # stop the server
+systemctl --user stop ori-workbench
 tailscale serve --https=8455 off               # remove the tailnet entry
 # start again after a reboot:
 systemd-run --user --unit=ori-workbench --working-directory=$HOME/my/tools/ori/design/workbench -p Nice=10 $(which bun) server.ts

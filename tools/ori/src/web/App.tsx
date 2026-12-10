@@ -24,7 +24,6 @@ import { BottomSheet } from "./components/ui/BottomSheet";
 import { PaneTree, usePaneInput } from "./components/navigation/Panes";
 import { panesEnabled } from "./lib/panes";
 import { startComponentStates } from "./lib/components";
-import { startFrameBridge } from "./lib/frame-bridge";
 
 const CHANGE_POLL_MS = 2000;
 const LIVE_REFRESH_MS = 5000;
@@ -42,7 +41,6 @@ export function App() {
 
   useEffect(() => startLocationSync(), []);
   useEffect(() => startComponentStates(), []);
-  useEffect(() => startFrameBridge(), []);
 
   useEffect(() => {
     const stop = startCommandUsage((summaries) => store.getState().reportCommandUsage("web", summaries));

@@ -15,11 +15,7 @@ const ori = join(here, "../..");
 const webRoot = process.env.ORI_WEB_ROOT ?? join(ori, ".e2e/workbench-web");
 const options = { throwOnError: true as const };
 
-/**
- * One Ori engine on the seeded workspace serves both sides: Ori web in the desktop frame calls its API like any web client,
- * and the iPhone skin's snapshots and actions go through `client`. Each side sees the other's data changes through the
- * engine's change cursor.
- */
+/** One Ori engine on the seeded workspace: every skin's snapshots and actions go through `client`, and each sees the others' data changes through the engine's change cursor. */
 let application: OriApplication;
 let api: Hono;
 let client: OriClient;
@@ -158,12 +154,8 @@ async function buildWeb() {
 await buildWeb();
 await seed();
 const wasm = Bun.file(join(ori, "src/client/view-wasm/ori_view_bg.wasm"));
-const webIndex = () => new Response(Bun.file(join(webRoot, "index.html")), { headers: { "content-type": "text/html", "cache-control": "no-cache" } });
 
-/**
- * One origin for both, so the workbench can inspect the frame's document: the workbench's page, scripts and `/wb/` API,
- * and Ori web (its build, `/api`, and every other path as a workspace address). `/` is the workbench, except inside the frame.
- */
+/** One origin: the workbench's page, its skins, the `/wb/` API, Ori's `/api` and Ori web's built stylesheet (the web skins draw over it). */
 Bun.serve({
   port,
   hostname: "127.0.0.1",
@@ -182,6 +174,7 @@ Bun.serve({
         await Bun.write(join(docsDir, doc), content);
         return Response.json({ ok: true, path: doc, bytes: content.length });
       }
+      if (path === "/wb/web-css") return Response.json({ href: `/assets/${(await readdir(join(webRoot, "assets"))).find((name) => name.endsWith(".css"))}` });
       if (path === "/components.json") return new Response(Bun.file(join(here, "components.json")), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       if (path.startsWith("/api/")) return await oriApi(request);
     } catch (error) {
@@ -189,12 +182,12 @@ Bun.serve({
     }
     if (path === "/ori_view_bg.wasm") return new Response(wasm, { headers: { "content-type": "application/wasm" } });
     if (path === "/ori_view.js") return new Response(Bun.file(join(ori, "src/client/view-wasm/ori_view.js")), { headers: { "content-type": "text/javascript" } });
-    if (path === "/") return request.headers.get("sec-fetch-dest") === "iframe" ? webIndex() : new Response(Bun.file(join(here, "public/index.html")), { headers: { "cache-control": "no-cache" } });
+    if (path === "/") return new Response(Bun.file(join(here, "public/index.html")), { headers: { "cache-control": "no-cache" } });
     const own = Bun.file(join(here, "public", path));
     if (!path.includes("..") && await own.exists()) return new Response(own, { headers: { "cache-control": "no-cache" } });
     const built = Bun.file(join(webRoot, path));
     if (!path.includes("..") && await built.exists()) return new Response(built, { headers: { "cache-control": path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache" } });
-    return webIndex();
+    return new Response("not found", { status: 404 });
   },
 });
 console.log(`design workbench on http://127.0.0.1:${port}`);

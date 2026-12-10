@@ -1,6 +1,5 @@
 /**
- * Design work that production web does not show yet: tabs and panes, and the
- * bridge that lets the design workbench drive the page from its frame. Off
+ * Design work that production web does not show yet: tabs and panes. Off
  * unless this browser opened a page with `?design=on`; `?design=off` turns it
  * off again. The parameter is removed from the address once read.
  */
