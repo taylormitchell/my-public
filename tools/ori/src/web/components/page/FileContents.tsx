@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useOriStore } from "../../../client/store";
 import { store } from "../../lib/api";
 import { addressUrl } from "../../../shared/address";
@@ -14,38 +14,32 @@ import { useFileMode } from "../../lib/file-mode";
 import { useRemoteLink } from "../../lib/remote-link";
 import { parseRemoteLink } from "../../../shared/remote-file";
 import { DatabaseView } from "./DatabaseView";
-import { IMAGE_MEDIA_TYPES } from "../../../shared/item-display";
+import { fileKind, type FileKind } from "../../../client/view";
+import { JsonView, MediaView, TableView, formatBytes } from "./viewers/Viewers";
 import { commandName } from "../../../client/commands";
 import { pressesCommand } from "../../lib/commands";
 
 const togglesPreview = (event: globalThis.KeyboardEvent) => pressesCommand(event, "file.toggle-preview");
 
+const CodeEditor = lazy(() => import("./viewers/CodeEditor"));
+
+/**
+ * A file's page body, by the viewer `ori-view` gives its name (FIL-11): a file Ori reads as text opens in its preview with
+ * Edit, anything else as its media (a picture, a PDF, a player, a font) or its type and size. HEIC is sent as it is:
+ * Safari and iOS decode it, and where a browser cannot, it falls back to the file's type and size with a link to open it.
+ */
 export function FileContents({ path }: { path: string }) {
   const content = useOriStore((state) => state.contentByPath[path]);
-  if (PICTURE.test(path)) return <PictureView path={path} size={content?.size ?? null} />;
+  const kind = fileKind(path);
+  if (!kind.text) {
+    const heic = kind.mediaType === "image/heic" || kind.mediaType === "image/heif";
+    return <div className="file-editor"><MediaView key={path} kind={kind} url={rawUrl(path)} imageSrc={heic ? undefined : imageUrl(path)} name={path.slice(path.lastIndexOf("/") + 1)} size={content?.size ?? null} /></div>;
+  }
   if (!content) return <p className="page-note">Loading…</p>;
   if (content.body === null || content.truncated || content.contentHash === null) {
     return <p className="page-note">{content.mediaType} · {formatBytes(content.size)} · {content.truncated ? "This file exceeds the edit limit." : "Ori cannot show or edit this file type."}</p>;
   }
-  return <FileEditor key={path} path={path} body={content.body} hash={content.contentHash} />;
-}
-
-const PICTURE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico|heic|heif)$/i;
-
-/**
- * An image file as the picture, scaled to the page's width. HEIC is sent as it is: Safari and iOS decode it, and
- * where a browser cannot, the picture falls back to the file's type and size with a link to open it.
- */
-function PictureView({ path, size }: { path: string; size: number | null }) {
-  const [failed, setFailed] = useState(false);
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  const heic = /\.hei[cf]$/i.test(path);
-  if (failed) return <p className="page-note">{heic ? "This browser cannot show HEIC images." : "This image cannot be shown."}{size === null ? "" : ` ${formatBytes(size)}.`} <a href={rawUrl(path)} target="_blank" rel="noreferrer">Open {name}</a></p>;
-  return (
-    <div className="picture-view">
-      <a href={rawUrl(path)} target="_blank" rel="noreferrer"><img src={heic ? rawUrl(path) : imageUrl(path)} alt={name} decoding="async" onError={() => setFailed(true)} /></a>
-    </div>
-  );
+  return <FileEditor key={path} path={path} kind={kind} body={content.body} hash={content.contentHash} />;
 }
 
 /**
@@ -54,10 +48,12 @@ function PictureView({ path, size }: { path: string; size: number | null }) {
  */
 function FileEditor({
   path,
+  kind,
   body,
   hash,
 }: {
   path: string;
+  kind: FileKind;
   body: string;
   hash: string;
 }) {
@@ -67,8 +63,8 @@ function FileEditor({
   const [error, setError] = useState<string | null>(null);
   const [recovery, setRecovery] = useState(() => readRecovery(`file:${path}`));
   const [leaving, setLeaving] = useState(false);
-  const markdown = path.endsWith(".md");
-  const html = /\.html?$/i.test(path);
+  const markdown = kind.viewer === "markdown";
+  const html = kind.viewer === "html";
   // A link to a remote file shows that file, or for a database its tables; Edit shows the link itself.
   const remote = path.endsWith(".uri") ? parseRemoteLink(base.body.split("\n").find((line) => line.trim() && !line.startsWith("#"))?.trim() ?? "") : null;
   const [previewing, setPreviewing] = useState(!recovery);
@@ -245,7 +241,24 @@ function FileEditor({
       }}>Recover draft</button><button type="button" onClick={discard}>Discard recovery</button></div> : null}
       {error ? <div role="alert">{error}<button type="button" onClick={() => void save()}>Retry</button><button type="button" onClick={discard}>Reload</button><button type="button" onClick={() => void save(true)}>Replace with mine</button><button type="button" onClick={() => void navigator.clipboard.writeText(value)}>Copy my text</button></div> : null}
       {leaving ? <div role="dialog" aria-label="Unsaved changes" onKeyDown={saveDialogOnKeyDown}><p>Save changes before leaving?</p><button ref={leaveSave} type="button" data-dialog-save aria-keyshortcuts="Meta+Enter Control+Enter" disabled={saving || !!recovery} onClick={async () => { if (await save()) resolveLeave(true); }}>Save</button><button type="button" disabled={saving} onClick={() => { discard(); resolveLeave(true); }}>Discard</button><button type="button" onClick={() => resolveLeave(false)}>Stay</button></div> : null}
-      {showPreview ? html ? <HtmlView path={path} version={base.hash} onToggleKey={() => toggleOnKey.current()} /> : remote !== null ? remote.kind === "sqlite" ? <DatabaseView key={path} path={path} /> : <RemoteView key={remote.path} path={path} remote={remote.path} /> : markdown ? <MarkdownView path={path} text={value} onEdit={edit} /> : <TextView text={value} onEdit={edit} /> : <textarea
+      {showPreview ? html ? <HtmlView path={path} version={base.hash} onToggleKey={() => toggleOnKey.current()} /> : remote !== null ? remote.kind === "sqlite" ? <DatabaseView key={path} path={path} /> : <RemoteView key={remote.path} path={path} remote={remote.path} /> : <TextPreview path={path} kind={kind} text={value} onEdit={edit} /> : !markdown ? (
+        <Suspense fallback={<div className="file-view">{value}</div>}>
+          <CodeEditor
+            text={value}
+            language={kind.language}
+            readOnly={!!recovery}
+            caret={caret.current}
+            label="File source"
+            onChange={(text) => {
+              setValue(text);
+              if (text === base.body.replace(/\r\n/g, "\n")) clearRecovery(`file:${path}`);
+              else writeRecovery(`file:${path}`, { text, baseText: base.body, baseVersion: base.hash, context: path });
+            }}
+            onSave={() => void save()}
+            onEscape={() => void leaveEditor()}
+          />
+        </Suspense>
+      ) : <textarea
         ref={field}
         className={`file-field${markdown ? " prose" : ""}`}
         value={value}
@@ -321,6 +334,19 @@ function MarkdownView({ path, text, onEdit }: { path: string; text: string; onEd
   );
 }
 
+/** A text file's preview by its viewer (FIL-05, FIL-11); `onEdit` opens the editor with the caret at an offset. */
+function TextPreview({ path, kind, text, onEdit }: { path: string; kind: FileKind; text: string; onEdit?: (caret?: number) => void }) {
+  const edit = onEdit ?? (() => {});
+  const code = <Suspense fallback={<TextView text={text} onEdit={edit} />}><CodeEditor text={text} language={kind.language} readOnly label="File text" onEdit={onEdit} /></Suspense>;
+  switch (kind.viewer) {
+    case "markdown": return <MarkdownView path={path} text={text} onEdit={edit} />;
+    case "table": return <TableView text={text} tabs={kind.mediaType === "text/tab-separated-values"} onEdit={() => edit()} />;
+    case "json": return <JsonView text={text} onEdit={() => edit()} fallback={code} />;
+    case "code": return code;
+    default: return <TextView text={text} onEdit={edit} />;
+  }
+}
+
 /** A plain text file as it reads, wrapped; Edit, e or Enter opens the editor. */
 function TextView({ text, onEdit }: { text: string; onEdit: (caret?: number) => void }) {
   const view = useRef<HTMLDivElement>(null);
@@ -367,14 +393,12 @@ function HtmlView({ path, version, onToggleKey }: { path: string; version: strin
   );
 }
 
-const REMOTE_TEXT = /\.(txt|json|csv|tsv|log|ya?ml)$/i;
-
 /** Shows the Dropbox file a link file points at, read through the link's raw URL, as the page's content. */
 function RemoteView({ path, remote }: { path: string; remote: string }) {
   const url = rawUrl(path);
   const name = remote.slice(remote.lastIndexOf("/") + 1);
-  const extension = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-  const text = REMOTE_TEXT.test(name);
+  const kind = fileKind(name);
+  const text = kind.text;
   const [loaded, setLoaded] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -386,21 +410,7 @@ function RemoteView({ path, remote }: { path: string; remote: string }) {
     }).catch((error) => setStatus(String(error)));
   }, [url]);
 
-  const open = <a className="remote-open" href={url} target="_blank" rel="noreferrer">Open</a>;
-  return (
-    <div className="remote-view">
-      {IMAGE_MEDIA_TYPES[extension] ? <a className="remote-image" href={url} target="_blank" rel="noreferrer"><ItemImage path={path} remote={remote} sizes="(max-width: 760px) 100vw, 760px" alt={name} /></a>
-        : /^(mp3|m4a|wav|ogg|flac|aac)$/.test(extension) ? <audio controls preload="metadata" src={url} />
-        : /^(mp4|mov|webm|m4v)$/.test(extension) ? <video controls preload="metadata" playsInline src={url} />
-        : extension === "pdf" ? <><iframe className="remote-pdf" title={name} src={url} />{open}</>
-        : text ? loaded === null ? <p className="page-note">{status ?? "Loading…"}</p> : <pre className="remote-text">{loaded}</pre>
-        : <a className="remote-open" href={url} target="_blank" rel="noreferrer">Open {name}</a>}
-    </div>
-  );
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KiB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
+  if (text) return loaded === null ? <p className="page-note">{status ?? "Loading…"}</p> : <TextPreview path={path} kind={kind} text={loaded} />;
+  if (kind.viewer === "none") return <div className="remote-view"><a className="remote-open" href={url} target="_blank" rel="noreferrer">Open {name}</a></div>;
+  return <MediaView kind={kind} url={url} name={name} size={null} image={kind.viewer === "image" && !kind.mediaType.startsWith("image/hei") ? <ItemImage path={path} remote={remote} sizes="(max-width: 760px) 100vw, 760px" alt={name} /> : undefined} />;
 }

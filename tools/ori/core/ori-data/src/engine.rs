@@ -20,10 +20,6 @@ const COMMENT_FOLDERS: [&str; 2] = ["log", ".ori/comments"];
 const COMMENTS_SCHEMA_VERSION: u64 = 3;
 pub(crate) const DEFAULT_HIDDEN: &str = "-dot:true -log:true";
 pub(crate) const DEFAULT_FILTER: &str = "-status:done -status:closed -status:completed";
-const TEXT_EXTENSIONS: [&str; 30] = [
-    "", ".c", ".conf", ".cpp", ".css", ".csv", ".block", ".go", ".h", ".html", ".ini", ".java", ".js", ".json", ".jsx", ".link", ".md", ".mts", ".py", ".rs",
-    ".sh", ".sql", ".toml", ".ts", ".tsx", ".txt", ".uri", ".xml", ".yaml", ".yml",
-];
 
 pub struct Engine {
     pub(crate) index: std::sync::Mutex<Option<crate::index::Index>>,
@@ -240,13 +236,13 @@ impl Engine {
         let path = normalize(path)?;
         let backed = self.backed(&path)?.ok_or_else(|| self.not_found(&path))?;
         let extension = extension(&backed.item.name);
-        let media_type = media_type_for(&extension);
-        if backed.item.entry_kind != EntryKind::File || !TEXT_EXTENSIONS.contains(&extension.as_str()) {
-            return Ok(FileContent { path, body: None, truncated: false, media_type: media_type.into() });
+        let kind = ori_view::file_kind(&backed.item.name);
+        if backed.item.entry_kind != EntryKind::File || !kind.text {
+            return Ok(FileContent { path, body: None, truncated: false, media_type: kind.media_type.into() });
         }
         let read = read_bounded(&backed.absolute, CONTENT_READ_LIMIT)?;
         let body = (!read.truncated && read.valid).then(|| if extension == ".md" { parse_document(&read.text).1 } else { read.text });
-        Ok(FileContent { path, body, truncated: read.truncated, media_type: media_type.into() })
+        Ok(FileContent { path, body, truncated: read.truncated, media_type: kind.media_type.into() })
     }
 
     /// `/fs/read`: a text file's source (frontmatter included) with its size and the sha256 a later write can guard with.
@@ -262,10 +258,10 @@ impl Engine {
             (_, EntryKind::Symlink) => return answer(None, "application/x-symlink", 0, false, None),
             _ => return answer(None, "inode/directory", 0, false, None),
         };
-        let extension = extension(&source.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default());
-        let media_type = media_type_for(&extension);
+        let kind = ori_view::file_kind(&source.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default());
+        let media_type = kind.media_type;
         let size = fs::symlink_metadata(&source).map_err(io)?.len();
-        if !TEXT_EXTENSIONS.contains(&extension.as_str()) {
+        if !kind.text {
             return answer(None, media_type, size, false, None);
         }
         let mut bytes = Vec::new();
@@ -501,7 +497,7 @@ impl Engine {
         item.title = item.frontmatter.get("title").and_then(Value::as_str).map(str::to_string);
         item.editable_source = match editable {
             Some(flag) => flag,
-            None if TEXT_EXTENSIONS.contains(&ext.as_str()) => {
+            None if ori_view::file_kind(&item.name).text => {
                 let read = read_bounded(&absolute, CONTENT_READ_LIMIT)?;
                 !read.truncated && read.valid
             }
@@ -701,20 +697,6 @@ pub(crate) fn normalize(input: &str) -> Result<String> {
         return Err(invalid());
     }
     Ok(if trimmed == "." { String::new() } else { trimmed.to_string() })
-}
-
-fn media_type_for(extension: &str) -> &'static str {
-    match extension {
-        ".md" => "text/markdown",
-        ".json" => "application/json",
-        ".html" => "text/html",
-        ".css" => "text/css",
-        ".csv" => "text/csv",
-        ".yaml" | ".yml" => "application/yaml",
-        ".pdf" => "application/pdf",
-        other if TEXT_EXTENSIONS.contains(&other) => "text/plain",
-        _ => "application/octet-stream",
-    }
 }
 
 pub(crate) fn extension(name: &str) -> String {

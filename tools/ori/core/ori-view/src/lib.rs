@@ -7,6 +7,7 @@ mod commands;
 mod creation;
 mod dates;
 mod fields;
+pub mod files;
 mod json;
 mod menu;
 mod placement;
@@ -27,6 +28,7 @@ pub use chips::{Chip, ChipAction, ChipKind};
 pub use rows::{ItemRef, Mode, Options, Row};
 pub use screen::{Action, Component, Node, Place};
 pub use store::Store;
+pub use files::{file_kind, FileKind, Viewer};
 pub use dates::status_label;
 pub use quick_schedule::{next_monday, quick_schedule, quick_schedule_hint};
 pub use dates::format_calendar_date;
@@ -310,6 +312,12 @@ mod wasm {
     #[wasm_bindgen(js_name = stateLabels)]
     pub fn state_labels() -> String {
         super::state_labels()
+    }
+
+    /// What a file with this name is (`files::file_kind`), as JSON.
+    #[wasm_bindgen(js_name = fileKind)]
+    pub fn file_kind(name: &str) -> String {
+        serde_json::to_string(&super::file_kind(name)).unwrap_or_default()
     }
 
     #[wasm_bindgen(js_name = itemStates)]

@@ -140,11 +140,25 @@ test("writing notes: split and merge text items, change types with slash, search
   await page.goto(addressUrl(notes.path));
   await expect(page.getByLabel("File text")).toContainText("plain words");
   await page.keyboard.press("ControlOrMeta+e");
-  await expect(page.locator("textarea.file-field")).toBeFocused();
-  await page.locator("textarea.file-field").fill("saved on leaving\n");
+  await expect(page.getByRole("textbox", { name: "File source" })).toBeFocused();
+  await page.getByRole("textbox", { name: "File source" }).fill("saved on leaving\n");
   await page.keyboard.press("ControlOrMeta+e");
   await expect(page.getByLabel("File text")).toContainText("saved on leaving");
   await poll(async () => (await api.fs.read({ path: notes.path }, options)).content).toBe("saved on leaving\n");
+
+  const table = await api.file.create({ parentPath: dir.path, name: "people.csv", body: "name,city\nAda,\"London, UK\"\n", position: "end" }, options);
+  await page.goto(addressUrl(table.path));
+  await expect(page.getByLabel("File table").getByRole("cell", { name: "London, UK" })).toBeVisible();
+
+  const database = await api.database.create({ parentPath: dir.path, name: "shop" }, options);
+  await api.database.sql({ path: database.path, sql: "create table items(id integer primary key, name text); insert into items(name) values ('pear')" }, options);
+  await page.goto(addressUrl(database.path));
+  await page.getByRole("cell", { name: "pear" }).dblclick();
+  await page.getByLabel("Edit name").fill("plum");
+  await page.getByLabel("Edit name").press("Enter");
+  await poll(async () => (await api.database.sql({ path: database.path, sql: "select name from items" }, options)).rows).toEqual([["plum"]]);
+  await page.getByRole("button", { name: "Undo" }).tap();
+  await poll(async () => (await api.database.sql({ path: database.path, sql: "select name from items" }, options)).rows).toEqual([["pear"]]);
 });
 
 test.describe("todo fields", () => {

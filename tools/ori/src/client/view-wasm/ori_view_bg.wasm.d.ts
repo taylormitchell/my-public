@@ -19,6 +19,7 @@ export const store_wrote: (a: number, b: number, c: number, d: number) => void;
 export const __wbg_view_free: (a: number, b: number) => void;
 export const commandCatalogue: (a: number) => void;
 export const draft: (a: number, b: number, c: number) => void;
+export const fileKind: (a: number, b: number, c: number) => void;
 export const groupingLabel: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const itemExpandable: (a: number, b: number, c: number) => void;
 export const itemStates: (a: number, b: number, c: number, d: number, e: number) => void;

@@ -1,6 +1,6 @@
 # Named files
 
-This document owns named files: previews, the file page, line commands, the document editor, raw source, line endings, unsupported files, and source editing. Texts are in text-items.md and the editor lifecycle is EDT-10. A named file keeps its exact name and contents and is never converted (MOD-13).
+This document owns named files: previews, the file page, viewers by file type, line commands, the document editor, raw source, line endings, unsupported files, and source editing. Texts are in text-items.md and the editor lifecycle is EDT-10. A named file keeps its exact name and contents and is never converted (MOD-13).
 
 ## Shared rules
 
@@ -14,13 +14,29 @@ This document owns named files: previews, the file page, line commands, the docu
 
 A Markdown file (`.md`) previews rendered for reading, with typography matching the app. It shows no raw HTML; leading frontmatter appears as a quiet key and value table, or as small raw text when it is not simple pairs; relative links open that path in Ori; `[[path]]` shows as an Ori link; task lists are read-only. Edit opens the raw editor with the caret at the chosen word or the start.
 
-An HTML file (`.html`, `.htm`) previews running as a page, in place of the file's title: its scripts run, files beside it load as from a server, and its requests reach the workspace's services. The Edit key works while the page has focus, and Preview runs the saved file. Other text files preview as their text, wrapped. Why: ORI-02, OD-06, ORI-55, ORI-124, ORI-178, ORI-182.
+An HTML file (`.html`, `.htm`) previews running as a page, in place of the file's title: its scripts run, files beside it load as from a server, and its requests reach the workspace's services. The Edit key works while the page has focus, and Preview runs the saved file. Other text files preview by their viewer (FIL-11). Why: ORI-02, OD-06, ORI-55, ORI-124, ORI-178, ORI-182.
 
 **FIL-06 Editing is raw source.** Files are edited as raw source, Markdown syntax and frontmatter included, and rendered reading never changes the file. A frontmatter title does not change the row label; named files show their exact name (PRE-03).
 
 **FIL-07 Line endings and final newline.** Saving unchanged text writes nothing. Saving changed text keeps CRLF when the original used CRLF exclusively and uses LF otherwise, and keeps the edited text's final newline, neither adding nor removing one. Line commands preserve both.
 
-**FIL-08 Unsupported files.** An image file (png, jpg, gif, webp, avif, svg, bmp, ico) opens as the picture, scaled to the page's width; a HEIC or HEIF file is sent as it is, so it shows where the browser decodes it and otherwise shows its type, size and a link to open it. Other binary files and text files over the edit limit open to show their type, size, and a notice saying why Ori cannot show or edit them. They accept every structural command (rename, move, copy, delete) but have no preview, partial view, or editor, and no download or external open. Why: ORI-20.
+**FIL-08 Unsupported files.** A file no viewer shows (FIL-11), and a text file over the edit limit, opens to show its type, size, and a notice saying why Ori cannot show or edit it. It accepts every structural command (rename, move, copy, delete) but has no preview, partial view, or editor, and no download or external open. A media file (FIL-11) has no editor either. Why: ORI-20.
+
+**FIL-11 Viewers by file type.** A file's name decides how its page shows it, the same on every client, from one table of file types:
+
+- Markdown and HTML: rendered and running (FIL-05).
+- Source code (such as `.ts`, `.js`, `.py`, `.rs`, `.go`, `.swift`, `.sql`, `.sh`, `.css`, `.yaml`, `.toml`, `.xml`): highlighted for its language, with line numbers.
+- Plain text (`.txt`, or no extension): as it reads, wrapped.
+- CSV and TSV: a table whose first row is the header; choosing a column sorts by it, again reverses, and a third time restores the file's order.
+- JSON: a tree whose objects and arrays fold, with the first two levels open; text that is not valid JSON says why and shows as code.
+- Images (png, jpg, gif, webp, avif, svg, bmp, ico, HEIC, HEIF): the picture, scaled to the page's width; where HEIC or HEIF cannot be decoded it shows its type, size and a link to open it.
+- PDF: the document, with a link to open it on its own.
+- Audio and video: a player.
+- Fonts (ttf, otf, woff, woff2): a specimen set in the font.
+- Link files: their target (LNK-16, LNK-22).
+- Anything else: FIL-08.
+
+Every text viewer keeps Edit (FIL-05), and the editor of a file that is not Markdown highlights the same language, numbers its lines, and finds text in the file. Why: ORI-02.
 
 **FIL-10 Files as content.** In Document, Show as content puts a Markdown file, plain text file, or image in place of its row: Markdown and plain text rendered and editable in place with an inline editor, an image as the picture (LAY-14, LAY-15). Content has no preview mode; activating it edits in place. The file page stays the one route to Save, Preview, and the leave guard. Rendered Markdown also shows tables, read-only task lists, and images.
 
@@ -42,6 +58,8 @@ PA-11 records why the two clients differ.
 - FIL-03, FIL-05: The file page is the one route to open and edit a file; it saves on Save, Ctrl+S, or Cmd+S.
 - FIL-05: Edit and Preview sit at the right of the top bar for every file type, with the key in their tooltip. In the preview, e or Enter also opens the editor. A link to a remote file has no Edit control there; Edit link… in the page menu opens its text, and Preview sits beside the link in the editor.
 - FIL-05: The running HTML page fills the space below the top bar edge to edge. It shares Ori's origin, so it can call the workspace's services as Ori does.
+
+- FIL-11: The code editor is CodeMirror: Cmd+F or Ctrl+F finds and replaces, Tab indents, and Escape saves and returns to the preview. A PDF shows in the browser's PDF viewer, which shows only its first page on some phone browsers; its Open link shows it whole.
 
 ### Web desktop
 

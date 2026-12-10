@@ -1,4 +1,4 @@
-import init, { Store, View, commandCatalogue, draft as wasmDraft, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
+import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
 import { todayLocalDate, type TodoSchedule } from "../shared/todo";
 import { commentItem } from "./comments";
 import type { FieldBlockRow, FieldName, FieldRow, FieldState, FieldValueRow } from "./fields";
@@ -477,6 +477,27 @@ export function draftRule<T>(request: { event: string } & Record<string, unknown
 export type QuickScheduleAction = "today" | "tomorrow" | "this-weekend" | "next-week" | "later";
 
 /** The schedule a quick schedule action writes over `schedule` (SCH-04), the one rule the web, TUI, service, iOS and desktop share. */
+/** How a file's page shows it (FIL-11). */
+export type FileViewer = "markdown" | "html" | "code" | "text" | "table" | "json" | "link" | "image" | "pdf" | "audio" | "video" | "font" | "none";
+
+/** What a file with this name is: its media type, the type its raw bytes are served with, whether Ori edits it as text, its viewer, and the language a code viewer highlights. */
+export type FileKind = { mediaType: string; servedType: string; text: boolean; viewer: FileViewer; language: string | null };
+
+const fileKinds = new Map<string, FileKind>();
+
+/** What a file is, from its name or path (`ori-view`'s `file_kind`). */
+export function fileKind(name: string): FileKind {
+  const dot = name.lastIndexOf(".");
+  const extension = dot > name.lastIndexOf("/") + 1 ? name.slice(dot).toLowerCase() : "";
+  let kind = fileKinds.get(extension);
+  if (!kind) {
+    ready();
+    kind = JSON.parse(wasmFileKind(name)) as FileKind;
+    fileKinds.set(extension, kind);
+  }
+  return kind;
+}
+
 export function quickSchedule(schedule: TodoSchedule | undefined, action: QuickScheduleAction, today: string): TodoSchedule {
   ready();
   const next = JSON.parse(wasmQuickSchedule(JSON.stringify(schedule ?? null), action, today)) as TodoSchedule | null;

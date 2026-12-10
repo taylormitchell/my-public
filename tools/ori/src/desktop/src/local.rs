@@ -60,43 +60,7 @@ impl OriClient for Local {
         let file = self.host.engine().root().join(path);
         if !file.is_file() { return Err(format!("Not a file: {path}")); }
         let body = std::fs::read(&file).map_err(|error| error.to_string())?;
-        Ok(Served { status: 200, media_type: raw_media_type(path).into(), body })
-    }
-}
-
-/// The media type a file is served with, from its name: the server's table (`src/server/media-types.ts`, `rawMediaType`).
-fn raw_media_type(name: &str) -> &'static str {
-    let extension = name.rsplit_once('.').map_or(String::new(), |(_, extension)| extension.to_lowercase());
-    match extension.as_str() {
-        "html" | "htm" => "text/html; charset=utf-8",
-        "js" | "mjs" => "text/javascript; charset=utf-8",
-        "css" => "text/css; charset=utf-8",
-        "json" => "application/json",
-        "txt" | "md" | "yaml" | "yml" => "text/plain; charset=utf-8",
-        "csv" => "text/csv; charset=utf-8",
-        "wasm" => "application/wasm",
-        "woff" => "font/woff",
-        "woff2" => "font/woff2",
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "svg" => "image/svg+xml",
-        "avif" => "image/avif",
-        "bmp" => "image/bmp",
-        "ico" => "image/x-icon",
-        "heic" => "image/heic",
-        "heif" => "image/heif",
-        "mp3" => "audio/mpeg",
-        "m4a" => "audio/mp4",
-        "wav" => "audio/wav",
-        "ogg" => "audio/ogg",
-        "mp4" => "video/mp4",
-        "mov" => "video/quicktime",
-        "webm" => "video/webm",
-        "pdf" => "application/pdf",
-        "zip" => "application/zip",
-        _ => "application/octet-stream",
+        Ok(Served { status: 200, media_type: ori_view::file_kind(path).served_type.into(), body })
     }
 }
 

@@ -6,6 +6,7 @@ export function commandCatalogue(): string;
  */
 export function quickSchedule(schedule: string, action: string, today: string): string;
 export function quickScheduleHint(action: string, today: string): string;
+export function itemStates(items: string, today: string): string;
 export function draft(request: string): string;
 export function phoneMenu(kind: string, entries: string): string;
 export function resolveDrop(candidates: string, gap: number, requested_depth: number, page_path: string): string;
@@ -13,7 +14,10 @@ export function pageGroup(zoom_active: boolean, chosen: string | null | undefine
 export function groupingLabel(zoom_active: boolean, chosen: string | null | undefined, item: string): string;
 export function itemExpandable(item: string): boolean;
 export function stateLabels(): string;
-export function itemStates(items: string, today: string): string;
+/**
+ * What a file with this name is (`files::file_kind`), as JSON.
+ */
+export function fileKind(name: string): string;
 export class Store {
   free(): void;
   beginWrite(): number;
@@ -77,6 +81,7 @@ export interface InitOutput {
   readonly __wbg_view_free: (a: number, b: number) => void;
   readonly commandCatalogue: (a: number) => void;
   readonly draft: (a: number, b: number, c: number) => void;
+  readonly fileKind: (a: number, b: number, c: number) => void;
   readonly groupingLabel: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly itemExpandable: (a: number, b: number, c: number) => void;
   readonly itemStates: (a: number, b: number, c: number, d: number, e: number) => void;

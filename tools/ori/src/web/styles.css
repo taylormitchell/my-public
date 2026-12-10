@@ -25,6 +25,12 @@
   --glyph-w: 28px;
   --heading-gap: 10px;
   --bar-height: 52px;
+  --code-keyword: #a626a4;
+  --code-string: #50a14f;
+  --code-number: #b76b01;
+  --code-function: #4078f2;
+  --code-type: #c18401;
+  --code-property: #0184bc;
   color-scheme: light dark;
 }
 
@@ -48,6 +54,12 @@
     --shadow: 0 10px 40px rgb(0 0 0 / 0.5);
     --bg-row-hover: rgb(255 255 255 / 0.05);
     --selection-bg: rgb(35 131 226 / 0.26);
+    --code-keyword: #c678dd;
+    --code-string: #98c379;
+    --code-number: #d19a66;
+    --code-function: #61afef;
+    --code-type: #e5c07b;
+    --code-property: #56b6c2;
   }
 }
 
@@ -2747,6 +2759,108 @@ body.linking .drop-indicator {
   font-weight: 600;
 }
 
+.media-view {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding-bottom: 48px;
+}
+
+.media-view video {
+  max-width: 100%;
+  max-height: 75dvh;
+  border-radius: 6px;
+}
+
+.media-view audio,
+.media-view .pdf-view {
+  width: 100%;
+}
+
+.media-view .pdf-view {
+  height: calc(100dvh - 200px);
+  min-height: 360px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.media-open {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.font-view p {
+  margin: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.code-editor {
+  min-height: 50vh;
+  padding-bottom: 48px;
+}
+
+.code-editor .cm-editor {
+  margin-left: -8px;
+}
+
+.table-view,
+.json-view {
+  padding-bottom: 48px;
+  outline: none;
+}
+
+.table-view .database-grid {
+  max-height: calc(100dvh - 180px);
+}
+
+.table-view th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.link-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.json-view {
+  font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+.json-node > summary {
+  cursor: pointer;
+  list-style-position: outside;
+}
+
+.json-node[open] > summary .json-summary,
+.json-node[open] > summary .json-close {
+  display: none;
+}
+
+.json-children {
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+  margin-left: 4px;
+}
+
+.json-leaf {
+  padding-left: 14px;
+}
+
+.json-key { color: var(--code-property); }
+.json-index { color: var(--text-dim); }
+.json-string { color: var(--code-string); }
+.json-number, .json-boolean { color: var(--code-number); }
+.json-null { color: var(--code-keyword); }
+.json-summary, .json-punct { color: var(--text-dim); }
+
 .database-view {
   display: grid;
   gap: 12px;
@@ -2829,6 +2943,75 @@ body.linking .drop-indicator {
   max-width: none;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.database-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.database-filter {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.database-schema {
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 13px/1.7 ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.database-grid td.editing {
+  padding: 0;
+}
+
+.database-grid td.editing input {
+  width: 100%;
+  min-width: 80px;
+  padding: 6px 10px;
+  border: 0;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.database-grid .database-actions {
+  width: 28px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.database-grid .database-actions button {
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.database-grid tr:hover .database-actions button,
+.database-grid .database-actions button:focus-visible,
+.database-adding .database-actions button {
+  opacity: 1;
+}
+
+.database-add {
+  display: block;
+  padding: 6px 10px;
 }
 
 .database-sql {

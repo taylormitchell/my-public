@@ -8,7 +8,7 @@ import { parseCalendarEventReference, type OriCalendar } from "./calendar";
 import { eventLocalDate, sameTodoEvent, type TodoEvent } from "../shared/calendar-event";
 import { addressUrl } from "../shared/address";
 import { isTodoTerminalStatus } from "../shared/todo";
-import { displayKind, IMAGE_MEDIA_TYPES } from "../shared/item-display";
+import { displayKind } from "../shared/item-display";
 import {
   OriBaseConfigSchema,
   OriSettingsUpdateInputSchema,
@@ -2430,7 +2430,7 @@ export function createOriRoutes({
         const body = await readFile(target.absolutePath);
         return new Response(body, {
           headers: {
-            "Content-Type": IMAGE_MEDIA_TYPES[target.item.name.split(".").at(-1)!.toLowerCase()] ?? "application/octet-stream",
+            "Content-Type": rawMediaType(target.item.name),
             "Content-Security-Policy": "sandbox",
             "X-Content-Type-Options": "nosniff",
             "Cross-Origin-Resource-Policy": "cross-origin",
