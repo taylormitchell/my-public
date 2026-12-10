@@ -333,7 +333,7 @@ impl Screen<'_> {
                 if open {
                     let away = self.options.crossed_symlink;
                     let base = format!("field:{path}");
-                    let block: FieldBlock = fields::detached_block(item, self.options, &base, 0, false);
+                    let block: FieldBlock = fields::detached_block(item, self.options, &base, 0, away);
                     parts.extend(block.rows.iter().map(|row| self.field_or_value(row, Some(item), &base, away)));
                 }
                 parts.push(Node::new(Component::MetadataDrawer).with("place", "page").with("state", if open { "open" } else { "closed" }).does(Action::ToggleMetadata { path: path.into(), place: Place::Page }).at(&header));

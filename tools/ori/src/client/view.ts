@@ -81,7 +81,7 @@ function syncState(state: ViewState): void {
 const keys = (record: Record<string, unknown> | undefined, present: (value: unknown) => boolean = Boolean) => Object.keys(record ?? {}).filter((key) => present(record![key]));
 
 type Mode = "page" | "grouped" | "directory" | "query";
-export type ViewOptions = { scopes?: DirectoryZoom[]; scoped?: boolean };
+export type ViewOptions = { scopes?: DirectoryZoom[]; scoped?: boolean; crossedSymlink?: boolean };
 
 function optionsOf(state: ViewState & { todoProperties?: boolean }, path: string, mode: Mode, extra: ViewOptions = {}): string {
   return JSON.stringify(optionsObject(state, path, mode, extra));
@@ -94,6 +94,7 @@ function optionsObject(state: ViewState & { todoProperties?: boolean }, path: st
     scoped: extra.scoped ?? extra.scopes !== undefined,
     scopes: extra.scopes?.map(({ directoryPath, entryPath, level }) => ({ directoryPath, entryPath, level })),
     todoProperties: state.todoProperties ?? false,
+    crossedSymlink: extra.crossedSymlink ?? false,
     today: todayLocalDate(),
     showHidden: state.showHidden,
     layout: state.layout,

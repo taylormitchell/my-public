@@ -20,9 +20,8 @@ import { Icon } from "../ui/Icon";
 import { InlineText, TitleText } from "./InlineText";
 import { ChipView, ItemGlyph } from "./ItemParts";
 import { RenameField } from "./RenameField";
-import { rowName } from "./RowGutter";
 import { TextItemRowView } from "./TextItemRowView";
-import { indentStyle, useListRows } from "./list";
+import { indentStyle, rowName, useListRows } from "./list";
 import { useAction } from "./useAction";
 
 export type Stamp = { "data-component"?: string; "data-variant"?: string; "data-action"?: string; "data-reveal"?: string };

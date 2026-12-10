@@ -4,10 +4,9 @@ import { useShallow } from "zustand/react/shallow";
 import { scheduleState, statusLabel, todayLocalDate } from "../../../shared/todo";
 import { assigneeDisplayLabel, isSessionTarget, parentPathSegments, todoBlockedBy, todoBlockedReason, todoBlocker, todoEventsFromItem, todoReminderAtFromItem, todoReviewAsk, type OriItem } from "../../../client/types";
 import { fieldBlock } from "../../../client/view";
-import { addableFields, fieldRowTitle, sessionIdOf, stringFields, type FieldBlockRow, type FieldName, type FieldRow, type FieldValueRow, type LinkEdit } from "../../../client/fields";
+import { addableFields, sessionIdOf, stringFields, type FieldBlockRow, type FieldName, type FieldRow, type FieldValueRow, type LinkEdit } from "../../../client/fields";
 import { useOriStore } from "../../../client/store";
 import { store } from "../../lib/api";
-import { variantFormat } from "../../lib/components";
 import { shortUrl } from "../../lib/format";
 import { calendarEventLabel } from "../../../shared/calendar-event";
 import { reminderLabel } from "../../../shared/reminder";
@@ -24,27 +23,24 @@ import { TodoInlineField } from "./TodoInlineField";
 import { BottomSheet, SheetAnchor } from "../ui/BottomSheet";
 import { AgentActionsMenu } from "./AgentMenu";
 import { Icon } from "../ui/Icon";
-import { rowActionAvailable, runRowAction, sheetActions } from "../../lib/actions";
-import { beginFieldDrag, dragAttributes } from "../../lib/field-drag";
+import { runRowAction, sheetActions } from "../../lib/actions";
+import { dragAttributes } from "../../lib/field-drag";
 import { focusRowCursor } from "../../lib/row-cursor";
 import { openFieldActions, pageRow } from "../../lib/row-actions";
 import { captureTodoField, releaseTodoField, revalidateTodoField } from "./todo-field-target";
 import { editQueryField } from "../page/ListingFields";
 import { hasQuerySource, savedListingField } from "../../../shared/directory";
 
-/** The rows of an item's metadata drawer: the same field rows the inline properties block lists (TDO-05, DIS-13), then Add field. `cursor` makes them stops of the page's row cursor. `open` shows the drawer whatever its preference. */
-export function FieldBlockView({ item, away = false, open = false, cursor = true, className = "properties" }: { item: OriItem; away?: boolean; open?: boolean; cursor?: boolean; className?: string }) {
-  const metadataExpanded = useOriStore((state) => !state.collapsedMetadata[item.path]);
+/** The field rows of an item's metadata drawer: with the page's `nodes`, the header's rows the screen tree draws (TDO-05, DIS-13), as stops of the page's row cursor; without, a sheet's rows, which the tree does not draw. */
+export function FieldBlockView({ item, away = false, nodes, className = "properties" }: { item: OriItem; away?: boolean; nodes?: Node[]; className?: string }) {
   const fieldState = useOriStore(useShallow((state) => ({ queriesByPath: state.queriesByPath, queryErrorsByPath: state.queryErrorsByPath, expandedMetadataFields: state.expandedMetadataFields, addingField: state.addingField, editingLink: state.editingLink })));
-  const hidden = !open && !metadataExpanded;
-  const base = cursor ? `field:${item.path}` : `sheet:${item.path}`;
-  const block = fieldBlock(fieldState, item, { base, depth: 0, away });
+  const cursor = nodes !== undefined;
+  const block = fieldBlock(fieldState, item, { base: cursor ? `field:${item.path}` : `sheet:${item.path}`, depth: 0, away });
+  const drawn = cursor ? block.rows.flatMap((row) => { const node = nodes.find((candidate) => candidate.key === row.key); return node ? [{ row, node }] : []; }) : block.rows.map((row) => ({ row, node: undefined }));
   return (
     <>
       <dl
         className={className}
-        data-component="metadata-drawer"
-        hidden={hidden}
         onContextMenu={cursor ? (event) => {
           if (!(event.target instanceof Element) || event.target.closest("textarea, input, [data-own-menu]")) return;
           const key = event.target.closest<HTMLElement>("[data-row-key]")?.dataset.rowKey;
@@ -54,19 +50,19 @@ export function FieldBlockView({ item, away = false, open = false, cursor = true
           openFieldActions(row);
         } : undefined}
       >
-        {block.rows.map((row) => <FieldRowView key={row.key} row={row} cursor={cursor} />)}
+        {drawn.map(({ row, node }) => <FieldRowView key={row.key} row={row} cursor={cursor} node={node} />)}
       </dl>
-      {cursor ? null : <FieldsFoot item={item} unset={block.unset} hidden={hidden} />}
+      {cursor ? null : <FieldsFoot item={item} unset={block.unset} />}
     </>
   );
 }
 
 /** The + Add field control under a phone's block of fields, which has no hover or keys to add one by. It runs Add field… on the opened todo. */
-function FieldsFoot({ item, unset, hidden }: { item: OriItem; unset: FieldName[]; hidden?: boolean }) {
+function FieldsFoot({ item, unset }: { item: OriItem; unset: FieldName[] }) {
   const servers = useOriStore((state) => state.config?.opencodeServers);
   if (!addableFields(unset, Boolean(servers?.length)).length) return null;
   return (
-    <div className="field-chips" hidden={hidden}>
+    <div className="field-chips">
       <button type="button" className="field-chip" onClick={() => void runRowAction("item.add-field", [pageRow(item)])}>+ Add field</button>
     </div>
   );
@@ -74,10 +70,10 @@ function FieldsFoot({ item, unset, hidden }: { item: OriItem; unset: FieldName[]
 
 const FieldRowContext = createContext<{ row: FieldBlockRow; node?: Node } | null>(null);
 
-/** The stamps of a field row: from its screen node when the tree drew it, else (the page's own drawer, which the tree does not draw yet) the hand-written ones. */
-function useFieldMarks(legacy: Record<string, string | undefined>) {
+/** The stamps of a field row, from the screen node that drew it. */
+function useFieldMarks() {
   const node = useContext(FieldRowContext)?.node;
-  return node ? stamp(node) : legacy;
+  return node ? stamp(node) : {};
 }
 
 /** One field or list item of the metadata, as a row of a drawer's list or of the page's. */
@@ -85,50 +81,12 @@ export function FieldRowView({ row, cursor, node }: { row: FieldBlockRow; cursor
   return <FieldRowContext.Provider value={cursor ? { row, node } : null}><FieldRowBody row={row} cursor={cursor} /></FieldRowContext.Provider>;
 }
 
-/** The hover controls in the margin left of a field or link row, as an entry row has: add beside it, and drag it or open its actions (ORI-163). Calendar events have none, since events are ordered by time. */
+/** The hover controls in the margin left of a field or link row, as the screen node gives them (ORI-163). */
 function FieldGutter() {
   const context = useContext(FieldRowContext);
-  if (!context) return null;
+  if (!context?.node) return null;
   const { row, node } = context;
-  if (node) return <Parts nodes={(node.children ?? []).filter((part) => part.component === "gutter")} row={row} owner={node} />;
-  if (row.kind === "field-value" && row.name === "calendar") return null;
-  const label = fieldRowTitle(row);
-  return (
-    <span className="row-gutter" data-component="gutter" data-no-select>
-      {rowActionAvailable("item.insert-below", [row]) ? (
-        <button
-          type="button"
-          className="row-add"
-          data-component="add-control"
-          data-action="create"
-          tabIndex={-1}
-          aria-label={`Add below ${label}`}
-          title="Add below (Alt-click: above)"
-          onClick={(event) => {
-            event.stopPropagation();
-            void runRowAction(event.altKey ? "item.insert-above" : "item.insert-below", [row]);
-          }}
-        ><Icon name="plus" size={16} /></button>
-      ) : null}
-      <button
-        type="button"
-        className="row-handle"
-        data-component="drag-handle"
-        data-action="menu"
-        tabIndex={-1}
-        aria-label={`Actions for ${label}`}
-        title="Drag to move, click for actions"
-        onPointerDown={(event) => {
-          const element = event.currentTarget.closest<HTMLElement>("[data-row-key]");
-          if (element) beginFieldDrag(event.nativeEvent, row, element);
-        }}
-        onClick={(event) => {
-          event.stopPropagation();
-          openFieldActions(row);
-        }}
-      ><Icon name="grip" size={16} /></button>
-    </span>
-  );
+  return <Parts nodes={(node.children ?? []).filter((part) => part.component === "gutter")} row={row} owner={node} />;
 }
 
 function FieldRowBody({ row, cursor }: { row: FieldBlockRow; cursor: boolean }) {
@@ -268,9 +226,9 @@ function baseOf(row: FieldRow): string {
   return row.key.slice(0, -(row.name.length + 1));
 }
 
-function Property({ label, rowKey, onRemove, actions, className, variant, action, children }: { label: string; rowKey?: string; onRemove?: () => void; actions?: ReactNode; className?: string; variant?: string; action?: string; children: ReactNode }) {
+function Property({ label, rowKey, onRemove, actions, className, children }: { label: string; rowKey?: string; onRemove?: () => void; actions?: ReactNode; className?: string; children: ReactNode }) {
   const row = useContext(FieldRowContext)?.row ?? null;
-  const marks = useFieldMarks({ "data-component": "field", "data-variant": row && "name" in row ? `name:${row.name}${variant ? ` ${variant}` : ""}` : undefined, "data-action": action ?? (onRemove ? "edit" : undefined) });
+  const marks = useFieldMarks();
   return (
     <div className={`property todo-property${className ? ` ${className}` : ""}`} {...marks} {...rowAttributes(rowKey)} {...dragAttributes(rowKey === undefined ? null : row)}>
       {rowKey === undefined ? null : <FieldGutter />}
@@ -328,7 +286,7 @@ function LocationField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
 function StatusField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
   const openSheet = useSheet((state) => state.open);
   return (
-    <Property label="Status" rowKey={rowKey} action="menu">
+    <Property label="Status" rowKey={rowKey}>
       <button type="button" onClick={() => openSheet({ kind: "status", paths: [row.item.path] })}>{statusLabel(todoStatus(row.item))}</button>
     </Property>
   );
@@ -338,7 +296,7 @@ function ScheduleField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
   const openSheet = useSheet((state) => state.open);
   const schedule = todoSchedule(row.item);
   return (
-    <Property label="Schedule" rowKey={rowKey} onRemove={clearRow(row)} variant={schedule ? `format:${variantFormat(scheduleState(schedule, todayLocalDate()).label)}` : undefined}>
+    <Property label="Schedule" rowKey={rowKey} onRemove={clearRow(row)}>
       <button type="button" onClick={() => openSheet({ kind: "schedule", paths: [row.item.path] })}>{schedule ? scheduleLabelValue(schedule) : "Add a schedule"}</button>
     </Property>
   );
@@ -668,7 +626,7 @@ function ListingField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
   const name = row.name as "expression" | "sort" | "group" | "order" | "filters";
   const drag = rowKey === undefined ? null : row;
   const gutter = rowKey === undefined ? null : <FieldGutter />;
-  const marks = useFieldMarks({ "data-component": "field", "data-variant": `name:${name}` });
+  const marks = useFieldMarks();
   if (name === "order") {
     const order = query?.query.frontmatter.order;
     const count = Array.isArray(order) ? order.filter((key) => typeof key === "string" && key.startsWith("/")).length : 0;

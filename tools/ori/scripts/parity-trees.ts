@@ -354,7 +354,7 @@ const pageOf = (nodes: Node[]): Node | undefined => {
 /** The realisation check's verdict: the `page` of what `ori-view`'s tree says (`--screen`) against the `page` the macOS app drew. */
 let realisation = "";
 
-/** The same check for web desktop and phone: what web drew of the page below its header (the contents rows and the Comments section; drafts are web's own) against the tree's nodes for them. */
+/** The same check for web desktop and phone: what web drew of the page (the header, the contents rows and the Comments section; drafts are web's own) against the tree's nodes for them. */
 let webRealisation = "";
 
 const contentsOf = (nodes: Node[]): Node | undefined => {
@@ -370,7 +370,8 @@ function realiseWeb(drawn: Node[], written: { screen: ScreenNode; drawn: string[
   const shown = pageOf(canonical(screenNodes(onlyRows(written.screen, new Set(written.drawn)), hovered)));
   const page = pageOf(drawn);
   if (!contentsOf(drawn) || !shown || !page) return `${client} realisation: ${!contentsOf(drawn) ? "web drew no contents" : "no page in the screen tree"}`;
-  const header = ["identity-line", "glyph", "field", "metadata-drawer"];
+  // A phone's page header is its top bar and Location sheet, which are not part of the page, so only desktop's is compared.
+  const header = client === "web-phone" ? ["identity-line", "glyph", "field", "metadata-drawer"] : [];
   const body = (n: Node): Node => ({ ...n, children: n.children.filter((c) => !header.includes(c.component)).map((c) => (c.component === "contents" ? { ...c, children: c.children.filter((x) => x.component !== "draft") } : c)) });
   const [want, got] = [print([body(shown)]), print([body(page)])];
   mkdirSync(`${outDir}/${client}`, { recursive: true });

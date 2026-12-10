@@ -1,47 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { enterTextItem, slashOptions, slashQuery, typedShortcut, type SlashOption } from "../../../client/drafts";
-import { parseDirectoryText } from "../../../shared/directory";
 import { store } from "../../lib/api";
 import { useCompose } from "../../lib/compose";
 import { keepKeyboardOpen } from "../../lib/keyboard";
 import { type TextItemRow } from "../../../client/rows";
 import { autosize, editPreviousRow, indentStyle, useListRows } from "./list";
-import { caretFromPoint, InlineText } from "./InlineText";
 import { clearRecovery, readRecovery, registerEditorLeaveGuard, writeRecovery } from "../../lib/editor-recovery";
-import { RowGutter } from "./RowGutter";
 import { SlashMenu } from "./SlashMenu";
 import { useInlineLinkPicker } from "./InlineLinkPicker";
 
-/** A text row's editor (the screen tree draws the row itself, `ScreenRow`), or, with `identity`, the heading shown as a section view's title, whose level marker is static. */
-export function TextItemRowView({ row, identity = false }: { row: TextItemRow; identity?: boolean }) {
+/** A text row's editor; the screen tree draws the row itself (`ScreenRow`). */
+export function TextItemRowView({ row }: { row: TextItemRow }) {
   const editing = useCompose((state) => (state.editing?.key === row.key ? state.editing : null));
-  const presentation = parseDirectoryText(row.rawText);
-  const rawStart = presentation.kind === "heading" ? row.rawText.indexOf(presentation.text) : 0;
-  const level = row.headingLevel;
-  if (editing) return <TextItemEditor row={row} caret={editing.caret} initialText={editing.recoveredText ?? editing.baseText ?? row.rawText} baseText={editing.baseText ?? row.rawText} baseVersion={editing.baseVersion} recovered={editing.recoveredText !== undefined} />;
-  return (
-    <div
-      className={`row text-item${level === null ? "" : ` heading h${Math.min(level, 3)}`}`}
-      data-row-key={row.key}
-      style={indentStyle(row.depth)}
-      tabIndex={0}
-      onClick={(event) => {
-        keepKeyboardOpen();
-        useCompose.getState().edit(row.key, caretFromPoint(event.clientX, event.clientY, row.rawText.length));
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" || event.target !== event.currentTarget) return;
-        event.preventDefault();
-        useCompose.getState().edit(row.key, row.rawText.length);
-      }}
-    >
-      <RowGutter row={row} />
-      {identity && level !== null ? <span className="glyph heading-marker identity" aria-hidden="true">{"#".repeat(level)}</span> : null}
-      <div className="text-item-text">
-        {presentation.text ? <InlineText text={presentation.text} rawStart={rawStart} /> : <span role="img" aria-label="Blank text item">{" "}</span>}
-      </div>
-    </div>
-  );
+  if (!editing) return null;
+  return <TextItemEditor row={row} caret={editing.caret} initialText={editing.recoveredText ?? editing.baseText ?? row.rawText} baseText={editing.baseText ?? row.rawText} baseVersion={editing.baseVersion} recovered={editing.recoveredText !== undefined} />;
 }
 
 function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recovered }: { row: TextItemRow; caret: number; initialText: string; baseText: string; baseVersion?: string; recovered: boolean }) {

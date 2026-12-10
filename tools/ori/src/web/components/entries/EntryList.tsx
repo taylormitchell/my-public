@@ -46,15 +46,9 @@ function nextChunk(mounted: ReadonlySet<number>, ids: number[], center: number):
 
 export type RowSource = (state: Omit<RowState, "todoProperties">) => Row[];
 
-/**
- * A page's rows with their drafts. `rowsOf` derives the rows from store state,
- * so the gesture runtime reads the same rows at event time that were rendered.
- */
-export function EntryList({ pagePath, rowsOf }: { pagePath: string; rowsOf: RowSource }) {
-  const list = useRef<HTMLDivElement>(null);
-  // Another pane's copy of a page draws its rows and leaves the selection, the row cursor and input to the focused page.
-  const mirror = useContext(PaneMirror);
-  const rowState = useOriStore(
+/** The store state a page's rows are built from. */
+export function useRowState() {
+  return useOriStore(
     useShallow((state) => ({
       addingField: state.addingField,
       editingLink: state.editingLink,
@@ -78,6 +72,16 @@ export function EntryList({ pagePath, rowsOf }: { pagePath: string; rowsOf: RowS
       zoomStack: state.zoomStack,
     })),
   );
+}
+
+/**
+ * A page's rows with their drafts. `rowsOf` derives the rows from store state,
+ * so the gesture runtime reads the same rows at event time that were rendered.
+ */
+export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath: string; rowsOf: RowSource; rowState: ReturnType<typeof useRowState>; scopedRows: Row[] }) {
+  const list = useRef<HTMLDivElement>(null);
+  // Another pane's copy of a page draws its rows and leaves the selection, the row cursor and input to the focused page.
+  const mirror = useContext(PaneMirror);
   const zoomStack = useOriStore((state) => state.zoomStack);
   const layout = rowState.layout;
   const grid = isGridLayout(layout);
@@ -85,7 +89,6 @@ export function EntryList({ pagePath, rowsOf }: { pagePath: string; rowsOf: RowS
   const selectionHost = useOriStore((state) => state.selectionHost);
   const selectionRowKeys = useOriStore((state) => state.selectionRowKeys);
   const pointerAnchor = useRef<SelectionRow | null>(null);
-  const scopedRows = useMemo(() => rowsOf(rowState), [rowsOf, rowState, zoomStack]);
 
   const draft = useCompose((state) => state.draft);
   const pending = useCompose((state) => state.pending);

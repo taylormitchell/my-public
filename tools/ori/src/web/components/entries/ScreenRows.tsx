@@ -73,7 +73,7 @@ function InlineProperties({ row, node }: { row: Extract<Row, { kind: "properties
   const press = useAction(row);
   return (
     <div className="todo-properties" style={indentStyle(row.depth)}>
-      <DrawerSeam open={node.variants?.state === "open"} place="inline" node={node} onToggle={() => press(node.action!)} />
+      <DrawerSeam open={node.variants?.state === "open"} node={node} onToggle={() => press(node.action!)} />
     </div>
   );
 }

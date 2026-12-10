@@ -42,7 +42,7 @@ export function DetailsSheet({ path, onClose }: { path: string; onClose(): void 
   if (!todo) return null;
   return (
     <BottomSheet title={displayTitle(todo)} head={<></>} onClose={onClose}>
-      <div className="location-details"><FieldBlockView item={todo} open cursor={false} /></div>
+      <div className="location-details"><FieldBlockView item={todo} /></div>
     </BottomSheet>
   );
 }

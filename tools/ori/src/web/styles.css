@@ -998,6 +998,12 @@ body.dragging-tab * {
   height: 35px;
 }
 
+.page-title-line {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .page-title,
 .page-title-field {
   flex: 1;

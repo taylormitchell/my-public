@@ -2,9 +2,11 @@ import { createContext, useContext, type CSSProperties } from "react";
 import { useCompose } from "../../lib/compose";
 import type { DraftRow } from "../../../client/drafts";
 import { canRenameRow, renameValue } from "../../lib/item";
-import { isTitledItem } from "../../../client/types";
+import { displayTitle, isTitledItem } from "../../../client/types";
 import { keepKeyboardOpen } from "../../lib/keyboard";
 import type { Row } from "../../../client/rows";
+import { parseDirectoryText } from "../../../shared/directory";
+import { fieldRowTitle, isFieldRow } from "../../../client/fields";
 
 /**
  * The rows on screen, for editors that move focus to a neighbouring row. A
@@ -34,4 +36,9 @@ export function editPreviousRow(rows: Array<Row | DraftRow>, key: string): void 
   if (!previous || caret === null) return;
   keepKeyboardOpen();
   useCompose.getState().edit(previous.key, caret);
+}
+
+/** What a row is called in its controls' labels. */
+export function rowName(row: Row): string {
+  return row.kind === "item" ? displayTitle(row.item) : row.kind === "text-item" ? parseDirectoryText(row.rawText).text.trim() || "text item" : isFieldRow(row) ? fieldRowTitle(row) : "row";
 }
