@@ -1,10 +1,10 @@
 {
   "native": {
-    "ranAt": "2026-12-09T09:22:51.522Z",
+    "ranAt": "2026-12-10T00:52:42.737Z",
     "host": "my-macbook",
-    "changeset": 19356,
-    "commit": "c2ac9cb774",
-    "inputs": "8abae03c5434fd60",
+    "changeset": 19738,
+    "commit": "be97e853f1",
+    "inputs": "8f82e4839f5cdb8f",
     "results": [
       {
         "client": "desktop",
