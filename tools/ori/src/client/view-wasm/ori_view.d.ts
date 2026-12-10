@@ -6,6 +6,10 @@ export function commandCatalogue(): string;
  */
 export function quickSchedule(schedule: string, action: string, today: string): string;
 export function quickScheduleHint(action: string, today: string): string;
+/**
+ * A CSV or TSV file's rows of cells (`files::parse_delimited`), as JSON.
+ */
+export function parseDelimited(text: string, delimiter: string): string;
 export function itemStates(items: string, today: string): string;
 export function draft(request: string): string;
 export function phoneMenu(kind: string, entries: string): string;
@@ -86,6 +90,7 @@ export interface InitOutput {
   readonly itemExpandable: (a: number, b: number, c: number) => void;
   readonly itemStates: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly pageGroup: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly parseDelimited: (a: number, b: number, c: number, d: number) => void;
   readonly phoneMenu: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly quickSchedule: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly quickScheduleHint: (a: number, b: number, c: number, d: number, e: number) => void;

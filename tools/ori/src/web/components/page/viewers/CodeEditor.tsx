@@ -29,7 +29,6 @@ const LANGUAGES: Record<string, () => Promise<Extension>> = {
   yaml: async () => (await import("@codemirror/lang-yaml")).yaml(),
   shell: async () => legacy((await import("@codemirror/legacy-modes/mode/shell")).shell),
   toml: async () => legacy((await import("@codemirror/legacy-modes/mode/toml")).toml),
-  ini: async () => legacy((await import("@codemirror/legacy-modes/mode/properties")).properties),
   lua: async () => legacy((await import("@codemirror/legacy-modes/mode/lua")).lua),
   ruby: async () => legacy((await import("@codemirror/legacy-modes/mode/ruby")).ruby),
   swift: async () => legacy((await import("@codemirror/legacy-modes/mode/swift")).swift),

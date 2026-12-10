@@ -281,7 +281,7 @@ fn sync_pages(s: &State) {
     let mut plan = s.html.borrow_mut();
     if s.palette.is_some() || s.sheet.is_some() || s.tab_drag.as_ref().is_some_and(|drag| drag.target.is_some()) { plan.shown.clear(); }
     let shown: Vec<TabId> = plan.shown.iter().map(|shown| shown.tab).collect();
-    plan.hidden = s.tabs.values().filter(|tab| tab.runs_html() && !shown.contains(&tab.id)).map(|tab| tab.id).collect();
+    plan.hidden = s.tabs.values().filter(|tab| tab.runs_web() && !shown.contains(&tab.id)).map(|tab| tab.id).collect();
     crate::html::sync(&plan, |id| s.tabs.get(&id).map(|tab| tab.conn.client.clone()), s.waker.lock().unwrap().clone());
 }
 
@@ -639,7 +639,7 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
         .child(history_button(true, !tab.back.is_empty() || tab.trash.is_some(), t, id))
         .child(history_button(false, !tab.forward.is_empty(), t, id))
         .child(crumbs);
-    let runs = tab.runs_html();
+    let runs = tab.runs_web();
     let previews = tab.previews_file();
     if tab.header.content.as_ref().is_some_and(|file| file.editable) {
         let label = if previews { "Edit" } else { "Preview" };
@@ -665,6 +665,9 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
     if tab.trash.is_some() {
     } else if let Some(file) = &tab.header.content {
         let markdown = tab.spec.path.ends_with(".md");
+        let kind = ori_view::file_kind(&tab.spec.path);
+        let code = matches!(kind.viewer, ori_view::Viewer::Code | ori_view::Viewer::Json | ori_view::Viewer::Table).then(|| crate::markdown::code_spans(&file.edit.text, kind.language, t));
+        let font = if code.is_some() { look::CODE } else { look::PROSE };
         let styled = markdown.then(|| {
             let content = cx.window_layout(&format!("body:{id}/content"));
             file.styled.viewport.set(cx.window_layout(&format!("body:{id}")).map(|mut rect| { if let Some(content) = content { rect[0] = content[0]; } rect }));
@@ -672,17 +675,19 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
         });
         body = body.child(col().w_full().child(if previews || !file.editable {
             // The preview: the editor's styling without the editor, with links to follow and text to select.
-            let shown = text(file.edit.text.clone()).key("content").font(look::PROSE).color(t.text).w_full().wrap().selectable(true);
-            match &styled {
+            let shown = text(file.edit.text.clone()).key("content").font(font).color(t.text).w_full().wrap().selectable(true);
+            match (&styled, &code) {
                 // Selectable text keeps its own presses, so the column around it takes them.
-                Some(styled) => markdown_presses(col().w_full().child(shown.line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone())), id, "content".into(), format!("body:{id}/content")),
-                None => shown,
+                (Some(styled), _) => markdown_presses(col().w_full().child(shown.line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone())), id, "content".into(), format!("body:{id}/content")),
+                (None, Some(spans)) => shown.decorations(spans.clone()),
+                (None, None) => shown,
             }
         } else {
-            let input = text_input(&file.edit, look::PROSE).key("content").color(t.text).w_full().min_h(200.0);
-            let input = match &styled {
-                Some(styled) => markdown_input(input, styled.spans.clone(), styled, id, "content".into(), format!("body:{id}/content")),
-                None => input,
+            let input = text_input(&file.edit, font).key("content").color(t.text).w_full().min_h(200.0);
+            let input = match (&styled, code) {
+                (Some(styled), _) => markdown_input(input, styled.spans.clone(), styled, id, "content".into(), format!("body:{id}/content")),
+                (None, Some(spans)) => input.decorations(spans),
+                (None, None) => input,
             };
             input
                 .on_edit(move |s: &mut State| s.field_edit(id, "content"))
@@ -787,7 +792,8 @@ fn slash_menu(menu: &crate::app::SlashMenu, caret: [f32; 4], t: &Look) -> El {
     list
 }
 
-/// An HTML file running as a page: the toolbar, then the page edge to edge in place of the title (FIL-05). Rune leaves the
+/// An HTML file running as a page, or a media file the web view shows (FIL-11): the toolbar, then the page edge to edge in
+/// place of the title (FIL-05). Rune leaves the
 /// space empty and the page's web view goes over it (`html.rs`), so the view records where it is for `html::sync`.
 fn html_page(s: &State, tab: &Tab, toolbar: El, cx: &mut Cx<State>) -> El {
     let id = tab.id;

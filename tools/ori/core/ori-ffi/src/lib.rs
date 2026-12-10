@@ -66,6 +66,54 @@ pub struct LinkMetadata {
     pub value: String,
 }
 
+/// What a file is from its name (FIL-11): `ori-view`'s `file_kind`, its viewer as the web names it.
+#[derive(uniffi::Record)]
+pub struct FileKind {
+    pub media_type: String,
+    pub served_type: String,
+    pub text: bool,
+    pub viewer: String,
+    pub language: Option<String>,
+}
+
+#[uniffi::export]
+pub fn file_kind(name: String) -> FileKind {
+    let kind = ori_view::file_kind(&name);
+    FileKind {
+        media_type: kind.media_type.into(),
+        served_type: kind.served_type.into(),
+        text: kind.text,
+        viewer: serde_json::to_value(kind.viewer).ok().and_then(|value| value.as_str().map(str::to_owned)).unwrap_or_default(),
+        language: kind.language.map(str::to_owned),
+    }
+}
+
+/// A CSV or TSV file's rows of cells (FIL-11).
+#[uniffi::export]
+pub fn parse_delimited(text: String, tabs: bool) -> Vec<Vec<String>> {
+    ori_view::parse_delimited(&text, if tabs { '\t' } else { ',' })
+}
+
+/// A highlighted range of source: UTF-8 byte offsets and its token's name (`keyword`, `string.escape`, ...).
+#[derive(uniffi::Record)]
+pub struct CodeToken {
+    pub start: u32,
+    pub end: u32,
+    pub token: String,
+}
+
+/// The tokens of `code` in `language` (a `file_kind` language), as the desktop app colours them; none for a language it
+/// does not know. Only the first 256 KiB are highlighted.
+#[uniffi::export]
+pub fn highlight_code(language: String, code: String) -> Vec<CodeToken> {
+    let Some(lang) = rune_highlights::Lang::from_name(&language) else { return Vec::new() };
+    let mut end = code.len().min(256 * 1024);
+    while !code.is_char_boundary(end) { end -= 1; }
+    rune_highlights::Highlighter::new().highlight(lang, &code[..end]).into_iter()
+        .map(|(range, token)| CodeToken { start: range.start as u32, end: range.end as u32, token: token.name().to_owned() })
+        .collect()
+}
+
 /// The text of a `.uri` file for a URI and its metadata (LNK-12).
 #[uniffi::export]
 pub fn link_file_text(uri: String, metadata: Vec<LinkMetadata>) -> String {
@@ -685,5 +733,17 @@ mod tests {
         unavailable_sessions(&mut query);
         assert_eq!(query["items"][0]["assignee"]["session"]["availability"], "unavailable");
         assert_eq!(query["children"][0]["assignee"]["session"]["availability"], "unavailable");
+    }
+}
+
+#[cfg(test)]
+mod highlight_tests {
+    #[test]
+    fn every_code_language_highlights() {
+        for name in ["a.js", "a.jsx", "a.ts", "a.tsx", "a.json", "a.py", "a.rs", "a.go", "a.c", "a.cpp", "a.java", "a.kt", "a.swift", "a.rb", "a.sh", "a.css", "a.scss", "a.sql", "a.toml", "a.yaml", "a.xml", "a.ini", "a.lua", "a.diff", "a.html", "a.md"] {
+            let language = super::file_kind(name.into()).language.unwrap();
+            assert!(rune_highlights::Lang::from_name(&language).is_some(), "{name}: {language}");
+        }
+        assert!(!super::highlight_code("rust".into(), "fn main() {}".into()).is_empty());
     }
 }

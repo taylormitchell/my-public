@@ -82,5 +82,15 @@ fn walk(mut run: Run, local: bool) {
 
     run.press("Cmd-W", Key::Command('w'), CMD);
     run.check("closing a tab drops its page", shown(&run).len() == 1 && hidden(&run).is_empty(), format!("{:?} hidden {:?}", shown(&run), hidden(&run)));
+
+    // A video file shows in the web view too (FIL-11), and its bytes come in ranges, which WebKit's player asks for.
+    let video = "drawer/html-demo/clip.mp4";
+    std::fs::write(format!("/tmp/ori-rune-spike-{}/my/{video}", run.port), vec![7u8; 1000]).unwrap();
+    run.rt.update(|s, _| s.tab_mut().open(video));
+    run.settle();
+    let page = shown(&run);
+    run.check("a video file shows in the web view in place of the title", page.len() == 1 && page[0].1.ends_with("/api/fs/raw/drawer/html-demo/clip.mp4") && run.rt.find("title").is_none(), format!("{page:?}"));
+    let raw = client.serve("GET", &format!("/fs/raw/{video}"), "", b"");
+    run.check("its raw bytes are served as video", raw.status == 200 && raw.media_type == "video/mp4" && raw.body.len() == 1000, format!("{} {}", raw.status, raw.media_type));
     run.finish();
 }

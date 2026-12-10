@@ -87,6 +87,11 @@ impl Cache {
 
 fn is_dark(t: &Theme) -> bool { t.bg.to_oklab()[0] < 0.5 }
 
+/// A source file's colours for its language (FIL-11), as the web's code viewer draws them.
+pub fn code_spans(text: &str, language: Option<&str>, t: &Theme) -> Vec<Span> {
+    SyntaxTheme::neutral(is_dark(t)).spans(&highlight(language, text), 0)
+}
+
 /// The spans and line fills for `text`, in full on the lines that touch `near`. `sized`: headings take their level's size
 /// (a file's page); a text item row already draws its heading at its size. `hide`: markers draw at almost no size and clear,
 /// so the text reads as rendered while every byte stays where a click finds it (the live-preview spike in the README).

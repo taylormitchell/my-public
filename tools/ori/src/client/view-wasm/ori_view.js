@@ -199,6 +199,36 @@ export function quickScheduleHint(action, today) {
     }
 }
 
+function _assertChar(c) {
+    if (typeof(c) === 'number' && (c >= 0x110000 || (c >= 0xD800 && c < 0xE000))) throw new Error(`expected a valid Unicode scalar value, found ${c}`);
+}
+/**
+ * A CSV or TSV file's rows of cells (`files::parse_delimited`), as JSON.
+ * @param {string} text
+ * @param {string} delimiter
+ * @returns {string}
+ */
+export function parseDelimited(text, delimiter) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_export_0, wasm.__wbindgen_export_1);
+        const len0 = WASM_VECTOR_LEN;
+        const char1 = delimiter.codePointAt(0);
+        _assertChar(char1);
+        wasm.parseDelimited(retptr, ptr0, len0, char1);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred3_0 = r0;
+        deferred3_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export_2(deferred3_0, deferred3_1, 1);
+    }
+}
+
 /**
  * @param {string} items
  * @param {string} today

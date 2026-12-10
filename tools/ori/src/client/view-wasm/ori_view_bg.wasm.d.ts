@@ -24,6 +24,7 @@ export const groupingLabel: (a: number, b: number, c: number, d: number, e: numb
 export const itemExpandable: (a: number, b: number, c: number) => void;
 export const itemStates: (a: number, b: number, c: number, d: number, e: number) => void;
 export const pageGroup: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const parseDelimited: (a: number, b: number, c: number, d: number) => void;
 export const phoneMenu: (a: number, b: number, c: number, d: number, e: number) => void;
 export const quickSchedule: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const quickScheduleHint: (a: number, b: number, c: number, d: number, e: number) => void;

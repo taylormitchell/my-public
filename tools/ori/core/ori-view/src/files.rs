@@ -88,7 +88,7 @@ const KINDS: &[Kind] = &[
     code(&[".toml"], "toml"),
     text(&[".yaml", ".yml"], "application/yaml", Viewer::Code, Some("yaml")),
     code(&[".xml"], "xml"),
-    code(&[".ini", ".conf", ".cfg"], "ini"),
+    code(&[".ini", ".conf", ".cfg"], "toml"),
     code(&[".lua"], "lua"),
     code(&[".diff", ".patch"], "diff"),
     binary(&[".png"], "image/png", Viewer::Image),
@@ -139,6 +139,40 @@ pub fn file_kind(name: &str) -> FileKind {
     FileKind { media_type: kind.media_type, served_type: kind.served_type, text: kind.text, viewer: kind.viewer, language: kind.language }
 }
 
+/// A CSV or TSV file's rows of cells (FIL-11): `delimiter` separates cells, a cell may be quoted to hold delimiters, quotes
+/// (doubled) and line breaks, and a line ends with LF or CRLF.
+pub fn parse_delimited(text: &str, delimiter: char) -> Vec<Vec<String>> {
+    let mut rows = Vec::new();
+    let mut row = Vec::new();
+    let mut cell = String::new();
+    let mut quoted = false;
+    let mut chars = text.chars().peekable();
+    while let Some(char) = chars.next() {
+        if quoted {
+            match char {
+                '"' if chars.peek() == Some(&'"') => { cell.push('"'); chars.next(); }
+                '"' => quoted = false,
+                _ => cell.push(char),
+            }
+        } else if char == '"' && cell.is_empty() {
+            quoted = true;
+        } else if char == delimiter {
+            row.push(std::mem::take(&mut cell));
+        } else if char == '\n' || char == '\r' {
+            if char == '\r' && chars.peek() == Some(&'\n') { chars.next(); }
+            row.push(std::mem::take(&mut cell));
+            rows.push(std::mem::take(&mut row));
+        } else {
+            cell.push(char);
+        }
+    }
+    if !cell.is_empty() || !row.is_empty() {
+        row.push(cell);
+        rows.push(row);
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,5 +190,11 @@ mod tests {
         assert_eq!(file_kind("x.bin").media_type, "application/octet-stream");
         assert_eq!(file_kind("talk.mp3").served_type, "audio/mpeg");
         assert_eq!(file_kind("a.md").served_type, PLAIN);
+    }
+
+    #[test]
+    fn delimited() {
+        assert_eq!(parse_delimited("a,b\r\n\"x, \"\"y\"\"\",2\n", ','), vec![vec!["a", "b"], vec!["x, \"y\"", "2"]]);
+        assert_eq!(parse_delimited("1\t2", '\t'), vec![vec!["1", "2"]]);
     }
 }

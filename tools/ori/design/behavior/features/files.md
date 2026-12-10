@@ -67,4 +67,5 @@ PA-11 records why the two clients differ.
 
 ### iOS
 
+- FIL-11: Source is highlighted with the desktop app's highlighter, CSV and TSV show as a table and JSON as a tree; media files show in Quick Look from the phone's copy of the workspace, or from my-server when the phone does not hold the file yet (PA-58).
 - FIL-05: The running HTML page fills the space below the navigation bar, as on the web, and reaches the same services at the same paths: its own files come from the phone's copy of the workspace and Ori's operations from Ori on the phone, so a page that reads only those works offline; an app's own API (`/api/<app>/...`) and files whose bytes live elsewhere come from my-server over the tailnet. When my-server can't be reached, a bar above the page says so, with Retry.

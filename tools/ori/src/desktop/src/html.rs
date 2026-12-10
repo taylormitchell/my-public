@@ -130,7 +130,13 @@ fn build(window: &rune::WindowHandle, shown: &Shown, client: Arc<dyn OriClient>)
                     Some(route) if route.starts_with('/') => client.serve(request.method().as_str(), route, &content_type, request.body()),
                     _ => Served::text(404, format!("Not in Ori's API: {path}")),
                 };
-                let response = http::Response::builder().status(served.status).header("Content-Type", served.media_type).header("Cache-Control", "no-cache").body(served.body);
+                let range = request.headers().get("range").and_then(|value| value.to_str().ok()).and_then(|value| byte_range(value, served.body.len()));
+                let response = http::Response::builder().header("Content-Type", served.media_type).header("Cache-Control", "no-cache").header("Accept-Ranges", "bytes");
+                // WebKit plays audio and video only from a server that answers byte ranges.
+                let response = match range {
+                    Some((start, end)) if served.status == 200 => response.status(206).header("Content-Range", format!("bytes {start}-{end}/{}", served.body.len())).body(served.body[start..=end].to_vec()),
+                    _ => response.status(served.status).body(served.body),
+                };
                 if let Ok(response) = response { responder.respond(response); }
             });
         })
@@ -143,6 +149,17 @@ fn build(window: &rune::WindowHandle, shown: &Shown, client: Arc<dyn OriClient>)
             wry::NewWindowResponse::Deny
         });
     window.with_raw_handle(|handle| builder.build_as_child(&handle).map_err(|error| error.to_string()))?
+}
+
+/// The bytes a `Range: bytes=a-b` header asks of a body `len` long, inclusive; none for a range it cannot satisfy.
+fn byte_range(header: &str, len: usize) -> Option<(usize, usize)> {
+    let (start, end) = header.strip_prefix("bytes=")?.split(',').next()?.split_once('-')?;
+    let (start, end) = match (start.trim(), end.trim()) {
+        ("", suffix) => (len.checked_sub(suffix.parse::<usize>().ok()?.min(len))?, len.checked_sub(1)?),
+        (start, "") => (start.parse().ok()?, len.checked_sub(1)?),
+        (start, end) => (start.parse().ok()?, end.parse::<usize>().ok()?.min(len.checked_sub(1)?)),
+    };
+    (start <= end && end < len).then_some((start, end))
 }
 
 /// Which tab's page holds `view`, a view in the window (the first responder, or what a click hit).
@@ -195,3 +212,17 @@ mod native {
     pub fn watch_input() {}
 }
 
+#[cfg(test)]
+mod tests {
+    use super::byte_range;
+
+    #[test]
+    fn byte_ranges() {
+        assert_eq!(byte_range("bytes=0-1", 10), Some((0, 1)));
+        assert_eq!(byte_range("bytes=4-", 10), Some((4, 9)));
+        assert_eq!(byte_range("bytes=-3", 10), Some((7, 9)));
+        assert_eq!(byte_range("bytes=2-99", 10), Some((2, 9)));
+        assert_eq!(byte_range("bytes=12-", 10), None);
+        assert_eq!(byte_range("items=0-1", 10), None);
+    }
+}

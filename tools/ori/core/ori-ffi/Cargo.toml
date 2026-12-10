@@ -20,6 +20,8 @@ serde.workspace = true
 serde_json.workspace = true
 uniffi = { version = "0.29", features = ["cli"] }
 thiserror = "2"
+# The code highlighter the desktop app draws with (Rune's `rune_kit::syntax`), for highlighted source on iOS (FIL-11).
+rune-highlights = { git = "https://github.com/anomalyco/rune", rev = "911058d72b96ae49664bee8b5afd9222012acd4e" }
 
 [[bin]]
 name = "uniffi-bindgen"

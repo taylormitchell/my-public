@@ -289,7 +289,7 @@ const LAYER_STEPS: &[&str] = &["view.expand-layer", "view.collapse-layer", "view
 
 /// View as and, where the page groups, Group by, each a submenu with the choice in use checked (web's `layoutCommands`).
 fn layout_choices(tab: &Tab) -> Vec<Entry> {
-    if !tab.header.content.is_none() || tab.runs_html() { return Vec::new(); }
+    if !tab.header.content.is_none() || tab.runs_web() { return Vec::new(); }
     let layouts = page::LAYOUTS.iter().map(|(name, title)| Entry::Choice { id: format!("layout:{name}"), label: (*title).into(), checked: tab.spec.layout == *name }).collect();
     let mut out = vec![Entry::Submenu { label: "View as".into(), children: layouts }];
     let grouping = ori_view::grouping_label(false, tab.spec.grouping.clone(), &tab.header.item.to_string()).ok().and_then(|label| serde_json::from_str::<Option<String>>(&label).ok().flatten());

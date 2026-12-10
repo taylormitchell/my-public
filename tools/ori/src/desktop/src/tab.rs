@@ -321,6 +321,15 @@ impl Tab {
     /// Whether the page is an HTML file running as a web page.
     pub fn runs_html(&self) -> bool { crate::html::is_html(&self.spec.path) && self.previews_file() }
 
+    /// Whether the page shows its file in a web view: an HTML file running as a page, or a picture, PDF, audio or video
+    /// file, which the web view shows as Safari does (FIL-11).
+    pub fn runs_web(&self) -> bool { self.runs_html() || self.shows_media() }
+
+    fn shows_media(&self) -> bool {
+        self.trash.is_none() && self.header.item["entryKind"] == "file" && self.header.item["path"].as_str() == Some(self.spec.path.as_str())
+            && matches!(ori_view::file_kind(&self.spec.path).viewer, ori_view::Viewer::Image | ori_view::Viewer::Pdf | ori_view::Viewer::Audio | ori_view::Viewer::Video)
+    }
+
     /// Edit, or Preview: the file's editor, focused at the start, or the saved file previewed again. A file Ori cannot edit
     /// has no editor.
     pub fn toggle_preview(&mut self) {

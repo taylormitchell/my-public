@@ -1,6 +1,7 @@
 import SwiftUI
+import OriEngine
 
-/// An opened file (VW-07, FIL-05): Markdown rendered and text read through the service, so any file of the workspace opens. An HTML file runs as a page (`HTMLPage`); binary files need the real bytes and read them from the Tide replica on this phone. Every text file the service can edit (its whole source read, not truncated) has Edit (EDT-10), which opens its source; a quick note opens straight into the editor, and a database link shows its tables.
+/// An opened file (VW-07, FIL-05): shown by the viewer the Rust core's `fileKind` gives its name (FIL-11), so it opens as on the web and the desktop. Markdown is rendered, code highlighted, CSV and TSV a table and JSON a tree, all read through the service; an HTML file runs as a page (`HTMLPage`); binary files need the real bytes and show in Quick Look from the Tide replica on this phone, or from my-server when the replica lacks them. Every text file the service can edit (its whole source read, not truncated) has Edit (EDT-10), which opens its source; a quick note opens straight into the editor, and a database link shows its tables.
 struct OriFileView: View {
     let path: String
     var quickNote = false
@@ -64,8 +65,10 @@ struct OriFileView: View {
     private var replica: URL { URL(filePath: workspace.root.appending(path: path).path, directoryHint: .notDirectory) }
     private var inReplica: Bool { FileManager.default.fileExists(atPath: replica.path) }
 
+    private var kind: FileKind { fileKind(name: path) }
+
     @ViewBuilder private var content: some View {
-        if OriFileKind.isHTML(path) {
+        if kind.viewer == "html" {
             HTMLPage(path: path)
         } else {
             readContent
@@ -90,8 +93,15 @@ struct OriFileView: View {
     }
 
     @ViewBuilder private func fileBody(_ file: OriFileContent) -> some View {
-        if OriFileKind.isMarkdown(path), let markdown = file.content, !file.truncated {
+        let kind = kind
+        if kind.viewer == "markdown", let markdown = file.content, !file.truncated {
             WebView(load: { $0.loadHTMLString(FileView.markdownPage(markdown), baseURL: nil) })
+        } else if let text = file.content, !file.truncated, kind.viewer == "code" {
+            CodeFileView(text: text, language: kind.language)
+        } else if let text = file.content, !file.truncated, kind.viewer == "table" {
+            TableFileView(text: text, tabs: kind.mediaType == "text/tab-separated-values")
+        } else if let text = file.content, !file.truncated, kind.viewer == "json" {
+            JSONFileView(text: text)
         } else if let text = file.content {
             ScrollView([.vertical, .horizontal]) {
                 Text(text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding()
@@ -99,7 +109,7 @@ struct OriFileView: View {
         } else if inReplica {
             QuickLookView(url: replica)
         } else {
-            ContentUnavailableView("Not on This iPhone", systemImage: "icloud.and.arrow.down", description: Text("Tide has not synced this file yet."))
+            RemoteQuickLook(path: path)
         }
     }
 
@@ -115,6 +125,6 @@ struct OriFileView: View {
 }
 
 enum OriFileKind {
-    static func isMarkdown(_ path: String) -> Bool { ["md", "markdown"].contains((path as NSString).pathExtension.lowercased()) }
-    static func isHTML(_ path: String) -> Bool { ["html", "htm"].contains((path as NSString).pathExtension.lowercased()) }
+    static func isMarkdown(_ path: String) -> Bool { fileKind(name: path).viewer == "markdown" }
+    static func isHTML(_ path: String) -> Bool { fileKind(name: path).viewer == "html" }
 }

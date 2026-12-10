@@ -878,6 +878,7 @@ dependencies = [
  "ori-host",
  "ori-store",
  "ori-view",
+ "rune-highlights",
  "serde",
  "serde_json",
  "thiserror",
@@ -1045,6 +1046,15 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "rune-highlights"
+version = "0.0.1"
+source = "git+https://github.com/anomalyco/rune?rev=911058d72b96ae49664bee8b5afd9222012acd4e#911058d72b96ae49664bee8b5afd9222012acd4e"
+dependencies = [
+ "unicode-ident",
+ "wasmparser",
+]
 
 [[package]]
 name = "rusqlite"
@@ -1640,6 +1650,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1a05d73b933a847d6cccdda8f838a22ff101ad9bf93e33684f39c1f5f0eece3d"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "wasmparser"
+version = "0.245.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4f08c9adee0428b7bddf3890fc27e015ac4b761cc608c822667102b8bfd6995e"
+dependencies = [
+ "bitflags",
+ "indexmap",
 ]
 
 [[package]]

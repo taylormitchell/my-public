@@ -1,4 +1,4 @@
-import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
+import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
 import { todayLocalDate, type TodoSchedule } from "../shared/todo";
 import { commentItem } from "./comments";
 import type { FieldBlockRow, FieldName, FieldRow, FieldState, FieldValueRow } from "./fields";
@@ -496,6 +496,12 @@ export function fileKind(name: string): FileKind {
     fileKinds.set(extension, kind);
   }
   return kind;
+}
+
+/** A CSV or TSV file's rows of cells (`ori-view`'s `parse_delimited`, FIL-11). */
+export function parseDelimited(text: string, delimiter: "," | "\t"): string[][] {
+  ready();
+  return JSON.parse(wasmParseDelimited(text, delimiter)) as string[][];
 }
 
 export function quickSchedule(schedule: TodoSchedule | undefined, action: QuickScheduleAction, today: string): TodoSchedule {
