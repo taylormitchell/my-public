@@ -510,7 +510,7 @@ impl Screen<'_> {
                 parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.clone() }));
             } else {
                 let glyph = match glyph_state(state) {
-                    Some(state) => Node::new(Component::Glyph).with("type", "todo").with("state", state).does(Action::CompleteTodo { path: entry_path.clone() }),
+                    Some(state) => Node::new(Component::Glyph).with("type", "todo").with("state", state).does(Action::CompleteTodo { path: json::path(value).to_owned() }),
                     None => {
                         let glyph = Node::new(Component::Glyph).with("type", if *symlink { "symlink" } else if matches!(kind, "query" | "folder" | "decision") { kind } else { "file" });
                         // DCN-05: a decision's glyph shows its status, and a press opens its page, since no click alone answers it.
