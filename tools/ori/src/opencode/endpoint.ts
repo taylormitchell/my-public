@@ -27,7 +27,8 @@ export function openCodeEndpointUrl(baseUrl: string, path: string): URL {
  * A v2 server always authenticates itself, so its managed credential is
  * discovered from the service registration: the local one over loopback, and
  * the one on the server's `host`, read over SSH, from anywhere else. A v1 URL,
- * or a remote one with no `host`, is used as configured.
+ * or a remote one with no `host`, is used as configured. A local v2 server with
+ * no live registration is unavailable, never tried without its credential.
  *
  * A caller running on the server's own `host` always goes over loopback, even
  * when the server is also published at an authenticated public URL: reaching
@@ -45,8 +46,7 @@ export async function resolveOpenCodeEndpoint(
   if (endpoint) {
     return endpoint;
   }
-  if (loopbackOnly) throw new Error("OpenCode service is unavailable");
-  return { url: server.url };
+  throw new Error("OpenCode service is unavailable");
 }
 
 /** Reads the host's current credential into memory, so rotating it needs no copied secret. */
