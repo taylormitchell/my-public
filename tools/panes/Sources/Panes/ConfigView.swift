@@ -44,7 +44,7 @@ extension WindowManager {
 
 private struct WindowEntry: Identifiable {
     let info: WindowInfo
-    let pane: PaneID?
+    let paneNumber: Int?
     let floats: Bool
 
     var id: WindowID { info.id }
@@ -60,11 +60,12 @@ private struct AppGroup: Identifiable {
 
 private func entries(of model: Model) -> [WindowEntry] {
     let unassigned = Set(model.unassigned)
+    let panes = model.panes.map(\.id)
     return model.windows.values
         .sorted { ($0.app.lowercased(), $0.title, $0.id) < ($1.app.lowercased(), $1.title, $1.id) }
         .map { info in
-            let pane = model.paneID(containing: info.id)
-            return WindowEntry(info: info, pane: pane, floats: pane == nil && !unassigned.contains(info.id))
+            let number = model.paneID(containing: info.id).flatMap { panes.firstIndex(of: $0) }.map { $0 + 1 }
+            return WindowEntry(info: info, paneNumber: number, floats: number == nil && !unassigned.contains(info.id))
         }
 }
 
@@ -108,9 +109,9 @@ private struct Miniature: View {
             let size = fit(proxy.size)
             let area = Rect(x: 0, y: 0, width: size.width, height: size.height)
             ZStack(alignment: .topLeading) {
-                ForEach(model.panes, id: \.id) { pane in
+                ForEach(Array(model.panes.enumerated()), id: \.element.id) { index, pane in
                     if let frame = model.paneFrames(in: area)[pane.id] {
-                        PaneTile(wm: wm, model: model, pane: pane, selection: $selection)
+                        PaneTile(wm: wm, model: model, pane: pane, number: index + 1, selection: $selection)
                             .frame(width: max(frame.width - 4, 0), height: max(frame.height - 4, 0))
                             .position(x: frame.x + frame.width / 2, y: frame.y + frame.height / 2)
                     }
@@ -183,6 +184,7 @@ private struct PaneTile: View {
     @ObservedObject var wm: WindowManager
     let model: Model
     let pane: Pane
+    let number: Int
     @Binding var selection: Set<WindowID>
     @State private var targeted = false
 
@@ -198,7 +200,7 @@ private struct PaneTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Pane \(pane.id)")
+            Text("Pane \(number)")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
@@ -228,9 +230,9 @@ private struct PaneTile: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(shape.fill(targeted ? Color.accentColor.opacity(0.25) : Color(nsColor: .controlBackgroundColor)))
+        .background(shape.fill(targeted ? Color.accentColor.opacity(0.4) : focused ? Color.accentColor.opacity(0.22) : Color(nsColor: .controlBackgroundColor)))
         .clipShape(shape)
-        .overlay(shape.stroke(focused ? Color.accentColor : Color.secondary.opacity(0.4), lineWidth: focused ? 2 : 1))
+        .overlay(shape.stroke(focused ? Color.accentColor : Color.secondary.opacity(0.4), lineWidth: focused ? 3 : 1))
         .contentShape(shape)
         .contextMenu { paneMenu }
         .dropDestination(for: WindowDrag.self) { drops, _ in
@@ -255,7 +257,7 @@ private struct PaneTile: View {
         HStack(spacing: 4) {
             AppIcon(bundleId: info.bundleId, size: 14)
             Text(info.title.isEmpty ? info.app : info.title)
-                .font(.system(size: 10, weight: top ? .medium : .regular))
+                .font(.system(size: 10, weight: top ? .bold : .regular))
                 .foregroundStyle(top ? .primary : .secondary)
                 .lineLimit(1)
         }
@@ -341,7 +343,7 @@ private struct Sidebar: View {
             AppIcon(bundleId: entry.info.bundleId, size: 16)
             Text(entry.label).lineLimit(1)
             Spacer(minLength: 4)
-            Text(entry.pane.map { "Pane \($0)" } ?? (entry.floats ? "Floating" : "Unassigned"))
+            Text(entry.paneNumber.map { "Pane \($0)" } ?? (entry.floats ? "Floating" : "Unassigned"))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 6)

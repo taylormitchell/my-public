@@ -78,6 +78,7 @@ final class WindowManager: ObservableObject {
     private var needsStackFix = false
     private var pending: DispatchWorkItem?
     private var sleeping = false
+    private var wakeCount = 0
     private var lastSnapshot = Snapshot()
     private var kept: Set<WindowID> = []
     private let ownPid = ProcessInfo.processInfo.processIdentifier
@@ -424,13 +425,20 @@ final class WindowManager: ObservableObject {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 Log.write("pause", ["notification": name.rawValue])
                 self?.sleeping = true
+                self?.wakeCount += 1
             }
         }
         for name in awake {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                Log.write("resume", ["notification": name.rawValue])
-                self?.sleeping = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.schedule() }
+                guard let self else { return }
+                self.wakeCount += 1
+                let count = self.wakeCount
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                    guard let self, self.wakeCount == count else { return }
+                    Log.write("resume", ["notification": name.rawValue])
+                    self.sleeping = false
+                    self.schedule()
+                }
             }
         }
         center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in

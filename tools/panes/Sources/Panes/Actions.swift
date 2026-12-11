@@ -175,7 +175,7 @@ final class ActionRegistry {
             ) { wm.cycleWorkspace(step: -1) },
             Action(
                 name: "new-workspace", title: "New workspace",
-                description: "Create a workspace with one empty pane, named Workspace N, and switch to it.",
+                description: "Create a workspace with one empty pane, named Workspace N after its position, and switch to it.",
                 shortcut: nil
             ) { wm.newWorkspace() },
             Action(

@@ -27,6 +27,7 @@ final class PaneMode: ObservableObject {
     private var previousApp: NSRunningApplication?
     private var enteredPane: PaneID?
     private var enteredWindow: WindowID?
+    private var enteredWorkspace: WorkspaceID?
     private var toastCount = 0
 
     init(wm: WindowManager, commands: Commands) {
@@ -47,7 +48,7 @@ final class PaneMode: ObservableObject {
     }
 
     func toggle() {
-        if isOpen { close(refocus: true) } else { open() }
+        if isOpen && !leaving { exit() } else { open() }
     }
 
     private func open() {
@@ -55,6 +56,7 @@ final class PaneMode: ObservableObject {
         previousApp = NSWorkspace.shared.frontmostApplication
         enteredPane = wm.model.focusedPane
         enteredWindow = wm.model.focusedWindow
+        enteredWorkspace = wm.model.current
         barOpen = false
         helpOpen = false
         commandOpen = false
@@ -164,7 +166,7 @@ final class PaneMode: ObservableObject {
         switch key {
         case "h", "k", "left", "up": moveSelection(-1)
         case "l", "j", "right", "down": moveSelection(1)
-        case "enter": leave()
+        case "enter": exit()
         case "n": newWorkspace()
         case "r": beginRename(wm.model.current)
         case "x": deleteWorkspace(wm.model.current)
@@ -185,7 +187,7 @@ final class PaneMode: ObservableObject {
         } else if helpOpen {
             helpOpen = false
         } else {
-            close(refocus: true)
+            exit()
         }
     }
 
@@ -234,7 +236,7 @@ final class PaneMode: ObservableObject {
 
     func switchTo(_ id: WorkspaceID) {
         wm.switchWorkspace(id)
-        leave()
+        exit()
     }
 
     func newWorkspace(name: String? = nil) {
@@ -264,7 +266,12 @@ final class PaneMode: ObservableObject {
         panel?.makeFirstResponder(nil)
     }
 
-    func leave() {
+    func exit() {
+        guard wm.model.current != enteredWorkspace else { return close(refocus: true) }
+        leave()
+    }
+
+    private func leave() {
         barOpen = false
         commandOpen = false
         renaming = nil

@@ -1,3 +1,4 @@
+import AppKit
 import PanesCore
 import SwiftUI
 
@@ -19,13 +20,14 @@ struct WorkspaceBar: View {
                 }
                 .padding(.horizontal, 12)
             }
+            .onAppear { scroller.scrollTo(model.current) }
             .onChange(of: model.current) { id in scroller.scrollTo(id) }
         }
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
         .background(Rectangle().fill(.ultraThinMaterial))
         .background(Color(white: 0.07, opacity: 0.85))
-        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1) }
+        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1 / (NSScreen.screens.first?.backingScaleFactor ?? 1)) }
     }
 
     private var newItem: some View {

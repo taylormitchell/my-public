@@ -309,3 +309,45 @@ private func twoPanes() -> Model {
     #expect(model.zoomedPane == nil)
     #expect(model.focusedPane == 0)
 }
+
+@Test func globalFocusWrapsAtTheEdgeAndSkipsEmptyPanes() throws {
+    var model = twoPanes()
+    let empty = try model.split(pane: 1, axis: .horizontal)
+    #expect(model.neighbour(of: 1, direction: .right) == empty)
+    model.focus(2)
+    #expect(model.focusPane(.right) == 1)
+    #expect(model.focusedPane == 0)
+    #expect(model.focusPane(.left) == 2)
+    #expect(model.focusedPane == 1)
+}
+
+@Test func cyclingAStackRotatesItLikeTabs() {
+    var model = twoPanes()
+    model.focus(2)
+    #expect(model.cycle(step: 1) == 3)
+    #expect(model.pane(1)?.windows == [3, 2])
+    #expect(model.cycle(step: -1) == 2)
+    #expect(model.pane(1)?.windows == [2, 3])
+}
+
+@Test func newWorkspacesAreNamedByTheirPosition() throws {
+    var model = twoPanes()
+    try model.createWorkspace()
+    let third = try model.createWorkspace()
+    #expect(model.workspaces.map(\.name) == ["Main", "Workspace 2", "Workspace 3"])
+    try model.deleteWorkspace(third)
+    try model.createWorkspace()
+    #expect(model.workspaces.map(\.name) == ["Main", "Workspace 2", "Workspace 3"])
+    try model.moveWorkspace(model.workspaces[2].id, to: 0)
+    try model.createWorkspace()
+    #expect(model.workspaces.map(\.name) == ["Workspace 3", "Main", "Workspace 2", "Workspace 4"])
+}
+
+@Test func commandBarRanksPrefixThenWordStartThenFuzzyKeepingListOrderOnTies() {
+    let titles = [["Research", "Workspace 1"], ["Bills", "Workspace 2"], ["Split right"], ["Split down"], ["Rename workspace"]]
+    #expect(rankCommands(query: "", titles: titles) == [0, 1, 2, 3, 4])
+    #expect(rankCommands(query: "w", titles: titles) == [0, 1, 4, 3])
+    #expect(rankCommands(query: "SD", titles: titles) == [3])
+    #expect(rankCommands(query: "right", titles: titles) == [2])
+    #expect(rankCommands(query: "zz", titles: titles) == [])
+}

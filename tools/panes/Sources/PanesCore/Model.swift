@@ -822,10 +822,17 @@ public struct Model: Codable, Equatable {
         let id = draft.nextWorkspaceId
         draft.nextWorkspaceId += 1
         let pane = draft.makePane()
-        draft.workspaces.append(Workspace(id: id, name: label ?? "Workspace \(id + 1)", root: .pane(pane), focusedPane: pane.id))
+        draft.workspaces.append(Workspace(id: id, name: label ?? draft.nextWorkspaceName, root: .pane(pane), focusedPane: pane.id))
         if let spec { try draft.arrange(root: spec, workspace: id) }
         self = draft
         return id
+    }
+
+    private var nextWorkspaceName: String {
+        let names = Set(workspaces.map(\.name))
+        var number = workspaces.count + 1
+        while names.contains("Workspace \(number)") { number += 1 }
+        return "Workspace \(number)"
     }
 
     @discardableResult

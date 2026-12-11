@@ -54,8 +54,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         if let newWorkspace = registry.action(named: "new-workspace") { menu.addItem(actionItem(newWorkspace, title: "New Workspace")) }
         menu.addItem(.separator())
-        for pane in state.panes {
-            let entry = header(paneTitle(pane, count: state.panes.count))
+        for (position, pane) in state.panes.enumerated() {
+            let entry = header(paneTitle(pane, number: position + 1, count: state.panes.count))
             entry.state = pane.id == state.focusedPane ? .on : .off
             menu.addItem(entry)
             for (position, window) in pane.windows.enumerated() {
@@ -91,8 +91,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         return entry
     }
 
-    private func paneTitle(_ pane: PaneView, count: Int) -> String {
-        guard count > 1 else { return "Pane \(pane.id)" }
+    private func paneTitle(_ pane: PaneView, number: Int, count: Int) -> String {
+        guard count > 1 else { return "Pane \(number)" }
         let frame = pane.frame
         let eps = 1e-6
         var parts: [String] = []
@@ -101,7 +101,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         if frame.x < eps && frame.width < 1 - eps { parts.append("left") }
         if frame.x + frame.width > 1 - eps && frame.width < 1 - eps { parts.append("right") }
         parts.append("\(Int((frame.width * frame.height * 100).rounded()))%")
-        return "Pane \(pane.id) (\(parts.joined(separator: " ")))"
+        return "Pane \(number) (\(parts.joined(separator: " ")))"
     }
 
     private func header(_ title: String) -> NSMenuItem {

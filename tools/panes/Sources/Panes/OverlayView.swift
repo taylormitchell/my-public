@@ -243,31 +243,35 @@ struct Hint {
 extension PaneMode {
     var paneHints: [Hint] {
         [
-            Hint("h j k l", "focus"),
+            Hint(keys: ([("h", .left), ("j", .down), ("k", .up), ("l", .right)] as [(String, Direction)]).map { key, direction in HintKey(label: key) { self.focus(direction) } }, "focus"),
             Hint("|", "split right") { self.split(.horizontal) },
             Hint("-", "split down") { self.split(.vertical) },
             Hint("x", "close pane") { self.closePane() },
             Hint("z", "zoom pane") { self.toggleZoom() },
-            Hint("1-9", "pane"),
+            Hint(keys: numberKeys(wm.model.panes.count) { self.focusPane(number: $0) }, "pane"),
             Hint("w", "workspaces") { self.toggleBar() },
             Hint("space", "command bar") { self.openCommand() },
             Hint("?", "help") { self.toggleHelp() },
-            Hint("esc", "exit") { self.close(refocus: true) },
+            Hint("esc", "exit") { self.exit() },
         ]
     }
 
     var barHints: [Hint] {
         [
             Hint(keys: [HintKey(label: "h") { self.moveSelection(-1) }, HintKey(label: "l") { self.moveSelection(1) }], "switch"),
-            Hint("⏎", "exit") { self.leave() },
-            Hint("1-9", "jump"),
+            Hint("⏎", "exit") { self.exit() },
+            Hint(keys: numberKeys(wm.model.workspaces.count) { self.wm.switchWorkspace(self.wm.model.workspaces[$0 - 1].id) }, "jump"),
             Hint("n", "new") { self.newWorkspace() },
             Hint("r", "rename") { self.beginRename(self.wm.model.current) },
             Hint("x", "close workspace") { self.deleteWorkspace(self.wm.model.current) },
             Hint("w", "back to panes") { self.toggleBar() },
             Hint("space", "command bar") { self.openCommand() },
-            Hint("esc", "exit") { self.close(refocus: true) },
+            Hint("esc", "exit") { self.exit() },
         ]
+    }
+
+    private func numberKeys(_ count: Int, _ run: @escaping (Int) -> Void) -> [HintKey] {
+        (0..<min(count, 9)).map { index in HintKey(label: "\(index + 1)") { run(index + 1) } }
     }
 }
 

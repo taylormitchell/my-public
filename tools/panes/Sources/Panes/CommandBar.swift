@@ -11,19 +11,6 @@ struct CommandOption {
     let run: () -> Void
 }
 
-func commandRank(query: String, title: String) -> Int? {
-    let query = query.lowercased()
-    let title = title.lowercased()
-    if query.isEmpty || title.hasPrefix(query) { return 0 }
-    if (" " + title).contains(" " + query) { return 1 }
-    var rest = title[...]
-    for character in query {
-        guard let found = rest.firstIndex(of: character) else { return nil }
-        rest = rest[rest.index(after: found)...]
-    }
-    return 2
-}
-
 extension PaneMode {
     var commandOptions: [CommandOption] {
         let model = wm.model
@@ -57,10 +44,8 @@ extension PaneMode {
             CommandOption(title: "Workspaces", key: "w") { self.toggleBar() },
             CommandOption(title: "Help", key: "?") { self.toggleHelp() },
         ]
-        let matches = (workspaces + scriptOptions + actions).enumerated().compactMap { index, option in
-            ([option.title] + [option.alsoSearch].compactMap { $0 }).compactMap { commandRank(query: trimmed, title: $0) }.min().map { (rank: $0, index: index, option: option) }
-        }
-        var options = matches.sorted { ($0.rank, $0.index) < ($1.rank, $1.index) }.map(\.option)
+        let all = workspaces + scriptOptions + actions
+        var options = rankCommands(query: trimmed, titles: all.map { [$0.title] + [$0.alsoSearch].compactMap { $0 } }).map { all[$0] }
         if !trimmed.isEmpty, !model.workspaces.contains(where: { $0.name.lowercased() == trimmed.lowercased() }) {
             options.append(CommandOption(title: "New workspace “\(trimmed)”") { self.newWorkspace(name: trimmed) })
         }
