@@ -383,3 +383,24 @@ private func twoPanes() -> Model {
     try model.drop(2, on: stack)
     #expect(model.panes.map(\.windows) == [[], [2, 1], [3], []])
 }
+
+@Test func activatingAnAppBringsItsFrontmostWindowToTheTopOfEveryPaneHoldingOne() throws {
+    var model = twoPanes()
+    model.sync([window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes"), window(4, "Chrome"), window(5, "Chrome"), window(6, "Chrome")])
+    let other = try model.createWorkspace(name: "Other", root: .pane(PaneSpec(windows: [6])))
+    try model.unassign(windows: [6])
+    model.focus(1)
+    model.focus(3)
+    #expect(model.panes.map(\.windows) == [[1, 4, 5], [3, 2]])
+
+    model.focus(2)
+    model.activate([5, 6, 2, 4])
+    #expect(model.panes.map(\.windows) == [[5, 1, 4], [2, 3]])
+    #expect(model.focusedPane == 1 && model.focusedWindow == 2)
+    #expect(model.current == 0)
+    #expect(model.workspaces.first { $0.id == other }?.root.panes.map(\.windows) == [[6]])
+
+    model.activate([1])
+    #expect(model.panes.map(\.windows) == [[1, 5, 4], [2, 3]])
+    #expect(model.focusedPane == 1)
+}

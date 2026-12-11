@@ -573,6 +573,13 @@ public struct Model: Codable, Equatable {
         }
     }
 
+    public mutating func activate(_ frontToBack: [WindowID]) {
+        for pane in panes {
+            if let id = frontToBack.first(where: pane.windows.contains) { raise(id, in: pane.id) }
+        }
+        if let focusedWindow { focus(focusedWindow) }
+    }
+
     public mutating func reveal(_ id: WindowID) {
         if paneID(containing: id) == nil {
             if let other = containingWorkspaces(of: id).first {

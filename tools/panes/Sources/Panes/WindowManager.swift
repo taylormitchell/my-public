@@ -76,6 +76,9 @@ final class WindowManager: ObservableObject {
     private var lastTops: [WindowID] = []
     private var mouseDown = false
     private var dragCandidate: WindowID?
+    private var lastClick: (time: Date, point: CGPoint)?
+    private var ownActivation: (pid: pid_t, time: Date)?
+    private var activated: pid_t?
     private var lastDragCheck = Date.distantPast
     private let dropOverlay = DropOverlay()
     private var needsStackFix = false
@@ -155,7 +158,27 @@ final class WindowManager: ObservableObject {
                 model.focus(id)
             }
         }
+        if let pid = activated {
+            activated = nil
+            model.activate(frontToBack(pid: pid))
+        }
         logChanges("scan")
+    }
+
+    private func frontToBack(pid: pid_t) -> [WindowID] {
+        let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.filter { $0[kCGWindowOwnerPID as String] as? Int == Int(pid) }.compactMap { $0[kCGWindowNumber as String] as? Int }
+    }
+
+    private func noteActivation(_ app: NSRunningApplication?) {
+        guard let pid = app?.processIdentifier, pid != ownPid else { return }
+        if let own = ownActivation, own.pid == pid, Date().timeIntervalSince(own.time) < 1 { return }
+        if let click = lastClick, Date().timeIntervalSince(click.time) < 1,
+            live.values.contains(where: { $0.pid == pid && $0.frame.contains(click.point) })
+        {
+            return
+        }
+        activated = pid
     }
 
     private func logKept(missing: Set<WindowID>, alive: Set<WindowID>) {
@@ -228,6 +251,7 @@ final class WindowManager: ObservableObject {
         window.element.raise()
         window.element.set(kAXMainAttribute, kCFBooleanTrue)
         window.element.set(kAXFocusedAttribute, kCFBooleanTrue)
+        ownActivation = (window.pid, Date())
         AXUIElementCreateApplication(window.pid).set(kAXFrontmostAttribute, kCFBooleanTrue)
         NSRunningApplication(processIdentifier: window.pid)?.activate(options: [.activateIgnoringOtherApps])
     }
@@ -444,7 +468,8 @@ final class WindowManager: ObservableObject {
                 }
             }
         }
-        center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+        center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            self?.noteActivation(note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)
             self?.schedule(fixStacking: true)
         }
         center.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
@@ -466,6 +491,7 @@ final class WindowManager: ObservableObject {
             case .leftMouseDown:
                 self.mouseDown = true
                 let point = self.mousePoint
+                self.lastClick = (Date(), point)
                 let frames = self.model.paneFrames(in: Rect(self.screenFrame))
                 self.dragCandidate = self.model.shownPanes.first { frames[$0.id]?.contains(x: point.x, y: point.y) == true }?.windows.first
             case .leftMouseDragged:
