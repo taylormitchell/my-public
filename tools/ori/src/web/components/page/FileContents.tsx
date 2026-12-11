@@ -85,15 +85,21 @@ function FileEditor({
   }, [hash]);
 
   useLayoutEffect(() => {
-    if (field.current) autosize(field.current);
-  }, [value]);
-
-  useLayoutEffect(() => {
     if (hadRecovery.current && !recovery) field.current?.focus();
     hadRecovery.current = !!recovery;
   }, [recovery]);
 
   const showPreview = previewing && !recovery;
+
+  useLayoutEffect(() => {
+    if (field.current) autosize(field.current);
+  }, [value, showPreview]);
+
+  useEffect(() => {
+    const resize = () => { if (field.current) autosize(field.current); };
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
 
   useLayoutEffect(() => {
     if (showPreview) return;
