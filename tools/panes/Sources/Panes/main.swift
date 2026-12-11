@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let wm = WindowManager(config: Config.load())
@@ -34,7 +35,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let api = API(wm: wm, registry: registry, commands: commands)
         server = HTTPServer(port: 7383) { api.handle($0) }
         server.start()
+        registerLoginItem()
         startWhenTrusted()
+    }
+
+    private func registerLoginItem() {
+        let key = "registeredLoginItem"
+        let service = SMAppService.mainApp
+        if !UserDefaults.standard.bool(forKey: key) {
+            do {
+                try service.register()
+                UserDefaults.standard.set(true, forKey: key)
+            } catch {
+                Log.write("login-item.failed", ["error": "\(error)"])
+            }
+        }
+        let status: String
+        switch service.status {
+        case .enabled: status = "enabled"
+        case .requiresApproval: status = "requiresApproval"
+        case .notRegistered: status = "notRegistered"
+        case .notFound: status = "notFound"
+        @unknown default: status = "unknown"
+        }
+        Log.write("login-item", ["status": status])
     }
 
     func applicationWillTerminate(_ notification: Notification) {

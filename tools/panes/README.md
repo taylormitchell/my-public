@@ -83,6 +83,8 @@ Run the build from a local terminal. Over SSH the keychain is locked, signing wi
 
 AeroSpace must be off while Panes runs: `aerospace enable off`.
 
+Panes opens at login: on its first launch it registers itself as a login item (`SMAppService.mainApp`), once, so turning it off in System Settings > General > Login Items sticks. Rebuilds keep the registration because the bundle path, identifier and signing team stay the same. Each launch logs the status as a `login-item` line.
+
 On first launch Panes asks for Accessibility access (System Settings > Privacy & Security > Accessibility) and starts managing windows once it is granted.
 
 ## API

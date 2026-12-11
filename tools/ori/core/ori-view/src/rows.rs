@@ -455,18 +455,23 @@ pub(crate) fn section_sequence(entries: &[Arc<Entry>], entry_path: &str, level: 
     let entry_paths: Vec<&str> = entries.iter().map(|entry| entry.path.as_str()).collect();
     let sequence = merge_order(&entry_paths, results, order);
     let by_path: HashMap<&str, &Arc<Entry>> = entries.iter().map(|entry| (entry.path.as_str(), entry)).collect();
-    let slot_path = |slot: &Slot| match slot { Slot::Entry(path) | Slot::Result(path) => path.clone() };
     let Some(start) = sequence.iter().position(|slot| matches!(slot, Slot::Entry(path) if path == entry_path)) else { return vec![] };
-    let mut end = start + 1;
-    while end < sequence.len() {
-        if let Slot::Entry(path) = &sequence[end] {
-            if by_path.get(path.as_str()).and_then(|entry| entry.raw_text.as_deref()).and_then(heading_level).is_some_and(|found| found <= level) {
-                break;
-            }
-        }
-        end += 1;
+    let end = section_end(&sequence, start, level, &by_path);
+    sequence[start..end].iter().map(|slot| slot.path().to_string()).collect()
+}
+
+/// Where the section of the heading at `start` ends: before the next heading of `level` or a lower number, less the blank texts just before it (MOD-09).
+fn section_end(sequence: &[Slot], start: usize, level: usize, entries: &HashMap<&str, &Arc<Entry>>) -> usize {
+    let entry = |slot: &Slot| match slot {
+        Slot::Entry(path) => entries.get(path.as_str()).copied(),
+        Slot::Result(_) => None,
+    };
+    let boundary = sequence[start + 1..].iter().position(|slot| entry(slot).and_then(|entry| entry.raw_text.as_deref()).and_then(heading_level).is_some_and(|found| found <= level));
+    let mut end = boundary.map_or(sequence.len(), |offset| start + 1 + offset);
+    while end > start + 1 && entry(&sequence[end - 1]).is_some_and(|entry| is_blank(entry)) {
+        end -= 1;
     }
-    sequence[start..end].iter().map(slot_path).collect()
+    end
 }
 
 /// The item a row shows: a symlink's target, else the loaded item, else the entry itself.
@@ -532,14 +537,15 @@ fn append_entries(ctx: &Ctx, rows: &mut Vec<Row>, directory_path: &str, src: &'s
         }
         None => list.iter().map(|entry| Slot::Entry(entry.path.clone())).collect(),
     };
-    let mut folded_level: Option<usize> = None;
-    for slot in sequence {
+    let mut folded_until = 0;
+    for (index, slot) in sequence.iter().enumerate() {
+        if index < folded_until {
+            continue;
+        }
         let path = match slot {
             Slot::Result(path) => {
-                if folded_level.is_none() {
-                    if let Some(item) = results_by_path.get(path.as_str()) {
-                        rows.extend(result_rows(ctx, directory_path, item, depth));
-                    }
+                if let Some(item) = results_by_path.get(path.as_str()) {
+                    rows.extend(result_rows(ctx, directory_path, item, depth));
                 }
                 continue;
             }
@@ -548,18 +554,12 @@ fn append_entries(ctx: &Ctx, rows: &mut Vec<Row>, directory_path: &str, src: &'s
         let entry = entries_by_path[path.as_str()];
         let key = entry_row_key(directory_path, &entry.path);
         let level = entry.raw_text.as_deref().and_then(heading_level);
-        if let Some(open) = folded_level {
-            match level {
-                Some(level) if level <= open => folded_level = None,
-                _ => continue,
-            }
-        }
         if let (Some(raw), true) = (&entry.raw_text, shows) {
             let collapsed = ctx.page_group(directory_path).is_none() && Some(entry.path.as_str()) != scope_path && level.is_some() && ctx.options.collapsed_headings.contains(&key) && !ctx.unfolded.contains(&key);
             let as_file = level.is_none() && ctx.display_of(directory_path, &entry.name, DisplayKind::Markdown) == "file";
             rows.push(Row::TextItem { key, directory_path: directory_path.into(), entry_path: entry.path.clone(), raw_text: raw.clone(), heading_level: level, collapsed, depth, as_file, expandable: as_file && is_expandable(&entry.value) });
-            if collapsed {
-                folded_level = level;
+            if let (true, Some(level)) = (collapsed, level) {
+                folded_until = section_end(&sequence, index, level, &entries_by_path);
             }
             continue;
         }

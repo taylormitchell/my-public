@@ -1252,8 +1252,15 @@ function selectRun(context: ActionContext, rows: SelectionRow[]): void {
 function sectionKeys(context: ActionContext, heading: TextTarget): Set<string> {
   const rows = viewRows(context);
   const start = rows.findIndex((row) => row.key === heading.key);
-  const end = rows.findIndex((row, index) => index > start && row.kind === "text-item" && row.directoryPath === heading.directoryPath && row.depth === heading.depth && row.headingLevel !== null && row.headingLevel <= heading.headingLevel!);
-  return new Set(rows.slice(start, end < 0 ? rows.length : end).map((row) => row.key));
+  const boundary = rows.findIndex((row, index) => index > start && row.kind === "text-item" && row.directoryPath === heading.directoryPath && row.depth === heading.depth && row.headingLevel !== null && row.headingLevel <= heading.headingLevel!);
+  let end = boundary < 0 ? rows.length : boundary;
+  while (end > start + 1 && isBlankText(rows[end - 1]!, heading)) end--;
+  return new Set(rows.slice(start, end).map((row) => row.key));
+}
+
+/** A blank text of the heading's own directory, which a section leaves out at its end (MOD-09). */
+function isBlankText(row: PlacedRow, heading: TextTarget): boolean {
+  return row.kind === "text-item" && row.directoryPath === heading.directoryPath && row.depth === heading.depth && row.rawText.trim() === "";
 }
 
 const ACTIONS = {

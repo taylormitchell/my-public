@@ -118,14 +118,18 @@ extension CommandRunner {
         if let key = target.key { store.collapse(key) }
     }
 
-    /// The rows of a heading's section: the heading and what follows it until a heading of its level or higher.
+    /// The rows of a heading's section: the heading and what follows it until a heading of its level or higher, less the blank texts just before that (MOD-09).
     func section(_ target: CommandTarget) -> [String] {
         let rows = store.rows(target.page.path, zoom: target.page.zoom).drop { $0.id != target.id }
         guard let first = rows.first else { return [] }
-        return [first.id] + rows.dropFirst().prefix { row in
+        var run = Array(rows.dropFirst().prefix { row in
             if case .heading(_, let level, _, _) = row.kind, row.depth <= first.depth { return level > target.item.headingLevel }
             return row.depth >= first.depth
-        }.filter { $0.target != nil }.map(\.id)
+        })
+        while let last = run.last, case .text(let item, _) = last.kind, last.depth == first.depth, (item.rawText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            run.removeLast()
+        }
+        return [first.id] + run.filter { $0.target != nil }.map(\.id)
     }
 
     func setTodo(_ targets: [CommandTarget], _ patch: TodoPatch, failure: String, _ finish: @escaping () -> Void) {

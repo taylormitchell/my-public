@@ -16,6 +16,8 @@ pub struct Line {
     #[serde(default)]
     pub heading: Option<usize>,
     #[serde(default)]
+    pub blank: bool,
+    #[serde(default)]
     pub directory: String,
 }
 
@@ -168,10 +170,13 @@ impl Machine<'_> {
     fn section(&mut self, i: usize) {
         let Some(level) = self.lines[i].heading else { return };
         let (depth, directory) = (self.lines[i].depth, &self.lines[i].directory);
-        let end = (i + 1..self.lines.len()).find(|j| {
+        let mut end = (i + 1..self.lines.len()).find(|j| {
             let row = &self.lines[*j];
             row.depth < depth || row.depth == depth && row.directory == *directory && row.heading.is_some_and(|other| other <= level)
         }).unwrap_or(self.lines.len());
+        while end > i + 1 && self.lines[end - 1].blank && self.lines[end - 1].depth == depth && self.lines[end - 1].directory == *directory {
+            end -= 1;
+        }
         self.state.selected = self.ids((i..end).filter(|j| self.lines[*j].depth == depth && self.selectable(*j)));
         self.state.anchor = Some(self.id_of(i));
         self.state.cursor = Some(self.id_of(i));

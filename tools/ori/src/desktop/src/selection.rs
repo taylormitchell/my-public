@@ -43,6 +43,7 @@ impl Tab {
             depth: line.row.depth,
             selectable: line.draft.is_none() && match &line.row.kind { Kind::Text { .. } => true, Kind::Item { comment, .. } => !comment, _ => false },
             heading: match line.row.kind { Kind::Text { heading, .. } => heading, _ => None },
+            blank: matches!(line.row.kind, Kind::Text { .. }) && line.row.text.trim().is_empty(),
             directory: line.row.directory.clone(),
         }).collect();
         let id = |uid: u64| uid.to_string();

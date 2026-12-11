@@ -18,5 +18,10 @@ export function headingSectionPaths(
     const heading = rawText == null ? null : parseDirectoryText(rawText);
     if (heading?.kind === "heading" && heading.level <= scope.level) break;
   }
+  const blank = (index: number) => {
+    const slot = sequence[index]!;
+    return slot.kind === "entry" && byPath.get(slot.path)?.rawText?.trim() === "";
+  };
+  while (end > start + 1 && blank(end - 1)) end--;
   return new Set(sequence.slice(start, end).map((slot) => slot.path));
 }
