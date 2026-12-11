@@ -75,6 +75,9 @@ final class WindowManager: ObservableObject {
     private var redirectedFocus: WindowID?
     private var lastTops: [WindowID] = []
     private var mouseDown = false
+    private var dragCandidate: WindowID?
+    private var lastDragCheck = Date.distantPast
+    private let dropOverlay = DropOverlay()
     private var needsStackFix = false
     private var pending: DispatchWorkItem?
     private var sleeping = false
@@ -457,22 +460,44 @@ final class WindowManager: ObservableObject {
     }
 
     private func installMouseMonitor() {
-        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
-            if event.type == .leftMouseDown {
-                self?.mouseDown = true
-            } else {
-                self?.mouseDown = false
-                self?.finishDrag()
+        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
+            guard let self else { return }
+            switch event.type {
+            case .leftMouseDown:
+                self.mouseDown = true
+                let point = self.mousePoint
+                let frames = self.model.paneFrames(in: Rect(self.screenFrame))
+                self.dragCandidate = self.model.shownPanes.first { frames[$0.id]?.contains(x: point.x, y: point.y) == true }?.windows.first
+            case .leftMouseDragged:
+                self.trackDrag()
+            default:
+                self.mouseDown = false
+                self.dragCandidate = nil
+                self.dropOverlay.hide()
+                self.finishDrag()
             }
         }
+    }
+
+    private var mousePoint: CGPoint {
+        let mouse = NSEvent.mouseLocation
+        return CGPoint(x: mouse.x, y: NSScreen.screens[0].frame.height - mouse.y)
+    }
+
+    private func trackDrag() {
+        guard let id = dragCandidate, Date().timeIntervalSince(lastDragCheck) > 0.03 else { return }
+        lastDragCheck = Date()
+        guard let was = expected[id], let frame = live[id]?.element.frame,
+            !frame.origin.isClose(to: was.origin), frame.size.isClose(to: was.size)
+        else { return dropOverlay.hide() }
+        let point = mousePoint
+        dropOverlay.show(model.dropTarget(for: id, x: point.x, y: point.y, in: Rect(screenFrame))?.frame)
     }
 
     private func finishDrag() {
         refresh()
         let area = Rect(screenFrame)
-        let paneFrames = model.zoomedPane == nil ? model.paneFrames(in: area) : [:]
-        let mouse = NSEvent.mouseLocation
-        let point = CGPoint(x: mouse.x, y: NSScreen.screens[0].frame.height - mouse.y)
+        let point = mousePoint
         for (id, window) in live {
             guard let was = expected[id], let pane = model.paneID(containing: id), !window.frame.isClose(to: was) else { continue }
             let frame = window.frame
@@ -483,9 +508,9 @@ final class WindowManager: ObservableObject {
                 if abs(frame.maxX - was.maxX) > 2 { model.moveEdge(of: pane, .right, to: frame.maxX, in: area) }
                 if abs(frame.minY - was.minY) > 2 { model.moveEdge(of: pane, .up, to: frame.minY, in: area) }
                 if abs(frame.maxY - was.maxY) > 2 { model.moveEdge(of: pane, .down, to: frame.maxY, in: area) }
-            } else if let target = paneFrames.first(where: { CGRect($0.value).contains(point) })?.key, target != pane {
-                Log.write("drag.snap", ["id": id, "app": window.info.app, "from": pane, "to": target])
-                try? model.assign(windows: [id], to: target)
+            } else if let target = model.dropTarget(for: id, x: point.x, y: point.y, in: area) {
+                Log.write("drag.drop", ["id": id, "app": window.info.app, "from": pane, "to": target.pane, "zone": target.zone.name])
+                try? model.drop(id, on: target)
             }
         }
         commit(fixStacking: true)

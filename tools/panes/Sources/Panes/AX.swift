@@ -76,6 +76,12 @@ extension CGPoint {
     }
 }
 
+extension CGSize {
+    func isClose(to other: CGSize, tolerance: CGFloat = 2) -> Bool {
+        abs(width - other.width) <= tolerance && abs(height - other.height) <= tolerance
+    }
+}
+
 extension CGRect {
     init(_ rect: Rect) {
         self.init(x: rect.x, y: rect.y, width: rect.width, height: rect.height)

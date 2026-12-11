@@ -351,3 +351,35 @@ private func twoPanes() -> Model {
     #expect(rankCommands(query: "right", titles: titles) == [2])
     #expect(rankCommands(query: "zz", titles: titles) == [])
 }
+
+@Test func draggingIntoThePaneCentreStacksAndOntoAnEdgePreviewsTheHalf() {
+    var model = twoPanes()
+    #expect(model.dropTarget(for: 1, x: 625, y: 400, in: screen) == DropTarget(pane: 1, zone: .stack, frame: Rect(x: 250, y: 0, width: 750, height: 800)))
+    #expect(model.dropTarget(for: 2, x: 625, y: 400, in: screen) == nil)
+    #expect(model.dropTarget(for: 1, x: 950, y: 400, in: screen) == DropTarget(pane: 1, zone: .edge(.right), frame: Rect(x: 625, y: 0, width: 375, height: 800)))
+    #expect(model.dropTarget(for: 1, x: 125, y: 780, in: screen) == nil)
+    #expect(model.dropTarget(for: 2, x: 625, y: 750, in: screen)?.zone == .edge(.down))
+    model.focus(2)
+    model.toggleZoom()
+    #expect(model.dropTarget(for: 1, x: 625, y: 400, in: screen) == nil)
+}
+
+@Test func droppingOnAnEdgeSplitsThePaneSideBySide() throws {
+    var model = twoPanes()
+    let left = try #require(model.dropTarget(for: 1, x: 300, y: 400, in: screen))
+    try model.drop(1, on: left)
+    #expect(model.panes.map(\.windows) == [[], [1], [2, 3]])
+    guard case .split(let row) = model.root else { Issue.record("root should be a split"); return }
+    #expect(row.fractions == [0.25, 0.375, 0.375])
+    #expect(model.windowFrames(in: screen)[1] == left.frame)
+    #expect(model.focusedWindow == 1)
+
+    let below = try #require(model.dropTarget(for: 2, x: 800, y: 750, in: screen))
+    try model.drop(2, on: below)
+    #expect(model.panes.map(\.windows) == [[], [1], [3], [2]])
+    #expect(model.windowFrames(in: screen)[2] == below.frame)
+
+    let stack = try #require(model.dropTarget(for: 2, x: 437, y: 400, in: screen))
+    try model.drop(2, on: stack)
+    #expect(model.panes.map(\.windows) == [[], [2, 1], [3], []])
+}

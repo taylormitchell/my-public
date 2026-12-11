@@ -321,8 +321,27 @@ public enum ModelError: Error, Equatable {
     }
 }
 
+public enum DropZone: Equatable {
+    case stack
+    case edge(Direction)
+
+    public var name: String {
+        switch self {
+        case .stack: return "stack"
+        case .edge(let side): return side.rawValue
+        }
+    }
+}
+
+public struct DropTarget: Equatable {
+    public var pane: PaneID
+    public var zone: DropZone
+    public var frame: Rect
+}
+
 public struct Model: Codable, Equatable {
     public static let minFraction = 0.05
+    public static let dropEdge = 0.25
 
     public private(set) var workspaces: [Workspace]
     public private(set) var current: WorkspaceID = 0
@@ -600,12 +619,12 @@ public struct Model: Codable, Equatable {
     }
 
     @discardableResult
-    public mutating func split(pane id: PaneID, axis: Axis) throws -> PaneID {
+    public mutating func split(pane id: PaneID, axis: Axis, before: Bool = false) throws -> PaneID {
         guard let path = path(of: id) else { throw ModelError.unknownPane(id) }
         let created = makePane()
         zoomedPane = nil
         root.update(at: path[...]) { node in
-            node = .split(Split(axis: axis, children: [node, .pane(created)], fractions: [0.5, 0.5]))
+            node = .split(Split(axis: axis, children: before ? [.pane(created), node] : [node, .pane(created)], fractions: [0.5, 0.5]))
         }
         root = root.normalized()
         return created.id
@@ -759,6 +778,39 @@ public struct Model: Codable, Equatable {
         let position = (coordinate - origin) / extent
         edges[index] = min(max(position, edges[index - 1] + Self.minFraction), edges[index + 1] - Self.minFraction)
         try? setFractions(at: path, (0..<split.children.count).map { edges[$0 + 1] - edges[$0] })
+    }
+
+    public func dropTarget(for window: WindowID, x: Double, y: Double, in screen: Rect) -> DropTarget? {
+        guard zoomedPane == nil, let (pane, rect) = root.paneRects(in: screen).first(where: { $0.rect.contains(x: x, y: y) }) else { return nil }
+        let own = pane.id == paneID(containing: window)
+        let distances: [(side: Direction, distance: Double)] = [
+            (.left, (x - rect.x) / rect.width), (.right, (rect.maxX - x) / rect.width),
+            (.up, (y - rect.y) / rect.height), (.down, (rect.maxY - y) / rect.height),
+        ]
+        guard let nearest = distances.min(by: { $0.distance < $1.distance }), nearest.distance < Self.dropEdge else {
+            return own ? nil : DropTarget(pane: pane.id, zone: .stack, frame: rect.rounded())
+        }
+        guard !own || pane.windows != [window] else { return nil }
+        var half = rect
+        switch nearest.side {
+        case .left: half.width /= 2
+        case .right: half.width /= 2; half.x += half.width
+        case .up: half.height /= 2
+        case .down: half.height /= 2; half.y += half.height
+        }
+        return DropTarget(pane: pane.id, zone: .edge(nearest.side), frame: half.rounded())
+    }
+
+    public mutating func drop(_ window: WindowID, on target: DropTarget) throws {
+        switch target.zone {
+        case .stack:
+            try assign(windows: [window], to: target.pane)
+        case .edge(let side):
+            try managed(window)
+            let created = try split(pane: target.pane, axis: side.axis, before: !side.isForward)
+            try assign(windows: [window], to: created)
+        }
+        focus(window)
     }
 
     public func dividers(in screen: Rect) -> [SplitDivider] {
