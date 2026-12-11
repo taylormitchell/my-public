@@ -155,11 +155,11 @@
     ]
   },
   "ios": {
-    "ranAt": "2026-12-10T09:44:15.292Z",
+    "ranAt": "2026-12-11T14:49:27.420Z",
     "host": "my-macbook",
-    "changeset": 20071,
-    "commit": "396f22279b",
-    "inputs": "cf16374a22f04966",
+    "changeset": 21120,
+    "commit": "56f49bee1f",
+    "inputs": "e055d1bfd9dc5ef3",
     "results": [
       {
         "client": "ios",
@@ -174,14 +174,13 @@
       {
         "client": "ios",
         "subject": "tree:view-texts",
-        "status": "diff",
-        "diff": "--- expected design/parity/trees/ios/view-texts.txt\n+++ actual ios\n@@ -13,3 +13,4 @@\n - item (click)\n - item\n - item\n+- item\n"
+        "status": "ok"
       },
       {
         "client": "ios",
         "subject": "tree:view-grouped-texts",
         "status": "diff",
-        "diff": "--- expected design/parity/trees/ios/view-grouped-texts.txt\n+++ actual ios\n@@ -12,3 +12,4 @@\n - item (click)\n   - disclosure [state:closed] (toggle)\n - item\n+- item\n"
+        "diff": "--- expected design/parity/trees/ios/view-grouped-texts.txt\n+++ actual ios\n@@ -7,8 +7,8 @@\n   - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:blocked type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n - item (click)\n   - disclosure [state:closed] (toggle)\n - item\n+- item\n"
       },
       {
         "client": "ios",
@@ -191,12 +190,14 @@
       {
         "client": "ios",
         "subject": "tree:palette",
-        "status": "ok"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/palette.txt\n+++ actual ios\n@@ -3,15 +3,12 @@\n - item\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:active type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n   - glyph [state:ready type:todo] (todo.toggle)\n   - chip [kind:overdue] (click)\n   - chip [kind:overdue]\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n   - disclosure [state:closed] (toggle)\n"
       },
       {
         "client": "ios",
         "subject": "tree:palette-typed",
-        "status": "ok"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/palette-typed.txt\n+++ actual ios\n@@ -3,15 +3,12 @@\n - item\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:active type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n   - glyph [state:ready type:todo] (todo.toggle)\n   - chip [kind:overdue] (click)\n   - chip [kind:overdue]\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n   - disclosure [state:closed] (toggle)\n"
       },
       {
         "client": "ios",
@@ -211,8 +212,8 @@
       {
         "client": "ios",
         "subject": "tree:draft-enter",
-        "status": "error",
-        "error": "Error: the ParityStories suite wrote no /tmp/ori-parity-trees/ios-raw/draft-enter.txt (exit 1)\n    at ios (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:487:38)\n    at tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at iosTrees (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:89:24)"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/draft-enter.txt\n+++ actual ios\n@@ -5,15 +5,12 @@\n - item\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:active type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n   - glyph [state:ready type:todo] (todo.toggle)\n   - chip [kind:overdue] (click)\n   - chip [kind:overdue]\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n   - disclosure [state:closed] (toggle)\n"
       }
     ]
   }
