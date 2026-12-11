@@ -3,11 +3,11 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { createOriClient, type OriClient } from "../../src/sdk/client";
-import { createOriApplication, type OriApplication } from "../../src/server/app";
-import { createRunningClients } from "../../src/server/clients";
-import { ORI_CLIENT_HEADER } from "../../src/shared/changes";
-import { todayLocalDate } from "../../src/shared/todo";
+import { createOriClient, type OriClient } from "@my/ori/sdk/client";
+import { createOriApplication, type OriApplication } from "@my/ori/server/app";
+import { createRunningClients } from "@my/ori/server/clients";
+import { ORI_CLIENT_HEADER } from "@my/ori/shared/changes";
+import { todayLocalDate } from "@my/ori/shared/todo";
 
 const root = process.env.MOCK_WORKSPACE ?? join(tmpdir(), "ori-workbench/my");
 const options = { throwOnError: true as const };
