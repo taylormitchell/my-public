@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, poll, settled, test, type Locator, type Page } from "./fixtures";
+import { expect, poll, settled, test, type Locator, type Page, type Route } from "./fixtures";
 import { addressFromLocation, addressUrl } from "../../shared/address";
 import { todayLocalDate } from "../../shared/todo";
 import { api, textItemRow, entryRow, menuItem, newFolder, openHeaderMenu, openRowMenu, options, paths, redo, rowWithText, search, selectRow, tapAction, texts, undo } from "./helpers";
@@ -360,18 +360,21 @@ test.describe("todo fields", () => {
         const response = await route.fetch();
         await route.fulfill({ response, json: { ...await response.json(), opencodeServers: ["test"] } });
       });
-      await page.route("**/api/list", async (route) => {
+      const titled = async (route: Route, pick: (body: any) => Array<{ path: string; assignee?: { title?: string | null } | null }>) => {
         const response = await route.fetch();
-        const body = await response.json() as { entries?: Array<Record<string, unknown> & { path: string; assignee?: Record<string, unknown> | null }> };
-        for (const entry of body.entries ?? []) if (entry.path === assigned.path && entry.assignee) entry.assignee.title = "Demo session";
-        console.log("DEBUGR list", JSON.stringify((body.entries ?? []).filter((e) => e.path === assigned.path).map((e) => e.assignee)).slice(0, 300));
+        const body = await response.json();
+        for (const entry of pick(body)) if (entry.path === assigned.path && entry.assignee) entry.assignee.title = "Demo session";
         await route.fulfill({ response, json: body });
-      });
+      };
+      await page.route("**/api/list", (route) => titled(route, (body) => body.entries ?? []));
+      await page.route("**/api/live", (route) => titled(route, (body) => body.items ?? []));
+      await page.route("**/api/get", (route) => titled(route, (body) => [body]));
       const sent: unknown[] = [];
       await page.route("**/api/opencode/message-agent", async (route) => {
         sent.push(route.request().postDataJSON());
         await route.fulfill({ json: { item: await api.todo.get({ path: unassigned.path }, options), serverId: "test", sessionId: "ses_new", uri: "opencode://session/ses_new", assigned: true } });
       });
+      page.on("response", async (r) => { if (!r.url().includes("/api/")) return; const t = await r.text().catch(() => ""); if (t.includes("has-an-agent") && t.includes("ses_aaaaaaaaaaaa")) console.log("DEBUGR resp", r.url().replace(/.*\/api/, ""), t.includes("Demo session")); });
       await page.goto(addressUrl(dir.path));
       const agentItems = /^(Agent|Message agent…|Start agent…|Assign agent…|Link agent session…|Session details…|Copy agent title|Clear assignee)/;
 
@@ -394,11 +397,9 @@ test.describe("todo fields", () => {
       await expect(form.locator(".agent-target-name")).toHaveText("New session");
       const send = form.getByRole("button", { name: "Send", exact: true });
       await expect(send).toBeEnabled();
-      const reloaded = page.waitForResponse((response) => response.url().endsWith("/api/list"));
       await send.click();
       await expect(form).toHaveCount(0);
       await poll(() => sent).toEqual([{ path: unassigned.path, text: "", target: { kind: "new", serverId: "test" } }]);
-      await reloaded;
 
       const assignedRow = entryRow(page, assigned.path);
       await page.locator(".row-with-actions [data-row-key]").first().focus();
@@ -411,14 +412,9 @@ test.describe("todo fields", () => {
       await expect(results.filter({ hasText: /^Clear assignee$/ })).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(assignedRow.locator("[data-row-key]").first()).toBeFocused();
-      console.log("DEBUGR active", await page.evaluate(() => { const a = document.activeElement; return a?.getAttribute("data-row-key") + " | " + (a?.closest("[data-path]")?.getAttribute("data-path") ?? "") + " | " + document.querySelectorAll("[aria-selected=true],[data-selected=true]").length; }));
-      const t0 = Date.now();
-      await poll(async () => {
-        await page.keyboard.press("y");
-        await page.keyboard.press("a");
-        return page.evaluate(() => (window as unknown as { copied?: string }).copied);
-      }, { timeout: 20000 }).toBe("Demo session");
-      console.log("DEBUGR took", Date.now() - t0);
+      await page.keyboard.press("y");
+      await page.keyboard.press("a");
+      await poll(() => page.evaluate(() => (window as unknown as { copied?: string }).copied)).toBe("Demo session");
       await page.keyboard.press("a");
       await page.keyboard.press("m");
       await expect(page.getByRole("dialog", { name: "Has an agent" })).toBeVisible();
