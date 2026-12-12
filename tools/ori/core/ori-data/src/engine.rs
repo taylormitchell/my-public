@@ -89,17 +89,9 @@ fn read_settings(root: &Path) -> Result<Settings> {
     })
 }
 
-/// Everything git ignores when the workspace is its repository's root, as anchored patterns: asked of git, so nested `.gitignore` files and `.git/info/exclude` apply, as in TypeScript's `ignore-policy.ts`.
+/// Everything git ignores when the workspace is its repository root, as anchored patterns: asked of git, so nested `.gitignore` files and `.git/info/exclude` apply, as in TypeScript's `ignore-policy.ts`. A workspace Tide syncs (it holds a `.tide-id`) asks `tide ignored` instead.
 fn git_ignored_patterns(root: &Path) -> Vec<String> {
-    let run = |args: &[&str]| {
-        let output = std::process::Command::new("git").arg("-C").arg(root).args(args).output().ok()?;
-        output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
-    };
-    let Some(top) = run(&["rev-parse", "--show-toplevel"]) else { return Vec::new() };
-    if Path::new(top.trim()) != root {
-        return Vec::new();
-    }
-    let listed = run(&["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]).unwrap_or_default();
+    let listed = tide_ignored(root).or_else(|| git_ignored(root)).unwrap_or_default();
     listed
         .split('\0')
         .filter(|path| !path.is_empty())
@@ -111,6 +103,29 @@ fn git_ignored_patterns(root: &Path) -> Vec<String> {
             pattern
         }))
         .collect()
+}
+
+fn tide_ignored(root: &Path) -> Option<String> {
+    if !root.join(".tide-id").exists() {
+        return None;
+    }
+    let home = std::env::var_os("HOME").map(|home| Path::new(&home).join(".local/bin/tide"));
+    home.into_iter().chain([PathBuf::from("tide")]).find_map(|tide| {
+        let output = std::process::Command::new(tide).args(["ignored", "-z", "--dir"]).arg(root).output().ok()?;
+        output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    })
+}
+
+fn git_ignored(root: &Path) -> Option<String> {
+    let run = |args: &[&str]| {
+        let output = std::process::Command::new("git").arg("-C").arg(root).args(args).output().ok()?;
+        output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    };
+    let top = run(&["rev-parse", "--show-toplevel"])?;
+    if Path::new(top.trim()) != root {
+        return None;
+    }
+    run(&["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"])
 }
 
 pub(crate) struct Backed {

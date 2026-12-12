@@ -120,8 +120,8 @@ impl Engine {
 
     /// Reads the given changed paths again (and their ancestors), as a change feed or Ori's own writes report them.
     pub fn index_refresh(&self, paths: &[String]) -> Result<IndexStatus> {
-        // Asking git what it ignores takes tens of milliseconds, so only a change to what it reads asks again.
-        if paths.iter().any(|path| path.ends_with(".gitignore") || path == ".ori/settings.json" || path.ends_with(".git/info/exclude")) {
+        // Asking git or tide what it ignores takes tens of milliseconds, so only a change to what they read asks again.
+        if paths.iter().any(|path| path.ends_with(".gitignore") || path.ends_with(".tideignore") || path == ".ori/settings.json" || path.ends_with(".git/info/exclude")) {
             self.reload_settings();
         }
         self.with_index(|index| index.refresh(self, paths))
