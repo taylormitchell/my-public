@@ -44,7 +44,7 @@ interface RustListing {
   hiddenPaths: string[];
   filteredPaths: string[];
   group?: unknown;
-  notices?: string[];
+  notices: string[];
 }
 
 /** The read routes the Rust engine answers; the engine's items get the live session details laid over them here. */
@@ -104,7 +104,7 @@ export function createRustReadHandlers({ host, hydrate, hydrateItems, hydrateCom
         hiddenPaths: listing.hiddenPaths,
         filteredPaths: listing.filteredPaths,
         ...(listing.group ? { group: listing.group } : {}),
-        ...(listing.notices?.length ? { notices: listing.notices } : {}),
+        notices: listing.notices,
       };
     }),
     "/get": handle(OriItemPathInputSchema, async ({ path }) => {
@@ -130,7 +130,7 @@ export function createRustReadHandlers({ host, hydrate, hydrateItems, hydrateCom
         items: results,
         hiddenPaths: listing.hiddenPaths,
         filteredPaths: listing.filteredPaths,
-        ...(listing.notices?.length ? { notices: listing.notices } : {}),
+        notices: listing.notices,
       };
     }),
     "/query/evaluate": handle(OriQueryEvaluateInputSchema, async (input) => {

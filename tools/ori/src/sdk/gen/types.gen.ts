@@ -4896,7 +4896,7 @@ export type OriQueryGetResponses = {
         }>;
         hiddenPaths: Array<string>;
         filteredPaths: Array<string>;
-        notices?: Array<string>;
+        notices: Array<string>;
     };
 };
 
@@ -5485,7 +5485,7 @@ export type OriListResponses = {
                 [key: string]: string;
             };
         };
-        notices?: Array<string>;
+        notices: Array<string>;
     };
 };
 

@@ -22160,7 +22160,8 @@
                     "display",
                     "items",
                     "hiddenPaths",
-                    "filteredPaths"
+                    "filteredPaths",
+                    "notices"
                   ]
                 }
               }
@@ -25327,7 +25328,8 @@
                     "display",
                     "hiddenPaths",
                     "filteredPaths",
-                    "truncated"
+                    "truncated",
+                    "notices"
                   ]
                 }
               }

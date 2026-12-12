@@ -566,7 +566,7 @@ export const OriDirectorySchema = z.object({
   /** The entries sorted by the listing's saved group field, when it saves one that is not a named grouping (Attention, Agent, Status, Type, Parent), which clients arrange themselves. */
   group: OriListingGroupsSchema.optional(),
   /** What the saved view asks that this engine cannot do yet, such as a field a newer version added; it shows as a notice instead of an error. */
-  notices: z.array(z.string()).optional(),
+  notices: z.array(z.string()),
 });
 
 export const OriDocumentChangeSchema = z.object({
@@ -614,7 +614,7 @@ export const OriQueryResultSchema = z.object({
   hiddenPaths: z.array(z.string()),
   filteredPaths: z.array(z.string()),
   /** What the saved query asks that this engine cannot do yet; see the directory listing's notices. */
-  notices: z.array(z.string()).optional(),
+  notices: z.array(z.string()),
 });
 
 export const OriFacetsInputSchema = z.object({
