@@ -219,6 +219,15 @@ fn outliner_editing() {
     run.check("another client's edit appears", run.texts().iter().any(|text| text == "Fresh row, edited elsewhere"), format!("after {seen:.0} ms, rows {:?}", run.texts()));
     run.check("the focused row keeps its unsaved text through the reload", focused == Some(("Short note (draft)".into(), 18)), format!("{focused:?}"));
 
+    // Fast Enters at the end of a row: each blank commits in order below it, and focus stays on the newest draft (EDT-09).
+    run.click("Short note (draft)", 18);
+    for _ in 0..4 { run.rt.key(rune::KeyEvent { key: Key::Enter, mods: NONE }); run.rt.frame(0.0); }
+    run.settle();
+    let (i, tab) = (run.index("Short note (draft)"), run.rt.state.tab());
+    let after: Vec<(String, bool)> = tab.lines[i + 1..(i + 5).min(tab.lines.len())].iter().map(|line| (line.edit.text.clone(), line.edit.focused)).collect();
+    let in_place = after.len() == 4 && after.iter().all(|(text, _)| text.is_empty()) && after.iter().map(|(_, focused)| *focused).eq([false, false, false, true]);
+    run.check("fast Enters leave the blanks in place below the row, focus on the last", in_place, format!("rows {:?}", run.texts()));
+
     println!("\nkey to committed frame, ms (calls run on the worker):");
     for (label, ms) in &run.times { println!("  {ms:7.1}  {label}"); }
     println!("\ncalls on the worker, ms:");

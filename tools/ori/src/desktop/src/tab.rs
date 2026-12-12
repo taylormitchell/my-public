@@ -481,11 +481,13 @@ impl Tab {
         let mut old: Vec<Line> = std::mem::take(&mut self.lines);
         let drafts: Vec<Line> = old.extract_if(.., |line| line.draft.is_some()).collect();
         let mut old: HashMap<String, Line> = old.into_iter().rev().map(|line| (line.row.key.clone(), line)).collect();
+        // A created draft's line is taken over by its entry's row with its uid, so the drafts beside it keep their place (EDT-09).
+        let created: HashMap<String, String> = old.values().filter(|line| line.row.key.starts_with("draft:")).map(|line| (line.row.path.clone(), line.row.key.clone())).collect();
         let at: HashMap<&str, usize> = nodes.iter().enumerate().filter_map(|(i, node)| Some((node.key.as_deref()?, i))).collect();
         for row in built.rows {
             if !row.path.is_empty() && self.removing.contains(&row.path) { continue; }
             let node = at.get(row.key.as_str()).copied();
-            let mut line = match old.remove(&row.key) {
+            let mut line = match old.remove(&row.key).or_else(|| old.remove(created.get(&row.path)?)) {
                 Some(mut line) => {
                     if !line.edit.focused && line.pending == 0 && line.edit.text == line.saved && line.saved != row.text {
                         line.edit.replace_text(row.text.clone());

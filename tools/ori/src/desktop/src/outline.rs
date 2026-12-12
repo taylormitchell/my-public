@@ -129,7 +129,8 @@ impl Tab {
             if let (Ok(_), Some(blank)) = (&path, &replaced) { s.unmark_removing(blank); }
             match path {
                 Ok(path) => match s.line_mut(uid) {
-                    Some(line) => { line.draft = None; rekey(&mut line.row, &path); }
+                    // It keeps its `draft:` key until a build lists the entry and takes the line over (`apply_built`).
+                    Some(line) => { line.draft = None; line.row.path = path; }
                     None => s.mark_removing(&path),
                 },
                 Err(error) => {
