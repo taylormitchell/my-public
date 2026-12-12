@@ -15,6 +15,7 @@ struct OriDetailsSheet: View {
     @State private var pending: [DetailsRoute]
     @State private var failure: String?
     @State private var messaging = false
+    @State private var linksOpen = false
 
     /// `field` is a field name, or two joined by `/` (`schedule/reminder`) to push both, once the form has loaded.
     init(path: String, field: String?) {
@@ -112,7 +113,9 @@ struct OriDetailsSheet: View {
     }
 
     @ViewBuilder private func row(_ field: TodoField, _ todo: TodoDetail) -> some View {
-        if let value = field.value(of: todo) {
+        if field == .links {
+            linksRow(todo)
+        } else if let value = field.value(of: todo) {
             NavigationLink(value: DetailsRoute.field(field)) {
                 if field == .schedule || field == .reminder {
                     LabeledContent {
@@ -135,6 +138,35 @@ struct OriDetailsSheet: View {
                 if let clearing = field.clearing {
                     Button(role: .destructive) { clear(clearing) } label: { Label("Clear", systemImage: "xmark") }
                 }
+            }
+        }
+    }
+
+    /// The Links field: a collapsed line of titles, and one tappable row per link when open.
+    private func linksRow(_ todo: TodoDetail) -> some View {
+        DisclosureGroup(isExpanded: $linksOpen) {
+            ForEach(todo.fieldLinks, id: \.link) { link in
+                Button { if let url = URL(string: link.open) { UIApplication.shared.open(url) } } label: {
+                    Text(link.label).foregroundStyle(link.open.isEmpty ? Color.primary : Color.accentColor)
+                }
+                .disabled(link.open.isEmpty)
+            }
+            NavigationLink(value: DetailsRoute.field(.links)) { Label("Edit links", systemImage: "pencil") }
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                FieldBadge(symbol: TodoField.links.symbol, color: TodoField.links.color)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(TodoField.links.title)
+                    if !linksOpen {
+                        Text(todo.fieldLinks.map(\.label).joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("details-links")
+        .swipeActions {
+            if let clearing = TodoField.links.clearing {
+                Button(role: .destructive) { clear(clearing) } label: { Label("Clear", systemImage: "xmark") }
             }
         }
     }
@@ -220,7 +252,7 @@ struct OriDetailsSheet: View {
             case .url:
                 TextFieldEditor(field: .url, initial: field.value(of: todo) ?? "") { try await apply(["url": $0.map(PatchValue.string) ?? .null]) }
             case .links:
-                TextFieldEditor(field: .links, initial: field.value(of: todo) ?? "") { text in
+                TextFieldEditor(field: .links, initial: field.editable(of: todo) ?? "") { text in
                     try await apply(["links": .strings((text ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })])
                 }
             case .status, .assignee:

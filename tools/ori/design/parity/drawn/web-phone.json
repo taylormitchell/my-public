@@ -955,6 +955,64 @@
       "Item search": {},
       "Placement intent": {}
     },
+    "todo-links": {
+      "Main area": {},
+      "Glyph": {
+        "type": [
+          "todo"
+        ],
+        "state": [
+          "ready"
+        ]
+      },
+      "Page": {
+        "kind": [
+          "todo"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "empty"
+        ]
+      },
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "todo-links-expanded": {
+      "Main area": {},
+      "Glyph": {
+        "type": [
+          "todo"
+        ],
+        "state": [
+          "ready"
+        ]
+      },
+      "Page": {
+        "kind": [
+          "todo"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "empty"
+        ]
+      },
+      "Item search": {},
+      "Placement intent": {}
+    },
     "markdown-table": {
       "Main area": {},
       "Page": {

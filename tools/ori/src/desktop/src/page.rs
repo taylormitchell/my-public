@@ -32,6 +32,8 @@ pub struct Spec {
     pub adding_field: Option<(String, String)>,
     /// Whether the header's metadata drawer is flipped from its default: open on a todo, closed on a folder (web's seam).
     pub metadata_flipped: bool,
+    /// The Links fields opened to one row per link, by field row key (web's `expandedMetadataFields`).
+    pub open_fields: BTreeSet<String>,
     /// Show hidden items (`H`), which carries over to the pages the tab opens next, as web's `showHidden`.
     pub show_hidden: bool,
     /// The headings zoomed into, outermost first (NAV-07): the page shows the innermost one's section.
@@ -60,7 +62,7 @@ impl Spec {
         }
         json!({
             "mode": "page", "path": self.path, "today": self.today, "layout": self.layout,
-            "expandedRows": expanded, "revealedCollections": self.revealed, "collapsedHeadings": self.collapsed_headings,
+            "expandedRows": expanded, "expandedMetadataFields": self.open_fields, "revealedCollections": self.revealed, "collapsedHeadings": self.collapsed_headings,
             "groupings": groupings, "todoProperties": true,
             "addingField": self.adding_field.as_ref().map(|(base, name)| json!({ "base": base, "name": name })),
             "scoped": true, "crossedSymlink": false, "selectionActive": false, "selectionRowKeys": [], "showHidden": self.show_hidden, "zoomStack": self.zoom,
@@ -116,7 +118,7 @@ pub enum Kind {
     CommentsOlder,
     /// A field of a todo or folder (`item`), with its value as the row shows it.
     Field { name: String, label: String, value: String, item: Value },
-    FieldValue { label: String, value: String },
+    FieldValue { label: String, value: String, open: String },
     Detail { label: String, value: String },
     Ghost,
     Preview,
@@ -395,7 +397,12 @@ fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Ro
             let item = store.resolve(&raw["item"], given).unwrap_or_default();
             Kind::Field { label: string("label"), value: crate::fields::display(&name, &item), name, item }
         }
-        "field-value" => Kind::FieldValue { label: string("label"), value: string("value") },
+        "field-value" if raw["name"] == "links" => {
+            let item = store.resolve(&raw["item"], given).unwrap_or_default();
+            let link = ori_view::field_link(&string("value"), &item["sessionLinks"].as_array().into_iter().flatten().filter_map(|link| Some((link["uri"].as_str()?, link["title"].as_str().unwrap_or_default()))).collect::<Vec<_>>());
+            Kind::FieldValue { label: string("label"), value: link.label, open: link.open }
+        }
+        "field-value" => Kind::FieldValue { label: string("label"), value: string("value"), open: String::new() },
         "detail" => Kind::Detail { label: string("label"), value: string("value") },
         "ghost" => { row.directory = string("directoryPath"); Kind::Ghost }
         "preview" => Kind::Preview,

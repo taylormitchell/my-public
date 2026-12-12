@@ -32,6 +32,7 @@ pub use screen::{Action, Component, Node, Place};
 pub use store::Store;
 pub use files::{file_kind, parse_delimited, FileKind, Viewer};
 pub use dates::status_label;
+pub use fields::{field_link, field_links, short_url, FieldLink};
 pub use quick_schedule::{next_monday, quick_schedule, quick_schedule_hint};
 pub use dates::format_calendar_date;
 #[cfg(not(target_arch = "wasm32"))]

@@ -1,0 +1,35 @@
+- sidebar-toggle (toggle)
+- item-search (search)
+- draft (create)
+- favourites
+  - favourite [path:home] (item.open)
+  - favourite [path:views/Open%20todos] (item.open)
+- main-area
+  - pane
+    - tab (select)
+    - history
+    - history
+    - location
+    - header-menu (menu)
+    - page [kind:todo state:ideal]
+      - glyph [state:ready type:todo] (todo.toggle)
+      - identity-line
+      - field [name:status] (menu)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - field [name:links] (edit)
+        - gutter
+          - add-control (create)
+          - drag-handle (menu)
+      - metadata-drawer [place:page state:open] (toggle)
+      - contents [kind:entries state:empty]
+- gutter
+  - add-control (create)
+  - drag-handle (menu)
+- gutter
+  - add-control (create)
+  - drag-handle (menu)
+- gutter
+  - add-control (create)
+  - drag-handle (menu)

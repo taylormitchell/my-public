@@ -26,7 +26,7 @@ export type Component = {
 /** One step of a story, the same for every client, each of which carries it out with its own input (`runWebSteps`, `desktopScript`, `ParityStories.swift`). A title names a row. */
 export type Step =
   | { hover: string } | { edit: string } | { expand: string } | { fold: string } | { add: string } | { rightClick: string } | { select: string } | { shiftClick: string }
-  | { keys: string[] } | { type: string } | { openComments: true } | { closeMetadata: true } | { toast: true };
+  | { keys: string[] } | { type: string } | { openComments: true } | { expandLinks: true } | { closeMetadata: true } | { toast: true };
 export type Story = {
   id: string;
   title: string;
@@ -95,6 +95,9 @@ export async function runWebSteps(page: Page, steps: Step[], phone = false): Pro
     } else if ("add" in step) {
       await row(step.add).locator(".row").first().hover().catch(() => {});
       await row(step.add).locator("[data-component~='add-control']").first().click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    } else if ("expandLinks" in step) {
+      await page.getByRole("button", { name: "Expand links" }).first().click({ timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(400);
     } else if ("closeMetadata" in step) {
       await page.locator(".todo-properties > .drawer-seam").first().click({ timeout: 3000 }).catch(() => {});
@@ -170,6 +173,12 @@ export function runDesktop(binary: string, story: Story, api: string, out: strin
     else if ("fold" in step) { const id = uid(step.fold); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `fold:${id}` }, 1); }
     else if ("edit" in step) { const id = uid(step.edit); at({ type: "click", key: `f:${id}` }, 0.6); }
     else if ("add" in step) { const id = uid(step.add); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `add:${id}` }, 1); }
+    else if ("expandLinks" in step) {
+      const pass = run(["--tree", `${dir}/links.json`, "--scene", "settled", "--settle"]);
+      const toggle = (JSON.parse(readFileSync(`${dir}/links.json`, "utf8")).elements as DesktopElement[]).find((e) => e.key?.startsWith("toggle:") && e.key.endsWith(":links"))?.key;
+      if (!toggle) throw new Error(`${story.id}: the macOS app shows no Links toggle\n${pass.stderr.toString()}`);
+      at({ type: "click", key: toggle }, 1);
+    }
     else if ("keys" in step) for (const name of step.keys) at(key(name));
     else if ("type" in step) at({ type: "type", text: step.type }, 0.2 + step.type.length * 0.035);
     else throw new Error(`${story.id}: the macOS app cannot carry out ${JSON.stringify(step)} yet; give the story a desktop.scene`);

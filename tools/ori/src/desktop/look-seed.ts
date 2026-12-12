@@ -21,8 +21,14 @@ export const agentSessions: Record<string, [string, string]> = {
 };
 
 export type Answered = Record<string, unknown> & { title?: string };
+const linkedSessions: Record<string, string> = { ses_look: "Look session", ses_venue: "Review the venue quotes" };
 export const withSessions = (items: Answered[]) => {
   for (const item of items) {
+    const links = ((item.frontmatter as { links?: string[] } | undefined)?.links ?? []).flatMap((uri) => {
+      const id = /^opencode:\/\/session\/(ses_\w+)$/.exec(uri)?.[1];
+      return id && linkedSessions[id] ? [{ uri, target: { kind: "opencode-session", sessionId: id }, title: linkedSessions[id], session: { availability: "available", state: "idle", activity: "Idle", serverId: "look" } }] : [];
+    });
+    if (links.length) item.sessionLinks = links;
     const found = agentSessions[item.title ?? ""];
     if (!found) continue;
     const [state, activity] = found;
@@ -94,6 +100,7 @@ export async function buildLookSeed(root: string) {
       review: { ask: "Check the deposit terms", url: "https://example.com/terms" }, blocked: { reason: "Waiting for the council permit" },
       url: "https://example.com/venue", links: ["https://example.com/pr/7", "home/notes.md"], next: "Phone the hall on Monday", position: "end",
     }, options);
+    await ori.todo.create({ parentPath: "showcase", title: "Plan the offsite", links: ["opencode://session/ses_look", "opencode://session/ses_venue", "https://example.com/pr/7"], position: "end" }, options);
     await ori.comments.add({ path: venue.path, summary: "Deposit is refundable", body: "Until 30 days before the date." }, options);
     await ori.comments.add({ path: venue.path, summary: "Go with the lakeside hall", body: "", tag: "decision" }, options);
     // A Markdown file with a wide table (FIL-10, the `markdown-table` story), and a comment on its folder with a table of its own.

@@ -1497,6 +1497,118 @@
       "Comments": {},
       "Placement intent": {}
     },
+    "todo-links": {
+      "Sidebar toggle": {},
+      "Item search": {},
+      "Draft": {},
+      "Favourites": {},
+      "Favourite": {},
+      "Main area": {},
+      "Pane": {},
+      "Tab": {},
+      "History": {},
+      "Location": {},
+      "Header menu": {},
+      "Page": {
+        "kind": [
+          "todo"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Identity line": {},
+      "Field": {
+        "name": [
+          "links",
+          "status"
+        ]
+      },
+      "Gutter": {},
+      "Add control": {},
+      "Drag handle": {},
+      "Metadata drawer": {
+        "place": [
+          "page"
+        ],
+        "state": [
+          "open"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "empty"
+        ]
+      },
+      "Placement intent": {}
+    },
+    "todo-links-expanded": {
+      "Sidebar toggle": {},
+      "Item search": {},
+      "Draft": {},
+      "Favourites": {},
+      "Favourite": {},
+      "Main area": {},
+      "Pane": {},
+      "Tab": {},
+      "History": {},
+      "Location": {},
+      "Header menu": {},
+      "Page": {
+        "kind": [
+          "todo"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Identity line": {},
+      "Field": {
+        "name": [
+          "links",
+          "status"
+        ]
+      },
+      "Gutter": {},
+      "Add control": {},
+      "Drag handle": {},
+      "Metadata drawer": {
+        "place": [
+          "page"
+        ],
+        "state": [
+          "open"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "empty"
+        ]
+      },
+      "Placement intent": {}
+    },
     "markdown-table": {
       "Sidebar toggle": {},
       "Item search": {},
@@ -3005,7 +3117,6 @@
           "todo"
         ]
       },
-      "Focus": {},
       "Gutter": {},
       "Add control": {},
       "Drag handle": {},
@@ -3034,7 +3145,13 @@
       },
       "Open control": {},
       "Disclosure": {},
+      "Focus": {},
       "Fold": {},
+      "Toast": {
+        "kind": [
+          "error"
+        ]
+      },
       "Placement intent": {}
     }
   }

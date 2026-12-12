@@ -1,10 +1,10 @@
 {
   "native": {
-    "ranAt": "2026-12-12T08:33:27.395Z",
+    "ranAt": "2026-12-12T17:49:56.710Z",
     "host": "my-macbook",
-    "changeset": 21390,
-    "commit": "64000e0839",
-    "inputs": "26b4cfb64992dbda",
+    "changeset": 21632,
+    "commit": "60bae484a5",
+    "inputs": "d7f76658b54b7226",
     "results": [
       {
         "client": "desktop",
@@ -93,6 +93,16 @@
       },
       {
         "client": "web-desktop",
+        "subject": "tree:markdown-table",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:markdown-table",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
         "subject": "tree:selection-three",
         "status": "ok"
       },
@@ -123,6 +133,26 @@
       },
       {
         "client": "web-desktop",
+        "subject": "tree:decision-hover",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:decision-hover",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:decision-expanded",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:decision-expanded",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
         "subject": "tree:draft-escape",
         "status": "ok"
       },
@@ -149,6 +179,87 @@
       {
         "client": "desktop",
         "subject": "tree:draft-enter-enter-escape",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:query-enter",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:query-enter",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:query-draft-heading-typing",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:query-draft-heading-typing",
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/desktop/query-draft-heading-typing.txt\n+++ actual desktop\n@@ -39,6 +39,10 @@\n             - drag-handle (menu)\n           - label [type:text]\n           - open-control (item.open)\n+        - item [placement:placed type:text] (edit)\n+          - gutter\n+            - drag-handle (menu)\n+          - label [type:text]\n         - item [path:views/Today/maybe.md placement:placed type:heading] (edit)\n           - gutter\n             - add-control (create)\n"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:query-draft-heading",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:query-draft-heading",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:query-draft-todo",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:query-draft-todo",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:query-dd-result",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:query-dd-result",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:query-dd-text",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:query-dd-text",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:query-dd-heading",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:query-dd-heading",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:today-remove",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:today-remove",
         "status": "ok"
       }
     ]

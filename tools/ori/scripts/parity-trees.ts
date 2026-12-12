@@ -292,6 +292,7 @@ function desktopTree(elements: Omit<El, "children">[]): Node[] {
       for (const c of el.children) build(c, parts);
       const field = parts.find((n) => n.component === "field");
       if (field) field.children.unshift(...parts.filter((n) => n !== field));
+      else if (parts.length) { const gutter = node("gutter"); gutter.children.push(...parts); into.push(gutter); return; }
       into.push(...(field ? [field] : parts));
       return;
     }

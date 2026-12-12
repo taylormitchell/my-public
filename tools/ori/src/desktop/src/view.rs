@@ -903,7 +903,15 @@ fn header(tab: &Tab, t: &Look) -> El {
                 head = head.child(field_line(&field.key, add.ml(-40.0), handle, field_row(tab, field, node, t)));
                 if let Some(bar) = field_drop_bar(tab, &field.key, 0, t).filter(|_| !field_marker_above(tab, &field.key)) { head = head.child(bar.ml(0.0)); }
             }
-            Kind::FieldValue { label, value } | Kind::Detail { label, value } => head = head.child(
+            Kind::FieldValue { label, value, open } => {
+                let at = At { id, uid: 0, row: Some(field), slot: field.key.clone() };
+                let (add, handle) = controls(node, &at, t);
+                let line = row().key(format!("hvalue:{}", field.key)).w_full().min_h(25.0).center_y()
+                    .child(text(label.clone()).font(look::SMALL).color(t.text_secondary).w(look::FIELD_LABEL_W))
+                    .child(value_text(value, open, t).grow(1.0).shrink().wrap());
+                head = head.child(field_line(&field.key, add.ml(-40.0), handle, line));
+            }
+            Kind::Detail { label, value } => head = head.child(
                 row().key(format!("hfield:{}", field.key)).w_full().min_h(25.0).center_y()
                     .child(text(label.clone()).font(look::SMALL).color(t.text_secondary).w(look::FIELD_LABEL_W))
                     .child(text(value.clone()).font(look::BODY).color(t.text).grow(1.0).shrink().wrap()),
@@ -974,10 +982,12 @@ fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
     let linked = !placeholder && saving.is_none() && ((name == "url" && fields::short_url(&shown).is_some()) || name == "links");
     if linked && name == "url" {
         value_el = link_text(fields::short_url(&shown).unwrap_or_default(), shown.clone(), t).key(anchor.clone()).grow(1.0).shrink().px(8.0).py(2.0).wrap();
+    } else if linked && field.expanded {
+        value_el = el().key(anchor.clone()).grow(1.0).shrink();
     } else if linked {
-        value_el = shown.lines().enumerate().fold(row().key(anchor.clone()).grow(1.0).shrink().px(8.0).py(2.0).flex_wrap(), |parts, (n, link)| {
+        value_el = ori_view::field_links(item).iter().enumerate().fold(row().key(anchor.clone()).grow(1.0).shrink().px(8.0).py(2.0).flex_wrap(), |parts, (n, link)| {
             let parts = if n > 0 { parts.child(text(", ").font(look::BODY).color(t.text)) } else { parts };
-            parts.child(match fields::short_url(link) { Some(short) => link_text(short, link.to_owned(), t), None => text(link.to_owned()).font(look::BODY).color(t.text) })
+            parts.child(value_text(&link.label, &link.open, t))
         });
     } else if name == "assignee" && !placeholder {
         let note = item["assignee"]["session"]["activity"].as_str().filter(|activity| !activity.is_empty());
@@ -988,6 +998,11 @@ fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
     let mut line = row().key(format!("hfield:{}", field.key)).w_full().min_h(25.0).center_y().hover_group_pointer();
     line = line.child(text(label.clone()).font(look::SMALL).color(t.text_secondary).w(look::FIELD_LABEL_W - 8.0)).child(value_el);
     if name == "description" && !placeholder { line = line.child(icon(&look::CHEVRON, 13.0).color(t.faint).mr(4.0)); }
+    if linked && name == "links" {
+        let key = field.key.clone();
+        line = line.child(pressable(row().key(format!("toggle:{id}:{}", field.key)).size(25.0, 25.0).center().radius(5.0).hover_fill(t.hover)
+            .child(icon(&look::CHEVRON, 13.0).color(t.faint).icon_rotation(if field.expanded { std::f32::consts::FRAC_PI_2 } else { 0.0 })), "toggle", on(id, move |tab| tab.toggle_field(&key))));
+    }
     if let Some(action) = node.action.as_ref().filter(|_| press(node, &at).is_some()) { line = line.child(action_marker(action.verb(), None)); }
     line = reporting(line, Some(node), &["format"]);
     if todo && name == "blocked" {
@@ -1004,6 +1019,11 @@ fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
             .child(icon(&look::CLOSE, 12.0).color(t.text_secondary)), "clear", on(id, move |tab| tab.clear_field(&key, &path, &name))));
     }
     line
+}
+
+/// A field value's text, a link that opens `open` when it has an address.
+fn value_text(value: &str, open: &str, t: &Look) -> El {
+    if open.is_empty() { text(value.to_owned()).font(look::BODY).color(t.text) } else { link_text(value.to_owned(), open.to_owned(), t) }
 }
 
 /// Accent text that opens `url` in the browser when pressed.
@@ -1411,7 +1431,9 @@ fn other_row(id: TabId, entry: &Line, node: &Part, t: &Look) -> El {
                 .on_press(move |s: &mut State| s.open_comment(id, path.clone(), None))
         }
         Kind::CommentsOlder => row_wrap(secondary(format!("{count} older")), label),
-        Kind::Field { label: name, value, .. } | Kind::FieldValue { label: name, value } | Kind::Detail { label: name, value } => row_wrap(
+        Kind::FieldValue { label: name, value, open } => row_wrap(
+            row().child(secondary(name.clone()).w(look::FIELD_LABEL_W)).child(value_text(value, open, t).grow(1.0).shrink().wrap()), label),
+        Kind::Field { label: name, value, .. } | Kind::Detail { label: name, value } => row_wrap(
             row().child(secondary(name.clone()).w(look::FIELD_LABEL_W)).child(text(value.clone()).font(look::BODY).color(t.text).grow(1.0).shrink().wrap()), label),
         Kind::Ghost => drawn(row_wrap(
             row().gap(GLYPH_GAP).center_y().child(row().w(GLYPH_W).center().child(icon(&look::PLUS, 14.0).color(t.faint))).child(secondary(node.label.clone().unwrap_or_default()).color(t.faint)), 0.0).min_h(25.0), node, &at, t),

@@ -59,12 +59,7 @@ fn reminder_label(at: &str) -> String {
     chrono::DateTime::parse_from_rfc3339(at).map(|at| at.with_timezone(&chrono::Local).format("%b %-d, %-I:%M %p").to_string()).unwrap_or_else(|_| at.to_owned())
 }
 
-/// A web address as a link shows it (web's `shortUrl`): without the scheme and `www.`, and the bare host for `/`; None for anything but http and https.
-pub fn short_url(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
-    let rest = rest.strip_prefix("www.").unwrap_or(rest);
-    Some(rest.strip_suffix('/').filter(|rest| !rest.contains('/') && !rest.contains('?') && !rest.contains('#')).unwrap_or(rest).to_owned())
-}
+pub use ori_view::short_url;
 
 /// The blocker control beside a Blocked field's reason, as web desktop's `BlockedField`: the todo it waits on, or a prompt
 /// to choose one.
@@ -91,7 +86,7 @@ pub fn display(name: &str, item: &Value) -> String {
         "review" => value["ask"].as_str().map(str::to_owned).unwrap_or_else(|| string(value)),
         "blocked" => string(&value["reason"]),
         "assignee" => item["assignee"]["title"].as_str().filter(|title| !title.is_empty()).map(str::to_owned).unwrap_or_else(|| field_text(value)),
-        "links" => value.as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("\n"),
+        "links" => ori_view::field_links(item).into_iter().map(|link| link.label).collect::<Vec<_>>().join("\n"),
         _ => field_text(value),
     }
 }
@@ -103,7 +98,7 @@ fn initial(name: &str, item: &Value) -> Vec<String> {
         "reminder" => vec![value["at"].as_str().map(local_time).unwrap_or_default()],
         "review" => vec![value["ask"].as_str().map(str::to_owned).unwrap_or_else(|| string(value))],
         "blocked" => vec![string(&value["reason"])],
-        "links" => vec![display(name, item)],
+        "links" => vec![value.as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")],
         _ => vec![string(value)],
     }
 }

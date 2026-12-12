@@ -229,6 +229,28 @@
       }
     },
     {
+      "id": "todo-links",
+      "title": "A todo's page with two session links and a web link in its Links field, collapsed",
+      "page": "showcase/plan-the-offsite",
+      "steps": [],
+      "ios": {
+        "skip": "The iOS test host has no OpenCode server, so session links have no titles to draw"
+      }
+    },
+    {
+      "id": "todo-links-expanded",
+      "title": "The same page with the Links field expanded to one row per link",
+      "page": "showcase/plan-the-offsite",
+      "steps": [
+        {
+          "expandLinks": true
+        }
+      ],
+      "ios": {
+        "skip": "The iOS test host has no OpenCode server, and its Details sheet lists links without a collapsed state"
+      }
+    },
+    {
       "id": "markdown-table",
       "title": "A Markdown file page with a wide table: alignment, inline code, a link and bold text in cells (FIL-10)",
       "page": "showcase/Budget.md",

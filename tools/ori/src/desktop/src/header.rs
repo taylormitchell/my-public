@@ -174,6 +174,12 @@ impl Tab {
         if self.header.item["type"] == "todo" { let path = self.spec.path.clone(); self.toggle_item_metadata(&path) } else { self.spec.metadata_flipped = !self.spec.metadata_flipped; }
     }
 
+    /// Opens or closes a Links field to one row per link.
+    pub fn toggle_field(&mut self, key: &str) {
+        if !self.spec.open_fields.remove(key) { self.spec.open_fields.insert(key.to_owned()); }
+        self.reload();
+    }
+
     /// Opens or closes one todo's metadata, which every client and every place that todo shows follows.
     pub fn toggle_item_metadata(&mut self, path: &str) {
         let expanded = self.collapsed_metadata.remove(path);

@@ -234,10 +234,16 @@ enum TodoField: String, CaseIterable, Hashable {
         case .next: return fm["next"]?.string
         case .url: return fm["url"]?.string
         case .links:
-            guard case .array(let links)? = fm["links"] else { return nil }
-            return links.compactMap(\.string).joined(separator: "\n").trimmed
+            return todo.fieldLinks.map(\.label).joined(separator: "\n").trimmed
         case .assignee: return todo.assignee?.label
         }
+    }
+
+    /// What the editor starts with: the links as stored, one per line.
+    func editable(of todo: TodoDetail) -> String? {
+        guard self == .links else { return value(of: todo) }
+        guard case .array(let links)? = todo.item.frontmatter["links"] else { return nil }
+        return links.compactMap(\.string).joined(separator: "\n").trimmed
     }
 
     /// The patch that takes the value away; nil for Status, which a todo always has.

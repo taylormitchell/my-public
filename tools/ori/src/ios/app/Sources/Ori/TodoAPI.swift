@@ -1,4 +1,5 @@
 import Foundation
+import OriEngine
 
 /// A value in a todo patch or comment request, where `null` clears a field and is different from leaving it out.
 enum PatchValue: Encodable {
@@ -50,17 +51,25 @@ struct OriAssigneeDetail: Decodable, Hashable {
 
 /// A todo as the Details sheet and the page header read it: the listed item plus what only `/get` carries about its blocker and assignee.
 struct TodoDetail: Decodable, Hashable {
-    private enum Keys: String, CodingKey { case blocker, assignee }
+    private enum Keys: String, CodingKey { case blocker, assignee, sessionLinks }
 
     let item: OriItem
     let blocker: OriBlocker?
     let assignee: OriAssigneeDetail?
+    let sessionLinks: [OriAssigneeDetail]
 
     init(from decoder: Decoder) throws {
         item = try OriItem(from: decoder)
         let c = try decoder.container(keyedBy: Keys.self)
         blocker = try c.decodeIfPresent(OriBlocker.self, forKey: .blocker)
         assignee = try c.decodeIfPresent(OriAssigneeDetail.self, forKey: .assignee)
+        sessionLinks = try c.decodeIfPresent([OriAssigneeDetail].self, forKey: .sessionLinks) ?? []
+    }
+
+    /// The Links field's links as the field shows and opens them: sessions by their live title (`ori-view`'s `field_links`).
+    var fieldLinks: [FieldLink] {
+        guard case .array(let links)? = item.frontmatter["links"] else { return [] }
+        return OriEngine.fieldLinks(links: links.compactMap(\.string), sessions: sessionLinks.map { LinkMetadata(key: $0.uri, value: $0.title ?? "") })
     }
 
     var path: String { item.path }

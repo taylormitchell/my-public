@@ -145,6 +145,21 @@ pub fn link_file_text(uri: String, metadata: Vec<LinkMetadata>) -> String {
 }
 
 #[derive(uniffi::Record)]
+pub struct FieldLink {
+    pub link: String,
+    pub label: String,
+    pub kind: String,
+    pub open: String,
+}
+
+/// The links of a Links field as the field shows and opens them (`ori-view`'s `field_links`); `sessions` pairs each session's address with its live title.
+#[uniffi::export]
+pub fn field_links(links: Vec<String>, sessions: Vec<LinkMetadata>) -> Vec<FieldLink> {
+    let sessions: Vec<(&str, &str)> = sessions.iter().map(|session| (session.key.as_str(), session.value.as_str())).collect();
+    links.iter().map(|link| ori_view::field_link(link, &sessions)).map(|link| FieldLink { link: link.link, label: link.label, kind: link.kind.into(), open: link.open }).collect()
+}
+
+#[derive(uniffi::Record)]
 pub struct LinkedItem {
     pub uri: String,
     pub target: Option<LinkTarget>,

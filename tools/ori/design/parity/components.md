@@ -24,6 +24,8 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 - `todo-page` (`home/plan-the-trip`): A todo's page with its metadata drawer, entries and comments
 - `todo-fields` (`errands/renew-the-permit`): A todo's page with a repeating schedule, a blocked reason and a URL
 - `todo-page-full` (`showcase/book-the-venue`): A todo's page with every field set and two comments
+- `todo-links` (`showcase/plan-the-offsite`): A todo's page with two session links and a web link in its Links field, collapsed
+- `todo-links-expanded` (`showcase/plan-the-offsite`): The same page with the Links field expanded to one row per link
 - `markdown-table` (`showcase/Budget.md`): A Markdown file page with a wide table: alignment, inline code, a link and bold text in cells (FIL-10)
 - `selection` (`home`): Two rows selected in a folder
 - `selection-three` (`home`): Three todos selected in a folder, the selection pill showing
