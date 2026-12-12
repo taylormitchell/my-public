@@ -103,24 +103,24 @@ function ItemScreenRow({ row, node }: { row: ItemRow; node: Node }) {
       {caret !== null ? (
         <RenameField item={item} path={row.symlink && !todo ? row.entryPath : item.path} editKey={row.key} caret={caret} className="rename-field" point={draftInsertion(row, "below")} firstChild={firstChild} />
       ) : desktop ? (
-        <div className="item-main desktop-main">
+        <div className="item-main item-line desktop-main">
           <Parts nodes={of("label")} row={row} owner={node} />
-          {standing.length ? <span className="item-meta"><Parts nodes={standing} row={row} owner={node} /></span> : null}
-          {quiet.length || of("open-control").length ? (
-            <span className="row-hover">
-              {quiet.length ? <span className="quiet-chips"><Parts nodes={quiet} row={row} owner={node} /></span> : null}
+          {standing.length || quiet.length || of("open-control").length ? (
+            <span className="row-end">
+              {quiet.length ? <span className="row-hover"><span className="quiet-chips"><Parts nodes={quiet} row={row} owner={node} /></span></span> : null}
+              {standing.length ? <span className="item-meta"><Parts nodes={standing} row={row} owner={node} /></span> : null}
               <Parts nodes={of("open-control")} row={row} owner={node} />
             </span>
           ) : null}
         </div>
       ) : todo ? (
-        <div className="item-main todo-main">
+        <div className="item-main item-line todo-main">
           <button type="button" className="todo-open" aria-label={`Open ${displayTitle(item)}`} onClick={open} />
           <Parts nodes={of("label")} row={row} owner={node} />
           {standing.length ? <span className="item-meta"><Parts nodes={standing} row={row} owner={node} /></span> : null}
         </div>
       ) : (
-        <button type="button" className="item-main" onClick={open}>
+        <button type="button" className="item-main item-line" onClick={open}>
           <Parts nodes={of("label")} row={row} owner={node} />
           {standing.length ? <span className="item-meta"><Parts nodes={standing} row={row} owner={node} /></span> : null}
         </button>

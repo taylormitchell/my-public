@@ -61,7 +61,7 @@
             - drag-handle (menu)
           - glyph [state:ready type:todo] (todo.toggle)
           - label [type:todo] (rename)
-          - chip [format:absolute kind:overdue place:after-label presence:standing]
+          - chip [format:absolute kind:overdue place:end presence:standing]
           - open-control (item.open)
           - disclosure (toggle)
         - item [path:home/plan-the-trip placement:placed type:todo] (item.open)

@@ -37,12 +37,11 @@ const shotPath = (client: string, id: string) => `${outDir}/${client}/${id}.png`
 
 /**
  * Where a standing chip sits (PRE-04): `after-label` when it starts no further from its title's start than the title's text can
- * reach (each character at most 0.75 em, then a 16 px gap), else `apart`. Measured from the title's start and text, not its box,
- * because a title field that fills the row (as the macOS app's did before this check) puts its box's end right before a chip drawn
- * at the row's end.
+ * reach (each character at most 0.75 em, then a 16 px gap), else `end`, the column at the row's end. Measured from the title's start
+ * and text, not its box, so a title box that fills the row reads the same as one as wide as its words.
  */
 const PLACE = { em: 0.75, gap: 16 };
-const chipPlace = (chipLeft: number, labelLeft: number, text: string, size: number) => (chipLeft - labelLeft <= text.length * size * PLACE.em + PLACE.gap ? "after-label" : "apart");
+const chipPlace = (chipLeft: number, labelLeft: number, text: string, size: number) => (chipLeft - labelLeft <= text.length * size * PLACE.em + PLACE.gap ? "after-label" : "end");
 
 const node = (component: string, variants: Record<string, string> = {}, action = ""): Node => ({ component, variants, action, children: [] });
 
@@ -183,10 +182,10 @@ async function webTree(s: Story, client: "web-desktop" | "web-phone", shared?: {
             walk(child.shadowRoot ?? child, into);
           } else if (ids.length) {
             const variants = Object.fromEntries((child.getAttribute("data-variant") ?? "").split(/\s+/).filter((t) => t.includes(":")).map((t) => [t.slice(0, t.indexOf(":")), t.slice(t.indexOf(":") + 1)]));
-            // A standing chip follows its row's title (PRE-04); one drawn apart from it, at the row's end, is a diff.
+            // A standing chip sits at its row's end (PRE-04); one drawn right after the title is a diff.
             if (ids[0] === "chip" && variants.presence === "standing") {
               const label = child.closest("[data-component~='item']")?.querySelector("[data-component~='label']");
-              if (label) variants.place = child.getBoundingClientRect().left - label.getBoundingClientRect().left <= (label.textContent ?? "").length * parseFloat(getComputedStyle(label).fontSize) * place.em + place.gap ? "after-label" : "apart";
+              if (label) variants.place = child.getBoundingClientRect().left - label.getBoundingClientRect().left <= (label.textContent ?? "").length * parseFloat(getComputedStyle(label).fontSize) * place.em + place.gap ? "after-label" : "end";
             }
             const out: Out = { component: ids[0]!, variants, action: actionOf(child), children: [] };
             // An element that is several components nests the rest as children with no text.

@@ -10,7 +10,7 @@ This document owns the shared presentation rules that carry meaning: glyphs, lab
 
 **PRE-03 Labels.** A row's label follows one rule in every client. Todos show their title, falling back to the directory name. Folders and named files show their exact name, extension included. A symlink to a todo shows its target's title; any other symlink shows its own name. A heading link shows the live heading text, a session link the live session title (AGT labels), and other link entries their filename; each falls back to the filename when live details are unavailable. Texts show their rendered text. An inline item link shows its target's glyph and label, or its last path segment when it does not resolve. Why: ORI-03, ORI-129.
 
-**PRE-04 Chips.** This contract owns every chip (glossary: Chip). After its label, as width allows, a row shows:
+**PRE-04 Chips.** This contract owns every chip (glossary: Chip). In a column at the row's end, a row shows:
 
 - schedule: the relative date with a repeat marker, red when overdue;
 - blocked: the reason or the todo it waits on;
@@ -22,7 +22,7 @@ This document owns the shared presentation rules that carry meaning: glyphs, lab
 - symlink: where the target lives;
 - parent: a query result's home.
 
-A todo's reminder and calendar events are never chips. Standing chips always show: an error, a reply, an overdue schedule, and a review ask unless the checkbox already shows Your move, where the ask is quiet. Every other chip is quiet: with a pointer it shows only while the row is hovered, beside the Open control, in a cluster that floats over the end of the row's last line, so hovering never adds a line or moves another row. Chips truncate before the label. Why: ORI-72, ORI-104, ORI-111, ORI-112, ORI-143, ORI-157, ORI-170.
+A todo's reminder and calendar events are never chips. Standing chips always show: an error, a reply, an overdue schedule, and a review ask unless the checkbox already shows Your move, where the ask is quiet. Every other chip is quiet: with a pointer it shows only while the row is hovered, left of the standing chips, floating over the end of the label, so hovering never adds a line or moves anything on the row. The chips and the Open control line up at the row's end whatever the label's length, and a long label truncates before them, never wrapping under them. Why: ORI-72, ORI-104, ORI-111, ORI-112, ORI-143, ORI-157, ORI-170, ORI-206.
 
 **PRE-05 Prose wraps.** Text wraps to the available width and is never silently cut off. A drawer field starts as a one-line preview ending in an ellipsis when cut, and wraps in full when expanded (DIS-12). A blank text shows as an empty row at least one line high, so it can be focused, selected, and dragged like any text. Why: ORI-36.
 

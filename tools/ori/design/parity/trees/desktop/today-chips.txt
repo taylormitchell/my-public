@@ -21,7 +21,7 @@
             - drag-handle (menu)
           - glyph [state:ready type:todo] (todo.toggle)
           - label [type:todo] (rename)
-          - chip [format:relative kind:overdue place:after-label presence:standing]
+          - chip [format:relative kind:overdue place:end presence:standing]
           - open-control (item.open)
           - disclosure (toggle)
         - item [path:chores/water-the-plants placement:result type:todo] (item.open)
@@ -30,7 +30,7 @@
             - drag-handle (menu)
           - glyph [state:ready type:todo] (todo.toggle)
           - label [type:todo] (rename)
-          - chip [format:relative kind:overdue place:after-label presence:standing]
+          - chip [format:relative kind:overdue place:end presence:standing]
           - open-control (item.open)
           - disclosure (toggle)
         - item [path:views/Today/work-on-the-puzzle.md placement:placed type:text] (edit)

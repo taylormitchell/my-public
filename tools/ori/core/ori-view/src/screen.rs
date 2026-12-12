@@ -547,8 +547,9 @@ impl Screen<'_> {
 
     fn chip(&self, key: &str, index: usize, chip: &Chip, pressable: bool) -> Node {
         let mut node = Node::new(Component::Chip).with("kind", chip_kind(chip)).with("presence", if chip.standing { "standing" } else { "quiet" });
+        // PRE-04: chips sit in a column at the row's end, and the label truncates before them.
         if chip.standing {
-            node = node.with("place", "after-label");
+            node = node.with("place", "end");
         } else {
             node.reveal = Some("hover".into());
         }
@@ -665,7 +666,7 @@ mod tests {
         - drag-handle (menu)
       - glyph [state:ready type:todo] (todo.toggle)
       - label [type:todo] (rename)
-      - chip [format:absolute kind:overdue place:after-label presence:standing]
+      - chip [format:absolute kind:overdue place:end presence:standing]
       - open-control (item.open)
       - disclosure (toggle)
   - comments (toggle)
@@ -694,7 +695,7 @@ mod tests {
     - item [path:home/call-the-plumber placement:placed type:todo] (item.open)
       - glyph [state:blocked type:todo] (todo.toggle)
       - label [type:todo] (item.open)
-      - chip [format:absolute kind:overdue place:after-label presence:standing]
+      - chip [format:absolute kind:overdue place:end presence:standing]
       - disclosure (toggle)
     - item [path:home/receipts placement:placed type:folder] (item.open)
       - disclosure (toggle)

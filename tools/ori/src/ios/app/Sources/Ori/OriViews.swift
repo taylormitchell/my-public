@@ -278,8 +278,9 @@ private struct ItemRowView: View {
                         Text(item.label)
                             .lineLimit(2)
                             .foregroundStyle(dimmed ? .secondary : .primary)
-                        ForEach(Array(line.trailing.enumerated()), id: \.offset) { if let chip = $1.chip { PhoneChip(chip: chip, identifier: $1.identifier(label: item.label)) } }
+                        // PRE-04: the chips sit in a column at the row's end, and the title truncates before them.
                         Spacer(minLength: 0)
+                        ForEach(Array(line.trailing.enumerated()), id: \.offset) { if let chip = $1.chip { PhoneChip(chip: chip, identifier: $1.identifier(label: item.label)).fixedSize() } }
                     }
                     .frame(minHeight: 32)
                     .contentShape(Rectangle())

@@ -1254,7 +1254,7 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
         let (edit_key, key_key, blur_key) = (field.clone(), field.clone(), field.clone());
         let nav = if Some(i) == shown.focused { shown.nav.clone().unwrap_or_default() } else { Nav::default() };
         let styled = line.styled.get(&line.edit.text, markdown::scope_of(&line.row), false, false, t);
-        // An item's title is as wide as its words, so its chips follow them as on the web; a text row edits wherever it is pressed.
+        // An item's title is as wide as its words, so a click beside it opens (INT-15); a text row edits wherever it is pressed.
         let input = text_input(&line.edit, font).key(field.clone()).shrink().color(if dim { t.text_secondary } else { t.text });
         let input = if titled { input.min_w(24.0) } else { input.grow(1.0) };
         let input = match &line.draft { Some(draft) => input.placeholder(crate::creation::placeholder(&draft.kind), t.faint), None => input };
@@ -1266,7 +1266,7 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
             })
     } else {
         let text = text(label.and_then(|label| label.text.clone()).unwrap_or_else(|| line.row.text.clone())).key(field.clone()).font(font).color(t.text).shrink().max_lines(1);
-        let text = if titled { text } else { text.grow(1.0) };
+        let text = if titled { text.truncate().min_w(0.0) } else { text.grow(1.0) };
         match label.and_then(|label| press(label, &at)) { Some(press) => give(text, press, &at, t), None => text }
     };
     let disclosure = if let Some(fold) = part(node, Component::Fold) {
@@ -1298,15 +1298,14 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
     let chips = |reveal: bool| node.children.iter().filter(|part| is(part, Component::Chip)).enumerate().filter(move |(_, part)| part.reveal.is_some() == reveal);
     let open = part(node, Component::OpenControl);
     if titled && !comment {
-        // Standing chips follow the title's words, as web's `.item-meta`.
-        for (n, chip) in chips(false) { item = item.child(row_chip(chip, n, &at, t).map_or_else(el, |chip| chip.ml(6.0))); }
-        // The quiet chips and the Open control show together while the row is hovered (PRE-04).
-        let mut hover = row().gap(4.0).ml(8.0).center_y().group_opacity(0.0, 1.0);
-        if hovered { for (n, chip) in chips(true) { hover = hover.child(row_chip(chip, n, &at, t).unwrap_or_else(el)); } }
-        if let Some(open) = open { hover = hover.child(drawn(open_control(t).key(format!("open:{uid}")), open, &at, t)); }
-        item = item.child(hover);
+        // PRE-04: the chips and the Open control sit in a column at the row's end and the title truncates before them; the quiet chips
+        // and the Open control show while the row is hovered, and the Open control keeps its place when hidden, so the column holds still.
+        let mut end = row().gap(4.0).ml(8.0).center_y();
+        if hovered { for (n, chip) in chips(true) { end = end.child(row_chip(chip, n, &at, t).unwrap_or_else(el)); } }
+        for (n, chip) in chips(false) { end = end.child(row_chip(chip, n, &at, t).unwrap_or_else(el)); }
+        if let Some(open) = open { end = end.child(drawn(open_control(t).key(format!("open:{uid}")), open, &at, t).group_opacity(0.0, 1.0)); }
+        item = item.child(el().grow(1.0)).child(end);
     }
-    if titled { item = item.child(el().grow(1.0)); }
     if let Some(open) = open.filter(|_| !titled) {
         // Web's pill is absolute at the row's right edge, so it takes no width from the text.
         item = item.child(el().w(0.0).h(ROW_H).child(drawn(open_control(t).key(format!("open:{uid}")).absolute(-78.0, (ROW_H - 22.0) / 2.0), open, &at, t)));
