@@ -36,9 +36,7 @@ pub use dates::format_calendar_date;
 #[cfg(not(target_arch = "wasm32"))]
 pub use dates::schedule_summary;
 
-/// Markdown source styling for editors (`markdown::tokens`), shared by the clients that style raw Markdown as it is typed.
-/// Native builds only until the web takes it through a wasm export, so the committed wasm stays as it is until then.
-#[cfg(not(target_arch = "wasm32"))]
+/// Markdown for clients: source styling for editors (`markdown::tokens`), and the split around tables that rendered Markdown draws from (`markdown::split_tables`).
 pub mod markdown;
 
 #[derive(Default)]
@@ -325,6 +323,12 @@ mod wasm {
     #[wasm_bindgen(js_name = parseDelimited)]
     pub fn parse_delimited(text: &str, delimiter: char) -> String {
         serde_json::to_string(&super::parse_delimited(text, delimiter)).unwrap_or_default()
+    }
+
+    /// A Markdown document split around its tables (`markdown::split_tables`), as JSON.
+    #[wasm_bindgen(js_name = markdownBlocks)]
+    pub fn markdown_blocks(text: &str) -> String {
+        serde_json::to_string(&super::markdown::split_tables(text)).unwrap_or_default()
     }
 
     #[wasm_bindgen(js_name = itemStates)]

@@ -99,6 +99,112 @@ pub fn resolve(file: &str, target: &Target) -> Option<String> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Align {
+    Left,
+    Center,
+    Right,
+}
+
+/// A run of a Markdown document for a client that renders it: rendered Markdown draws its text as it does any Markdown and
+/// its tables from the cells here, so every client finds the same tables (FIL-10).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Block {
+    /// Markdown with no table in it, as written; `start..end` is its source.
+    Text { start: usize, end: usize, text: String },
+    /// A GFM pipe table: each column's alignment, then the header's and each body row's cells as inline Markdown, every
+    /// row with one cell per column.
+    Table { start: usize, end: usize, align: Vec<Option<Align>>, header: Vec<String>, rows: Vec<Vec<String>> },
+}
+
+/// `text` split around its GFM pipe tables, outside code blocks and frontmatter. Runs of only blank lines are left out.
+pub fn split_tables(text: &str) -> Vec<Block> {
+    let all: Vec<(usize, usize)> = lines(text).collect();
+    let line_of = |n: usize| &text[all[n].0..all[n].1];
+    let mut out = Vec::new();
+    let mut text_start = 0;
+    let mut n = if line_of(0).trim_end() == "---" { (1..all.len()).find(|n| line_of(*n).trim_end() == "---").map_or(0, |close| close + 1) } else { 0 };
+    let mut fence: Option<(u8, usize)> = None;
+    let flush = |out: &mut Vec<Block>, start: usize, end: usize| {
+        if !text[start..end].trim().is_empty() { out.push(Block::Text { start, end, text: text[start..end].to_owned() }); }
+    };
+    while n < all.len() {
+        let line = line_of(n);
+        let rest = &line[indent(line)..];
+        if let Some((mark, len)) = fence {
+            let run = rest.bytes().take_while(|b| *b == mark).count();
+            if run >= len && rest[run..].trim().is_empty() { fence = None; }
+            n += 1;
+            continue;
+        }
+        if let Some((mark, len, _)) = fence_open(rest) {
+            fence = Some((mark, len));
+            n += 1;
+            continue;
+        }
+        let align = (n + 1 < all.len()).then(|| delimiter_row(line_of(n + 1))).flatten();
+        let header = cells(line);
+        let Some(align) = align.filter(|align| line.contains('|') && shallow(line) && header.len() == align.len()) else {
+            n += 1;
+            continue;
+        };
+        let mut end = n + 2;
+        while end < all.len() && line_of(end).contains('|') && shallow(line_of(end)) { end += 1; }
+        let width = align.len();
+        let rows = (n + 2..end).map(|row| {
+            let mut row = cells(line_of(row));
+            row.resize(width, String::new());
+            row
+        }).collect();
+        flush(&mut out, text_start, all[n].0);
+        out.push(Block::Table { start: all[n].0, end: all[end - 1].1, align, header, rows });
+        text_start = all.get(end).map_or(text.len(), |line| line.0);
+        n = end;
+    }
+    flush(&mut out, text_start, text.len());
+    out
+}
+
+/// Indented at most three spaces, so not a code block.
+fn shallow(line: &str) -> bool { line.len() - line.trim_start().len() <= 3 }
+
+/// A table row's cells, split on pipes that are not escaped, with `\|` read as a pipe.
+fn cells(line: &str) -> Vec<String> {
+    let line = line.trim();
+    let line = line.strip_prefix('|').unwrap_or(line);
+    let line = if line.ends_with('|') && !line.ends_with("\\|") { &line[..line.len() - 1] } else { line };
+    let mut out = Vec::new();
+    let mut cell = String::new();
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if chars.peek() == Some(&'|') => { cell.push('|'); chars.next(); }
+            '|' => out.push(std::mem::take(&mut cell).trim().to_owned()),
+            c => cell.push(c),
+        }
+    }
+    out.push(cell.trim().to_owned());
+    out
+}
+
+/// A table's delimiter row (`| :-- | --: |`): each column's alignment.
+fn delimiter_row(line: &str) -> Option<Vec<Option<Align>>> {
+    if !line.contains('|') || !shallow(line) { return None; }
+    cells(line).iter().map(|cell| {
+        let left = cell.starts_with(':');
+        let right = cell.ends_with(':') && cell.len() > 1;
+        let dashes = cell.trim_start_matches(':').trim_end_matches(':');
+        (!dashes.is_empty() && dashes.bytes().all(|b| b == b'-')).then_some(match (left, right) {
+            (true, true) => Some(Align::Center),
+            (true, false) => Some(Align::Left),
+            (false, true) => Some(Align::Right),
+            (false, false) => None,
+        })
+    }).collect()
+}
+
 fn push(out: &mut Vec<Token>, start: usize, end: usize, style: Style) {
     if start < end { out.push(Token { start, end, style }); }
 }
@@ -362,7 +468,8 @@ fn has_scheme(href: &str) -> bool {
     href.contains(':') && scheme.len() > 1 && scheme.starts_with(|c: char| c.is_ascii_alphabetic()) && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
 }
 
-fn target(destination: &str, scope: Scope) -> Target {
+/// What a link's destination opens: a workspace item, a path relative to its file, or an external address.
+pub fn target(destination: &str, scope: Scope) -> Target {
     let rooted = destination.strip_prefix("ori:/").or_else(|| destination.strip_prefix('/').filter(|rest| !rest.starts_with('/')));
     if let Some(rooted) = rooted {
         return Target::Item { path: decode(rooted.split('#').next().unwrap_or_default()).trim_end_matches('/').to_owned() };
@@ -433,6 +540,22 @@ mod tests {
             ("1.", "list"), ("`code`", "code"), ("`", "marker"), ("`", "marker"), ("*it*", "emphasis"), ("*", "marker"), ("*", "marker"),
             ("```rust", "fence"), ("fn main() {}", "code-block"), ("```", "fence"),
         ]));
+    }
+
+    #[test]
+    fn tables_split_from_the_text_around_them() {
+        let text = "# Plan\n\n| Name | Count | Note |\n|:-----|------:|:----:|\n| `a\\|b` | **2** | [x](https://x.y) |\n| c |\n\nAfter\n```\n| a | b |\n|---|---|\n```\n";
+        let blocks = split_tables(text);
+        assert_eq!(blocks.len(), 3);
+        assert_eq!(blocks[0], Block::Text { start: 0, end: 8, text: "# Plan\n\n".into() });
+        let Block::Table { start, end, align, header, rows } = &blocks[1] else { panic!("{blocks:?}") };
+        assert_eq!(&text[*start..*end], "| Name | Count | Note |\n|:-----|------:|:----:|\n| `a\\|b` | **2** | [x](https://x.y) |\n| c |");
+        assert_eq!(align, &vec![Some(Align::Left), Some(Align::Right), Some(Align::Center)]);
+        assert_eq!(header, &vec!["Name".to_owned(), "Count".into(), "Note".into()]);
+        assert_eq!(rows, &vec![vec!["`a|b`".to_owned(), "**2**".into(), "[x](https://x.y)".into()], vec!["c".to_owned(), String::new(), String::new()]]);
+        assert!(matches!(&blocks[2], Block::Text { text, .. } if text.starts_with("\nAfter\n```")));
+        assert_eq!(split_tables("a | b\n--- | ---\n").len(), 1);
+        assert!(matches!(split_tables("a | b\n---\n")[..], [Block::Text { .. }]));
     }
 
     #[test]

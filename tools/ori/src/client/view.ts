@@ -1,4 +1,4 @@
-import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
+import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, markdownBlocks as wasmMarkdownBlocks, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
 import { todayLocalDate, type TodoSchedule } from "../shared/todo";
 import { commentItem } from "./comments";
 import type { FieldBlockRow, FieldName, FieldRow, FieldState, FieldValueRow } from "./fields";
@@ -509,6 +509,16 @@ export function fileKind(name: string): FileKind {
 export function parseDelimited(text: string, delimiter: "," | "\t"): string[][] {
   ready();
   return JSON.parse(wasmParseDelimited(text, delimiter)) as string[][];
+}
+
+/** A Markdown document split around its GFM tables (`ori-view`'s `markdown::split_tables`, FIL-10): a table's cells are inline Markdown, one per column in every row. */
+export type MarkdownBlock =
+  | { kind: "text"; text: string }
+  | { kind: "table"; align: ("left" | "center" | "right" | null)[]; header: string[]; rows: string[][] };
+
+export function markdownBlocks(text: string): MarkdownBlock[] {
+  ready();
+  return JSON.parse(wasmMarkdownBlocks(text)) as MarkdownBlock[];
 }
 
 export function quickSchedule(schedule: TodoSchedule | undefined, action: QuickScheduleAction, today: string): TodoSchedule {

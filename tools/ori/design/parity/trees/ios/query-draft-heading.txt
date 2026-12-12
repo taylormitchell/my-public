@@ -1,0 +1,13 @@
+- location (click)
+- item
+- item
+  - glyph [state:ready type:todo] (todo.toggle)
+  - chip [kind:overdue] (click)
+  - chip [kind:overdue]
+- item
+  - glyph [state:ready type:todo] (todo.toggle)
+  - chip [kind:overdue] (click)
+  - chip [kind:overdue]
+- item
+- item (click)
+- item

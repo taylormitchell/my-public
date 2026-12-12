@@ -23,6 +23,7 @@ export const fileKind: (a: number, b: number, c: number) => void;
 export const groupingLabel: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const itemExpandable: (a: number, b: number, c: number) => void;
 export const itemStates: (a: number, b: number, c: number, d: number, e: number) => void;
+export const markdownBlocks: (a: number, b: number, c: number) => void;
 export const pageGroup: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const parseDelimited: (a: number, b: number, c: number, d: number) => void;
 export const phoneMenu: (a: number, b: number, c: number, d: number, e: number) => void;

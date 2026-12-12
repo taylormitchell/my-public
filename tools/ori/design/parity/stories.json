@@ -229,6 +229,12 @@
       }
     },
     {
+      "id": "markdown-table",
+      "title": "A Markdown file page with a wide table: alignment, inline code, a link and bold text in cells (FIL-10)",
+      "page": "showcase/Budget.md",
+      "steps": []
+    },
+    {
       "id": "selection",
       "title": "Two rows selected in a folder",
       "page": "home",

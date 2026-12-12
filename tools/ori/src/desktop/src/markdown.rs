@@ -2,7 +2,7 @@
 //! marks, code, quotes, lists, task boxes and links; this draws them with Rune's spans and line fills, colours fenced code
 //! with `rune_kit::syntax`, and finds the link or task box under a click.
 
-use ori_view::markdown::{self, Scope, Style, Target, Token};
+use ori_view::markdown::{self, Block, Scope, Style, Target, Token};
 use rune::tok::{self, Theme};
 use rune::{LineFill, Span, oklcha};
 use rune_kit::syntax::{SyntaxTheme, highlight};
@@ -27,6 +27,28 @@ pub enum Hit {
     Task { at: usize, checked: bool },
 }
 
+/// A run of rendered Markdown (FIL-10): text styled as a preview draws it, from byte `start` of the document, or a table's source.
+pub enum Piece {
+    Text { start: usize, text: String, styled: Styled },
+    Table(String),
+}
+
+/// `text` split around its tables (`markdown::split_tables`), each run of text styled with its markers hidden; `None` when it
+/// has no table, so it draws as one styled text.
+pub fn pieces(text: &str, t: &Theme) -> Option<Vec<Piece>> {
+    let blocks = if text.contains('|') { markdown::split_tables(text) } else { return None };
+    if !blocks.iter().any(|block| matches!(block, Block::Table { .. })) { return None; }
+    Some(blocks.into_iter().map(|block| match block {
+        Block::Text { start, text, .. } => {
+            let lead = text.len() - text.trim_start_matches(['\n', '\r']).len();
+            let text = text[lead..].trim_end().to_owned();
+            let styled = style(&text, Scope::Document, true, true, t, 0..text.len());
+            Piece::Text { start: start + lead, text, styled }
+        }
+        Block::Table { start, end, .. } => Piece::Table(text[start..end].to_owned()),
+    }).collect())
+}
+
 /// The last styling of one editor, kept while its text, appearance and window stay the same.
 ///
 /// Rune's cost per frame grows with the spans it is given, and styling every line of a long file on each keystroke takes
@@ -36,6 +58,7 @@ pub enum Hit {
 #[derive(Default)]
 pub struct Cache {
     styled: RefCell<Option<(String, bool, bool, (usize, usize), Rc<Styled>)>>,
+    pieces: RefCell<Option<(String, bool, Rc<Option<Vec<Piece>>>)>>,
     pub window: Cell<Option<(usize, usize)>>,
     pub viewport: Cell<Option<[f32; 4]>>,
     asked: Cell<Option<[f32; 5]>>,
@@ -61,6 +84,16 @@ impl Cache {
     }
 
     /// What the editor was last drawn with.
+    /// `pieces`, kept while the text and appearance stay the same.
+    pub fn pieces(&self, text: &str, t: &Theme) -> Rc<Option<Vec<Piece>>> {
+        let dark = is_dark(t);
+        let mut cached = self.pieces.borrow_mut();
+        if let Some((seen, was_dark, pieces)) = cached.as_ref() && *was_dark == dark && seen == text { return pieces.clone(); }
+        let pieces = Rc::new(pieces(text, t));
+        *cached = Some((text.to_owned(), dark, pieces.clone()));
+        pieces
+    }
+
     pub fn last(&self) -> Option<Rc<Styled>> { self.styled.borrow().as_ref().map(|(_, _, _, _, styled)| styled.clone()) }
 
     /// Whether `poll` should hit-test the viewport: it was drawn, and it moved or scrolled since the last time.
@@ -251,6 +284,14 @@ impl Tab {
             edit.insert("");
         } else {
             edit.insert(&format!("\n{next}"));
+        }
+    }
+
+    /// Follows a link in a rendered table's cell, read as a link in the file `base` (a preview's plain click).
+    pub fn open_href(&mut self, base: &str, href: &str) {
+        match resolve(base, &markdown::target(href, Scope::Document)) {
+            Some(path) => self.open_with(&path, Open::Here),
+            None => open_external(href),
         }
     }
 

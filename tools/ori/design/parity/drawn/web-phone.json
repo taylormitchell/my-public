@@ -955,6 +955,18 @@
       "Item search": {},
       "Placement intent": {}
     },
+    "markdown-table": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "file"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item search": {}
+    },
     "selection": {
       "Main area": {},
       "Page": {

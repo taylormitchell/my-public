@@ -1497,6 +1497,28 @@
       "Comments": {},
       "Placement intent": {}
     },
+    "markdown-table": {
+      "Sidebar toggle": {},
+      "Item search": {},
+      "Draft": {},
+      "Favourites": {},
+      "Favourite": {},
+      "Main area": {},
+      "Pane": {},
+      "Tab": {},
+      "History": {},
+      "Location": {},
+      "Header menu": {},
+      "Page": {
+        "kind": [
+          "file"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Identity line": {}
+    },
     "selection": {
       "Sidebar toggle": {},
       "Item search": {},

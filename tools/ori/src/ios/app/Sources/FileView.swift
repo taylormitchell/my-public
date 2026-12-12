@@ -49,14 +49,20 @@ struct FileView: View {
         a { color: #007aff; }
         @media (prefers-color-scheme: dark) { a { color: #0a84ff; } }
         img { max-width: 100%; }
-        table { border-collapse: collapse; } td, th { border: 1px solid rgba(127,127,127,0.4); padding: 4px 8px; }
+        .table { overflow-x: auto; margin: 1em 0; }
+        table { border-collapse: collapse; overflow-wrap: normal; } td, th { border: 1px solid rgba(127,127,127,0.4); padding: 4px 8px; }
+        th { background: rgba(127,127,127,0.16); white-space: nowrap; } tbody tr:nth-child(even) { background: rgba(127,127,127,0.07); }
         </style>
         <script>\(marked)</script></head><body><script>
-        let text = \(literal);
-        let front = text.match(/^---\\n([\\s\\S]*?)\\n---\\n?/);
-        if (front) text = text.slice(front[0].length);
+        const text = \(literal);
+        const blocks = \(MarkdownBody.blocksJSON(markdown));
+        const front = text.match(/^---\\n([\\s\\S]*?)\\n---\\n?/);
+        if (front && blocks[0] && !blocks[0].header.length) blocks[0].text = blocks[0].text.replace(front[0], "");
         if (front) { const pre = document.createElement("pre"); pre.className = "front"; pre.textContent = front[1]; document.body.append(pre); }
-        document.body.insertAdjacentHTML("beforeend", marked.parse(text));
+        const cell = (tag, block, text, i) => `<${tag}${block.align[i] ? ` style="text-align:${block.align[i]}"` : ""}>${marked.parseInline(text)}</${tag}>`;
+        const table = (block) => `<div class="table"><table><thead><tr>${block.header.map((text, i) => cell("th", block, text, i)).join("")}</tr></thead><tbody>${block.rows.map((row) => `<tr>${row.map((text, i) => cell("td", block, text, i)).join("")}</tr>`).join("")}</tbody></table></div>`;
+        // Tables are the Rust core's (`markdownBlocks`, FIL-10), so the phone finds the tables every client finds.
+        document.body.insertAdjacentHTML("beforeend", blocks.map((block) => block.header.length ? table(block) : marked.parse(block.text)).join(""));
         </script></body></html>
         """
     }

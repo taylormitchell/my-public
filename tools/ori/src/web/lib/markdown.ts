@@ -2,6 +2,7 @@ import { micromark } from "micromark";
 import { parse as parseYaml } from "yaml";
 import { addressUrl } from "../../shared/address";
 import { inlineItemLinkLabel, parseInlineItemLinks } from "../../shared/directory";
+import { markdownBlocks, type MarkdownBlock } from "../../client/view";
 import { activeBackend } from "./backend";
 
 export function escapeHtml(text: string): string {
@@ -26,44 +27,17 @@ function frontmatterHtml(source: string): string {
   return `<table class="md-props"><tbody>${rows.join("")}</tbody></table>`;
 }
 
-const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
-
-/** Splits a table line on pipes outside code spans; micromark has already rendered its inline text. */
-function tableCells(line: string): string[] {
-  const cells: string[] = [];
-  let cell = "";
-  let code = false;
-  const source = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
-  for (let index = 0; index < source.length; index++) {
-    if (source.startsWith("<code>", index)) code = true;
-    if (source.startsWith("</code>", index)) code = false;
-    if (source[index] === "\\" && source[index + 1] === "|") {
-      cell += "|";
-      index++;
-    } else if (source[index] === "|" && !code) {
-      cells.push(cell.trim());
-      cell = "";
-    } else {
-      cell += source[index];
-    }
-  }
-  return [...cells, cell.trim()];
+/** A cell's inline Markdown as HTML, without the paragraph micromark puts it in. */
+function inlineHtml(text: string): string {
+  return micromark(text).replace(/^<p>([\s\S]*)<\/p>\n?$/, "$1");
 }
 
-function tableHtml(lines: string[]): string {
-  const aligns = tableCells(lines[1]!).map((cell) => cell.startsWith(":") && cell.endsWith(":") ? "center" : cell.endsWith(":") ? "right" : cell.startsWith(":") ? "left" : null);
-  const cell = (tag: string, text: string, index: number) => `<${tag}${aligns[index] ? ` style="text-align:${aligns[index]}"` : ""}>${text}</${tag}>`;
-  const head = tableCells(lines[0]!).map((text, index) => cell("th", text, index)).join("");
-  const body = lines.slice(2).map((line) => `<tr>${aligns.map((_, index) => cell("td", tableCells(line)[index] ?? "", index)).join("")}</tr>`).join("");
-  return `<table><thead><tr>${head}</tr></thead>${body ? `<tbody>${body}</tbody>` : ""}</table>`;
-}
-
-function withTables(html: string): string {
-  return html.replace(/<p>((?:(?!<\/p>)[\s\S])*)<\/p>/g, (paragraph, text: string) => {
-    const lines = text.split("\n");
-    if (lines.length < 2 || !lines[0]!.includes("|") || !TABLE_DELIMITER.test(lines[1]!)) return paragraph;
-    return tableCells(lines[0]!).length === tableCells(lines[1]!).length ? tableHtml(lines) : paragraph;
-  });
+/** A table the core found (`markdownBlocks`, FIL-10), in a box that scrolls sideways when it is wider than the page. */
+function tableHtml(table: Extract<MarkdownBlock, { kind: "table" }>): string {
+  const cell = (tag: string, text: string, index: number) => `<${tag}${table.align[index] ? ` style="text-align:${table.align[index]}"` : ""}>${inlineHtml(text)}</${tag}>`;
+  const head = table.header.map((text, index) => cell("th", text, index)).join("");
+  const body = table.rows.map((row) => `<tr>${row.map((text, index) => cell("td", text, index)).join("")}</tr>`).join("");
+  return `<div class="md-table"><table><thead><tr>${head}</tr></thead>${body ? `<tbody>${body}</tbody>` : ""}</table></div>`;
 }
 
 function withTaskLists(html: string): string {
@@ -102,7 +76,7 @@ function withImages(html: string, file: string): string {
 export function renderMarkdown(text: string, file: string): string {
   const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
   if (match) return frontmatterHtml(match[1]!) + renderMarkdown(text.slice(match[0].length), file);
-  return withImages(withTaskLists(withTables(micromark(text))), file)
+  return withImages(withTaskLists(markdownBlocks(text).map((block) => block.kind === "text" ? micromark(block.text) : tableHtml(block)).join("")), file)
     .split(/(<pre[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>|<[^>]+>)/)
     .map((part) => {
       if (part.startsWith("<")) return part.replace(/^<a href="(https?:)/, '<a target="_blank" rel="noopener noreferrer" href="$1');

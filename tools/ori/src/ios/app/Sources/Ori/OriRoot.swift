@@ -1,4 +1,5 @@
 import SwiftUI
+import OriEngine
 
 enum OriRoute: Hashable {
     case page(String)
@@ -156,7 +157,9 @@ struct OriRoot: View {
         let parts = path.split(separator: "/").map(String.init)
         for index in parts.indices.dropLast() { nav.openPage(parts[...index].joined(separator: "/")) }
         var directory: ObjCBool = false
-        let isFile = FileManager.default.fileExists(atPath: Workspace.replicaRoot.appending(path: path).path, isDirectory: &directory) && !directory.boolValue
+        // A path the replica does not have yet (a first launch still syncing) is a file when its extension is one Ori shows.
+        let exists = FileManager.default.fileExists(atPath: Workspace.replicaRoot.appending(path: path).path, isDirectory: &directory)
+        let isFile = exists ? !directory.boolValue : !(path as NSString).pathExtension.isEmpty && fileKind(name: path).viewer != "none"
         if isFile { nav.path.append(OriRoute.file(path)) } else { nav.openPage(path) }
     }
 

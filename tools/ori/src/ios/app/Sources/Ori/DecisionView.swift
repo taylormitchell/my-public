@@ -138,7 +138,7 @@ struct DecisionView: View {
                 header(decision)
                 banner(decision)
                 if let context = decision.decision?.context.trimmed {
-                    Text(markdown(context)).font(.body).fixedSize(horizontal: false, vertical: true)
+                    MarkdownBody(context).font(.body)
                 }
                 ForEach(Array(decision.questions.enumerated()), id: \.offset) { index, question in
                     QuestionSection(
@@ -234,10 +234,6 @@ struct DecisionView: View {
         if alternatives.contains(index) { alternatives.remove(index) } else { alternatives.insert(index) }
     }
 
-    private func markdown(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
-    }
-
     private func openLink(_ link: String) {
         if link.range(of: "^[a-zA-Z][a-zA-Z0-9+.-]*:", options: .regularExpression) != nil {
             if let url = URL(string: link) { UIApplication.shared.open(url) }
@@ -323,7 +319,7 @@ struct QuestionSection: View {
             }
             .buttonStyle(.plain)
             if let prose = question.prose?.trimmed {
-                Text((try? AttributedString(markdown: prose, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(prose))
+                MarkdownBody(prose)
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             ForEach(shown, id: \.offset) { entry in
@@ -446,7 +442,7 @@ struct DecisionPreview: View {
         VStack(alignment: .leading, spacing: 12) {
             if let decision {
                 if let context = decision.decision?.context.trimmed {
-                    Text((try? AttributedString(markdown: context, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(context)).font(.subheadline)
+                    MarkdownBody(context).font(.subheadline)
                 }
                 ForEach(Array(decision.questions.enumerated()), id: \.offset) { index, question in
                     QuestionSection(index: index, question: question, status: decision.status, expanded: false, note: .constant(question.note ?? ""), toggle: {}, commit: {}, decide: { _ in }, interactive: false)

@@ -218,7 +218,11 @@ pub fn page(tab: &Tab, t: &Look) -> El {
 
     body = body.child(banner(&form, Some(id), t));
 
-    if !form.decision.context.trim().is_empty() {
+    if let Some(pieces) = crate::markdown::pieces(&form.decision.context, &t.theme).filter(|_| !form.decision.context.trim().is_empty()) {
+        let color = if open { t.text } else { t.text_secondary };
+        let shown = |words: String| text(words).font(look::PROSE).color(color).w_full().wrap().selectable(true);
+        body = body.child(el().h(8.0)).child(crate::view::rendered_markdown(&pieces, shown, id, &tab.spec.path, None, t).key("decision-context"));
+    } else if !form.decision.context.trim().is_empty() {
         let styled = crate::markdown::style(&form.decision.context, ori_view::markdown::Scope::Document, true, true, &t.theme, 0..form.decision.context.len());
         let shown = text(form.decision.context.clone()).key("decision-context").font(look::PROSE).color(if open { t.text } else { t.text_secondary }).w_full().wrap().selectable(true)
             .line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone());
@@ -337,8 +341,12 @@ pub fn preview(item: &Value, t: &Look) -> El {
     let asking = form.status == "open";
     let mut body = col().w_full().gap(0.0).pb(10.0);
     if form.status != "open" { body = body.child(banner(&form, None, t)); }
-    if !form.decision.context.trim().is_empty() {
-        body = body.child(text(form.decision.context.clone()).font(look::PROSE).color(if asking { t.text } else { t.text_secondary }).w_full().wrap().pt(4.0));
+    let color = if asking { t.text } else { t.text_secondary };
+    if let Some(pieces) = crate::markdown::pieces(&form.decision.context, &t.theme) {
+        let shown = |words: String| text(words).font(look::PROSE).color(color).w_full().wrap();
+        body = body.child(crate::view::rendered_markdown(&pieces, shown, Default::default(), "", None, t).pt(4.0));
+    } else if !form.decision.context.trim().is_empty() {
+        body = body.child(text(form.decision.context.clone()).font(look::PROSE).color(color).w_full().wrap().pt(4.0));
     }
     for (i, question) in form.decision.questions.iter().enumerate() {
         body = body.child(question_view(None, i, question, asking, t));

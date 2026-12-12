@@ -96,6 +96,10 @@ export async function buildLookSeed(root: string) {
     }, options);
     await ori.comments.add({ path: venue.path, summary: "Deposit is refundable", body: "Until 30 days before the date." }, options);
     await ori.comments.add({ path: venue.path, summary: "Go with the lakeside hall", body: "", tag: "decision" }, options);
+    // A Markdown file with a wide table (FIL-10, the `markdown-table` story), and a comment on its folder with a table of its own.
+    const table = "| Item | Venue | Notes | Deposit | Due |\n|:-----|:-----:|:------|--------:|:---:|\n| Hall | **Lakeside** | Capacity 120, parking for 40, `cash only` | $1,200 | Jan 4 |\n| Food | [Caterer](https://example.com/caterer) | Vegetarian option and a cake for the evening | $850 | Jan 10 |\n| Music | Town hall | Band until 11, `PA` included | $400 | Feb 1 |\n";
+    await ori.file.create({ parentPath: "showcase", name: "Budget.md", body: `# Budget\n\nWhat each part costs.\n\n${table}\nDeposits are refundable until 30 days before.\n`, position: "end" }, options);
+    await ori.comments.add({ path: "showcase", summary: "Compared the quotes", body: `Two quotes per part:\n\n${table}` }, options);
     const parked = await ori.query.create({ parentPath: "views", title: "Parked", fields: { query: "type:todo schedule.repeat:weekly" }, position: "end" }, options);
     await ori.file.createMany({ parentPath: parked.path, texts: ["", "Venue shortlist\nLakeside hall\nTown hall", "## Parked", "Hidden under the fold"], position: "end" }, options);
     const sorted = await ori.query.create({ parentPath: "views", title: "Parked by status", fields: { query: "type:todo schedule.repeat:weekly", group: "status" }, position: "end" }, options);

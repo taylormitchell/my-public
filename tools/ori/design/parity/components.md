@@ -24,6 +24,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 - `todo-page` (`home/plan-the-trip`): A todo's page with its metadata drawer, entries and comments
 - `todo-fields` (`errands/renew-the-permit`): A todo's page with a repeating schedule, a blocked reason and a URL
 - `todo-page-full` (`showcase/book-the-venue`): A todo's page with every field set and two comments
+- `markdown-table` (`showcase/Budget.md`): A Markdown file page with a wide table: alignment, inline code, a link and bold text in cells (FIL-10)
 - `selection` (`home`): Two rows selected in a folder
 - `selection-three` (`home`): Three todos selected in a folder, the selection pill showing
 - `trash` (`trash`): The Trash, with a folder, two notes and a cut todo
@@ -102,7 +103,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | --- | --- | --- | --- | --- | --- |
 | Page / kind:folder | yes | yes | no variants | untagged | out |
 | Page / kind:todo | yes | yes | no variants | untagged | out |
-| Page / kind:file | unseeded | unseeded | unseeded | unseeded | out |
+| Page / kind:file | yes | yes | no variants | untagged | out |
 | Page / kind:decision | unseeded | unseeded | unseeded | unseeded | out |
 | Page / kind:trash | yes | yes | no variants | untagged | out |
 | Page / state:ideal | yes | yes | no variants | untagged | out |

@@ -313,6 +313,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-204 | 2026-12-11 | A section leaves out the blank texts at its end | current | [2026-12.md](2026-12.md) |
 | ORI-205 | 2026-12-12 | Clear schedule is a command | current | [2026-12.md](2026-12.md) |
 | ORI-206 | 2026-12-12 | Chips line up in a column at the row's end | current | [2026-12.md](2026-12.md) |
+| ORI-207 | 2026-12-12 | Markdown tables render everywhere Markdown does | current | [2026-12.md](2026-12.md) |
 | ORI-208 | 2026-12-12 | A draft creates the type it shows; typed Markdown wins | current | [2026-12.md](2026-12.md) |
 | ORI-209 | 2026-12-12 | Cut, and so `dd`, works on query results | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |

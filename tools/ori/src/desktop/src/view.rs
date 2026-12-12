@@ -236,15 +236,44 @@ fn markdown_input(input: El, spans: Vec<rune::Span>, styled: &markdown::Styled, 
     markdown_presses(input.line_fills(styled.fills.iter().copied()).decorations(spans), id, field, path)
 }
 
+/// Rendered Markdown with tables (FIL-10, `markdown::pieces`): each run of text drawn as `shown` draws text, each table by
+/// Rune's Markdown with its cells' inline marks and links, scrolling sideways when wider than the page. A link in a cell
+/// opens as one in the file `base`. `presses`: the field and the key path of the column this is keyed in, when a press on
+/// the text follows its links and task boxes as on the whole document.
+pub fn rendered_markdown(pieces: &[markdown::Piece], shown: impl Fn(String) -> El, id: TabId, base: &str, presses: Option<(&str, &str)>, t: &Look) -> El {
+    let style = rune_kit::MarkdownStyle::neutral(t.dark).text(t.text).link(t.accent).body_font(look::PROSE)
+        .table(t.border, t.hover).table_column_rules(Some(t.border)).table_row_hover(Some(t.row_hover)).table_margin(6.0, 10.0);
+    pieces.iter().enumerate().fold(col().w_full(), |column, (i, piece)| column.child(match piece {
+        markdown::Piece::Text { start, text, styled } => {
+            let element = shown(text.clone()).key(format!("t{i}")).line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone());
+            match presses {
+                Some((field, path)) => markdown_presses_at(col().w_full().child(element), id, field.to_owned(), format!("{path}/t{i}"), *start),
+                None => element,
+            }
+        }
+        markdown::Piece::Table(source) => {
+            let base = base.to_owned();
+            rune_kit::Markdown::new(source.clone()).scroll_wide(true).selectable(true)
+                .on_link(move |s: &mut State, href| { s.act(id, |tab| tab.open_href(&base, href)); })
+                .render(&style).key(format!("table{i}")).w_full().pt(6.0).pb(10.0)
+        }
+    }))
+}
+
 /// Passes a press on styled Markdown at `path` to the tab, which follows a link or checks a task box under it.
 fn markdown_presses(element: El, id: TabId, field: String, path: String) -> El {
+    markdown_presses_at(element, id, field, path, 0)
+}
+
+/// `markdown_presses` for text that starts at byte `start` of the field's text.
+fn markdown_presses_at(element: El, id: TabId, field: String, path: String, start: usize) -> El {
     element
         .on_any_press(move |_: &mut State, button: PointerButton, p: PointerEvent, tx: &mut Tx| {
             let middle = button == PointerButton::Middle;
             if !(button == PointerButton::Primary || middle) || p.x < 0.0 || p.y < 0.0 || p.x > p.w || p.y > p.h { return; }
             let (mods, field) = (tx.mods(), field.clone());
             tx.text_offset_at(path.clone(), p.window_x, p.window_y, move |s: &mut State, at, _| {
-                if let Some(at) = at { s.act(id, |tab| tab.press_markdown(&field, at, mods, middle)); }
+                if let Some(at) = at { s.act(id, |tab| tab.press_markdown(&field, start + at, mods, middle)); }
             });
         })
 }
@@ -678,15 +707,19 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
             file.styled.viewport.set(cx.window_layout(&format!("body:{id}")).map(|mut rect| { if let Some(content) = content { rect[0] = content[0]; } rect }));
             file.styled.get(&file.edit.text, Scope::Document, true, previews, t)
         });
+        let pieces = markdown.then(|| file.styled.pieces(&file.edit.text, t));
         body = body.child(col().w_full().child(if previews || !file.editable {
             // The preview: the editor's styling without the editor, with links to follow and text to select.
             let shown = text(file.edit.text.clone()).key("content").font(font).color(t.text).w_full().wrap().selectable(true);
-            match (&styled, &code) {
+            if let Some(Some(pieces)) = pieces.as_deref() {
+                let shown = |words: String| text(words).font(font).color(t.text).w_full().wrap().selectable(true);
+                rendered_markdown(pieces, shown, id, &tab.spec.path, Some(("content", &format!("body:{id}/content"))), t).key("content")
+            } else { match (&styled, &code) {
                 // Selectable text keeps its own presses, so the column around it takes them.
                 (Some(styled), _) => markdown_presses(col().w_full().child(shown.line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone())), id, "content".into(), format!("body:{id}/content")),
                 (None, Some(spans)) => shown.decorations(spans.clone()),
                 (None, None) => shown,
-            }
+            } }
         } else {
             let input = text_input(&file.edit, font).key("content").color(t.text).w_full().min_h(200.0);
             let input = match (&styled, code) {
@@ -1322,6 +1355,8 @@ fn content_band(line: &Line, node: &Part, at: &At, markdown: bool, body: &str, t
     let (id, uid) = (at.id, line.uid);
     let shown = if body.trim().is_empty() {
         text("Empty file").font(look::BODY).color(t.faint)
+    } else if let (true, Some(pieces)) = (markdown, line.styled.pieces(body, t).as_ref()) {
+        rendered_markdown(pieces, |words| text(words).font(look::PROSE).color(t.text).wrap(), id, &line.row.path, None, t)
     } else if markdown {
         let styled = line.styled.get(body, Scope::Document, true, true, t);
         text(body.to_owned()).font(look::PROSE).color(t.text).wrap().line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone())

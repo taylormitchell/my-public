@@ -3616,6 +3616,7 @@ version = "0.0.1"
 source = "git+https://github.com/anomalyco/rune?rev=911058d72b96ae49664bee8b5afd9222012acd4e#911058d72b96ae49664bee8b5afd9222012acd4e"
 dependencies = [
  "icu_normalizer",
+ "pulldown-cmark",
  "rune",
  "rune-highlights",
  "rune-motion",

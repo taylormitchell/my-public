@@ -110,7 +110,7 @@ struct CommentPage: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 if let body = comment.body.trimmed {
-                    Text((try? AttributedString(markdown: body, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(body))
+                    MarkdownBody(body)
                         .textSelection(.enabled)
                 }
             }

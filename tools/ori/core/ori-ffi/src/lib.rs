@@ -94,6 +94,29 @@ pub fn parse_delimited(text: String, tabs: bool) -> Vec<Vec<String>> {
     ori_view::parse_delimited(&text, if tabs { '\t' } else { ',' })
 }
 
+/// A run of a Markdown document: text, or a table when `header` has cells (`markdown::split_tables`, FIL-10). `align` is
+/// each column's `left`, `center`, `right` or empty.
+#[derive(uniffi::Record)]
+pub struct MarkdownBlock {
+    pub text: String,
+    pub align: Vec<String>,
+    pub header: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+}
+
+#[uniffi::export]
+pub fn markdown_blocks(text: String) -> Vec<MarkdownBlock> {
+    view::markdown::split_tables(&text).into_iter().map(|block| match block {
+        view::markdown::Block::Text { text, .. } => MarkdownBlock { text, align: Vec::new(), header: Vec::new(), rows: Vec::new() },
+        view::markdown::Block::Table { align, header, rows, .. } => MarkdownBlock {
+            text: String::new(),
+            align: align.iter().map(|align| align.and_then(|align| serde_json::to_value(align).ok()?.as_str().map(str::to_owned)).unwrap_or_default()).collect(),
+            header,
+            rows,
+        },
+    }).collect()
+}
+
 /// A highlighted range of source: UTF-8 byte offsets and its token's name (`keyword`, `string.escape`, ...).
 #[derive(uniffi::Record)]
 pub struct CodeToken {

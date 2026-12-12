@@ -5914,9 +5914,24 @@ body.linking .drop-indicator {
   resize: none;
 }
 
+.md-view .md-table {
+  max-width: 100%;
+  margin: 0 0 0.9em;
+  overflow-x: auto;
+}
+
+.md-view .md-table table {
+  margin: 0;
+}
+
 .md-view table:not(.md-props) {
   border-collapse: collapse;
   font-size: 0.95em;
+  overflow-wrap: normal;
+}
+
+.md-view table:not(.md-props) tbody tr:nth-child(even) {
+  background: var(--bg-row-hover);
 }
 
 .md-view table:not(.md-props) th,
@@ -5926,8 +5941,9 @@ body.linking .drop-indicator {
 }
 
 .md-view table:not(.md-props) th {
-  background: var(--bg-row-hover);
+  background: var(--bg-hover);
   font-weight: 600;
+  white-space: nowrap;
   text-align: left;
 }
 
