@@ -173,7 +173,7 @@ export function sheetAction(id: ActionId, context: ActionContext): SheetAction {
     hint: answer?.hint,
     shortcut: id === "history.undo" ? WEB_SHORTCUTS.undo : id === "history.redo" ? WEB_SHORTCUTS.redo : undefined,
     current: answer?.current || undefined,
-    destructive: isDestructive(id) || undefined,
+    destructive: (answer?.destructive ?? isDestructive(id)) || undefined,
     revalidate: false,
     run: (origin) => {
       if (OPENS_KEYBOARD.includes(id)) keepKeyboardOpen();

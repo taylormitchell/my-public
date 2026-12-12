@@ -28,8 +28,8 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | Query | A folder's optional source of results, an expression with a manual result order, in its metadata. A todo can have one too. Not an item type (MOD-10). Why: ORI-129. |
 | Storage metadata | Ori's own files in each directory's `.ori/` and the root's settings, schema version, shared view state, trash, cache, and saved views (MOD-19). Never an entry or row. |
 | Trash | `.ori/trash`, where deleted entries wait to be restored or deleted permanently. |
-| Delete | Moves entries to trash with Undo; never erases (ORG-04). On a symlink or link entry it is named Remove link. Why: ORI-167. |
-| Remove | A command name only where the item survives: Remove link, Remove from favourites, Remove query, and Remove on a link or calendar event in a drawer. Anything that moves an item to trash is Delete. Why: ORI-167. |
+| Delete | Deletes the file or folder a row is, to trash with Undo; never erases. On a link it deletes only the link; on a query result, the matched item (ORG-04). Why: ORI-167, ORI-210. |
+| Remove | Takes a row off its page by undoing the reason it is there: deletes a link or an item that lives there, or takes from a query match the fact the query selects it by (ORG-04, QRY-13). Its label names the effect, such as Remove (Later). Remove from favourites, Remove query, and Remove on a drawer's link or calendar event take an entry out of a list. Why: ORI-210. |
 | Delete permanently | The only command that erases content: it removes chosen trash entries after confirmation, with no undo. Why: ORI-18. |
 | Legacy field | A stored field of a retired feature, such as tags: preserved untouched, never shown or edited. Why: ORI-13. |
 

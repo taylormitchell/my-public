@@ -11,6 +11,7 @@ import type {
   OriHistoryUndoResponse,
   OriMoveAndLeaveLinksResponse,
   OriRemoveResponse,
+  OriViewRemoveResponse,
   OriTodoScheduleManyResponse,
   OriTodoUpdateManyData,
   OriTrashDeletePermanentlyResponse,
@@ -86,7 +87,7 @@ import { GROUPING_LABELS, isFlatLayout, LAYOUT_LABELS, type Grouping, type Layou
 import { commentRowKey, entryRowKey } from "./rows";
 import { COMMENTS_SHOWN, commentDirectoryPath, commentsFoldKey, commentsOpen, isCommentPath } from "./comments";
 import type { ViewContext, ViewGroup } from "../shared/view-fill";
-import { createStoreCore, predict, viewContext, viewLoaded, type Prediction, type PredictRequest } from "./view";
+import { createStoreCore, predict, viewContext, viewLoaded, type Prediction, type PredictRequest, type RemovePlan } from "./view";
 import {
   isTodoTerminalStatus,
   scheduleState,
@@ -278,6 +279,8 @@ export interface OriStoreState {
   toggleTodo(path: string): Promise<void>;
   setTodosCompleted(paths: string[], completed: boolean): Promise<boolean>;
   removeEntries(paths: string[], command?: "Remove" | "Cut", targets?: CapturedTarget[]): Promise<OriRemoveResponse | null>;
+  /** Remove on rows (ORG-04): `rows` are what `ori-view`'s plan says each row's Remove does; one undo step, and the feedback names what happened. */
+  removeRows(rows: RemovePlan["rows"], targets?: CapturedTarget[]): Promise<OriViewRemoveResponse | null>;
   cutEntries(paths: string[], targets?: CapturedTarget[]): Promise<OriRemoveResponse | null>;
   createItem(input: {
     parentPath: string;
@@ -1412,6 +1415,102 @@ export function createOriStore(
       }
       return outcome;
     };
+
+    /** Hides `uniquePaths` while `call` deletes or changes them, then drops what was deleted from what the store holds and reloads; `changed` are items that stay but leave their query. */
+    async function removing<Result extends { results: Array<{ path: string; trashPath: string }>; failures: Array<{ path: string; error: string; trashPath?: string }>; records?: Array<unknown> }>(
+      uniquePaths: string[],
+      changed: string[],
+      pending: string,
+      call: () => Promise<Result>,
+      message: (result: Result, movedCount: number) => string,
+    ): Promise<Result | null> {
+      const removalId = String(++removalSequence);
+      set((state) => ({
+        pendingRemovals: { ...state.pendingRemovals, [removalId]: predict(state, { kind: "remove", paths: uniquePaths }).removals },
+        status: pending,
+      }));
+      const directoryPaths = [...new Set(uniquePaths.map(parentItemPath))];
+      const write = core().beginWrite();
+      for (const path of directoryPaths) core().guard(write, "listing", path);
+      for (const path of Object.keys(get().queriesByPath)) core().guard(write, "query", path);
+      try {
+        const result = await call().finally(() => core().finish(write, true, JSON.stringify({ paths: uniquePaths })));
+        const movedPaths = [
+          ...new Set([
+            ...result.results.map((entry) => entry.path),
+            ...result.failures
+              .filter((entry) => entry.trashPath !== undefined)
+              .map((entry) => entry.path),
+          ]),
+        ];
+        const failureDetail = result.failures
+          .map((failure) => `${failure.path}: ${failure.error}`)
+          .join("; ");
+        const movedCount = movedPaths.length;
+        for (const cachedPath of Object.keys(get().queriesByPath)) {
+          if (isPathInAnySubtree(cachedPath, movedPaths)) core().forget("query", cachedPath);
+        }
+        set((state) => ({
+          itemsByPath: omitPathSubtrees(state.itemsByPath, movedPaths),
+          contentByPath: omitPathSubtrees(state.contentByPath, movedPaths),
+          directoriesByPath: Object.fromEntries(Object.entries(omitPathSubtrees(state.directoriesByPath, movedPaths))
+            .map(([path, directory]) => [path, withoutEntries(directory, movedPaths)])),
+          queriesByPath: omitQueriesForPaths(state.queriesByPath, movedPaths),
+          pendingRemovals: omitKey(state.pendingRemovals, removalId),
+          queryRefreshingByPath: omitPathSubtrees(
+            state.queryRefreshingByPath,
+            movedPaths,
+          ),
+          expandedRows: omitRowsForPathSubtrees(
+            state.expandedRows,
+            movedPaths,
+          ),
+          revealedFileRows: omitRevealedFileRowsForPaths(
+            state.revealedFileRows,
+            state.expandedRows,
+            movedPaths,
+          ),
+          collapsedHeadings: omitDirectoryRowsForPaths(
+            state.collapsedHeadings,
+            movedPaths,
+          ),
+          revealedCollections: omitPathSubtrees(
+            state.revealedCollections,
+            movedPaths,
+          ),
+          searchResults: state.searchResults.filter(
+            (searchPath) => !isPathInAnySubtree(searchPath, movedPaths),
+          ),
+        }));
+        if (isPathInAnySubtree(get().currentPath, movedPaths)) trackBackground(refreshTodoStatuses());
+        else {
+          const listingPatched = result.failures.length === 0 && movedPaths.every((path) => parentItemPath(path) === get().currentPath);
+          await reloadAfterMutation(undefined, listingPatched && changed.length === 0 ? movedPaths : undefined);
+        }
+        if (movedPaths.some(isCommentPath)) await reloadComments();
+        // Let App's row-diff fallback restore a removed cursor. Null would
+        // temporarily default the list selection to its first row.
+        set({
+          pendingRemovalKey: null,
+          error: result.failures.length > 0 ? failureDetail : null,
+          status: message(result, movedCount),
+        });
+        return result;
+      } catch (error) {
+        set((state) => ({
+          pendingRemovals: omitKey(state.pendingRemovals, removalId),
+          pendingRemovalKey: null,
+          error: formatError(error),
+          status: formatError(error),
+        }));
+        await Promise.all(
+          directoryPaths.map((directoryPath) =>
+            loadDirectory(directoryPath).catch(() => undefined),
+          ),
+        );
+        return null;
+      }
+    }
 
     return {
       migrations: null,
@@ -3006,97 +3105,20 @@ export function createOriStore(
       removeEntries: async (paths, command = "Remove", targets) => {
         const uniquePaths = [...new Set(paths)];
         if (uniquePaths.length === 0) return null;
-        const removalId = String(++removalSequence);
-        set((state) => ({
-          pendingRemovals: { ...state.pendingRemovals, [removalId]: predict(state, { kind: "remove", paths: uniquePaths }).removals },
-          status: `Deleting ${uniquePaths.length} entries`,
-        }));
-        const directoryPaths = [...new Set(uniquePaths.map(parentItemPath))];
-        const write = core().beginWrite();
-        for (const path of directoryPaths) core().guard(write, "listing", path);
-        for (const path of Object.keys(get().queriesByPath)) core().guard(write, "query", path);
-        try {
-          const result = await runHistoryMutation(command, (options) =>
-            client.ori.remove({ paths: uniquePaths, command, targets }, options),
-          ).finally(() => core().finish(write, true, JSON.stringify({ paths: uniquePaths })));
-          const movedPaths = [
-            ...new Set([
-              ...result.results.map((entry) => entry.path),
-              ...result.failures
-                .filter((entry) => entry.trashPath !== undefined)
-                .map((entry) => entry.path),
-            ]),
-          ];
-          const failureDetail = result.failures
-            .map((failure) => `${failure.path}: ${failure.error}`)
-            .join("; ");
-          const movedCount = movedPaths.length;
-          for (const cachedPath of Object.keys(get().queriesByPath)) {
-            if (isPathInAnySubtree(cachedPath, movedPaths)) core().forget("query", cachedPath);
-          }
-          set((state) => ({
-            itemsByPath: omitPathSubtrees(state.itemsByPath, movedPaths),
-            contentByPath: omitPathSubtrees(state.contentByPath, movedPaths),
-            directoriesByPath: Object.fromEntries(Object.entries(omitPathSubtrees(state.directoriesByPath, movedPaths))
-              .map(([path, directory]) => [path, withoutEntries(directory, movedPaths)])),
-            queriesByPath: omitQueriesForPaths(state.queriesByPath, movedPaths),
-            pendingRemovals: omitKey(state.pendingRemovals, removalId),
-            queryRefreshingByPath: omitPathSubtrees(
-              state.queryRefreshingByPath,
-              movedPaths,
-            ),
-            expandedRows: omitRowsForPathSubtrees(
-              state.expandedRows,
-              movedPaths,
-            ),
-            revealedFileRows: omitRevealedFileRowsForPaths(
-              state.revealedFileRows,
-              state.expandedRows,
-              movedPaths,
-            ),
-            collapsedHeadings: omitDirectoryRowsForPaths(
-              state.collapsedHeadings,
-              movedPaths,
-            ),
-            revealedCollections: omitPathSubtrees(
-              state.revealedCollections,
-              movedPaths,
-            ),
-            searchResults: state.searchResults.filter(
-              (searchPath) => !isPathInAnySubtree(searchPath, movedPaths),
-            ),
-          }));
-          if (isPathInAnySubtree(get().currentPath, movedPaths)) trackBackground(refreshTodoStatuses());
-          else {
-            const listingPatched = result.failures.length === 0 && movedPaths.every((path) => parentItemPath(path) === get().currentPath);
-            await reloadAfterMutation(undefined, listingPatched ? movedPaths : undefined);
-          }
-          if (movedPaths.some(isCommentPath)) await reloadComments();
-          // Let App's row-diff fallback restore a removed cursor. Null would
-          // temporarily default the list selection to its first row.
-          set({
-            pendingRemovalKey: null,
-            error: result.failures.length > 0 ? failureDetail : null,
-            status:
-              result.failures.length === 0
-                ? `Deleted ${uniquePaths.length} ${uniquePaths.length === 1 ? "entry" : "entries"}`
-                : `Deleted ${movedCount} of ${uniquePaths.length} entries; ${result.failures.map((failure) => `${failure.path.split("/").at(-1)} could not be deleted`).join(", ")}`,
-          });
-          return result;
-        } catch (error) {
-          set((state) => ({
-            pendingRemovals: omitKey(state.pendingRemovals, removalId),
-            pendingRemovalKey: null,
-            error: formatError(error),
-            status: formatError(error),
-          }));
-          await Promise.all(
-            directoryPaths.map((directoryPath) =>
-              loadDirectory(directoryPath).catch(() => undefined),
-            ),
-          );
-          return null;
-        }
+        return removing(uniquePaths, uniquePaths, `Deleting ${uniquePaths.length} entries`, () => runHistoryMutation(command, (options) =>
+          client.ori.remove({ paths: uniquePaths, command, targets }, options),
+        ), (result, movedCount) => result.failures.length === 0
+          ? `Deleted ${uniquePaths.length} ${uniquePaths.length === 1 ? "entry" : "entries"}`
+          : `Deleted ${movedCount} of ${uniquePaths.length} entries; ${result.failures.map((failure) => `${failure.path.split("/").at(-1)} could not be deleted`).join(", ")}`);
+      },
+
+      removeRows: async (rows, targets) => {
+        if (rows.length === 0) return null;
+        const deleted = rows.flatMap((row) => row.delete ? [row.delete] : []);
+        const unmatched = rows.flatMap((row) => row.unmatch ? [row.unmatch.path] : []);
+        return removing([...new Set([...deleted, ...unmatched])], unmatched, "Removing", () => runHistoryMutation("Remove", (options) =>
+          client.ori.view.remove({ rows, targets, ...actingClock() }, options),
+        ), (result) => result.message);
       },
 
       cutEntries: async (paths, targets) => {

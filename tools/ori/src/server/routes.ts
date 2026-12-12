@@ -37,6 +37,8 @@ import {
   OriFileConvertToTodosResultSchema,
   OriViewDropInputSchema,
   OriViewDropResultSchema,
+  OriViewRemoveInputSchema,
+  OriViewRemoveResultSchema,
   type OriViewContext,
   OriMoveAndLeaveLinksInputSchema,
   OriMoveAndLinkInputSchema,
@@ -286,7 +288,7 @@ export const SHARED_TABLE_ROUTES = new Set([
   "/fs/write", "/fs/read", "/todo/get",
   "/comments/list", "/comments/get",
   "/settings/update", "/view-state/update", "/listing/update", "/field-order/set", "/query/remove", "/query/order/clear",
-  "/document/read", "/document/write", "/document/patch", "/file/replace-blank", "/file/convert-to-todos", "/view/drop",
+  "/document/read", "/document/write", "/document/patch", "/file/replace-blank", "/file/convert-to-todos", "/view/drop", "/view/remove",
   "/decision/create", "/decision/update",
 ]);
 
@@ -1848,6 +1850,28 @@ export function createOriRoutes({
           await rust.mutate({ op: "view-drop", ...input });
           return { paths };
         });
+        const failure = reportHistoryExecution(c, execution);
+        if (failure) return failure;
+        return c.json(requireHistoryValue(execution));
+      },
+    )
+    .post(
+      "/view/remove",
+      describeRoute({
+        tags: ["ori"], operationId: "ori.view.remove", summary: "Remove rows from their page: delete each link or item, or take a fact away from each query match, as one action",
+        responses: {
+          200: { description: "What each row's Remove did, the trash results of what it deleted, and the feedback", content: jsonContent(OriViewRemoveResultSchema) },
+          400: { description: "A row cannot be removed", content: jsonContent(ErrorStringSchema) },
+          404: { description: "Entry not found", content: jsonContent(ErrorStringSchema) },
+        },
+      }),
+      validator("json", OriViewRemoveInputSchema),
+      async (c) => {
+        const input = c.req.valid("json");
+        const shown = input.rows.map((row) => row.delete ?? row.unmatch!.path);
+        const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", await stepLabel("Remove", shown), async () =>
+          OriViewRemoveResultSchema.parse((await rust.mutate({ op: "view-remove", ...input })).trash),
+        );
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;
         return c.json(requireHistoryValue(execution));

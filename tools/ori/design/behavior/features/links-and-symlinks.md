@@ -6,7 +6,7 @@ A symlink places a workspace item and a link entry places a URI. Both are ordina
 
 ## Shared rules
 
-**LNK-01 Which commands act on the link and which on the target.** Commands about placement act on the link: Move up and down, Indent and Outdent, Move to…, Delete (named Remove link), Cut, Copy, and Rename except for titled targets, whose title Rename edits (ORG-02). Commands about content act on the target: Open, Expand, Add inside and Paste inside, Complete, status, schedule, reminder, every other todo or query field, Edit text of a target file, and Edit source. This holds on symlink rows wherever they appear. The header of a page opened through a symlink represents the target, so all its commands, Rename, Move to…, and Delete included, act on the target, and only Up returns to the link's directory (VW-09).
+**LNK-01 Which commands act on the link and which on the target.** Commands about placement act on the link: Move up and down, Indent and Outdent, Move to…, Remove and Delete (which delete only the link, ORG-04), Cut, Copy, and Rename except for titled targets, whose title Rename edits (ORG-02). Commands about content act on the target: Open, Expand, Add inside and Paste inside, Complete, status, schedule, reminder, every other todo or query field, Edit text of a target file, and Edit source. This holds on symlink rows wherever they appear. The header of a page opened through a symlink represents the target, so all its commands, Rename, Move to…, and Delete included, act on the target, and only Up returns to the link's directory (VW-09).
 
 **LNK-02 Display.** A symlink row shows its target's glyph and a trailing link chip whose look PRE-04 owns. Activating the chip runs Reveal target in folder and never opens the row or starts a selection or drag. The label follows PRE-03: the target's title for a todo target, otherwise the symlink's own name. A link entry shows a link glyph and its live label, falling back to its filename; a session link's glyph shows the session state (AGT-02). The label never comes from the link file's metadata (LNK-12). Why: ORI-70, ORI-191.
 
@@ -33,7 +33,7 @@ The root links like any folder: the item chooser finds it by the workspace's nam
 
 **LNK-08 URL links.** An `http` or `https` link entry opens in a browser; where the client cannot, it copies the URL and says so. Other schemes are never opened automatically.
 
-**LNK-09 Deletion never follows links.** Remove link removes only the link, which goes to trash (ORG-04). Deleting a target leaves its symlinks unavailable (LNK-03). Moving or renaming a target rewrites its symlinks and heading links (MOD-12).
+**LNK-09 Deletion never follows links.** Remove and Delete on a link delete only the link, which goes to trash (ORG-04). Deleting a target leaves its symlinks unavailable (LNK-03). Moving or renaming a target rewrites its symlinks and heading links (MOD-12).
 
 **LNK-10 Links and expansion.** Expanding a symlink reveals its target's contents. A symlink to one of its own ancestors can be expanded once by hand, but layer and subtree expansion never expand it again (DIS-06). A link entry with metadata (LNK-12) can be expanded and shows each key as a detail row labelled with the key (`canonical` reads Canonical URL), in file order, with a row for each further nonblank line of a value; a session link shows its session's details first. A link to the root is treated as an entry by indexing, search, and queries, which never descend through it; a query matches it by its target, the root, which is never a result. Why: ORI-142.
 

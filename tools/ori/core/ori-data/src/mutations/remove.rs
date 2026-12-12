@@ -1,0 +1,126 @@
+//! `/view/remove`: Remove on rows, as one undo step (ORG-04, QRY-12, QRY-13). Each row deletes the link or item it is,
+//! and takes away from a query match the fact `ori_view::remove::unmatch` picks, which this reads again from the query.
+
+use super::placement::query_clock;
+use super::*;
+use crate::query::{has_query, Clock as QueryClock, Matcher, Query, Subject};
+use crate::schedule;
+use ori_view::remove::{self, Effect, Outcome, Removal, Unmatch};
+
+impl Engine {
+    pub fn view_remove(&self, rows: &[Removal], targets: Option<&[CapturedTarget]>, clock: &Clock, lookup: &dyn ReferenceLookup) -> Result<Value> {
+        let dates = query_clock(clock.as_of.as_deref(), clock.time_zone.as_deref())?;
+        let clock = Clock { as_of: Some(clock.as_of.clone().map_or_else(|| dates.today().map(str::to_string), Ok)?), time_zone: clock.time_zone.clone() };
+        let deleted: Vec<String> = rows.iter().filter_map(|row| row.delete.clone()).collect();
+        if let Some(targets) = targets {
+            self.check_targets(&deleted, targets)?;
+        }
+        let mut outcomes = vec![];
+        for row in rows {
+            let shown = row.delete.as_deref().or(row.unmatch.as_ref().map(|found| found.path.as_str())).unwrap_or_default();
+            let item = self.get(shown)?;
+            let mut outcome = Outcome { title: item.title.clone().filter(|title| !title.trim().is_empty()).unwrap_or_else(|| item.name.clone()), effects: vec![], date: None };
+            if row.delete.is_some() {
+                outcome.effects.push(if row.link { Effect::DeleteLink } else { Effect::DeleteItem });
+            }
+            if let Some(found) = &row.unmatch {
+                match self.unmatch(&found.path, &found.query, &dates, &clock, lookup)? {
+                    Some((effect, date)) => {
+                        outcome.effects.push(effect);
+                        outcome.date = date;
+                    }
+                    None if row.delete.is_none() => {
+                        self.remove(std::slice::from_ref(&found.path), "Remove", lookup)?;
+                        outcome.effects.push(Effect::DeleteItem);
+                    }
+                    None => {}
+                }
+            }
+            outcomes.push(outcome);
+        }
+        let removal = if deleted.is_empty() { crate::trash::Removal { results: vec![], records: vec![], failures: vec![] } } else { self.remove(&deleted, "Remove", lookup)? };
+        Ok(serde_json::json!({ "results": removal.results, "failures": removal.failures, "records": removal.records, "outcomes": outcomes, "message": remove::message(&outcomes) }))
+    }
+
+    /// Takes away the fact `query`'s query selects `path` by, and answers what it did and, for Later, the date it moved to.
+    fn unmatch(&self, path: &str, query: &str, dates: &QueryClock, clock: &Clock, lookup: &dyn ReferenceLookup) -> Result<Option<(Effect, Option<String>)>> {
+        let host = self.get(query)?;
+        if !has_query(&host) {
+            return Err(invalid(format!("Item is not a query: {query}")));
+        }
+        let expression = host.frontmatter.get("query").and_then(Value::as_str).unwrap_or_default().to_string();
+        let item = self.get(path)?;
+        let Some(found) = remove::unmatch(&expression, &serde_json::to_value(&item).map_err(|error| invalid(error.to_string()))?) else { return Ok(None) };
+        if found.effect == Effect::Later {
+            return self.defer(path, &expression, &found, dates, clock, lookup).map(|date| Some((Effect::Later, date)));
+        }
+        if found.effect == Effect::SetReady {
+            let mut patch = Fields::new();
+            patch.insert("status".into(), "ready".into());
+            self.update_todo(path, &patch, clock, lookup)?;
+            return Ok(Some((found.effect, None)));
+        }
+        let field = remove::cleared_field(&found).ok_or_else(|| invalid(format!("{} clears no field", found.effect.label())))?;
+        if found.effect == Effect::RemoveTag {
+            let absolute = self.absolute(path);
+            let (mut frontmatter, body) = parse_document(&fs::read_to_string(&absolute).map_err(io)?);
+            frontmatter.shift_remove(field);
+            self.write_atomic(&absolute, serialize_document(&frontmatter, &body).as_bytes())?;
+            return Ok(Some((found.effect, None)));
+        }
+        let mut patch = Fields::new();
+        patch.insert(field.into(), Value::Null);
+        self.update_todo(path, &patch, clock, lookup)?;
+        Ok(Some((found.effect, None)))
+    }
+
+    /// Later (SCH-02), then, while the todo still matches, the first date after the predicate's bound; a reminder dated
+    /// inside the bound moves the same number of days, as a repeat moves it (SCH-09).
+    fn defer(&self, path: &str, expression: &str, found: &Unmatch, dates: &QueryClock, clock: &Clock, lookup: &dyn ReferenceLookup) -> Result<Option<String>> {
+        let before = self.get(path)?;
+        let anchor = |item: &Item| {
+            let state = schedule::schedule_state(item.frontmatter.get("schedule").and_then(Value::as_object));
+            state.by.or(state.from)
+        };
+        let old_anchor = anchor(&before);
+        super::todo::schedule_later(self, path, clock.as_of.as_deref())?;
+        let query = Query::parse(expression)?;
+        let relations = self.relations(&query)?;
+        let bound = dates.resolve(&found.value)?;
+        let later = self.get(path)?;
+        if Matcher::new(&query, &relations, dates)?.matches(&Subject::of(&later, None))? {
+            let after = if found.op == "<" { bound.clone() } else { schedule::add_days(&bound, 1)? };
+            let current = later.frontmatter.get("schedule").and_then(Value::as_object).cloned().unwrap_or_default();
+            let state = schedule::schedule_state(Some(&current));
+            let mut next = current.clone();
+            match (&state.from, &state.by) {
+                (Some(from), Some(by)) if from != by => {
+                    next.insert("by".into(), if *from > after { from.clone() } else { after.clone() }.into());
+                }
+                (Some(_), None) => {
+                    next.insert("from".into(), after.clone().into());
+                }
+                _ => {
+                    next.insert("from".into(), after.clone().into());
+                    next.insert("by".into(), after.clone().into());
+                }
+            }
+            let mut patch = Fields::new();
+            patch.insert("schedule".into(), Value::Object(next));
+            self.update_todo(path, &patch, clock, lookup)?;
+        }
+        let moved = self.get(path)?;
+        let new_anchor = anchor(&moved);
+        let reminder = moved.frontmatter.get("reminder").and_then(|reminder| reminder.get("at")).and_then(Value::as_str).map(str::to_string);
+        if let (Some(at), Some(old), Some(new)) = (reminder, &old_anchor, &new_anchor) {
+            let inside = crate::query::parse_instant(&at).map(|ms| dates.local_date(ms)).transpose()?.is_some_and(|day| day <= bound);
+            let days = schedule::days_between(old, new)?;
+            if inside && days > 0 {
+                let mut patch = Fields::new();
+                patch.insert("reminder".into(), serde_json::json!({ "at": schedule::advance_reminder(&at, days, clock.time_zone.as_deref())? }));
+                self.update_todo(path, &patch, clock, lookup)?;
+            }
+        }
+        Ok(new_anchor)
+    }
+}

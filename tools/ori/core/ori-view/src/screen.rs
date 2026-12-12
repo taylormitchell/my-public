@@ -241,6 +241,7 @@ pub fn run(store: &Store, options: Options, request: &str) -> Result<Answer, Str
     let request: Request = serde_json::from_str(request).map_err(|error| error.to_string())?;
     let mut rows = rows::build_scoped(store, &options);
     chips::attach(store, &options.today, &mut rows);
+    crate::remove::attach(store, &mut rows);
     let item = store.items.get(&options.path).ok_or_else(|| format!("{} is not loaded", options.path))?;
     let texts = rows.iter().map(|row| serde_json::to_string(row).map_err(|error| error.to_string())).collect::<Result<Vec<_>, _>>()?;
     let screen = Screen { store, options: &options, client: &request.client, ui: &request.ui, known: request.known.as_ref(), pointer: request.client.input == Input::Pointer, document: shows_folds(&options), adds: RefCell::default() }.page(item, &rows, &texts);

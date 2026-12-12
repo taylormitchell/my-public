@@ -27,7 +27,12 @@ private struct RowActionsModifier: ViewModifier {
                     RowSummaryPreview(target: target, state: store.state(of: target.item))
                 }
                 .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) { runner.run("item.remove", targets) } label: { Label(target.removesOnlyLink ? "Remove link" : "Delete", systemImage: "trash") }
+                    // PA-59: the full swipe is Remove, named by its effect and red only when it deletes; Delete sits beside it where it differs.
+                    let remove = target.remove
+                    Button(role: remove?.deletes == false ? nil : .destructive) { runner.run("item.remove", targets) } label: { Label(remove?.short ?? "Delete", systemImage: remove?.deletes == false ? "minus.circle" : "trash") }.tint(remove?.deletes == false ? .teal : nil)
+                    if remove?.differs == true {
+                        Button(role: .destructive) { runner.run("item.delete", targets) } label: { Label("Delete", systemImage: "trash") }
+                    }
                     Button { runner.run("item.move-to", targets) } label: { Label("Move", systemImage: "folder") }.tint(.indigo)
                     if target.isTodo {
                         Button { runner.run("todo.schedule.set", targets) } label: { Label("Schedule", systemImage: "calendar") }.tint(.orange)

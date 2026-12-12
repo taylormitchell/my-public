@@ -39,12 +39,31 @@ struct CommandInfo: Decodable {
     let current: Bool?
     let available: Bool
     let reason: String?
+    let destructive: Bool?
+}
+
+/// What Remove does to the targets (ORG-04): the rows `/view/remove` takes, and whether it does anything but delete.
+struct RemovePlan: Decodable {
+    let rows: [RemoveRow]
+    let differs: Bool
+}
+
+struct RemoveRow: Codable {
+    let delete: String?
+    let link: Bool?
+    let unmatch: RemoveMatch?
+}
+
+struct RemoveMatch: Codable {
+    let path: String
+    let query: String
 }
 
 /// What `ori-view` answers to one `commands` call: every command's availability, label and hint for the rows, and the phone sheet they get.
 struct RowCommands: Decodable {
     let commands: [CommandInfo]
     let phone: PhoneCommands?
+    let remove: RemovePlan?
 
     func info(_ id: String) -> CommandInfo? { commands.first { $0.id == id } }
     func isAvailable(_ id: String) -> Bool { info(id)?.available ?? false }
@@ -66,22 +85,22 @@ struct CommandTarget: Identifiable {
     let page: RowPage
 
     var isTodo: Bool { kind == .todo }
-    /// A symlink or link entry: the remove command takes only the link and leaves what it points to.
-    var removesOnlyLink: Bool { symlink || kind == .link }
+    /// What Remove does to the row, from `ori-view`'s rows; nil for a row it only deletes.
+    var remove: RowRemove? = nil
     var label: String { kind == .heading ? item.headingText : kind == .text ? (item.renderedText ?? item.name) : item.label }
 }
 
 extension OriRow {
     /// The command target a row stands for; nil for the notices that are no entry.
     var target: CommandTarget? {
-        func make(_ entry: OriItem, entryPath: String, kind: CommandTarget.Kind, symlink: Bool, host: DisclosureKey, key: DisclosureKey?) -> CommandTarget {
-            CommandTarget(id: id, entryPath: entryPath, item: entry, symlink: symlink, kind: kind, hostKind: host.hostKind, hostPath: host.hostPath, key: key, page: page)
+        func make(_ entry: OriItem, entryPath: String, kind: CommandTarget.Kind, symlink: Bool, host: DisclosureKey, key: DisclosureKey?, remove: RowRemove? = nil) -> CommandTarget {
+            CommandTarget(id: id, entryPath: entryPath, item: entry, symlink: symlink, kind: kind, hostKind: host.hostKind, hostPath: host.hostPath, key: key, page: page, remove: remove)
         }
         switch kind {
         case .heading(let item, _, _, let key): return make(item, entryPath: item.path, kind: .heading, symlink: false, host: key, key: key)
         case .text(let item, let key): return make(item, entryPath: item.path, kind: .text, symlink: false, host: key, key: nil)
         case .item(let row):
-            return make(row.item, entryPath: row.entryPath, kind: row.item.targetKind, symlink: row.symlink, host: row.key, key: row.key)
+            return make(row.item, entryPath: row.entryPath, kind: row.item.targetKind, symlink: row.symlink, host: row.key, key: row.key, remove: row.remove)
         default: return nil
         }
     }
@@ -211,6 +230,7 @@ struct CommandRunner {
             "item.show-as-content": { targets, finish in attempt("Could not change display", finish) { try await store.api.setDisplay(targets.map(\.item.path), to: .content) } },
             "item.show-as-file": { targets, finish in attempt("Could not change display", finish) { try await store.api.setDisplay(targets.map(\.item.path), to: .file) } },
             "item.remove": { targets, finish in remove(targets, finish) },
+            "item.delete": { targets, finish in delete(targets, finish) },
             "selection.section": { _, _ in },
             "item.expand": { targets, finish in Task { if let key = targets[0].key { await store.expand(key) }; finish() } },
             "item.collapse": { targets, finish in if let key = targets[0].key { store.collapse(key) }; finish() },
@@ -271,14 +291,25 @@ struct CommandRunner {
         }
     }
 
-    /// Deletes to the trash and offers Undo, the history's step for it (ORG-04, UND-05). A link is removed alone.
+    /// Remove (ORG-04): each row's reason for being on the page is undone as `ori-view` planned it, in one undo step, and the notice names what happened.
     private func remove(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {
+        guard let plan = commands(targets)?.remove else { return finish() }
+        let hidden = plan.rows.compactMap { $0.delete ?? $0.unmatch?.path }
+        attempt("Could not remove", predicting: ["kind": "remove", "paths": hidden], finish) {
+            let message = try await store.api.viewRemove(plan.rows)
+            let history = store.history
+            Notices.shared.show(message, action: "Undo") { await history.undo() }
+        }
+    }
+
+    /// Deletes to the trash and offers Undo, the history's step for it (ORG-04, UND-05). A link is deleted alone.
+    private func delete(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {
         let name = targets.count == 1 ? "“\(targets[0].label)”" : "\(targets.count) items"
-        let verb = targets.allSatisfy(\.removesOnlyLink) ? "Removed" : "Deleted"
-        attempt(verb == "Removed" ? "Could not remove" : "Could not delete", predicting: ["kind": "remove", "paths": targets.map(\.entryPath)], finish) {
+        let links = targets.allSatisfy { $0.symlink || $0.kind == .link }
+        attempt("Could not delete", predicting: ["kind": "remove", "paths": targets.map(\.entryPath)], finish) {
             _ = try await store.api.remove(targets.map(\.entryPath))
             let history = store.history
-            Notices.shared.show("\(verb) \(name)", action: "Undo") { await history.undo() }
+            Notices.shared.show(links ? "Deleted link to \(name)" : "Deleted \(name)", action: "Undo") { await history.undo() }
         }
     }
 
@@ -416,7 +447,7 @@ enum CommandSymbol {
         case "view.zoom-in": "arrow.up.left.and.arrow.down.right"
         case "item.add-to-section": "text.insert"
         case "item.add-inside": "plus"
-        case "item.remove": "trash"
+        case "item.remove", "item.delete": "trash"
         case "item.cut": "scissors"
         case "item.paste-below", "item.paste-above", "item.paste-inside": "doc.on.clipboard"
         case "item.paste-symlink-below", "item.paste-symlink-above", "item.paste-symlink-inside", "item.symlink-in": "link.badge.plus"

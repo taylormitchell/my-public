@@ -220,7 +220,7 @@ test("T5 remove and Trash: links keep targets, cursor lands on a neighbour, rest
     await send(session, "j", " ");
     await session.screen.waitForText("Trash journey");
     await send(session, "k", "k");
-    await command(session, "remove", "Delete");
+    await command(session, "remove", "Remove (Delete item)");
     await send(session, ENTER);
     await session.screen.waitUntil(async () => (await readdir(join(root, "tree"))).every((name) => name !== "parent"));
     expect(await screen(session)).not.toContain("Item not found");
@@ -240,7 +240,7 @@ test("T5 remove and Trash: links keep targets, cursor lands on a neighbour, rest
 
     await send(session, ESCAPE);
     await session.screen.waitForText("Trash closed");
-    await command(session, "remove", "Delete");
+    await command(session, "remove", "Remove (Delete item)");
     await send(session, ENTER);
     await session.screen.waitUntil(async () => (await readdir(join(root, "tree"))).every((name) => name !== "parent"));
     await command(session, "open trash", "Open trash");
@@ -260,7 +260,7 @@ test("T5 remove and Trash: links keep targets, cursor lands on a neighbour, rest
   await withOri(root, "items", "05-remove-cursor", async (session) => {
     await send(session, "J");
     await session.screen.waitForText("2 selected");
-    await command(session, "remove 2", "Delete 2 selected");
+    await command(session, "remove 2", "Remove 2 (Delete item)");
     await send(session, ENTER);
     await session.screen.waitUntil(async () => (await directoryOrder(root, "items")).join() === "three,four,link");
     await waitForCursorRow(session, "three");
@@ -270,7 +270,7 @@ test("T5 remove and Trash: links keep targets, cursor lands on a neighbour, rest
     await waitForRoute(session, root, "items");
 
     await send(session, "G");
-    await command(session, "remove", "Remove link");
+    await command(session, "remove", "Remove (Delete link)");
     await send(session, ENTER);
     await session.screen.waitUntil(async () => !(await directoryOrder(root, "items")).includes("link"));
     expect(await todo(root, "target")).toMatchObject({ title: "Target" });

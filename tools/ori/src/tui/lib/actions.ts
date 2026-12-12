@@ -419,6 +419,10 @@ export const ACTIONS: ActionDefinition[] = [
     label: (context) => removalLabel(selectedFileLines(context)),
     run: removeLines,
   }),
+  onFileLines(sharedAction("item.delete", { placed: true }), {
+    label: (context) => removalLabel(selectedFileLines(context)),
+    run: removeLines,
+  }),
   onFileLines(sharedAction("item.cut", { shown: true }), {
     label: (context) => {
       const lines = selectedFileLines(context);

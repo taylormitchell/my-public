@@ -417,10 +417,11 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
     return true;
   };
 
-  const remove = (row: CursorRow) => {
+  /** Remove or Delete on the cursor row or selection; the cursor moves past what goes. */
+  const remove = (row: CursorRow, id: "item.remove" | "item.delete") => {
     const targets = targetsOf(row);
-    if (!rowActionAvailable("item.remove", targets)) {
-      void runRowAction("item.remove", targets);
+    if (!rowActionAvailable(id, targets)) {
+      void runRowAction(id, targets);
       return;
     }
     // The cursor stays in the removed rows' host: the page's entries or its Comments section.
@@ -435,7 +436,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
     const { selectionHost } = store.getState();
     if (store.getState().selectionRowKeys.length) store.getState().clearRowSelection();
     if (next) focusRow(next.key);
-    void runRowAction("item.remove", targets).then(() => {
+    void runRowAction(id, targets).then(() => {
       // What could not be removed stays selected (ASY-08).
       const stayed = targets.filter((target) => cursorRows().some((candidate) => candidate.key === target.key));
       if (selectionHost && stayed.length) store.getState().setRowSelection(selectionHost, stayed.map((target) => target.key), stayed[0]!.key);
@@ -561,7 +562,11 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
     "item.reorder-down": moveStructure("down"),
     "item.remove": (row, _, event) => {
       if (event.repeat) return false;
-      remove(row);
+      remove(row, "item.remove");
+    },
+    "item.delete": (row, _, event) => {
+      if (event.repeat) return false;
+      remove(row, "item.delete");
     },
     "directory.open-inline-link": (row) => void runRowAction("directory.open-inline-link", [row]),
     ...Object.fromEntries((["item.complete", "todo.status", "todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.this-weekend", "todo.schedule.next-week",
@@ -750,7 +755,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
         // These handlers never read the row.
         if (keyHandlers[id]!(undefined as never, [], event) !== false) claim(event);
       } else if (id && isActionId(id) && isItemCommand(id)) {
-        if ((id === "item.remove" || id === "item.cut") && event.repeat) return;
+        if ((id === "item.remove" || id === "item.delete" || id === "item.cut") && event.repeat) return;
         claim(event);
         if (isTitle(field)) runOpenedItemCommand(id);
         else if (row) void runRowAction(id, [row], { leaveField });

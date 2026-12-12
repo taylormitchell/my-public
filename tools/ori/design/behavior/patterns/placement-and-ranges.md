@@ -31,7 +31,7 @@ A placement in a query page uses the query directory; next to a result it also r
 
 **PLC-07 Anchors are revalidated.** A placement captured in a menu, chooser, drag, or draft is checked when applied. If the anchor or destination is gone, a move or reorder is rejected with a message and nothing changes; a creation or paste lands at the end of its container (or section) and the feedback says so, because losing new content is worse than misplacing it. Ori never retargets a placement to a different neighbor. Why: DEC-15.
 
-**PLC-08 Selection compatibility.** A selection used as a target lies in one host (INT-05) and may be a run or scattered. A multi-target command is available only when every selected row is eligible; its owner states eligibility (Complete needs todos, Turn into todo needs texts). Mixed kinds are fine for structural commands.
+**PLC-08 Selection compatibility.** A selection used as a target lies in one host (INT-05) and may be a run or scattered. A multi-target command is available only when every selected row is eligible; its owner states eligibility (Complete needs todos, Turn into todo needs texts). Mixed kinds are fine for structural commands, and for Remove, which removes each row by its own reason in one undo step (ORG-04).
 
 | Accepts a scattered selection | Needs a run |
 | --- | --- |

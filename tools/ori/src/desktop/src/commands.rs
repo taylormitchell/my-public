@@ -17,7 +17,7 @@ use std::collections::HashMap;
 
 /// The command ids this window runs, which `ori-view` offers and nothing else.
 pub const HANDLES: &[&str] = &[
-    "item.open", "item.open-file", "item.open-physical", "item.complete", "item.remove", "item.reorder-up", "item.reorder-down", "item.indent", "item.outdent",
+    "item.open", "item.open-file", "item.open-physical", "item.complete", "item.remove", "item.delete", "item.reorder-up", "item.reorder-down", "item.indent", "item.outdent",
     "item.expand", "item.collapse", "item.toggle-contents", "item.edit", "item.edit-text", "item.favourite",
     "nav.parent", "nav.back", "nav.forward", "nav.root", "nav.reveal", "view.refresh", "history.undo", "history.redo", "help.open", "settings.workspace", "command.open",
     "todo.status", "todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.this-weekend", "todo.schedule.next-week", "todo.schedule.later", "todo.unblock",
@@ -61,7 +61,7 @@ pub struct Listed { pub label: String, pub hint: Option<String>, pub available: 
 
 /// `ori-view`'s answer for some targets: every command's evaluation, and the menu it composes for them.
 #[derive(Clone, Debug, Default)]
-pub struct Answer { pub commands: HashMap<String, Listed>, pub entries: Vec<Value>, pub title: Option<String>, pub unlisted: Vec<String> }
+pub struct Answer { pub commands: HashMap<String, Listed>, pub entries: Vec<Value>, pub title: Option<String>, pub unlisted: Vec<String>, pub remove: Value }
 
 impl Answer {
     fn parse(value: Value) -> Answer {
@@ -72,6 +72,7 @@ impl Answer {
             entries: value["menu"]["entries"].as_array().cloned().unwrap_or_default(),
             title: value["menu"]["title"].as_str().map(str::to_owned),
             unlisted: value["unlisted"].as_array().into_iter().flatten().filter_map(|id| id.as_str().map(str::to_owned)).collect(),
+            remove: value["remove"].clone(),
         }
     }
 
@@ -415,7 +416,18 @@ impl Tab {
                 let picked: Vec<String> = lines.iter().filter(|i| self.lines[**i].row.todo().is_some_and(|todo| todo.done() != complete)).map(|i| self.lines[*i].id()).collect();
                 self.write("complete", move |worker| { let paths: Vec<String> = picked.iter().map(|name| worker.resolve(name)).collect(); worker.client.call("/todo/complete-many", json!({ "paths": paths, "completed": complete })) });
             }
-            "item.remove" => {
+            "item.remove" if answer.remove["differs"] == true => {
+                self.clear_selection();
+                let rows = answer.remove["rows"].clone();
+                self.run("remove", move |worker| worker.client.call("/view/remove", json!({ "rows": rows })), |tab, removed, _| {
+                    match removed {
+                        Ok(removed) => tab.status = Status { text: removed["message"].as_str().unwrap_or_default().to_owned(), error: false },
+                        Err(error) => tab.status = Status::error(error),
+                    }
+                    tab.reload();
+                });
+            }
+            "item.remove" | "item.delete" => {
                 if header { let path = self.spec.path.clone(); self.go_up(); self.write("remove", move |worker| worker.client.call("/remove", json!({ "paths": [path] }))); return; }
                 self.clear_selection();
                 if lines.len() == 1 { self.remove_line(lines[0]); return; }

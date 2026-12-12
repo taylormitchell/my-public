@@ -1452,11 +1452,25 @@ const ACTIONS = {
         await clearField(context, field);
         return;
       }
+      const plan = commandAnswers(context).remove!;
+      const deleted = plan.rows.flatMap((row) => row.delete ? [row.delete] : []);
+      const captured = placementTargets(context);
+      const targets = deleted.every((path) => captured.some((target) => target.path === path)) ? captured : undefined;
+      const result = await context.store.getState().removeRows(plan.rows, targets);
+      const removed = result?.results.map((entry) => entry.path) ?? [];
+      context.ui.showRemoved(removed);
+      await leaveIfGone(context, removed, result?.records);
+    },
+  },
+  "item.delete": {
+    run: async (context) => {
       const links = onlyLinks(context);
+      const title = context.targets.length === 1 ? shownText(context.targets[0]!) : null;
       const result = await context.store.getState().removeEntries(entryPaths(context)!, "Remove", placementTargets(context));
       const removed = result?.results.map((entry) => entry.path) ?? [];
-      if (links && result && result.failures.length === 0) {
-        context.store.getState().setStatus(removed.length === 1 ? "Removed link" : `Removed ${removed.length} links`);
+      if (result && result.failures.length === 0) {
+        const what = title !== null ? title : `${removed.length} ${links ? "links" : "items"}`;
+        context.store.getState().setStatus(links && title !== null ? `Deleted link to ${what}` : `Deleted ${what}`);
       }
       context.ui.showRemoved(removed);
       await leaveIfGone(context, removed, result?.records);

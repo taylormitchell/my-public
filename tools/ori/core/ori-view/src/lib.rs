@@ -14,6 +14,7 @@ mod menu;
 mod placement;
 mod predict;
 mod quick_schedule;
+pub mod remove;
 mod rows;
 mod screen;
 pub mod selection;
@@ -81,6 +82,7 @@ impl View {
         let options = parse_options(options)?;
         let mut rows = rows::build_scoped(&self.store, &options);
         chips::attach(&self.store, &options.today, &mut rows);
+        remove::attach(&self.store, &mut rows);
         to_json(&Page { rows })
     }
 

@@ -536,6 +536,21 @@
       "ios": {
         "skip": "iOS has no row cursor; its swipe and menu Delete follow the same availability"
       }
+    },
+    {
+      "id": "today-remove",
+      "title": "A Today-like view after Backspace on its first row, an overdue result: Remove (Later) moves the todo past today, so it leaves the page (ORG-04)",
+      "page": "views/Today",
+      "steps": [
+        {
+          "keys": [
+            "Backspace"
+          ]
+        }
+      ],
+      "ios": {
+        "skip": "iOS takes Remove by a swipe, which the story steps cannot drive"
+      }
     }
   ]
 }

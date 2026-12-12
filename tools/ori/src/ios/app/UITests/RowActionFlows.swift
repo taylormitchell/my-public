@@ -31,8 +31,8 @@ final class RowActionFlows: XCTestCase {
         return element
     }
 
-    /// A link's last command removes the link rather than deleting the item it points to (ORI-167), so it reads Remove Link.
-    private func menu(_ label: String, last: String = "Delete") {
+    /// A sheet ends with Remove, named by its effect: a link's deletes the link rather than the item it points to (ORG-04).
+    private func menu(_ label: String, last: String = "Remove (Delete item)") {
         let element = row(label)
         element.press(forDuration: 1.2)
         if !app.buttons[last].waitForExistence(timeout: 5) { try? shot("debug-no-menu") }
@@ -79,7 +79,7 @@ final class RowActionFlows: XCTestCase {
         menu("step2-notes.md")
         try shot("menu-markdown")
         dismissMenu()
-        menu("Step2 link", last: "Remove link")
+        menu("Step2 link", last: "Remove (Delete link)")
         try shot("menu-link")
     }
 
@@ -136,7 +136,7 @@ final class RowActionFlows: XCTestCase {
         _ = row("Step2 todo B")
 
         menu("Step2 text item")
-        app.buttons["Delete"].tap()
+        app.buttons["Remove (Delete item)"].tap()
         XCTAssertTrue(app.buttons["Step2 text item"].waitForNonExistence(timeout: 20))
         try shot("removed-undo")
         app.buttons["undo"].tap()

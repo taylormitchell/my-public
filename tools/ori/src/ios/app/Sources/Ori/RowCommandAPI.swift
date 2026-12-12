@@ -61,6 +61,15 @@ extension OriAPI {
         return removal.records ?? []
     }
 
+    /// Remove on rows (ORG-04): what `ori-view` planned for each, as one undo step; answers the notice that names what happened.
+    func viewRemove(_ rows: [RemoveRow]) async throws -> String {
+        struct RemovingRows: Encodable { let rows: [RemoveRow]; let asOf: String; let timeZone: String }
+        struct Removed: Decodable { let message: String; let failures: [Failure]; struct Failure: Decodable { let error: String } }
+        let removed = try JSONDecoder().decode(Removed.self, from: try await post("/view/remove", RemovingRows(rows: rows, asOf: Self.today, timeZone: Self.timeZone)))
+        if let failure = removed.failures.first { throw OriError(message: failure.error) }
+        return removed.message
+    }
+
     func move(_ paths: [String], to parent: String? = nil, relativeTo: String? = nil, position: Position = .end) async throws {
         if paths.count == 1 {
             struct One: Encodable { let path: String; let parentPath: String?; let relativeTo: String?; let position: Position }

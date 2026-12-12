@@ -1235,7 +1235,7 @@ fn selection_pill(tab: &Tab, t: &Look) -> El {
     let count = tab.selected.len();
     let todos = tab.lines.iter().filter(|line| tab.is_selected(line.uid)).all(|line| line.row.todo().is_some());
     let mut actions: Vec<(&str, &'static Icon, &'static str)> = if todos { vec![("Complete", &look::CHECK, "item.complete"), ("Schedule…", &look::CALENDAR, "todo.schedule.set")] } else { vec![("Copy", &look::COPY, "item.copy")] };
-    actions.extend([("Move to…", &look::MOVE, "item.move-to"), ("Delete", &look::TRASH, "item.remove")]);
+    actions.extend([("Move to…", &look::MOVE, "item.move-to"), ("Remove", &look::TRASH, "item.remove")]);
     let divider = || el().w(1.0).h(18.0).mx(2.0).fill(t.border);
     let button = |label: &str, glyph: &'static Icon, danger: bool| {
         let color = if danger { t.danger } else { t.text };

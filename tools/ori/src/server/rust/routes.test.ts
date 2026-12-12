@@ -89,6 +89,7 @@ const schemas: Record<string, ZodTypeAny> = {
   "/file/replace-blank": contracts.OriItemSchema,
   "/file/convert-to-todos": contracts.OriFileConvertToTodosResultSchema,
   "/view/drop": contracts.OriViewDropResultSchema,
+  "/view/remove": contracts.OriViewRemoveResultSchema,
   "/decision/create": contracts.OriItemSchema,
   "/decision/update": contracts.OriItemSchema,
 };
@@ -190,6 +191,13 @@ test.skipIf(!available)("every route in the shared table answers with the contra
   const dropped = await post("/view/drop", { paths: [todo, todo], group: { field: "status", key: "active" }, hostKind: "listing", hostPath: inbox, position: "end", ...when });
   expect(dropped.paths).toEqual([todo]);
   expect((await post("/get", { path: todo })).frontmatter.status).toBe("active");
+  const active = (await post("/query/create", { parentPath: other, title: "Active", fields: { query: "type:todo status:active" } })).path as string;
+  expect((await post("/view/remove", { rows: [{ unmatch: { path: todo, query: active } }], ...when })).message).toBe("Set Buy milk to Ready");
+  expect((await post("/get", { path: todo })).frontmatter.status).toBe("ready");
+  const week = (await post("/query/create", { parentPath: other, title: "This week", fields: { query: "type:todo due<=today+7d" } })).path as string;
+  await post("/todo/update", { path: todo, patch: { schedule: { from: "2026-11-27", by: "2026-11-27" } }, ...when });
+  await post("/view/remove", { rows: [{ unmatch: { path: todo, query: week } }], ...when });
+  expect((await post("/get", { path: todo })).frontmatter.schedule).toMatchObject({ from: "2026-12-05", by: "2026-12-05" });
   const asked = await post("/decision/create", { parentPath: todo, title: "Pick one", questions: [{ title: "Which?", options: ["A", "B"] }] });
   expect((await post("/decision/update", { path: asked.path, change: { action: "accept-recommendations" } })).decision.questions[0].options[0].chosen).toBe(true);
   const removal = await post("/remove", { paths: [todo] });

@@ -180,7 +180,7 @@ impl Make<'_, '_> {
 
     fn entry(&self, id: &str) -> Entry {
         let eval = self.eval(id);
-        Entry { id: Some(id.to_string()), label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, destructive: catalogue::find(id).is_some_and(|command| command.destructive), icon: eval.icon.clone(), ..Entry::default() }
+        Entry { id: Some(id.to_string()), label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, destructive: eval.destructive.unwrap_or_else(|| catalogue::find(id).is_some_and(|command| command.destructive)), icon: eval.icon.clone(), ..Entry::default() }
     }
 
     fn slot(&self, slot: &str, label: &str) -> Entry {
@@ -272,6 +272,12 @@ pub fn item_phone_kind(item: &Value, symlink: bool) -> &'static str {
     if display_kind(item) == Some(DisplayKind::Image) { "image" } else { "file" }
 }
 
+/// Remove, and Delete beside it where it does something else: on a query match that Remove changes instead of deleting.
+fn removing(make: &Make) -> Vec<Entry> {
+    let differs = crate::commands::removals(make.cx).is_some_and(|removals| removals.iter().any(|(_, effects)| effects.iter().any(|effect| !effect.deletes())));
+    make.act(if differs { &["item.remove", "item.delete"] } else { &["item.remove"] })
+}
+
 fn comment_menu(make: &Make, target: &Target) -> Menu {
     let view = target.item_view().expect("an item row");
     let result = view.directory_path.is_none() && matches!(&target.row, Row::Item { comments_of: None, .. });
@@ -279,7 +285,7 @@ fn comment_menu(make: &Make, target: &Target) -> Menu {
     if result {
         first.extend(make.act(&["item.copy"]));
     }
-    let entries = groups(vec![first, make.act(&["selection.row", "selection.through"]), make.act(&["item.remove"])]);
+    let entries = groups(vec![first, make.act(&["selection.row", "selection.through"]), removing(make)]);
     finish(Some(display_title(view.value)), entries, Some("comment".into()), vec![])
 }
 
@@ -315,7 +321,7 @@ fn single_menu(make: &Make, target: &Target) -> Menu {
         [make.act(&["item.open"]), rename, make.act(own), typed.main.clone(), make.act(&DISPLAYS), make.act(&["selection.row", "selection.through"])].concat(),
         typed.section.clone(),
         more_entries,
-        make.act(&["item.remove"]),
+        removing(make),
     ]);
     if let Some(text) = &text {
         let title = crate::commands::presented_text(text.raw_text);
@@ -380,7 +386,7 @@ fn selection_menu(make: &Make) -> Menu {
         make.act(&TODO_FIELDS),
         make.act(&["item.move-to", "item.symlink-in", "item.copy", "item.cut", "item.show-as-content", "item.show-as-file", "item.convert-text-to-todo"]),
         more(vec![[make.act(&TODO_WEEKS), copy_as(make), paste(make), submenu("Arrange", arrange_entries, "arrange"), make.act(&["item.move-and-leave-links"])].concat()]),
-        make.act(&["item.remove"]),
+        removing(make),
     ]);
     finish(Some(format!("{} selected", cx.targets.len())), entries, Some(if targets_are_todos { "todo-selection" } else { "selection" }.into()), vec![])
 }
@@ -400,13 +406,17 @@ pub fn build(cx: &Cx, evals: &[(&'static str, Eval)], selection: bool) -> Option
     if cx.targets.iter().any(|target| target.item_view().is_none() && target.text_view().is_none()) {
         return None;
     }
-    if selection {
-        return Some(selection_menu(&make));
-    }
-    if cx.targets.len() != 1 {
+    let mut menu = if selection {
+        selection_menu(&make)
+    } else if cx.targets.len() == 1 {
+        single_menu(&make, first)
+    } else {
         return None;
+    };
+    if make.eval("item.delete").available && !menu.entries.iter().any(|entry| entry.id.as_deref() == Some("item.delete")) {
+        menu.unlisted.push("item.delete".into());
     }
-    Some(single_menu(&make, first))
+    Some(menu)
 }
 
 // ---- the phone sheet

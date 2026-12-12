@@ -138,7 +138,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | DEC-49 | 2026-10-18 | Create next to ungrouped query results | partly superseded by ORI-75 | [2026-10.md](2026-10.md) |
 | DEC-50 | 2026-10-18 | Heading zoom in queries | current | [2026-10.md](2026-10.md) |
 | DEC-51b | 2026-10-18 | Web drafts stay; saving has no text label | partly superseded by ORI-56 | [2026-10.md](2026-10.md) |
-| ORI-38 | 2026-10-19 | Removing a reference never removes its target | partly superseded by ORI-130, ORI-209 | [2026-10.md](2026-10.md) |
+| ORI-38 | 2026-10-19 | Removing a reference never removes its target | partly superseded by ORI-130, ORI-210, ORI-209 | [2026-10.md](2026-10.md) |
 | ORI-39 | 2026-10-19 | Heading markers show their level and zoom; a trailing chevron folds | current | [2026-10.md](2026-10.md) |
 | ORI-40 | 2026-10-19 | Guide lines for expanded contents; text blocks have no glyph column | current | [2026-10.md](2026-10.md) |
 | ORI-41 | 2026-10-19 | A todo's URL opens from its row | current | [2026-10.md](2026-10.md) |
@@ -245,7 +245,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-127 | 2026-11-15 | Press and hold on a todo checkbox opens the status chooser | current | [2026-11.md](2026-11.md) |
 | ORI-128 | 2026-11-15 | Copy on a query result duplicates the matched item | current | [2026-11.md](2026-11.md) |
 | ORI-129 | 2026-11-15 | A query is something any folder can have, not a type | current | [2026-11.md](2026-11.md) |
-| ORI-130 | 2026-11-15 | A phone sheet shows only the item's name, and every item has the same rows, Message agent… and Remove included | partly superseded by ORI-167 | [2026-11.md](2026-11.md) |
+| ORI-130 | 2026-11-15 | A phone sheet shows only the item's name, and every item has the same rows, Message agent… and Remove included | partly superseded by ORI-167, ORI-210 | [2026-11.md](2026-11.md) |
 | ORI-131 | 2026-11-15 | A pending creation looks like the entry it becomes, and swaps for it without a frame between | current | [2026-11.md](2026-11.md) |
 | ORI-132 | 2026-11-11 | A todo's menus hold one agent command | current | [2026-11.md](2026-11.md) |
 | ORI-133 | 2026-11-11 | Unplaced items lead a query's list | current | [2026-11.md](2026-11.md) |
@@ -281,7 +281,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-164 | 2026-11-22 | Edit on a field row edits the field | current | [2026-11.md](2026-11.md) |
 | ORI-165 | 2026-11-22 | The Location row and the add row are cursor stops | current | [2026-11.md](2026-11.md) |
 | ORI-166 | 2026-11-22 | Agent commands share the `a` prefix, and Add moves to `n` | current | [2026-11.md](2026-11.md) |
-| ORI-167 | 2026-11-25 | Delete is the name for moving to trash; Remove is only for what survives | current | [2026-11.md](2026-11.md) |
+| ORI-167 | 2026-11-25 | Delete is the name for moving to trash; Remove is only for what survives | partly superseded by ORI-210 | [2026-11.md](2026-11.md) |
 | ORI-168 | 2026-11-28 | Open agent runs an agent's main action from the keyboard | current | [2026-11.md](2026-11.md) |
 | ORI-169 | 2026-11-29 | Every row is an item: text, glyph, label, contents, page, and main area | current | [2026-11.md](2026-11.md) |
 | ORI-170 | 2026-11-29 | Row hover controls and chips are named terms | current | [2026-11.md](2026-11.md) |
@@ -316,6 +316,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-207 | 2026-12-12 | Markdown tables render everywhere Markdown does | current | [2026-12.md](2026-12.md) |
 | ORI-208 | 2026-12-12 | A draft creates the type it shows; typed Markdown wins | current | [2026-12.md](2026-12.md) |
 | ORI-209 | 2026-12-12 | Cut, and so `dd`, works on query results | current | [2026-12.md](2026-12.md) |
+| ORI-210 | 2026-12-12 | Remove takes a row off its page by undoing why it is there | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

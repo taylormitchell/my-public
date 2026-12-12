@@ -158,6 +158,22 @@ struct ItemRow {
     let expandable: Bool
     let expanded: Bool
     let todo: TodoRowState?
+    /// What Remove does to the row, as its swipe names it (ORG-04); nil where it is a plain deletion.
+    var remove: RowRemove? = nil
+}
+
+/// What Remove does to one row: the swipe's text ("Later", "Delete link"), whether it deletes, and whether Delete does something else.
+struct RowRemove {
+    let short: String
+    let deletes: Bool
+    let differs: Bool
+
+    init?(_ raw: Any?) {
+        guard let raw = raw as? [String: Any], let short = raw["short"] as? String else { return nil }
+        self.short = short
+        deletes = raw["deletes"] as? Bool ?? true
+        differs = raw["differs"] as? Bool ?? false
+    }
 }
 
 struct OriFailure {
@@ -375,7 +391,7 @@ extension OriRow {
             let host = raw["resultOf"] as? String
             let disclosure = DisclosureKey(hostKind: host == nil ? "directory" : "query", hostPath: host ?? directory, path: text("entryPath"))
             let todo = (raw["todo"] as? [String: Any]).map(TodoRowState.init)
-            self = make(.item(ItemRow(item: item, entryPath: text("entryPath"), symlink: raw["symlink"] as? Bool ?? false, key: disclosure, expandable: raw["expandable"] as? Bool ?? false, expanded: raw["expanded"] as? Bool ?? false, todo: todo)))
+            self = make(.item(ItemRow(item: item, entryPath: text("entryPath"), symlink: raw["symlink"] as? Bool ?? false, key: disclosure, expandable: raw["expandable"] as? Bool ?? false, expanded: raw["expanded"] as? Bool ?? false, todo: todo, remove: RowRemove(raw["remove"]))))
         case "filtered": self = make(.filtered)
         case "group": self = make(.group)
         case "loading": self = make(.loading(path: String(key.dropFirst("loading:".count))))

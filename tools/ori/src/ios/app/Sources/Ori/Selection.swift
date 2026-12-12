@@ -78,7 +78,7 @@ private struct SelectionChrome: ViewModifier {
     private func action(_ id: String, _ answer: RowCommands?) -> some View {
         let targets = targets
         let info = answer?.info(id)
-        return Button(role: id == "item.remove" ? .destructive : nil) {
+        return Button(role: id == "item.remove" && info?.destructive != false ? .destructive : nil) {
             runner.run(id, targets) {}
             selection.end()
         } label: {

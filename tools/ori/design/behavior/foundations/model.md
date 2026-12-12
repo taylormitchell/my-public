@@ -28,7 +28,7 @@ Owns what Ori's durable data means: identity, classification, order, text, secti
 
 **MOD-13 Text classification.** One shared classification decides whether a file is editable text: a recognized text type, valid UTF-8, and within the edit size limit. Anything else is shown as unsupported for preview and editing, with its type and size.
 
-**MOD-14 Recoverable deletion.** Deleting an entry moves it and its descendants to trash, recording its original path and when, and removes it from its directory's order. Every deletion (Delete, Remove link, Cut, Undo of a creation) goes to trash and never follows a symlink. Restoring returns the entry to its original path when free. The only permanent deletion is Delete permanently on trash entries, from the Trash page, after confirmation; it cannot be undone ([organizing-entries.md](../features/organizing-entries.md) ORG-09). Why: ORI-18, ORI-167.
+**MOD-14 Recoverable deletion.** Deleting an entry moves it and its descendants to trash, recording its original path and when, and removes it from its directory's order. Every deletion (Remove or Delete, Cut, Undo of a creation) goes to trash and never follows a symlink. Restoring returns the entry to its original path when free. The only permanent deletion is Delete permanently on trash entries, from the Trash page, after confirmation; it cannot be undone ([organizing-entries.md](../features/organizing-entries.md) ORG-09). Why: ORI-18, ORI-167.
 
 **MOD-15 Workspace settings.** Settings are durable shared state: the `hidden` and `filter` expressions, destinations, favourites, and agent servers; any client may change them and the change shows everywhere on the next refresh. A destination that no longer resolves falls back to the root with a notice.
 

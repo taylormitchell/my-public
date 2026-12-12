@@ -44,6 +44,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 - `query-dd-result` (`views/Today`): A Today-like view: dd on a query result from another folder (Water the plants) cuts that todo itself, to trash with Undo (QRY-07, CLP-08)
 - `query-dd-text` (`views/Today`): A Today-like view: dd on the view's own text cuts it (CLP-08)
 - `query-dd-heading` (`views/Today`): A Today-like view: dd on the view's own heading cuts it (CLP-08)
+- `today-remove` (`views/Today`): A Today-like view after Backspace on its first row, an overdue result: Remove (Later) moves the todo past today, so it leaves the page (ORG-04)
 
 ## Components
 

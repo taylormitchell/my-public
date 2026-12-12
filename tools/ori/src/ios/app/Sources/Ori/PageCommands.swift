@@ -39,7 +39,7 @@ struct PageCommands {
     func entries() -> (CommandTarget, [CommandEntry])? {
         guard let target = store.pageTarget(path, item: item), let commands = runner.commands([target]) else { return nil }
         let entries = Self.ids.compactMap { commands.info($0) }.filter(\.available).map {
-            CommandEntry(id: $0.id, label: $0.label, hint: $0.hint, current: $0.current, destructive: $0.id == "item.remove", slot: nil)
+            CommandEntry(id: $0.id, label: $0.label, hint: $0.hint, current: $0.current, destructive: $0.id == "item.remove" && $0.destructive != false, slot: nil)
         }
         return (target, entries)
     }

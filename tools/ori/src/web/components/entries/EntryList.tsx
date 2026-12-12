@@ -411,7 +411,7 @@ function SelectionBar({ rows, pickedRows, visibleRows }: { rows: SelectionRow[];
     : [{ label: commandName("item.copy"), icon: "copy", disabled: true, run: () => {} }];
   for (const [id, icon] of [["item.move-to", "move"], ["item.remove", "trash"]] as const) {
     const [action] = sheetActions([id], pickedRows);
-    actions.push({ label: action ? action.label.replace(/ \d+ selected$/, "") : commandName(id), icon, destructive: id === "item.remove", disabled: !action, run: () => void action?.run(origin) });
+    actions.push({ label: action && id !== "item.remove" ? action.label.replace(/ \d+ selected$/, "") : commandName(id), icon, destructive: action?.destructive, disabled: !action, run: () => void action?.run(origin) });
   }
   actions.push({ label: "More", icon: "more", compact: true, disabled: none, run: () => openRowActions(pickedRows[0]!, visibleRows) });
   return <SelectionToolbar count={active.length || keys.length} label="Selection actions" onDone={() => void runRowAction("selection.clear", [], {}, origin)} actions={actions} />;

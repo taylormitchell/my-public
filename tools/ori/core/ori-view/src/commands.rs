@@ -6,6 +6,7 @@ use crate::dates::{add_days, schedule_date_label, status_label};
 use crate::fields::{self, instant_ms, string_fields, FieldCtx};
 use crate::json::{self, filled, frontmatter, get, has_query_source, is_comment_path, is_directory, item_type, path as item_path, saved_listing_field, string, text};
 use crate::placement::{Arrangement, Built, Placement};
+use crate::remove::{self, Effect, Removal};
 use crate::rows::{self, display_kind, display_title, heading_level, DisplayKind, ItemRef, Options, Row};
 use crate::store::Store;
 use crate::todo::{self, blocked_by, blocked_reason, review_ask};
@@ -192,6 +193,8 @@ pub struct Eval {
     pub current: bool,
     pub reason: Option<String>,
     pub icon: Option<String>,
+    /// Set where the command is drawn in the danger colour only when it deletes, as Remove is.
+    pub destructive: Option<bool>,
 }
 
 #[derive(Default)]
@@ -202,6 +205,7 @@ struct Rule {
     current: bool,
     reason: Option<String>,
     icon: Option<String>,
+    destructive: Option<bool>,
 }
 
 impl Rule {
@@ -228,6 +232,10 @@ impl Rule {
     }
     fn icon(mut self, icon: &str) -> Rule {
         self.icon = Some(icon.to_string());
+        self
+    }
+    fn destructive(mut self, destructive: bool) -> Rule {
+        self.destructive = Some(destructive);
         self
     }
 }
@@ -632,6 +640,25 @@ fn is_symlink(target: &Target) -> bool {
 
 fn only_links(cx: &Cx) -> bool {
     every(cx, |target| target.item_view().is_some_and(|view| is_symlink(target) || item_type(view.value) == "link"))
+}
+
+/// What Remove does to each target, in order (`remove::of_row`); None unless every target can go.
+pub(crate) fn removals(cx: &Cx) -> Option<Vec<(Removal, Vec<Effect>)>> {
+    if cx.targets.is_empty() {
+        return None;
+    }
+    cx.targets.iter().map(|target| remove::of_row(cx.store, &target.row)).collect()
+}
+
+/// The plan a client sends to `/view/remove`, with the effect each row gets for its swipe button.
+fn removal_plan(removals: &[(Removal, Vec<Effect>)]) -> Value {
+    let rows: Vec<&Removal> = removals.iter().map(|(removal, _)| removal).collect();
+    let effects: Vec<&Vec<Effect>> = removals.iter().map(|(_, effects)| effects).collect();
+    let short = match removals {
+        [(_, effects)] => remove::Swipe::of(effects).short,
+        _ => "Remove".into(),
+    };
+    serde_json::json!({ "rows": rows, "effects": effects, "short": short, "deletes": effects.iter().flat_map(|effects| effects.iter()).any(|effect| effect.deletes()), "differs": effects.iter().any(|effects| effects.iter().any(|effect| !effect.deletes())) })
 }
 
 /// What a text item shows: its text without a heading's marks.
@@ -1246,19 +1273,21 @@ fn rule(cx: &Cx, id: &str) -> Rule {
             let favourite = path.as_ref().is_some_and(|path| config_has(cx, |config| config.favourites.contains(path)));
             Rule::when(path.is_some()).label(nm_opp(id, favourite))
         }
-        "item.remove" => {
-            let field = cx.field();
-            let label = match &field {
-                Some(field) => if field.value.is_some() { "Remove".to_string() } else { "Clear".to_string() },
-                None => {
-                    let name = if only_links(cx) { "Remove link".to_string() } else { nm(id) };
-                    if cx.targets.len() > 1 { format!("{name} {} selected", cx.targets.len()) } else { name }
+        "item.remove" => match cx.field() {
+            Some(field) => Rule::when(can_clear(&field)).label(if field.value.is_some() { "Remove" } else { "Clear" }).reason(unclearable(&field)),
+            None => match removals(cx) {
+                Some(removals) => {
+                    let effects: Vec<Vec<Effect>> = removals.iter().map(|(_, effects)| effects.clone()).collect();
+                    let deletes = effects.iter().flatten().any(|effect| effect.deletes());
+                    Rule::when(true).label(remove::label(&effects)).destructive(deletes).icon(if deletes { "trash" } else { "close" })
                 }
-            };
-            let single_field = cx.field();
-            Rule::when(match &single_field { Some(field) => can_clear(field), None => entry_paths(cx) })
-                .label(label)
-                .reason(match &single_field { Some(field) => unclearable(field), None => format!("{} is unavailable here", nm(id)) })
+                None => Rule::when(false).label(nm(id)).reason(format!("{} is unavailable here", nm(id))),
+            },
+        },
+        "item.delete" => {
+            let name = if only_links(cx) { "Delete link".to_string() } else { nm(id) };
+            let label = if cx.targets.len() > 1 { format!("{name} {} selected", cx.targets.len()) } else { name };
+            Rule::when(!cx.any_field() && entry_paths(cx)).label(label).reason(format!("{} is unavailable here", nm(id)))
         }
         "item.show-as-content" => display_rule(cx, "content"),
         "item.show-as-file" => display_rule(cx, "file"),
@@ -1419,7 +1448,7 @@ fn evaluate(cx: &Cx, id: &str) -> Eval {
         })
     };
     let icon = rule.icon.or_else(|| icon_of(cx, id, &label)).or_else(|| catalogue::find(id).and_then(|command| command.icon).map(str::to_string));
-    Eval { available, label, hint: if refused { None } else { rule.hint }, current: !refused && rule.current, reason, icon }
+    Eval { available, label, hint: if refused { None } else { rule.hint }, current: !refused && rule.current, reason, icon, destructive: rule.destructive }
 }
 
 fn icon_of(cx: &Cx, id: &str, label: &str) -> Option<String> {
@@ -1453,7 +1482,7 @@ pub(crate) fn item_of(store: &Store, item: &ItemRef) -> Option<Arc<Value>> {
 fn target_of(placement: &Placement, store: &Store, options: &Options, drawer: &Option<Value>, full: &OnceCell<Vec<Row>>, key: &str) -> Option<Target> {
     if let Some(path) = key.strip_prefix("header:") {
         let value = store.items.get(path)?.clone();
-        let row = Row::Item { key: key.to_string(), directory_path: Some(json::parent_path(path).to_string()), entry_path: path.to_string(), item: ItemRef::store(path), value: value.clone(), symlink: false, result_parent: None, result_of: None, comments_of: None, expandable: rows::is_expandable(&value), expanded: false, depth: 0, content: None, state: Default::default(), chips: vec![] };
+        let row = Row::Item { key: key.to_string(), directory_path: Some(json::parent_path(path).to_string()), entry_path: path.to_string(), item: ItemRef::store(path), value: value.clone(), symlink: false, result_parent: None, result_of: None, comments_of: None, expandable: rows::is_expandable(&value), expanded: false, depth: 0, content: None, state: Default::default(), chips: vec![], remove: None };
         return Some(Target { row, item: Some(value) });
     }
     let row = placement.row(key).or_else(|| {
@@ -1499,6 +1528,8 @@ struct Listed {
     reason: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     icon: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    destructive: Option<bool>,
 }
 
 pub fn catalogue_json() -> String {
@@ -1516,6 +1547,7 @@ pub fn run(store: &Store, built: &Built, key: &str, options: Options, request: &
     let cx = Cx { store, options: &options, client: &request.client, placement: &placement, keys: targets.iter().map(|target| target.key().to_string()).collect(), targets };
     let evals = all(&cx);
     let menu = crate::menu::build(&cx, &evals, request.selection);
-    let commands: Vec<Listed> = evals.iter().map(|(id, eval)| Listed { id, label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, available: eval.available, reason: eval.reason.clone(), icon: eval.icon.clone() }).collect();
-    to_json(&serde_json::json!({ "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()) }))
+    let commands: Vec<Listed> = evals.iter().map(|(id, eval)| Listed { id, label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, available: eval.available, reason: eval.reason.clone(), icon: eval.icon.clone(), destructive: eval.destructive }).collect();
+    let remove = if cx.any_field() { None } else { removals(&cx) }.map(|removals| removal_plan(&removals));
+    to_json(&serde_json::json!({ "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()), "remove": remove }))
 }

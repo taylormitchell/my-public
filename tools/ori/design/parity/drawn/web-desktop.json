@@ -2956,6 +2956,86 @@
       "Disclosure": {},
       "Focus": {},
       "Placement intent": {}
+    },
+    "today-remove": {
+      "Sidebar toggle": {},
+      "Item search": {},
+      "Draft": {},
+      "Favourites": {},
+      "Favourite": {},
+      "Main area": {},
+      "Pane": {},
+      "Tab": {},
+      "History": {},
+      "Location": {},
+      "Header menu": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Identity line": {},
+      "Metadata drawer": {
+        "place": [
+          "page"
+        ],
+        "state": [
+          "closed"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Focus": {},
+      "Gutter": {},
+      "Add control": {},
+      "Drag handle": {},
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Open control": {},
+      "Disclosure": {},
+      "Fold": {},
+      "Placement intent": {}
     }
   }
 }

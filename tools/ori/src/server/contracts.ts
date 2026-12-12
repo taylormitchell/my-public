@@ -1154,6 +1154,25 @@ export const OriRemoveResultSchema = z.object({
   records: z.array(OriTrashEntrySchema).default([]),
 });
 
+const OriRemoveEffectSchema = z.enum(["delete-link", "delete-item", "later", "clear-schedule", "clear-reminder", "unassign", "unblock", "set-ready", "remove-tag"]);
+
+/** One row's Remove: the link or item it deletes, and the query match it takes a fact from (ORG-04). */
+export const OriViewRemovalSchema = z.object({
+  delete: z.string().min(1).optional(),
+  link: z.boolean().optional(),
+  unmatch: z.object({ path: z.string().min(1), query: z.string() }).optional(),
+}).refine((row) => row.delete !== undefined || row.unmatch !== undefined, "A row needs delete or unmatch");
+
+export const OriViewRemoveInputSchema = z.object({
+  rows: z.array(OriViewRemovalSchema).min(1),
+  targets: z.array(CapturedTargetSchema).optional(),
+}).merge(OriClientDateContextSchema).strict();
+
+export const OriViewRemoveResultSchema = OriRemoveResultSchema.extend({
+  outcomes: z.array(z.object({ title: z.string(), effects: z.array(OriRemoveEffectSchema), date: z.string().optional() })),
+  message: z.string(),
+});
+
 export const OriMoveItemInputSchema = z.object({
   path: z.string().min(1),
   parentPath: z.string().default(""),

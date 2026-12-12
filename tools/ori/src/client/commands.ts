@@ -148,7 +148,8 @@ export const COMMANDS = {
   "item.move-and-leave-links": { name: "Move and leave link…", group: "Organizing" },
   "item.symlink-in": { name: "Add to…", group: "Organizing", keys: ["M"] },
   "item.favourite": { name: "Add to favourites", group: "Organizing", opposite: "Remove from favourites" },
-  "item.remove": { name: "Delete", group: "Organizing", aliases: "remove trash", web: ["backspace"], keys: ["delete"], help: "Delete the row or selection to trash, or clear a field; on a link, remove only the link; Undo restores it" },
+  "item.remove": { name: "Remove", group: "Organizing", aliases: "later unassign unblock clear", web: ["backspace"], keys: ["delete"], help: "Take the row or selection off the page by undoing why it is there: delete a link or an item that lives here, or defer or clear what a view's query selects; clears a field; Undo restores it" },
+  "item.delete": { name: "Delete", group: "Organizing", aliases: "trash", web: ["mod+backspace"], tui: ["D"], help: "Delete the row or selection to trash; on a link, only the link; Undo restores it" },
 
   "history.undo": { name: "Undo", group: "Clipboard", keys: ["u"], web: ["mod+z"] },
   "history.redo": { name: "Redo", group: "Clipboard", tui: ["ctrl+r"], web: ["mod+shift+z"] },

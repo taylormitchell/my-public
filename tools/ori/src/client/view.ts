@@ -355,7 +355,18 @@ export type CommandsClient = {
 };
 
 /** One command's answer for the targets: `hint` is the target's current value, `current` marks a tile already chosen, `reason` says why it is unavailable (CMD-09), `icon` is the web's icon name. */
-export type CommandAnswer = { id: string; label: string; hint?: string; current?: true; available: boolean; reason?: string; icon?: string };
+export type CommandAnswer = { id: string; label: string; hint?: string; current?: true; available: boolean; reason?: string; icon?: string; destructive?: boolean };
+
+export type RemoveEffect = "delete-link" | "delete-item" | "later" | "clear-schedule" | "clear-reminder" | "unassign" | "unblock" | "set-ready" | "remove-tag";
+
+/** What Remove does to the targets (ORG-04): the rows `/view/remove` takes, each row's effects, a swipe button's short text, whether anything is deleted, and whether Remove differs from Delete. */
+export type RemovePlan = {
+  rows: Array<{ delete?: string; link?: true; unmatch?: { path: string; query: string } }>;
+  effects: RemoveEffect[][];
+  short: string;
+  deletes: boolean;
+  differs: boolean;
+};
 
 /** A menu row: a command by `id`, or a named submenu with `children`, or a `slot` the client fills. `label` and `hint` are given for non-commands and where a command keeps its place though it does not apply (`reason`). */
 export type MenuEntry = { id?: string; label?: string; hint?: string; icon?: string; slot?: string; reason?: string; divider?: true; expand?: true; children?: MenuEntry[] };
@@ -374,6 +385,8 @@ export type RowCommands = {
   phoneKind: string | null;
   /** The target's commands the menu leaves out to stay short, which command search still lists. */
   unlisted: string[] | null;
+  /** What Remove does to the targets; null where it cannot remove them or they are field rows. */
+  remove: RemovePlan | null;
 };
 
 /**

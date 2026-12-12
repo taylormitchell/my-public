@@ -6525,6 +6525,103 @@ export type OriViewDropResponses = {
 
 export type OriViewDropResponse = OriViewDropResponses[keyof OriViewDropResponses];
 
+export type OriViewRemoveData = {
+    body: {
+        rows: Array<{
+            delete?: string;
+            link?: boolean;
+            unmatch?: {
+                path: string;
+                query: string;
+            };
+        }>;
+        targets?: Array<{
+            path: string;
+            entryKind: 'file' | 'directory' | 'symlink';
+            type: string;
+            todoId?: string;
+            field?: string;
+        }>;
+        asOf?: string;
+        timeZone?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/view/remove';
+};
+
+export type OriViewRemoveErrors = {
+    /**
+     * A row cannot be removed
+     */
+    400: {
+        error: string;
+        receipt?: {
+            id: string;
+            label: string;
+            direction: 'undo' | 'redo';
+        } | null;
+        uncapturedEffects?: Array<{
+            effect: string;
+            error: string;
+        }>;
+    };
+    /**
+     * Entry not found
+     */
+    404: {
+        error: string;
+        receipt?: {
+            id: string;
+            label: string;
+            direction: 'undo' | 'redo';
+        } | null;
+        uncapturedEffects?: Array<{
+            effect: string;
+            error: string;
+        }>;
+    };
+};
+
+export type OriViewRemoveError = OriViewRemoveErrors[keyof OriViewRemoveErrors];
+
+export type OriViewRemoveResponses = {
+    /**
+     * What each row's Remove did, the trash results of what it deleted, and the feedback
+     */
+    200: {
+        results: Array<{
+            path: string;
+            trashPath: string;
+        }>;
+        failures: Array<{
+            path: string;
+            error: string;
+            trashPath?: string;
+            id?: string;
+            changed?: boolean;
+        }>;
+        records?: Array<{
+            id: string;
+            groupId: string;
+            command: string;
+            removedAt: string;
+            originalPath: string;
+            previousPath: string | null;
+            nextPath: string | null;
+            positionAvailable: boolean;
+        }>;
+        outcomes: Array<{
+            title: string;
+            effects: Array<'delete-link' | 'delete-item' | 'later' | 'clear-schedule' | 'clear-reminder' | 'unassign' | 'unblock' | 'set-ready' | 'remove-tag'>;
+            date?: string;
+        }>;
+        message: string;
+    };
+};
+
+export type OriViewRemoveResponse = OriViewRemoveResponses[keyof OriViewRemoveResponses];
+
 export type OriFileShiftManyData = {
     body: {
         entries: Array<{

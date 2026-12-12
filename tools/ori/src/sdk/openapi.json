@@ -30113,6 +30113,383 @@
         }
       }
     },
+    "/view/remove": {
+      "post": {
+        "operationId": "ori.view.remove",
+        "tags": [
+          "ori"
+        ],
+        "summary": "Remove rows from their page: delete each link or item, or take a fact away from each query match, as one action",
+        "responses": {
+          "200": {
+            "description": "What each row's Remove did, the trash results of what it deleted, and the feedback",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "trashPath": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "trashPath"
+                        ]
+                      }
+                    },
+                    "failures": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          },
+                          "trashPath": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "changed": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "error"
+                        ]
+                      }
+                    },
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "groupId": {
+                            "type": "string"
+                          },
+                          "command": {
+                            "type": "string"
+                          },
+                          "removedAt": {
+                            "type": "string"
+                          },
+                          "originalPath": {
+                            "type": "string"
+                          },
+                          "previousPath": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "nextPath": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "positionAvailable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "groupId",
+                          "command",
+                          "removedAt",
+                          "originalPath",
+                          "previousPath",
+                          "nextPath",
+                          "positionAvailable"
+                        ]
+                      },
+                      "default": []
+                    },
+                    "outcomes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "effects": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "delete-link",
+                                "delete-item",
+                                "later",
+                                "clear-schedule",
+                                "clear-reminder",
+                                "unassign",
+                                "unblock",
+                                "set-ready",
+                                "remove-tag"
+                              ]
+                            }
+                          },
+                          "date": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "effects"
+                        ]
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "results",
+                    "failures",
+                    "outcomes",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A row cannot be removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "delete": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "link": {
+                          "type": "boolean"
+                        },
+                        "unmatch": {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "query": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "path",
+                            "query"
+                          ]
+                        }
+                      }
+                    },
+                    "minItems": 1
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "entryKind": {
+                          "type": "string",
+                          "enum": [
+                            "file",
+                            "directory",
+                            "symlink"
+                          ]
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "todoId": {
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "entryKind",
+                        "type"
+                      ]
+                    }
+                  },
+                  "asOf": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rows"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "/file/shift-many": {
       "post": {
         "operationId": "ori.file.shiftMany",

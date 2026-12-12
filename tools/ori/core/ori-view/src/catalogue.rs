@@ -12,7 +12,7 @@ pub struct Command {
     pub aliases: Option<&'static str>,
 }
 
-pub const COMMANDS: [Command; 151] = [
+pub const COMMANDS: [Command; 152] = [
     Command { id: "item.open-physical", name: "Open at its location", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
     Command { id: "item.open", name: "Open", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
     Command { id: "view.zoom-in", name: "Zoom into section", opposite: None, group: "Navigation", icon: Some("open"), destructive: false, aliases: None },
@@ -99,7 +99,8 @@ pub const COMMANDS: [Command; 151] = [
     Command { id: "item.move-and-leave-links", name: "Move and leave link…", opposite: None, group: "Organizing", icon: None, destructive: false, aliases: None },
     Command { id: "item.symlink-in", name: "Add to…", opposite: None, group: "Organizing", icon: Some("chain"), destructive: false, aliases: None },
     Command { id: "item.favourite", name: "Add to favourites", opposite: Some("Remove from favourites"), group: "Organizing", icon: Some("star"), destructive: false, aliases: None },
-    Command { id: "item.remove", name: "Delete", opposite: None, group: "Organizing", icon: Some("trash"), destructive: true, aliases: Some("remove trash") },
+    Command { id: "item.remove", name: "Remove", opposite: None, group: "Organizing", icon: Some("trash"), destructive: false, aliases: Some("later unassign unblock clear") },
+    Command { id: "item.delete", name: "Delete", opposite: None, group: "Organizing", icon: Some("trash"), destructive: true, aliases: Some("trash") },
     Command { id: "history.undo", name: "Undo", opposite: None, group: "Clipboard", icon: None, destructive: false, aliases: None },
     Command { id: "history.redo", name: "Redo", opposite: None, group: "Clipboard", icon: None, destructive: false, aliases: None },
     Command { id: "item.copy", name: "Copy", opposite: None, group: "Clipboard", icon: Some("copy"), destructive: false, aliases: None },

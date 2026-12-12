@@ -260,7 +260,8 @@ test.describe("todo fields", () => {
     const query = await api.query.create({ parentPath: parent.path, title: "A query", fields: { query: "type:todo" }, position: "end" }, options);
     await page.goto(addressUrl(parent.path));
     // A todo's menus leave its assignee commands to the Assignee field; search still lists them (CMD-02, ORI-132).
-    const unlisted = new Map([[todo.path, ["Assign agent…", "Link agent session…"]]]);
+    // Delete is in command search only, since Remove deletes these rows too (ORG-04).
+    const unlisted = new Map([[todo.path, ["Assign agent…", "Link agent session…", "Delete"]], [text!.path, ["Delete"]], [heading!.path, ["Delete"]], [folder.path, ["Delete"]], [query.path, ["Delete"]]]);
     for (const [path, row] of [todo, text!, heading!, folder, query].map((entry) => [entry.path, entryRow(page, entry.path)] as const)) {
       await page.locator(".row-with-actions [data-row-key]").first().focus();
       while (!await row.evaluate((element) => element.contains(document.activeElement))) await page.keyboard.press("j");
@@ -278,7 +279,7 @@ test.describe("todo fields", () => {
       const short = await dialog.locator(".sheet-tile span, .tray-rows .sheet-action-label").allTextContents();
       expect(short.length).toBeLessThanOrEqual(10);
       const rows = await dialog.locator(".tray-rows .sheet-action-label").allTextContents();
-      expect([rows[0], rows[1], rows.at(-1), rows.length]).toEqual(["Message agent…", "Select", "Delete", 6]);
+      expect([rows[0], rows[1], rows.at(-1), rows.length]).toEqual(["Message agent…", "Select", "Remove (Delete item)", 6]);
       await expect(dialog.locator(".tray-title > *")).toHaveCount(1);
       expect(await dialog.locator(".sheet-body").evaluate((body) => body.scrollHeight <= body.clientHeight)).toBe(true);
       await menuItem(dialog, "More").tap();
@@ -385,7 +386,7 @@ test.describe("todo fields", () => {
       let menu = page.getByRole("dialog");
       await expect(menu.getByRole("menuitem", { name: agentItems })).toHaveCount(1);
       await expect(menuItem(menu, /^Message agent…/)).not.toContainText("Demo session");
-      await expect(menu.getByRole("menuitem").evaluateAll((items) => items.map((item) => item.getAttribute("data-label")))).resolves.toEqual(["Message agent…", "Schedule", "Blocked…", "Open", "Rename", "Move to…", "Add to…", "Copy", "Select", "More", "Delete"]);
+      await expect(menu.getByRole("menuitem").evaluateAll((items) => items.map((item) => item.getAttribute("data-label")))).resolves.toEqual(["Message agent…", "Schedule", "Blocked…", "Open", "Rename", "Move to…", "Add to…", "Copy", "Select", "More", "Remove (Delete item)"]);
       await expect(menu.locator(".sheet-title")).toHaveCount(0);
       await menuItem(menu, /^Schedule(?!…)/).hover();
       await expect(menu.locator(".menu-flyout")).toBeVisible();
@@ -676,7 +677,7 @@ test.describe("selection", () => {
     await expect(bar).toContainText("4 selected");
     await expect(entryRow(page, result.path)).toHaveClass(/selected/);
     await expect(page.locator(".row-with-actions.selected")).toHaveCount(4);
-    await expect(bar.getByRole("button", { name: "Delete", exact: true })).toBeEnabled();
+    await expect(bar.getByRole("button", { name: "Remove", exact: true })).toBeEnabled();
 
     await bar.getByRole("button", { name: "More" }).click();
     await tapAction(page, "Move up", "Arrange");
@@ -762,6 +763,17 @@ test("a query shows its own entries with its results, keeps a manual order, and 
   await openHeaderMenu(page);
   await tapAction(page, "Clear manual order");
   await poll(async () => (await resultOrder()).filter((key) => key.startsWith("/"))).toEqual([]);
+
+  // Remove takes away the fact the query selects a match by, here its status, as one undo step (ORG-04).
+  const backlogView = await api.query.create({ parentPath: "", title: `backlog-${stamp}`, fields: { query: `type:todo status:backlog directory:${source.path}` }, position: "end" }, options);
+  await page.goto(addressUrl(backlogView.path));
+  await openRowMenu(rowWithText(page, "Charlie result"));
+  await tapAction(page, "Remove (Set ready)");
+  await poll(async () => (await api.get({ path: charlie.path }, options)).frontmatter.status).toBe("ready");
+  await expect(rowWithText(page, "Charlie result")).toHaveCount(0);
+  await expect(page.getByText("Set Charlie result to Ready").first()).toBeVisible();
+  await undo(page);
+  await poll(async () => (await api.get({ path: charlie.path }, options)).frontmatter.status).toBe("backlog");
 
   const grouped = await api.query.create({ parentPath: "", title: `grouped-${stamp}`, fields: { query: `type:todo directory:${source.path}`, group: "status" }, position: "end" }, options);
   await page.goto(addressUrl(grouped.path));
@@ -1824,7 +1836,7 @@ test.describe("layouts", () => {
     expect(await first.locator("button.tile-title").evaluate((element) => getComputedStyle(element).cursor)).toBe("pointer");
 
     await first.click({ button: "right" });
-    await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Remove (Delete item)" })).toBeVisible();
     await page.keyboard.press("Escape");
 
     await search(page, "View as Document");

@@ -23,7 +23,7 @@ pub const ROUTES: &[&str] = &[
     "/move-and-leave-links", "/move-and-link", "/file/shift-many", "/facets", "/trash/preview",
     "/comments/list", "/comments/get",
     "/settings/update", "/view-state/update", "/listing/update", "/field-order/set", "/query/remove", "/query/order/clear",
-    "/document/read", "/document/write", "/document/patch", "/file/replace-blank", "/file/convert-to-todos", "/view/drop",
+    "/document/read", "/document/write", "/document/patch", "/file/replace-blank", "/file/convert-to-todos", "/view/drop", "/view/remove",
     "/decision/create", "/decision/update",
 ];
 
@@ -649,6 +649,10 @@ impl Request<'_> {
                 need!(string(body, "position"));
                 let outcome = self.mutation(Self::with_op("view-drop", pick(body, &["paths", "group", "hostKind", "hostPath", "relativeTo", "position", "asOf", "timeZone"])))?;
                 Ok(Some(outcome["trash"].clone()))
+            }
+            "/view/remove" => {
+                need!(body["rows"].as_array().filter(|rows| !rows.is_empty()));
+                Ok(Some(self.mutation(Self::with_op("view-remove", pick(body, &["rows", "targets", "asOf", "timeZone"])))?["trash"].clone()))
             }
             "/file/convert-to-todos" => {
                 let entries = need!(body["entries"].as_array());

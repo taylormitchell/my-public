@@ -141,6 +141,9 @@ pub enum Row {
         /// Set by `chips::attach` on the rows `View::rows` answers (PRE-04).
         #[serde(skip_serializing_if = "Vec::is_empty")]
         chips: Vec<Chip>,
+        /// What Remove does to the row, set by `remove::attach` with the chips, for a swipe that names it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        remove: Option<crate::remove::Swipe>,
     },
     Filtered { key: String, collection_path: String, count: usize, revealed: bool, depth: usize },
     Group { key: String, page_path: String, label: String, depth: usize, count: usize, collapsed: bool },
@@ -570,7 +573,7 @@ fn append_entries(ctx: &Ctx, rows: &mut Vec<Row>, directory_path: &str, src: &'s
         let expandable = is_expandable(&item);
         let expanded = content.is_none() && shows && expandable && ctx.options.expanded_rows.contains(&key);
         let symlink = entry.entry_kind == "symlink";
-        rows.push(Row::Item { key: key.clone(), directory_path: Some(directory_path.into()), entry_path: entry.path.clone(), item: item_ref.clone(), state: ctx.item_state(&item), value: item.clone(), symlink, result_parent: None, result_of: None, comments_of: None, expandable, expanded, depth, content, chips: vec![] });
+        rows.push(Row::Item { key: key.clone(), directory_path: Some(directory_path.into()), entry_path: entry.path.clone(), item: item_ref.clone(), state: ctx.item_state(&item), value: item.clone(), symlink, result_parent: None, result_of: None, comments_of: None, expandable, expanded, depth, content, chips: vec![], remove: None });
         if expanded {
             rows.extend(expanded_rows(ctx, &key, &item, &item_ref, depth, symlink, None, ancestors));
         }
@@ -753,7 +756,7 @@ fn result_rows(ctx: &Ctx, query_path: &str, item: &Arc<Value>, depth: usize) -> 
     let expanded = ctx.shows_disclosure() && expandable && ctx.options.expanded_rows.contains(&key);
     let result_parent = if is_comment_path(path) { comment_place_label(ctx.store, comment_directory_path(path)) } else { parent_label(ctx.store, path) };
     let item_ref = if ctx.store.items.contains_key(path) { ItemRef::store(path) } else { ItemRef { src: "result", host: query_path.into(), path: path.into(), rename: None } };
-    let mut rows = vec![Row::Item { key: key.clone(), directory_path: None, entry_path: path.into(), item: item_ref.clone(), state: ctx.item_state(item), value: item.clone(), symlink: false, result_parent: Some(result_parent), result_of: Some(query_path.into()), comments_of: None, expandable, expanded, depth, content: None, chips: vec![] }];
+    let mut rows = vec![Row::Item { key: key.clone(), directory_path: None, entry_path: path.into(), item: item_ref.clone(), state: ctx.item_state(item), value: item.clone(), symlink: false, result_parent: Some(result_parent), result_of: Some(query_path.into()), comments_of: None, expandable, expanded, depth, content: None, chips: vec![], remove: None }];
     if expanded {
         rows.extend(expanded_rows(ctx, &key, item, &item_ref, depth, false, Some(query_path), &Ancestors::new()));
     }
@@ -796,6 +799,7 @@ fn comment_section_rows(ctx: &Ctx, directory_path: &str) -> Vec<Row> {
             content: None,
             state: ItemState::default(),
             chips: vec![],
+            remove: None,
         });
     }
     if page.total > page.paths.len() {

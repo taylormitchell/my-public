@@ -492,6 +492,11 @@ export const ORI_OPERATIONS = [
     "summary": "Drop rows on a group: write the group's value and place them as one action"
   },
   {
+    "path": "view.remove",
+    "operationId": "ori.view.remove",
+    "summary": "Remove rows from their page: delete each link or item, or take a fact away from each query match, as one action"
+  },
+  {
     "path": "viewState.get",
     "operationId": "ori.viewState.get",
     "summary": "Read shared disclosure preferences"

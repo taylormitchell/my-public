@@ -224,13 +224,13 @@ test("Delete is instant and reversible, and Trash can restore or permanently del
     let removal: Route | undefined;
     let holding = true;
     await page.route("**/api/get", (route) => holding ? void held.push(route) : route.continue());
-    await page.route("**/api/remove", (route) => holding ? void (removal = route) : route.continue());
+    await page.route("**/api/view/remove", (route) => holding ? void (removal = route) : route.continue());
     await page.evaluate((path) => {
       document.addEventListener("click", () => requestAnimationFrame(() => {
         document.documentElement.dataset.removeFrame = String(document.querySelectorAll(`.row-with-actions[data-entry-path="${CSS.escape(path)}"]`).length);
       }), { once: true });
     }, path);
-    await tapAction(page, "Delete");
+    await tapAction(page, "Remove (Delete item)");
     await expect(page.locator("html")).toHaveAttribute("data-remove-frame", "0");
     await poll(() => Boolean(removal), { whileRequestHeld: true }).toBe(true);
     expect(await paths(dir.path)).toContain(path);
@@ -239,7 +239,7 @@ test("Delete is instant and reversible, and Trash can restore or permanently del
     if (rejection) await removal!.fulfill({ status: 400, json: { error: "Removal rejected for this entry" } });
     else await removal!.fulfill({ response: await removal!.fetch() });
     await page.unroute("**/api/get");
-    await page.unroute("**/api/remove");
+    await page.unroute("**/api/view/remove");
   }
 
   await removeHeld(immediate);
@@ -254,7 +254,7 @@ test("Delete is instant and reversible, and Trash can restore or permanently del
   expect(await listed()).toEqual([immediate, keep, rejected, trashed]);
 
   await openRowMenu(entryRow(page, trashed));
-  await tapAction(page, "Delete");
+  await tapAction(page, "Remove (Delete item)");
   await poll(() => paths(dir.path)).not.toContain(trashed);
   await search(page, "Open trash");
   await page.getByRole("button", { name: "Open trash" }).tap();
@@ -270,7 +270,7 @@ test("Delete is instant and reversible, and Trash can restore or permanently del
 
   await page.goto(addressUrl(dir.path));
   await openRowMenu(entryRow(page, trashed));
-  await tapAction(page, "Delete");
+  await tapAction(page, "Remove (Delete item)");
   await poll(() => paths(dir.path)).not.toContain(trashed);
   await search(page, "Open trash");
   await page.getByRole("button", { name: "Open trash" }).tap();

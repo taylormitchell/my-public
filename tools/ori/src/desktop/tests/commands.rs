@@ -43,7 +43,7 @@ fn commands() {
     run.settle();
     let offered = titles(run.rt.popup_menu());
     let keyed = run.rt.popup_menu().is_some_and(|menu| menu.entries().iter().any(|entry| matches!(entry, PopupEntry::Item(item) if item.id() == "item.complete" && item.key_equivalent_shortcut().is_some())));
-    run.check("a todo row's menu lists the shared commands, Complete with its key", ["Complete", "Delete", "Move up", "Schedule ▸"].iter().all(|title| offered.iter().any(|offered| offered == title)) && keyed, format!("{offered:?}"));
+    run.check("a todo row's menu lists the shared commands, Complete with its key", ["Complete", "Remove (Delete item)", "Move up", "Schedule ▸"].iter().all(|title| offered.iter().any(|offered| offered == title)) && keyed, format!("{offered:?}"));
     let _ = run.rt.resolve_popup(Some("item.complete"));
     run.settle();
     run.check("Complete from the row menu completes the todo", done(&run, "call-the-bank"), format!("{:?}", run.texts()));
