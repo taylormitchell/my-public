@@ -154,11 +154,11 @@
     ]
   },
   "ios": {
-    "ranAt": "2026-12-12T08:15:22.467Z",
+    "ranAt": "2026-12-12T08:34:59.161Z",
     "host": "my-macbook",
-    "changeset": 21383,
-    "commit": "c747cabc0d",
-    "inputs": "e055d1bfd9dc5ef3",
+    "changeset": 21394,
+    "commit": "ce4e80c5ee",
+    "inputs": "0f7c27ec09fa0fba",
     "results": [
       {
         "client": "ios",
@@ -189,14 +189,12 @@
       {
         "client": "ios",
         "subject": "tree:palette",
-        "status": "diff",
-        "diff": "--- expected design/parity/trees/ios/palette.txt\n+++ actual ios\n@@ -3,15 +3,12 @@\n - item\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:active type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n   - glyph [state:ready type:todo] (todo.toggle)\n   - chip [kind:overdue] (click)\n   - chip [kind:overdue]\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n   - disclosure [state:closed] (toggle)\n"
+        "status": "ok"
       },
       {
         "client": "ios",
         "subject": "tree:palette-typed",
-        "status": "diff",
-        "diff": "--- expected design/parity/trees/ios/palette-typed.txt\n+++ actual ios\n@@ -3,15 +3,12 @@\n - item\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:active type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n   - glyph [state:ready type:todo] (todo.toggle)\n   - chip [kind:overdue] (click)\n   - chip [kind:overdue]\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n   - disclosure [state:closed] (toggle)\n"
+        "status": "ok"
       },
       {
         "client": "ios",
@@ -211,8 +209,7 @@
       {
         "client": "ios",
         "subject": "tree:draft-enter",
-        "status": "diff",
-        "diff": "--- expected design/parity/trees/ios/draft-enter.txt\n+++ actual ios\n@@ -5,15 +5,12 @@\n - item\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:active type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n   - glyph [state:ready type:todo] (todo.toggle)\n   - chip [kind:overdue] (click)\n   - chip [kind:overdue]\n-  - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:ready type:todo] (todo.toggle)\n   - disclosure [state:closed] (toggle)\n"
+        "status": "ok"
       }
     ]
   }
