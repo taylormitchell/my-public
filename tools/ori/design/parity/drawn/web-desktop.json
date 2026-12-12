@@ -3117,6 +3117,7 @@
           "todo"
         ]
       },
+      "Focus": {},
       "Gutter": {},
       "Add control": {},
       "Drag handle": {},
@@ -3145,13 +3146,7 @@
       },
       "Open control": {},
       "Disclosure": {},
-      "Focus": {},
       "Fold": {},
-      "Toast": {
-        "kind": [
-          "error"
-        ]
-      },
       "Placement intent": {}
     }
   }
