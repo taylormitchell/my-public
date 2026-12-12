@@ -1,5 +1,5 @@
 {
-  "_help": "Seeded scenes every client draws for the component parity check (scripts/parity-components.ts) and the expect trees (scripts/parity-trees.ts). All draw the look seed (src/desktop/look-seed.ts): web and the macOS app through src/desktop/look-server.ts, iOS through its UI-test host with ORI_IOS_FIXTURE=look. page: the workspace path opened (\"trash\" opens the Trash). steps: what a person does on it, in order, the same for every client, each carrying a step out with its own input (Step in scripts/parity-lib.ts): hover, expand, fold, add (the row's Add control) or rightClick a row by its title, select a row by its title through its menu, shiftClick a row, openComments, closeMetadata, press keys, type text, toast (fail every write and click a glyph). desktop.scene: a hand-coded scene the macOS app runs instead (src/desktop/src/app.rs `scenes`), for steps it cannot carry out yet. ios.steps: steps iOS takes instead, its own details, palette and trash among them (ParityStories.swift); ios.skip names why iOS cannot reach the story. Interaction stories write to the look seed, so they come last.",
+  "_help": "Seeded scenes every client draws for the component parity check (scripts/parity-components.ts) and the expect trees (scripts/parity-trees.ts). All draw the look seed (src/desktop/look-seed.ts): web and the macOS app through src/desktop/look-server.ts, iOS through its UI-test host with ORI_IOS_FIXTURE=look. page: the workspace path opened (\"trash\" opens the Trash). steps: what a person does on it, in order, the same for every client, each carrying a step out with its own input (Step in scripts/parity-lib.ts): hover, edit (click a row's title to edit it in place), expand, fold, add (the row's Add control) or rightClick a row by its title, select a row by its title through its menu, shiftClick a row, openComments, closeMetadata, press keys, type text, toast (fail every write and click a glyph). desktop.scene: a hand-coded scene the macOS app runs instead (src/desktop/src/app.rs `scenes`), for steps it cannot carry out yet. ios.steps: steps iOS takes instead, its own details, palette and trash among them (ParityStories.swift); ios.skip names why iOS cannot reach the story. Interaction stories write to the look seed, so they come last.",
   "stories": [
     {
       "id": "errands",
@@ -400,6 +400,136 @@
           ]
         }
       ]
+    },
+    {
+      "id": "query-enter",
+      "title": "A Today-like view: edit a result's title, End, Enter, type, Escape: the new todo stays on the page below that result (NEW-04, QRY-14)",
+      "page": "views/Today",
+      "steps": [
+        {
+          "edit": "Fix the drawer"
+        },
+        {
+          "keys": [
+            "End",
+            "Enter"
+          ]
+        },
+        {
+          "type": "Sweep the porch"
+        },
+        {
+          "keys": [
+            "Escape"
+          ]
+        }
+      ],
+      "ios": {
+        "skip": "iOS renames a title in a prompt, which has no Enter continuation"
+      }
+    },
+    {
+      "id": "query-draft-heading-typing",
+      "title": "A Today-like view: Add below a text, type `## test`: while drafting, the draft is a heading (NEW-06)",
+      "page": "views/Today",
+      "steps": [
+        {
+          "add": "Work on the puzzle"
+        },
+        {
+          "type": "## test"
+        }
+      ]
+    },
+    {
+      "id": "query-draft-heading",
+      "title": "A Today-like view: Add below a text, type `## test`, Escape: the draft's heading is what is created, an own entry (NEW-06, EDT-04)",
+      "page": "views/Today",
+      "steps": [
+        {
+          "add": "Work on the puzzle"
+        },
+        {
+          "type": "## test"
+        },
+        {
+          "keys": [
+            "Escape"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "query-draft-todo",
+      "title": "A Today-like view: Add below a text, type a title, Escape: a todo that stays on the page (QRY-13, QRY-14)",
+      "page": "views/Today",
+      "steps": [
+        {
+          "add": "Work on the puzzle"
+        },
+        {
+          "type": "Sweep the porch"
+        },
+        {
+          "keys": [
+            "Escape"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "query-dd-result",
+      "title": "A Today-like view: dd on a query result from another folder (Water the plants) cuts that todo itself, to trash with Undo (QRY-07, CLP-08)",
+      "page": "views/Today",
+      "steps": [
+        {
+          "keys": [
+            "j",
+            "d",
+            "d"
+          ]
+        }
+      ],
+      "ios": {
+        "skip": "iOS has no row cursor; its swipe and menu Delete follow the same availability"
+      }
+    },
+    {
+      "id": "query-dd-text",
+      "title": "A Today-like view: dd on the view's own text cuts it (CLP-08)",
+      "page": "views/Today",
+      "steps": [
+        {
+          "keys": [
+            "j",
+            "j",
+            "d",
+            "d"
+          ]
+        }
+      ],
+      "ios": {
+        "skip": "iOS has no row cursor; its swipe and menu Delete follow the same availability"
+      }
+    },
+    {
+      "id": "query-dd-heading",
+      "title": "A Today-like view: dd on the view's own heading cuts it (CLP-08)",
+      "page": "views/Today",
+      "steps": [
+        {
+          "keys": [
+            "j",
+            "j",
+            "j",
+            "d",
+            "d"
+          ]
+        }
+      ],
+      "ios": {
+        "skip": "iOS has no row cursor; its swipe and menu Delete follow the same availability"
+      }
     }
   ]
 }

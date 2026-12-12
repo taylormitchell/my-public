@@ -25,7 +25,7 @@ export type Component = {
 };
 /** One step of a story, the same for every client, each of which carries it out with its own input (`runWebSteps`, `desktopScript`, `ParityStories.swift`). A title names a row. */
 export type Step =
-  | { hover: string } | { expand: string } | { fold: string } | { add: string } | { rightClick: string } | { select: string } | { shiftClick: string }
+  | { hover: string } | { edit: string } | { expand: string } | { fold: string } | { add: string } | { rightClick: string } | { select: string } | { shiftClick: string }
   | { keys: string[] } | { type: string } | { openComments: true } | { closeMetadata: true } | { toast: true };
 export type Story = {
   id: string;
@@ -99,6 +99,9 @@ export async function runWebSteps(page: Page, steps: Step[], phone = false): Pro
     } else if ("closeMetadata" in step) {
       await page.locator(".todo-properties > .drawer-seam").first().click({ timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(400);
+    } else if ("edit" in step) {
+      await row(step.edit).locator(".item-title").first().click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(300);
     } else if ("rightClick" in step) {
       await row(step.rightClick).locator(".row").first().click({ button: "right" }).catch(() => {});
     } else if ("select" in step) {
@@ -165,6 +168,7 @@ export function runDesktop(binary: string, story: Story, api: string, out: strin
     if ("hover" in step) at({ type: "move", key: `row:${uid(step.hover)}` });
     else if ("expand" in step) { const id = uid(step.expand); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `disclose:${id}` }, 1); }
     else if ("fold" in step) { const id = uid(step.fold); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `fold:${id}` }, 1); }
+    else if ("edit" in step) { const id = uid(step.edit); at({ type: "click", key: `f:${id}` }, 0.6); }
     else if ("add" in step) { const id = uid(step.add); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `add:${id}` }, 1); }
     else if ("keys" in step) for (const name of step.keys) at(key(name));
     else if ("type" in step) at({ type: "type", text: step.type }, 0.2 + step.type.length * 0.035);

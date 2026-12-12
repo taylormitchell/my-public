@@ -20,7 +20,7 @@ Edit source is not an Ori editor: an external program writes the file, so Ori ne
 
 **EDT-03 What the editor shows.** An inline editor shows raw text: heading markers, list prefixes, and `[[path]]` link syntax are visible and editable. Names show the full name with any extension.
 
-**EDT-04 Inline editors commit on exit.** An inline editor commits its draft when the user leaves it by any route: Enter, Escape, tapping or clicking elsewhere, navigating, starting another editor, or invoking a command on another target. Escape never cancels an inline editor, renames and titles included. Where a client offers Discard changes, it restores the base text without writing. Opening something that serves the editor (the slash menu, the item link chooser, the editor's commands) is not exit. Each commit that writes is one undo step (UND-04). Why: ORI-11, DEC-51b.
+**EDT-04 Inline editors commit on exit.** An inline editor commits its draft when the user leaves it by any route: Enter, Escape, tapping or clicking elsewhere, navigating, starting another editor, or invoking a command on another target. Escape never cancels an inline editor, renames and titles included, and no exit changes what a creation draft creates: it commits as the type it shows (NEW-06). Where a client offers Discard changes, it restores the base text without writing. Opening something that serves the editor (the slash menu, the item link chooser, the editor's commands) is not exit. Each commit that writes is one undo step (UND-04). Why: ORI-11, DEC-51b, ORI-208.
 
 **EDT-05 Unchanged commits write nothing.** Committing a draft equal to its base writes nothing and records no undo step.
 

@@ -80,7 +80,7 @@ impl Tab {
     }
 
     /// Opens a draft where an `insertion` answer says, beside the line `beside`, or at the top of the page or zoomed section.
-    fn start_draft(&mut self, insertion: &Value, beside: Option<u64>) {
+    pub(crate) fn start_draft(&mut self, insertion: &Value, beside: Option<u64>) {
         let Some(directory) = insertion["directoryPath"].as_str() else { return };
         let where_ = insertion["position"].as_str().unwrap_or("end");
         let relative_to = insertion["relativeTo"].as_str().map(str::to_owned);
@@ -107,7 +107,7 @@ impl Tab {
         line.saved = String::new();
         let above = beside.is_none() && where_ != "below" || where_ == "above";
         let at = Placement { parent: directory.to_owned(), relative_to, position: position(where_) };
-        line.draft = Some(Draft { at, anchor, above, creating: false, kind: insertion["type"].as_str().unwrap_or("text").to_owned(), replaces: None, untouched: false });
+        line.draft = Some(Draft { at, anchor, above, creating: false, kind: insertion["type"].as_str().unwrap_or("text").to_owned(), replaces: None, untouched: insertion["untouched"].as_bool().unwrap_or(false) });
         let field = line.field();
         self.lines.insert(index.min(self.lines.len()), line);
         self.focus_field(&field, text.len());
@@ -150,13 +150,13 @@ impl Tab {
         });
     }
 
-    /// A typed `[] `, `[ ] ` or `> ` at the start of an empty text draft makes it a todo or folder draft (NEW-06).
+    /// A typed `[] `, `[ ] ` or `> ` at the start of an empty text draft makes it a todo or folder draft, and a heading marker
+    /// or bullet makes a todo, folder or query draft a text draft (NEW-06).
     pub fn follow_prefix(&mut self, i: usize) {
         let line = &mut self.lines[i];
-        let Some(draft) = line.draft.as_mut().filter(|draft| !draft.creating && draft.kind == "text") else { return };
-        let empty = json!({ "id": "", "anchor": { "directoryPath": "", "position": "end" }, "depth": 0, "type": "text", "text": "" });
-        let typed = rule(json!({ "event": "type", "draft": empty, "text": line.edit.text }));
-        let Some(kind) = typed["type"].as_str().filter(|kind| *kind != "text") else { return };
+        let Some(draft) = line.draft.as_mut().filter(|draft| !draft.creating) else { return };
+        let typed = rule(json!({ "event": "type", "draft": shared(draft, ""), "text": line.edit.text }));
+        let Some(kind) = typed["type"].as_str().filter(|kind| *kind != draft.kind) else { return };
         draft.kind = kind.to_owned();
         line.edit.replace_text(typed["text"].as_str().unwrap_or_default().to_owned());
         line.edit.set_caret(line.edit.text.len());

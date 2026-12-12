@@ -1261,6 +1261,84 @@
       },
       "Placement intent": {}
     },
+    "decision-hover": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed"
+        ],
+        "type": [
+          "decision"
+        ]
+      },
+      "Disclosure": {},
+      "Label": {
+        "type": [
+          "decision"
+        ]
+      },
+      "Filtered row": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "decision-expanded": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed"
+        ],
+        "type": [
+          "decision"
+        ]
+      },
+      "Focus": {},
+      "Disclosure": {},
+      "Label": {
+        "type": [
+          "decision"
+        ]
+      },
+      "Preview": {
+        "kind": [
+          "decision"
+        ]
+      },
+      "Filtered row": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
     "draft-escape": {
       "Main area": {},
       "Page": {
@@ -1444,6 +1522,371 @@
       },
       "Disclosure": {},
       "Filtered row": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "query-enter": {
+      "Main area": {},
+      "Glyph": {
+        "type": [
+          "todo"
+        ],
+        "state": [
+          "ready"
+        ]
+      },
+      "Page": {
+        "kind": [
+          "todo"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "empty"
+        ]
+      },
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "query-draft-heading-typing": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Fold": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "query-draft-heading": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Fold": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "query-draft-todo": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Fold": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "query-dd-result": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Fold": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "query-dd-text": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Fold": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "query-dd-heading": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed",
+          "result"
+        ],
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Glyph": {
+        "state": [
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Fold": {},
       "Item search": {},
       "Placement intent": {}
     }

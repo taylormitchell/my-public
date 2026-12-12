@@ -1,4 +1,3 @@
-import type { ItemRow } from "./rows";
 import type { OriBlankTextItemReplacementChoice, OriStoreState } from "./store";
 import { multilineTextItems } from "./text-item-text";
 import { draftRule } from "./view";
@@ -128,7 +127,7 @@ type Line = { kind: string; key: string; depth: number };
 
 /** A row as the draft rules read it. */
 function lineOf(row: Line): Record<string, unknown> {
-  const shared = row as Line & { directoryPath?: string | null; entryPath?: string; resultOf?: string; collectionPath?: string; item?: { path: string; type: string }; expanded?: boolean };
+  const shared = row as Line & { directoryPath?: string | null; entryPath?: string; resultOf?: string; collectionPath?: string; item?: { path: string } };
   return {
     kind: row.kind,
     key: row.key,
@@ -137,13 +136,8 @@ function lineOf(row: Line): Record<string, unknown> {
     entryPath: shared.entryPath,
     resultOf: shared.resultOf,
     collectionPath: shared.collectionPath,
-    ...(row.kind === "item" ? { path: shared.item?.path, type: shared.item?.type, expanded: shared.expanded } : {}),
+    ...(row.kind === "item" ? { path: shared.item?.path } : {}),
   };
-}
-
-/** The first visible child of an expanded todo, which Enter at the end of its title continues above (NEW-04). */
-export function firstChildPlacement(row: ItemRow, next: Line | undefined): Placement | undefined {
-  return draftRule<Placement | null>({ event: "first-child", row: lineOf(row), next: next ? lineOf(next) : null }) ?? undefined;
 }
 
 /** What a client says when a rename is committed with an empty name (EDT-06). */

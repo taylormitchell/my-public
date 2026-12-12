@@ -234,7 +234,9 @@ export const useCompose = create<ComposeState>((set, get) => {
 
     setDraftText: (text) => {
       const draft = get().draft;
-      if (draft) set({ draft: typeDraft(draft, text) });
+      if (!draft) return;
+      const typed = typeDraft(draft, text);
+      set(typed.type === draft.type ? { draft: typed } : { draft: typed, editing: { key: typed.id, caret: typed.text.length } });
     },
 
     moveDraft: (placement, depth) => {

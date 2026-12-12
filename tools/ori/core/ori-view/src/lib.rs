@@ -147,7 +147,7 @@ impl View {
     }
 }
 
-/// One draft event or stateless creation rule, as JSON: `type`, `retype`, `enter`, `exit`, `backspace`, `choice`, `enter-text-item`, `rename`, `first-child`, `place`, `slash`, `slash-query`, `draft-of`, `turn-into`, `heading-level` (see `creation.rs`).
+/// One draft event or stateless creation rule, as JSON: `type`, `retype`, `enter`, `exit`, `backspace`, `choice`, `enter-text-item`, `rename`, `place`, `slash`, `slash-query`, `draft-of`, `turn-into`, `heading-level` (see `creation.rs`).
 pub fn draft(request: &str) -> Result<String, String> {
     creation::run(request)
 }

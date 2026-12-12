@@ -144,7 +144,7 @@ final class OriComposer: ObservableObject {
 
     private let policy: [String: Any] = ["flat": false]
 
-    /// Takes what the field now holds and returns what it should hold: a typed `[] ` or `> ` turns a text draft into a todo or folder and is dropped from the text (NEW-06), and Return submits it.
+    /// Takes what the field now holds and returns what it should hold: a typed `[] ` or `> ` turns a text draft into a todo or folder and is dropped from the text, a typed heading marker or bullet turns a todo, folder or query draft into text (NEW-06), and Return submits it.
     @discardableResult
     func type(_ text: String) -> String {
         guard var draft else { return text }
@@ -156,9 +156,11 @@ final class OriComposer: ObservableObject {
         }
         allowBreak = false
         draft.untouched = false
-        if draft.kind == .text, let typed = RowSource.draft(["event": "type", "draft": shared(draft), "text": text]) as? [String: Any], let type = typed["type"] as? String, type != "text" {
-            draft.kind = DraftKind(draftType: type, text: "")
+        var before = draft
+        before.text = ""
+        if draft.kind != .heading, let typed = RowSource.draft(["event": "type", "draft": shared(before), "text": text]) as? [String: Any], let type = typed["type"] as? String, type != draft.kind.draftType {
             draft.text = typed["text"] as? String ?? ""
+            draft.kind = DraftKind(draftType: type, text: draft.text)
         } else {
             draft.text = text
         }

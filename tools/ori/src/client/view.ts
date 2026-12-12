@@ -8,7 +8,7 @@ import type { OriClipboard } from "./clipboard";
 import type { OriStoreState } from "./store";
 import type { TodoDisplayState } from "./todo-state";
 import type { DirectoryZoom, OriComment, OriItem } from "./types";
-import type { DraftType } from "./drafts";
+import type { DraftType, InsertionPoint, Placement } from "./drafts";
 import type { ViewContext } from "../shared/view-fill";
 import { viewWasmBytes } from "./view-wasm/node";
 
@@ -457,6 +457,12 @@ function creation<T>(state: PlacementState, request: object): T {
 
 export function creationInsertion(state: PlacementState, command: string, keys: string[], followRow = false): CreationInsertion | null {
   return creation(state, { kind: "insertion", command, keys, followRow });
+}
+
+/** Where Enter in the title or name editor of the row `key` continues (NEW-04): where Insert below starts, which for a query result is the query's order, and an expanded todo's first visible child. */
+export function renameTarget(state: PlacementState, key: string): { point: InsertionPoint | null; firstChild?: Placement } {
+  const target = creation<{ point: InsertionPoint | null; firstChild: Placement | null } | null>(state, { kind: "rename-target", keys: [key] });
+  return { point: target?.point ?? null, firstChild: target?.firstChild ?? undefined };
 }
 
 /** The type a new row starts as in `directoryPath`: Text, or what its query's `type:` predicate names; a row that starts with text stays Text (NEW-04). */

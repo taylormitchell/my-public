@@ -125,9 +125,21 @@ fn shortcut(text: &str) -> Option<(&'static str, usize)> {
     }
 }
 
-/// Typing into a text draft: `[] ` and `> ` turn it into a todo or folder draft (NEW-06).
+/// A heading marker or a bullet typed at the start of a line: Markdown the user wrote, which makes a text item (NEW-06).
+fn block_markup(text: &str) -> bool {
+    let marks = text.chars().take_while(|c| *c == '#').count();
+    let rest = if (1..=6).contains(&marks) { &text[marks..] } else { text.strip_prefix(['-', '*', '+']).unwrap_or("") };
+    rest.starts_with(js_space)
+}
+
+/// Typing into a text draft: `[] ` and `> ` turn it into a todo or folder draft. Typing a heading marker or a bullet at the start of a todo, folder or query draft, such as a todo query's default, makes it a text draft, so what the draft shows is what it creates (NEW-06).
 pub fn type_draft(mut draft: Draft, text: &str) -> Draft {
     draft.untouched = false;
+    if matches!(draft.kind.as_str(), "todo" | "folder" | "query") && draft.prefix.is_none() && block_markup(text) {
+        draft.kind = "text".into();
+        draft.text = text.to_string();
+        return draft;
+    }
     match shortcut(text).filter(|_| draft.kind == "text" && shortcut(&draft.text).is_none()) {
         Some((kind, length)) => {
             draft.kind = kind.into();
@@ -425,9 +437,6 @@ struct RowLine {
     collection_path: Option<String>,
     /// An item row's item.
     path: Option<String>,
-    #[serde(rename = "type")]
-    item_type: Option<String>,
-    expanded: Option<bool>,
     /// An item row as `ori-view` builds it names its item here instead of in `path`.
     item: Option<LineItem>,
 }
@@ -453,18 +462,6 @@ impl RowLine {
             "item" => self.result_of.as_deref().or(self.directory_path.as_deref()),
             _ => None,
         }
-    }
-}
-
-/// The first visible child of an expanded todo, which Enter at the end of its title continues above (NEW-04).
-fn first_child(row: &RowLine, next: Option<&RowLine>) -> Value {
-    let Some(next) = next else { return Value::Null };
-    if row.item_type.as_deref() != Some("todo") || row.expanded != Some(true) || !next.shared() || next.depth != row.depth + 1 || !next.placed() {
-        return Value::Null;
-    }
-    match (&next.directory_path, &next.entry_path) {
-        (Some(directory_path), Some(entry_path)) => json!({ "directoryPath": directory_path, "relativeTo": entry_path, "position": "above" }),
-        _ => Value::Null,
     }
 }
 
@@ -663,8 +660,6 @@ enum Event {
     #[serde(rename = "enter-text-item")]
     EnterTextItem { edit: TextItemEdit, text: String, caret: usize },
     Rename { target: RenameTarget, saved_path: String, above: bool },
-    #[serde(rename = "first-child")]
-    FirstChild { row: RowLine, next: Option<RowLine> },
     Place { lines: Vec<RowLine>, drafts: Vec<Placed>, page_path: String, grouped: bool },
     Slash { query: String },
     #[serde(rename = "slash-query")]
@@ -689,7 +684,6 @@ pub fn run(request: &str) -> Result<String, String> {
         Event::Choice { draft } => replacement_choice(&draft).unwrap_or(Value::Null),
         Event::EnterTextItem { edit, text, caret } => enter_text_item(&edit, &text, caret),
         Event::Rename { target, saved_path, above } => rename_continuation(&target, &saved_path, above),
-        Event::FirstChild { row, next } => first_child(&row, next.as_ref()),
         Event::Place { lines, drafts, page_path, grouped } => place_drafts(&lines, &drafts, &page_path, grouped),
         Event::Slash { query } => Value::Array(slash_options(&query)),
         Event::SlashQuery { before, after } => json!(slash_query(&before, &after)),

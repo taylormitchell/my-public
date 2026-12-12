@@ -97,7 +97,6 @@ import {
   enterDraft,
   enterTextItem,
   exitDraft,
-  firstChildPlacement,
   newDraft,
   newDraftId,
   discardAnchor,
@@ -116,7 +115,7 @@ import {
   type PendingDraft,
   type RenameTarget,
 } from "../client/drafts";
-import { defaultDraftType, draftRule, pageGroup } from "../client/view";
+import { defaultDraftType, draftRule, pageGroup, renameTarget } from "../client/view";
 import {
   directoryTextItemDraftValue,
 } from "./lib/directory-text-item-text";
@@ -1219,7 +1218,7 @@ function OriSurface({
           field: editsName ? "name" : "title",
           replacedRowKey: row.key,
           depth: row.depth,
-          target: { path, type: row.item.type, point: renamePoint(row), firstChild: row.kind === "item" ? firstChildPlacement(row, currentRows[currentRows.findIndex((candidate) => candidate.key === row.key) + 1]) : undefined },
+          target: { path, type: row.item.type, ...(row.kind === "item" ? renameTarget(store.getState(), row.key) : { point: null }) },
         });
         current.selectRow(key);
         current.setStatus(`Rename /${row.item.path}`);
@@ -1796,7 +1795,7 @@ function OriSurface({
     const typed = draft?.kind === "new" ? typeDraft(draft.draft, value) : null;
     if (draft?.kind === "new" && typed && typed.type !== draft.draft.type) {
       showNewDraft(typed, draft.relativeRowKey, typed.text.length);
-      store.getState().setStatus(`Draft changed to ${draftTypeLabel(typed.type === "folder" ? "folder" : "todo")}`);
+      store.getState().setStatus(`Draft changed to ${draftTypeLabel(typed.type)}`);
       return;
     }
     setDraftValue(value);
@@ -3812,14 +3811,6 @@ function renameValue(item: OriItem): string {
 }
 
 /** Where a rename's continuation goes beside its row (NEW-04); the opened item's has none, so its parent is revealed. */
-function renamePoint(row: ItemRow | OpenedItemRow | Extract<OriRow, { kind: "title" }>): InsertionPoint | null {
-  if (row.kind !== "item") return null;
-  const placement = row.directoryPath !== null
-    ? { directoryPath: row.directoryPath, relativeTo: row.entryPath, position: "below" as const }
-    : { directoryPath: row.resultOf ?? parentItemPath(row.item.path), relativeTo: row.item.path, position: "below" as const };
-  return { placement, depth: row.depth };
-}
-
 function failedCreationOptions(pending: PendingDraft[], selectedRowKey: string | null, discard: (draft: PendingDraft) => void): CommandOption[] {
   const failed = pending.find((draft) => draft.id === selectedRowKey && draft.status === "failed");
   return failed ? [{
@@ -3905,7 +3896,7 @@ function buildSlashCommandOptions(
   }));
 }
 
-function draftTypeLabel(type: DraftType): string {
+function draftTypeLabel(type: string): string {
   if (type === "md") return "Markdown";
   return type;
 }

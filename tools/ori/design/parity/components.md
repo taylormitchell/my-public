@@ -31,9 +31,18 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 - `error` (`views/broken`): A view whose query cannot run
 - `offline-launch` (`home`): A launch whose first read of the settings failed, as at login before the network is up, then the workspace answered: the sidebar shows the favourites
 - `toast` (`home`): An error toast over a folder
+- `decision-hover` (`asks`): A decision row hovered: its quiet chips and Open control show as a todo row's do (DCN-05)
+- `decision-expanded` (`asks`): A decision row expanded: its banner, context and questions read-only, as its page draws them (DCN-05)
 - `draft-escape` (`home`): Add below a todo, then Escape: the empty draft stays as a blank text
 - `draft-enter` (`home`): Add below a todo, type, Enter, type, Escape: two todos, the second from Enter's continuation
 - `draft-enter-enter-escape` (`home`): Add below a todo, type its title, then Enter, Enter, Escape: the todo and one blank line after it (EDT-06)
+- `query-enter` (`views/Today`): A Today-like view: edit a result's title, End, Enter, type, Escape: the new todo stays on the page below that result (NEW-04, QRY-14)
+- `query-draft-heading-typing` (`views/Today`): A Today-like view: Add below a text, type `## test`: while drafting, the draft is a heading (NEW-06)
+- `query-draft-heading` (`views/Today`): A Today-like view: Add below a text, type `## test`, Escape: the draft's heading is what is created, an own entry (NEW-06, EDT-04)
+- `query-draft-todo` (`views/Today`): A Today-like view: Add below a text, type a title, Escape: a todo that stays on the page (QRY-13, QRY-14)
+- `query-dd-result` (`views/Today`): A Today-like view: dd on a query result from another folder (Water the plants) cuts that todo itself, to trash with Undo (QRY-07, CLP-08)
+- `query-dd-text` (`views/Today`): A Today-like view: dd on the view's own text cuts it (CLP-08)
+- `query-dd-heading` (`views/Today`): A Today-like view: dd on the view's own heading cuts it (CLP-08)
 
 ## Components
 
@@ -94,6 +103,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Page / kind:folder | yes | yes | no variants | untagged | out |
 | Page / kind:todo | yes | yes | no variants | untagged | out |
 | Page / kind:file | unseeded | unseeded | unseeded | unseeded | out |
+| Page / kind:decision | unseeded | unseeded | unseeded | unseeded | out |
 | Page / kind:trash | yes | yes | no variants | untagged | out |
 | Page / state:ideal | yes | yes | no variants | untagged | out |
 | Page / state:empty | unseeded | unseeded | unseeded | unseeded | out |
@@ -107,6 +117,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Item / type:file | yes | yes | yes | no variants | out |
 | Item / type:link | unseeded | unseeded | unseeded | unseeded | out |
 | Item / type:symlink | yes | yes | yes | no variants | out |
+| Item / type:decision | yes | yes | **missing** | no variants | out |
 | Item / placement:placed | yes | yes | yes | no variants | out |
 | Item / placement:result | yes | yes | yes | no variants | out |
 | Item / placement:trash | yes | yes | yes | no variants | out |
@@ -129,6 +140,7 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Glyph / type:file | yes | **missing** | yes | **missing** | out |
 | Glyph / type:link | unseeded | unseeded | unseeded | unseeded | out |
 | Glyph / type:query | unseeded | unseeded | unseeded | unseeded | out |
+| Glyph / type:decision | yes | **missing** | **missing** | **missing** | out |
 | Glyph / state:ready | yes | yes | yes | yes | out |
 | Glyph / state:backlog | unseeded | unseeded | unseeded | unseeded | out |
 | Glyph / state:active | yes | yes | yes | yes | out |
@@ -150,11 +162,13 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Label / type:file | yes | yes | yes | untagged | out |
 | Label / type:link | unseeded | unseeded | unseeded | unseeded | out |
 | Label / type:symlink | yes | yes | yes | untagged | out |
+| Label / type:decision | yes | yes | **missing** | untagged | out |
 | Contents / kind:entries | yes | yes | no variants | untagged | out |
 | Contents / kind:preview | unseeded | unseeded | unseeded | unseeded | out |
 | Contents / kind:details | unseeded | unseeded | unseeded | unseeded | out |
 | Contents / state:ideal | yes | yes | yes | untagged | out |
 | Contents / state:empty | yes | yes | **missing** | untagged | out |
+| Preview / kind:decision | yes | yes | no variants | untagged | out |
 | Metadata drawer / place:page | yes | **missing** | **missing** | no variants | out |
 | Metadata drawer / place:inline | yes | **missing** | yes | no variants | out |
 | Metadata drawer / state:open | yes | **missing** | yes | no variants | out |

@@ -437,12 +437,12 @@ function topLevel(paths: string[]): string[] {
 }
 
 /** The placements Cut takes, and Delete too, which also takes a result's item and the opened comment: entries and text items in a host (ORG-04). */
-function entryPaths(context: ActionContext, removing = false): string[] | null {
+function entryPaths(context: ActionContext): string[] | null {
   const paths = context.targets.map((target) => {
     if (target.kind === "text-item") return target.entryPath || null;
     if (target.kind !== "item") return null;
     if (target.directoryPath !== null) return target.entryPath || null;
-    return removing && (!isComment(target) || target.resultOf === undefined) ? target.entryPath || null : null;
+    return !isComment(target) || target.resultOf === undefined ? target.entryPath || null : null;
   });
   return paths.length && paths.every((path) => path !== null) ? topLevel(paths) : null;
 }
@@ -1453,7 +1453,7 @@ const ACTIONS = {
         return;
       }
       const links = onlyLinks(context);
-      const result = await context.store.getState().removeEntries(entryPaths(context, true)!, "Remove", placementTargets(context));
+      const result = await context.store.getState().removeEntries(entryPaths(context)!, "Remove", placementTargets(context));
       const removed = result?.results.map((entry) => entry.path) ?? [];
       if (links && result && result.failures.length === 0) {
         context.store.getState().setStatus(removed.length === 1 ? "Removed link" : `Removed ${removed.length} links`);

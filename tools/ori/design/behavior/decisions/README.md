@@ -138,7 +138,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | DEC-49 | 2026-10-18 | Create next to ungrouped query results | partly superseded by ORI-75 | [2026-10.md](2026-10.md) |
 | DEC-50 | 2026-10-18 | Heading zoom in queries | current | [2026-10.md](2026-10.md) |
 | DEC-51b | 2026-10-18 | Web drafts stay; saving has no text label | partly superseded by ORI-56 | [2026-10.md](2026-10.md) |
-| ORI-38 | 2026-10-19 | Removing a reference never removes its target | partly superseded by ORI-130 | [2026-10.md](2026-10.md) |
+| ORI-38 | 2026-10-19 | Removing a reference never removes its target | partly superseded by ORI-130, ORI-209 | [2026-10.md](2026-10.md) |
 | ORI-39 | 2026-10-19 | Heading markers show their level and zoom; a trailing chevron folds | current | [2026-10.md](2026-10.md) |
 | ORI-40 | 2026-10-19 | Guide lines for expanded contents; text blocks have no glyph column | current | [2026-10.md](2026-10.md) |
 | ORI-41 | 2026-10-19 | A todo's URL opens from its row | current | [2026-10.md](2026-10.md) |
@@ -313,6 +313,8 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-204 | 2026-12-11 | A section leaves out the blank texts at its end | current | [2026-12.md](2026-12.md) |
 | ORI-205 | 2026-12-12 | Clear schedule is a command | current | [2026-12.md](2026-12.md) |
 | ORI-206 | 2026-12-12 | Chips line up in a column at the row's end | current | [2026-12.md](2026-12.md) |
+| ORI-208 | 2026-12-12 | A draft creates the type it shows; typed Markdown wins | current | [2026-12.md](2026-12.md) |
+| ORI-209 | 2026-12-12 | Cut, and so `dd`, works on query results | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

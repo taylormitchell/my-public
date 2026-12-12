@@ -597,7 +597,7 @@ fn every(cx: &Cx, check: impl Fn(&Target) -> bool) -> bool {
 }
 
 /// The placements Cut takes, and Delete too, which also takes a result's item and the opened comment (ORG-04).
-fn entry_paths(cx: &Cx, removing: bool) -> bool {
+fn entry_paths(cx: &Cx) -> bool {
     every(cx, |target| {
         if let Some(text) = target.text_view() {
             return !text.entry_path.is_empty();
@@ -606,7 +606,7 @@ fn entry_paths(cx: &Cx, removing: bool) -> bool {
         if view.directory_path.is_some() {
             return !view.entry_path.is_empty();
         }
-        removing && (!Cx::is_comment(target) || view.result_of.is_none()) && !view.entry_path.is_empty()
+        (!Cx::is_comment(target) || view.result_of.is_none()) && !view.entry_path.is_empty()
     })
 }
 
@@ -1228,8 +1228,8 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         "item.copy-links" => Rule::when(every(cx, referenced)),
         "item.cut" => {
             let field = cx.field();
-            Rule::when(match &field { Some(field) => can_clear(field), None => entry_paths(cx, false) })
-                .reason(match &field { Some(field) => unclearable(field), None => "Cut needs entries; query results are references".to_string() })
+            Rule::when(match &field { Some(field) => can_clear(field), None => entry_paths(cx) })
+                .reason(match &field { Some(field) => unclearable(field), None => format!("{} is unavailable here", nm(id)) })
         }
         "item.paste" => paste_rule(cx, cursor_placement(cx), false),
         "item.paste-below" => paste_rule(cx, beside_placement(cx, true, false), false),
@@ -1256,7 +1256,7 @@ fn rule(cx: &Cx, id: &str) -> Rule {
                 }
             };
             let single_field = cx.field();
-            Rule::when(match &single_field { Some(field) => can_clear(field), None => entry_paths(cx, true) })
+            Rule::when(match &single_field { Some(field) => can_clear(field), None => entry_paths(cx) })
                 .label(label)
                 .reason(match &single_field { Some(field) => unclearable(field), None => format!("{} is unavailable here", nm(id)) })
         }

@@ -154,6 +154,20 @@ pub(crate) fn command_insertion(cx: &Cx, command: &str) -> Option<Insertion> {
     }
 }
 
+/// What Enter in the target's name or title editor continues from (NEW-04), for the draft rules' `rename`: the point Insert below starts at, which for a query result is the query's own order, and an expanded todo's first visible child.
+fn rename_target(cx: &Cx) -> Value {
+    let Some(target) = cx.single() else { return Value::Null };
+    let point = beside_insertion(cx, true).map(|insertion| json!({ "placement": insertion.spot, "depth": insertion.depth }));
+    let rows = &cx.placement.rows;
+    let index = rows.iter().position(|row| row.key() == target.key());
+    let first_child = index.and_then(|index| match (&rows[index], rows.get(index + 1)) {
+        (Row::Item { value, expanded: true, depth, .. }, Some(Row::Item { directory_path: Some(directory_path), entry_path, depth: child, .. } | Row::TextItem { directory_path, entry_path, depth: child, .. }))
+            if item_type(value) == "todo" && *child == depth + 1 => Some(Spot::new(directory_path, Some(entry_path), "above")),
+        _ => None,
+    });
+    json!({ "point": point, "firstChild": first_child })
+}
+
 /// The type a new row starts as in `directory_path`: what its own query's `type:` predicate names, else Text. A row that starts with text, such as a heading or a list continuation, stays Text (NEW-04, BLK-03).
 pub(crate) fn default_type(cx: &Cx, directory_path: &str, text: &str) -> &'static str {
     if !text.is_empty() {
@@ -240,6 +254,8 @@ fn group_at(cx: &Cx, directory_path: &str, relative_to: Option<&str>) -> Option<
 enum Request {
     /// Where the creation `command` starts its draft for the rows with `keys`, of what type and with what text; `follow_row` makes the draft a todo beside a todo row (the gutter's Add).
     Insertion { command: String, #[serde(default)] keys: Vec<String>, #[serde(default)] follow_row: bool },
+    /// Where Enter in the title or name editor of the row with `keys` continues, as `{point, firstChild}` for the draft rules' `rename`.
+    RenameTarget { #[serde(default)] keys: Vec<String> },
     DefaultType { directory_path: String, #[serde(default)] text: String },
     View { directory_path: String, relative_to: Option<String> },
     /// Where a paste command (`item.paste`, `item.paste-below`, `item.paste-symlink-inside`, …) puts the clipboard for the rows with `keys` (PLC-02, CLP-06).
@@ -256,7 +272,7 @@ pub(crate) fn run(store: &Store, built: &Built, key: &str, options: crate::rows:
     let placement = Placement::new(store, built, key, options.clone());
     let client = Client::default();
     let keys = match &request {
-        Request::Insertion { keys, .. } | Request::Paste { keys, .. } | Request::Clipboard { keys, .. } | Request::Subject { keys, .. } => keys.clone(),
+        Request::Insertion { keys, .. } | Request::RenameTarget { keys } | Request::Paste { keys, .. } | Request::Clipboard { keys, .. } | Request::Subject { keys, .. } => keys.clone(),
         _ => vec![],
     };
     let full = OnceCell::new();
@@ -277,6 +293,7 @@ pub(crate) fn run(store: &Store, built: &Built, key: &str, options: crate::rows:
                 answer
             }
         },
+        Request::RenameTarget { .. } => rename_target(&cx),
         Request::DefaultType { directory_path, text } => json!(default_type(&cx, &directory_path, &text)),
         Request::View { directory_path, relative_to } => json!(view_context(&cx, &directory_path, relative_to.as_deref())),
         Request::Paste { command, .. } => {

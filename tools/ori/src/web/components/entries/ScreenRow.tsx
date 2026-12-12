@@ -1,6 +1,6 @@
 import { useState, type ComponentType, type MouseEvent } from "react";
 import type { Component, Node } from "../../../client/screen-types";
-import { firstChildPlacement } from "../../../client/drafts";
+import { renameTarget } from "../../../client/view";
 import type { ItemRow, Row, TextItemRow } from "../../../client/rows";
 import { isFieldRow } from "../../../client/fields";
 import { useOriStore } from "../../../client/store";
@@ -14,14 +14,13 @@ import { useDesktop } from "../../lib/desktop";
 import { readRecovery } from "../../lib/editor-recovery";
 import { keepKeyboardOpen } from "../../lib/keyboard";
 import { canOpenRow, canRenameRow } from "../../lib/item";
-import { draftInsertion } from "../../lib/row-actions";
 import { renameEditKey } from "../../../client/rows";
 import { Icon } from "../ui/Icon";
 import { InlineText, TitleText } from "./InlineText";
 import { ChipView, ItemGlyph } from "./ItemParts";
 import { RenameField } from "./RenameField";
 import { TextItemRowView } from "./TextItemRowView";
-import { indentStyle, rowName, useListRows } from "./list";
+import { indentStyle, rowName } from "./list";
 import { useAction } from "./useAction";
 
 export type Stamp = { "data-component"?: string; "data-variant"?: string; "data-action"?: string; "data-reveal"?: string };
@@ -72,11 +71,10 @@ function ItemScreenRow({ row, node }: { row: ItemRow; node: Node }) {
   const press = useAction(row);
   const desktop = useDesktop();
   const caret = useCompose((state) => (state.editing?.key === row.key ? state.editing.caret : null));
-  const listRows = useListRows();
   const item = row.item;
   const todo = item.type === "todo";
   const openable = canOpenRow(row);
-  const firstChild = caret !== null ? firstChildPlacement(row, listRows()[listRows().findIndex((candidate) => candidate.key === row.key) + 1]) : undefined;
+  const continues = caret !== null ? renameTarget(store.getState(), row.key) : null;
   const parts = node.children ?? [];
   const of = (...components: Component[]) => parts.filter((part) => components.includes(part.component!));
   const quiet = of("chip").filter((part) => part.reveal);
@@ -101,7 +99,7 @@ function ItemScreenRow({ row, node }: { row: ItemRow; node: Node }) {
       <Parts nodes={of("gutter")} row={row} owner={node} />
       <Parts nodes={before} row={row} owner={node} />
       {caret !== null ? (
-        <RenameField item={item} path={row.symlink && !todo ? row.entryPath : item.path} editKey={row.key} caret={caret} className="rename-field" point={draftInsertion(row, "below")} firstChild={firstChild} />
+        <RenameField item={item} path={row.symlink && !todo ? row.entryPath : item.path} editKey={row.key} caret={caret} className="rename-field" point={continues?.point} firstChild={continues?.firstChild} />
       ) : desktop ? (
         <div className="item-main item-line desktop-main">
           <Parts nodes={of("label")} row={row} owner={node} />

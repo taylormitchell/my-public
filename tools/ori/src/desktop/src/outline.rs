@@ -161,11 +161,16 @@ impl Tab {
     }
 
     /// Enter: the text after the caret goes to a new row below; at the start of a nonempty row the new row goes above (NEW-04).
-    /// In a draft, `ori-view`'s `enter` rule decides (BLK-03, EDT-06).
+    /// In a draft, `ori-view`'s `enter` rule decides (BLK-03, EDT-06), and in an item's title `continue_title`.
     fn enter(&mut self, i: usize) {
-        if self.lines[i].row.directory.is_empty() { return; }
         let (start, end) = self.lines[i].edit.range();
         let text = self.lines[i].edit.text.clone();
+        let above = start == 0 && end == 0 && !text.is_empty();
+        if self.lines[i].draft.is_none() && self.lines[i].row.renames() {
+            self.continue_title(i, above);
+            return;
+        }
+        if self.lines[i].row.directory.is_empty() { return; }
         if let Some(draft) = self.lines[i].draft.as_ref().filter(|draft| !draft.creating) {
             let step = crate::creation::enter(draft, &text, start, self.spec.layout != "document");
             let field = self.lines[i].field();
@@ -186,13 +191,40 @@ impl Tab {
             self.open_draft(i, id, above, next_kind, next_text, caret);
             return;
         }
-        let above = start == 0 && end == 0 && !text.is_empty();
         let (keep, next) = if above { (text.clone(), String::new()) } else { (text[..start].to_owned(), text[end..].to_owned()) };
         if keep != text { self.lines[i].edit.replace_text(keep); }
         let id = self.commit(i);
-        // A todo's title continues as a todo, anything else as text (NEW-04).
-        let kind = if self.lines[i].row.todo().is_some() && !above { "todo" } else { "text" };
-        self.open_draft(i, id, above, kind.to_owned(), next, 0);
+        self.open_draft(i, id, above, "text".to_owned(), next, 0);
+    }
+
+    /// Enter in an item's title or name: it saves, and a draft starts where `ori-view`'s `rename-target` and `rename` rules
+    /// say, below the row as Insert below places it (a query result's in the query's order), above it, or as an expanded
+    /// todo's first child (NEW-04).
+    fn continue_title(&mut self, i: usize, above: bool) {
+        let line = &self.lines[i];
+        let (uid, key, path, spec) = (line.uid, line.row.key.clone(), line.row.path.clone(), self.spec.clone());
+        let kind = line.row.item().and_then(|item| item["type"].as_str()).unwrap_or("file").to_owned();
+        let name = path.clone();
+        self.run("enter", move |worker| {
+            let key = crate::placement::current_key(worker, &key, &name);
+            crate::creation::ask(worker, &spec, json!({ "kind": "rename-target", "keys": [key] }))
+        }, move |tab, answer, _| {
+            let Some(i) = tab.index_of_uid(uid) else { return };
+            let id = tab.commit(i);
+            let answer = answer.unwrap_or_default();
+            let target = json!({ "path": path, "type": kind, "point": answer["point"], "firstChild": answer["firstChild"] });
+            let step = crate::creation::rule(json!({ "event": "rename", "target": target, "savedPath": id, "above": above }));
+            if let Some(reason) = step["unavailable"].as_str() { tab.status = Status { text: reason.to_owned(), error: false }; return; }
+            let next = &step["next"];
+            let mut insertion = next["point"]["placement"].clone();
+            let Some(fields) = insertion.as_object_mut() else { return };
+            fields.insert("depth".to_owned(), next["point"]["depth"].clone());
+            fields.insert("type".to_owned(), next["type"].clone());
+            fields.insert("untouched".to_owned(), json!(true));
+            let first_child = !answer["firstChild"].is_null() && !above;
+            let beside = if first_child { tab.lines.get(i + 1).map(|line| line.uid) } else { Some(uid) };
+            tab.start_draft(&insertion, beside);
+        });
     }
 
     /// A draft of `kind` holding `text`, beside line `i` whose entry later calls name `id`, with the caret at `caret`.
