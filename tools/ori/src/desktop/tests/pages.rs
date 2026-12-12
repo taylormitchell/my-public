@@ -144,6 +144,8 @@ fn view_editing(run: &mut Run) {
     run.settle();
     let settings = |run: &Run| serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/.ori/settings.json", run.port)).unwrap_or_default()).unwrap_or_default();
     page_command(run, "view.filter");
+    run.rt.update(|s, _| s.sheet_edit(0).replace_text("type:todo".to_owned()));
+    run.settle();
     run.tap("facet-hide:type:todo");
     run.tap("facet-apply");
     run.settle();

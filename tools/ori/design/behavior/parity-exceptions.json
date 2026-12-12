@@ -12,7 +12,7 @@
     { "subject": "component:open-control", "client": "ios", "pa": "PA-35" },
     { "subject": ["selection.row", "selection.through"], "client": "tui", "pa": "PA-03" },
     { "subject": "item.favourite", "client": "tui", "pa": "PA-37" },
-    { "subject": ["tree:view-texts", "tree:view-grouped-texts"], "client": "ios", "todo": "tools/ori/todos/ios-parity-gaps-with-the-web-phone-app/ios-shows-a-blank-unknown-field-notice-on-the-parked-views" },
+    { "subject": "tree:view-grouped-texts", "client": "ios", "todo": "tools/ori/todos/ios-parity-gaps-with-the-web-phone-app/ios-shows-a-blank-unknown-field-notice-on-the-parked-views" },
     { "subject": ["search.next", "search.previous", "item.fold-section", "item.edit-text", "settings.workspace", "todo.link-session", "todo.session-details", "session.open-opencode", "session.copy-link"], "client": "tui", "todo": "tools/ori/todos/tui-command-gaps-from-the-parity-report" },
 
     { "subject": "directory.open-inline-link", "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },

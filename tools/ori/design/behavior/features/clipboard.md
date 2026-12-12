@@ -23,7 +23,7 @@ The clipboard is not part of the undo history (UND-03).
 
 **CLP-04 Copy text copies what is shown.** Copy text stores the rendered text of its targets, one line per row, in display order; any entry, result, file line, drawer field, or header row can be copied this way. A blank text copies as an empty line. Pasting text creates one text per nonblank line (BLK-13).
 
-**CLP-05 Plain-text form.** Every copy writes one line per item to the system clipboard: an entry, cut entry, or item reference as its repo-relative path (the workspace root as `.`), a heading reference as its heading link URI, and text as itself. Every client and device writes the same form, so a path copied on the phone never names the phone's own storage. Why: ORI-203.
+**CLP-05 Plain-text form.** Every copy writes one line per item to the system clipboard: an entry, cut entry, or item reference as its repo-relative path (the workspace root as `.`), a heading reference as its heading link URI, and text as itself. Every client and device writes the same form, so a path copied on any device never names that device's own storage. Why: ORI-203.
 
 **CLP-06 Paste positions.** Paste below and Paste above place the clipboard's items next to a row; Paste inside places them at the end of a container row's container, or at the end of the page from the header. Paste as link has the same variants. Positions follow PLC-02, and pasted items stay together in clipboard order. On results of an ungrouped query, Paste above and below paste into the query next to the result (QRY-05) and are unavailable on grouped results; Paste inside a container result pastes into it. Paste is unavailable on files, link entries, and when the clipboard is empty. Each Paste is one undo step (UND-04).
 
