@@ -320,6 +320,26 @@
       }
     },
     {
+      "id": "decision-hover",
+      "title": "A decision row hovered: its quiet chips and Open control show as a todo row's do (DCN-05)",
+      "page": "asks",
+      "steps": [
+        {
+          "hover": "Fun money fund setup"
+        }
+      ]
+    },
+    {
+      "id": "decision-expanded",
+      "title": "A decision row expanded: its banner, context and questions read-only, as its page draws them (DCN-05)",
+      "page": "asks",
+      "steps": [
+        {
+          "expand": "Fun money fund setup"
+        }
+      ]
+    },
+    {
       "id": "draft-escape",
       "title": "Add below a todo, then Escape: the empty draft stays as a blank text",
       "page": "home",

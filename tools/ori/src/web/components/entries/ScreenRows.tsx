@@ -14,6 +14,7 @@ import { useCompose } from "../../lib/compose";
 import { openPath } from "../../lib/location";
 import { pendingFileLine } from "../../lib/file-line";
 import { tilePreview } from "../../lib/tile-preview";
+import { DecisionBody } from "../decision/DecisionPage";
 import { FieldRowView } from "../todos/FieldRows";
 import { DrawerSeam } from "../ui/DrawerSeam";
 import { Icon } from "../ui/Icon";
@@ -46,7 +47,7 @@ export function ScreenRowView({ row, node }: { row: Row; node: Node }) {
     case "ghost-row":
       return <GhostRow row={row} node={node} />;
     case "preview":
-      return row.kind === "preview" ? <PreviewRow row={row} node={node} /> : null;
+      return row.kind === "preview" ? <PreviewRow row={row} node={node} /> : row.kind === "decision-preview" ? <DecisionPreviewRow row={row} node={node} /> : null;
     case "contents":
       return <ContentsState row={row} node={node} />;
     case "comments":
@@ -114,6 +115,15 @@ function PreviewRow({ row, node }: { row: Extract<Row, { kind: "preview" }>; nod
     <div className="row preview-row" {...stamp(node)} style={indentStyle(row.depth)} onClick={() => { pendingFileLine.path = row.path; pendingFileLine.line = row.number; void openPath(row.path, { physical: true }); }}>
       <span className="preview-line-number">{row.number}</span>
       <code>{node.line || " "}</code>
+    </div>
+  );
+}
+
+function DecisionPreviewRow({ row, node }: { row: Extract<Row, { kind: "decision-preview" }>; node: Node }) {
+  const press = useAction(row);
+  return (
+    <div className="row decision-preview-row" {...stamp(node)} style={indentStyle(row.depth)} onClick={() => press(node.action!)}>
+      <div className="decision-page decision-preview"><DecisionBody item={row.item} path={row.path} interactive={false} /></div>
     </div>
   );
 }

@@ -292,3 +292,17 @@
     margin-left: 0;
   }
 }
+
+.decision-preview-row {
+  display: block;
+  cursor: pointer;
+}
+
+.decision-preview {
+  padding: 4px 0 12px 28px;
+  font-size: 14px;
+}
+
+.decision-preview .decision-option {
+  pointer-events: none;
+}

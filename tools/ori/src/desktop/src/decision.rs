@@ -6,7 +6,7 @@ use crate::commands::Effect;
 use crate::look::{self, Look};
 use crate::tab::Tab;
 use ori_view::decision::{Decision, Question};
-use rune::{Color, El, Icon, TextEdit, col, el, icon, row, text, text_input};
+use rune::{Color, El, Icon, TextEdit, Tx, col, el, icon, row, text, text_input};
 use serde_json::{Value, json};
 
 macro_rules! diamonds {
@@ -196,7 +196,7 @@ pub fn page(tab: &Tab, t: &Look) -> El {
         let url = author.clone();
         meta = meta.child(row().gap(4.0).center_y().h(21.0).px(8.0).radius(10.5).fill(t.hover).hover_fill(t.pressed)
             .child(icon(&look::BOT, 12.0).color(t.text_secondary)).child(text(asker.clone()).font(look::CHIP).color(t.text_secondary))
-            .on_press(move |s: &mut State| { s.act(id, |tab| tab.open_link(&url)); }));
+            .on_press_tx(move |s: &mut State, tx: &mut Tx| { s.act(id, |tab| tab.open_link(&url)); s.follow_commands(tx); }));
     }
     if let Some(created) = &form.created { meta = meta.child(dim(format!("asked {}", ago(created)), t)); }
     if !form.about.is_empty() {
@@ -211,12 +211,12 @@ pub fn page(tab: &Tab, t: &Look) -> El {
             let target = link.clone();
             links = links.child(row().h(26.0).px(10.0).radius(6.0).center_y().border(1.0, t.border).hover_fill(t.hover)
                 .child(text(link_label(link)).font(look::SMALL).color(t.accent).max_lines(1).truncate())
-                .on_press(move |s: &mut State| { s.act(id, |tab| tab.open_link(&target)); }));
+                .on_press_tx(move |s: &mut State, tx: &mut Tx| { s.act(id, |tab| tab.open_link(&target)); s.follow_commands(tx); }));
         }
         body = body.child(links);
     }
 
-    body = body.child(banner(&form, id, t));
+    body = body.child(banner(&form, Some(id), t));
 
     if !form.decision.context.trim().is_empty() {
         let styled = crate::markdown::style(&form.decision.context, ori_view::markdown::Scope::Document, true, true, &t.theme, 0..form.decision.context.len());
@@ -227,12 +227,14 @@ pub fn page(tab: &Tab, t: &Look) -> El {
 
     let total = form.decision.questions.len();
     for (i, question) in form.decision.questions.iter().enumerate() {
-        body = body.child(question_view(tab, i, question, open, t));
+        body = body.child(question_view(Some(tab), i, question, open, t));
     }
 
     if open {
         let done = form.decision.answered_count();
-        let send = button(form.asker.as_ref().map_or("Send".into(), |asker| format!("Send to {asker}")), true, t).key("decision-send")
+        let sending = tab.in_flight > 0;
+        let label = if sending { "Sending…".into() } else { form.asker.as_ref().map_or("Send".into(), |asker| format!("Send to {asker}")) };
+        let send = button(label, true, t).key("decision-send")
             .on_press(move |s: &mut State| { s.act(id, |tab| tab.decide(json!({ "action": "send" }))); });
         let accept = button("Accept recommendations".into(), false, t).key("decision-accept")
             .on_press(move |s: &mut State| { s.act(id, |tab| tab.decide(json!({ "action": "accept-recommendations" }))); });
@@ -242,21 +244,21 @@ pub fn page(tab: &Tab, t: &Look) -> El {
     body
 }
 
-fn banner(form: &Form, id: crate::panes::TabId, t: &Look) -> El {
+fn banner(form: &Form, id: Option<crate::panes::TabId>, t: &Look) -> El {
     let asker = form.asker.as_deref();
     match form.status {
         "answered" => {
             let mut said = format!("✓ Answered {}", form.answered.as_deref().map_or(String::new(), clock));
             match (&form.delivered, &form.author) {
                 (Some(at), _) => said.push_str(&format!(" · delivered to {} {}", asker.unwrap_or("the agent"), clock(at))),
-                (None, Some(_)) => said.push_str(" · not delivered yet"),
+                (None, Some(_)) if form.error.is_none() => said.push_str(&format!(" · sending to {}…", asker.unwrap_or("the agent"))),
                 _ => {}
             }
             let mut line = row().w_full().gap(16.0).center_y().wrap().px(16.0).py(10.0).radius(8.0).fill(t.todo.alpha(0.1)).border(1.0, t.todo.alpha(0.3))
                 .child(text(said).font(look::BODY).color(t.todo));
             if let Some(error) = &form.error { line = line.child(text(format!("Not delivered: {error}")).font(look::BODY).color(t.danger)); }
-            if let Some(author) = form.author.clone() {
-                line = line.child(el().grow(1.0)).child(text("Open session").font(look::BODY).color(t.accent).on_press(move |s: &mut State| { s.act(id, |tab| tab.open_link(&author)); }));
+            if let (Some(author), Some(id)) = (form.author.clone(), id) {
+                line = line.child(el().grow(1.0)).child(text("Open session").font(look::BODY).color(t.accent).on_press_tx(move |s: &mut State, tx: &mut Tx| { s.act(id, |tab| tab.open_link(&author)); s.follow_commands(tx); }));
             }
             col().w_full().py(8.0).child(line)
         }
@@ -264,7 +266,7 @@ fn banner(form: &Form, id: crate::panes::TabId, t: &Look) -> El {
             let said = format!("Withdrawn{}{}", asker.map_or(String::new(), |asker| format!(" by {asker}")), form.reason.as_ref().map_or(String::new(), |reason| format!(": {reason}")));
             let mut line = row().w_full().gap(16.0).center_y().wrap().px(16.0).py(10.0).radius(8.0).fill(t.hover).border(1.0, t.border)
                 .child(text(said).font(look::BODY).color(t.text_secondary));
-            if let Some(replacement) = form.replacement.clone() {
+            if let (Some(replacement), Some(id)) = (form.replacement.clone(), id) {
                 line = line.child(el().grow(1.0)).child(text("Open the replacement").font(look::BODY).color(t.accent).on_press(move |s: &mut State| { s.act(id, |tab| tab.open(&replacement)); }));
             }
             col().w_full().py(8.0).child(line)
@@ -273,8 +275,9 @@ fn banner(form: &Form, id: crate::panes::TabId, t: &Look) -> El {
     }
 }
 
-fn question_view(tab: &Tab, index: usize, question: &Question, open: bool, t: &Look) -> El {
-    let id = tab.id;
+fn question_view(tab: Option<&Tab>, index: usize, question: &Question, asking: bool, t: &Look) -> El {
+    let id = tab.map_or_else(Default::default, |tab| tab.id);
+    let open = asking && tab.is_some();
     let mut view = col().key(format!("decision-q:{index}")).w_full().gap(8.0).pt(18.0);
     let mut heading = row().gap(8.0).center_y()
         .child(text((index + 1).to_string()).font(look::SMALL).color(t.faint))
@@ -282,7 +285,7 @@ fn question_view(tab: &Tab, index: usize, question: &Question, open: bool, t: &L
     if question.multiple { heading = heading.child(dim("· choose any", t)); }
     view = view.child(heading);
     for (o, option) in question.options.iter().enumerate() {
-        let dimmed = !open && !option.chosen;
+        let dimmed = !asking && !option.chosen;
         let (label_color, edge) = (if dimmed { t.faint } else { t.text }, if option.chosen { t.accent } else { t.border });
         let mark = if question.multiple { el().size(18.0, 18.0).radius(4.0) } else { el().size(18.0, 18.0).radius(9.0) };
         let mark = if option.chosen {
@@ -308,7 +311,7 @@ fn question_view(tab: &Tab, index: usize, question: &Question, open: bool, t: &L
     if open {
         let placeholder = if question.options.is_empty() { "Your answer" } else { "Add a note or write your own answer" };
         let field = format!("note:{index}");
-        let edit = tab.notes.edits.get(index);
+        let edit = tab.and_then(|tab| tab.notes.edits.get(index));
         if let Some(edit) = edit {
             view = view.child(text_input(edit, look::BODY).key(field.clone()).color(t.text).placeholder(placeholder, t.text_secondary).single_line()
                 .w_full().px(12.0).py(8.0).radius(8.0).fill(t.hover).border(1.0, t.border)
@@ -320,10 +323,25 @@ fn question_view(tab: &Tab, index: usize, question: &Question, open: bool, t: &L
         view = view.child(row().w_full().radius(4.0).fill(t.accent.alpha(0.06))
             .child(el().w(3.0).fill(t.accent))
             .child(text(note.clone()).font(look::BODY).color(t.text).px(12.0).py(8.0).grow(1.0).shrink().wrap()));
-    } else if !question.answered() {
+    } else if !asking && !question.answered() {
         view = view.child(row().w_full().gap(12.0).px(16.0).py(10.0).radius(8.0).border(1.0, t.border).center_y()
             .child(el().size(18.0, 18.0).radius(9.0).border(1.0, t.border))
             .child(text("Skipped").font(look::BODY).color(t.faint)));
     }
     view
+}
+
+/// An expanded decision row's content (DCN-05): the page's banner, context and questions, read-only as a file's preview is.
+pub fn preview(item: &Value, t: &Look) -> El {
+    let Some(form) = Form::of(item) else { return el() };
+    let asking = form.status == "open";
+    let mut body = col().w_full().gap(0.0).pb(10.0);
+    if form.status != "open" { body = body.child(banner(&form, None, t)); }
+    if !form.decision.context.trim().is_empty() {
+        body = body.child(text(form.decision.context.clone()).font(look::PROSE).color(if asking { t.text } else { t.text_secondary }).w_full().wrap().pt(4.0));
+    }
+    for (i, question) in form.decision.questions.iter().enumerate() {
+        body = body.child(question_view(None, i, question, asking, t));
+    }
+    body
 }

@@ -67,6 +67,7 @@ struct OriRow: Identifiable {
         case failure(path: String, message: String)
         case note(String)
         case preview
+        case decisionPreview(path: String)
         case showMore(count: Int)
         case commentsHeading
         case commentAdd(path: String)
@@ -381,6 +382,7 @@ extension OriRow {
         case "expansion-error": self = make(.failure(path: text("path"), message: text("message")))
         case "detail": self = make(.note(raw["label"] as? String == "" ? text("value") : "\(text("label")): \(text("value"))"))
         case "preview": self = make(.preview)
+        case "decision-preview": self = make(.decisionPreview(path: text("path")))
         case "show-more": self = make(.showMore(count: raw["count"] as? Int ?? 0))
         case "comments-heading": self = make(.commentsHeading)
         case "comment-add": self = make(.commentAdd(path: directory))

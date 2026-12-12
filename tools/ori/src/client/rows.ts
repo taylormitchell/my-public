@@ -86,6 +86,7 @@ export type DetailRow = { kind: "detail"; key: string; label: string; value: str
 export type PropertiesRow = { kind: "properties"; key: string; item: OriItem; depth: number };
 export type GhostRow = { kind: "ghost"; key: string; label: string; directoryPath: string; depth: number };
 export type PreviewRow = { kind: "preview"; key: string; path: string; line: string; number: number; depth: number };
+export type DecisionPreviewRow = { kind: "decision-preview"; key: string; path: string; item: OriItem; depth: number };
 export type ShowMoreRow = { kind: "show-more"; key: string; count: number; depth: number };
 export type LoadingRow = { kind: "loading"; key: string; depth: number };
 export type ExpansionErrorRow = { kind: "expansion-error"; key: string; path: string; message: string; depth: number };
@@ -96,7 +97,7 @@ export type CommentAddRow = { kind: "comment-add"; key: string; directoryPath: s
 export type CommentsOlderRow = { kind: "comments-older"; key: string; directoryPath: string; count: number; depth: number };
 export type CommentSectionRow = CommentsHeadingRow | CommentAddRow | CommentsOlderRow;
 
-export type Row = TextItemRow | ItemRow | FilteredRow | GroupRow | DetailRow | PropertiesRow | FieldRow | FieldValueRow | GhostRow | PreviewRow | ShowMoreRow | LoadingRow | ExpansionErrorRow | CommentSectionRow;
+export type Row = TextItemRow | ItemRow | FilteredRow | GroupRow | DetailRow | PropertiesRow | FieldRow | FieldValueRow | GhostRow | PreviewRow | DecisionPreviewRow | ShowMoreRow | LoadingRow | ExpansionErrorRow | CommentSectionRow;
 
 const sameValue = (a: unknown, b: unknown): boolean =>
   Object.is(a, b) || (typeof a === "object" && a !== null && typeof b === "object" && b !== null && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([field, value]) => sameValue(value, Reflect.get(b, field))));

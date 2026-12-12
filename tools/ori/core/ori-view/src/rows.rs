@@ -150,6 +150,8 @@ pub enum Row {
     FieldValue { key: String, item: ItemRef, name: &'static str, field: String, index: usize, value: String, label: &'static str, depth: usize, #[serde(skip_serializing_if = "Option::is_none")] editing: Option<&'static str> },
     Ghost { key: String, label: String, directory_path: String, depth: usize },
     Preview { key: String, path: String, line: String, number: usize, depth: usize },
+    /// An expanded decision's form, read-only, as its page draws it (DCN-05).
+    DecisionPreview { key: String, path: String, item: ItemRef, depth: usize },
     ShowMore { key: String, count: usize, depth: usize },
     Loading { key: String, depth: usize },
     ExpansionError { key: String, path: String, message: String, depth: usize },
@@ -162,7 +164,7 @@ impl Row {
     pub fn depth(&self) -> usize {
         match self {
             Row::TextItem { depth, .. } | Row::Item { depth, .. } | Row::Filtered { depth, .. } | Row::Group { depth, .. } | Row::Detail { depth, .. } | Row::Properties { depth, .. } | Row::Field { depth, .. }
-            | Row::FieldValue { depth, .. } | Row::Ghost { depth, .. } | Row::Preview { depth, .. } | Row::ShowMore { depth, .. } | Row::Loading { depth, .. } | Row::ExpansionError { depth, .. }
+            | Row::FieldValue { depth, .. } | Row::Ghost { depth, .. } | Row::Preview { depth, .. } | Row::DecisionPreview { depth, .. } | Row::ShowMore { depth, .. } | Row::Loading { depth, .. } | Row::ExpansionError { depth, .. }
             | Row::CommentsHeading { depth, .. } | Row::CommentAdd { depth, .. } | Row::CommentsOlder { depth, .. } => *depth,
         }
     }
@@ -170,7 +172,7 @@ impl Row {
     pub fn key(&self) -> &str {
         match self {
             Row::TextItem { key, .. } | Row::Item { key, .. } | Row::Filtered { key, .. } | Row::Group { key, .. } | Row::Detail { key, .. } | Row::Properties { key, .. } | Row::Field { key, .. }
-            | Row::FieldValue { key, .. } | Row::Ghost { key, .. } | Row::Preview { key, .. } | Row::ShowMore { key, .. } | Row::Loading { key, .. } | Row::ExpansionError { key, .. }
+            | Row::FieldValue { key, .. } | Row::Ghost { key, .. } | Row::Preview { key, .. } | Row::DecisionPreview { key, .. } | Row::ShowMore { key, .. } | Row::Loading { key, .. } | Row::ExpansionError { key, .. }
             | Row::CommentsHeading { key, .. } | Row::CommentAdd { key, .. } | Row::CommentsOlder { key, .. } => key,
         }
     }
@@ -613,6 +615,9 @@ fn expansion_content_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref:
         }
         let label = if item_type(item) == "todo" { "Add a sub-item" } else { "Add an item" };
         return properties.into_iter().chain([Row::Ghost { key: format!("ghost:{row_key}"), label: label.into(), directory_path: path.into(), depth: depth + 1 }]).collect();
+    }
+    if item_type(item) == "decision" {
+        return vec![Row::DecisionPreview { key: format!("decision:{row_key}"), path: path.into(), item: item_ref.clone(), depth: depth + 1 }];
     }
     if is_text_file(item) {
         return file_preview_rows(ctx, row_key, path, depth);

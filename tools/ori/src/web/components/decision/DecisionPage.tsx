@@ -6,6 +6,7 @@ import { renderMarkdown } from "../../lib/markdown";
 import { openPath } from "../../lib/location";
 import { useDesktop } from "../../lib/desktop";
 import { followMarkdownLink } from "../page/FileContents";
+import { openExternalUri } from "../../lib/item";
 import { DecisionGlyph } from "./DecisionGlyph";
 import "./decision.css";
 
@@ -58,7 +59,7 @@ function linkLabel(link: string): string {
 }
 
 function openLink(link: string) {
-  if (/^[a-z][a-z0-9+.-]*:/i.test(link)) window.open(link, "_blank", "noopener");
+  if (/^[a-z][a-z0-9+.-]*:/i.test(link)) openExternalUri(link);
   else void openPath(link.replace(/^\//, ""));
 }
 
@@ -71,8 +72,8 @@ export function DecisionPage({ path }: { path: string }) {
   const parentPath = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
   const about = text(item?.frontmatter.about) ?? parentPath;
   const aboutItem = useOriStore((state) => state.itemsByPath[about]);
-  const desktop = useDesktop();
   const [source, setSource] = useState(false);
+  const [sending, setSending] = useState(false);
   useEffect(() => {
     if (about && !aboutItem) void store.getState().loadItems([about]);
   }, [about, aboutItem]);
@@ -83,7 +84,11 @@ export function DecisionPage({ path }: { path: string }) {
   const asker = item.authorTitle ?? (author?.startsWith("opencode://session/") ? "agent" : author);
   const links = Array.isArray(item.frontmatter.links) ? item.frontmatter.links.filter((link): link is string => typeof link === "string") : [];
   const done = decision.questions.filter(answered).length;
-  const decide = (change: Parameters<ReturnType<typeof store.getState>["decide"]>[1]) => store.getState().decide(path, change);
+  const decide = (change: Change) => store.getState().decide(path, change);
+  const send = (change: Change) => {
+    setSending(true);
+    void decide(change).finally(() => setSending(false));
+  };
   const title = item.title ?? item.name;
   if (source) {
     return <SourceView path={path} close={() => setSource(false)} />;
@@ -101,41 +106,18 @@ export function DecisionPage({ path }: { path: string }) {
         </div>
         <div className="decision-meta">
           {status === "open" ? <span className="chip decision-questions">Open</span> : null}
-          {author && asker ? <a className="assignee-pill" href={author} title={author}><span className="assignee-pill-text">{asker}</span></a> : null}
+          {author && asker ? <button type="button" className="assignee-pill" title={author} onClick={() => openExternalUri(author)}><span className="assignee-pill-text">{asker}</span></button> : null}
           {text(item.frontmatter.createdAt) ? <span className="decision-dim">asked {ago(text(item.frontmatter.createdAt))}</span> : null}
           {about ? <span className="decision-dim">· about <button type="button" className="decision-about" onClick={() => void openPath(about)}>{aboutItem?.title ?? aboutItem?.name ?? about.split("/").at(-1)}</button></span> : null}
         </div>
         {links.length ? <div className="decision-links">{links.map((link) => <button key={link} type="button" className="decision-link" title={link} onClick={() => openLink(link)}>{linkLabel(link)}</button>)}</div> : null}
       </header>
       <div className="decision-content">
-      {status === "answered" ? (
-        <div className="decision-banner answered" role="status">
-          <span>✓ Answered {clock(text(item.frontmatter.answeredAt))}{text(item.frontmatter.deliveredAt) ? ` · delivered to ${asker ?? "the agent"} ${clock(text(item.frontmatter.deliveredAt))}` : author ? " · not delivered yet" : ""}</span>
-          {text(item.frontmatter.deliveryError) ? <span className="decision-error">Not delivered: {String(item.frontmatter.deliveryError)}</span> : null}
-          {author ? <a className="decision-banner-link" href={author}>Open session</a> : null}
-        </div>
-      ) : status === "withdrawn" ? (
-        <div className="decision-banner withdrawn" role="status">
-          <span>Withdrawn{asker ? ` by ${asker}` : ""}{text(item.frontmatter.withdrawnReason) ? `: ${String(item.frontmatter.withdrawnReason)}` : ""}</span>
-          {text(item.frontmatter.supersededBy) ? <button type="button" className="decision-banner-link" onClick={() => void openPath(String(item.frontmatter.supersededBy))}>Open the replacement</button> : null}
-        </div>
-      ) : null}
-      {decision.context ? (
-        <div
-          className="md-view decision-context"
-          onClick={(event) => void followMarkdownLink(event, path)}
-          dangerouslySetInnerHTML={{ __html: renderMarkdown(decision.context, path) }}
-        />
-      ) : null}
-      <ol className="decision-questions-list">
-        {decision.questions.map((question, index) => (
-          <QuestionView key={`${index}:${question.title}`} question={question} index={index} status={status} desktop={desktop} decide={decide} path={path} />
-        ))}
-      </ol>
+        <DecisionBody item={item} path={path} interactive />
       {status === "open" ? (
         <footer className="decision-footer">
-          <button type="button" className="primary" onClick={() => void decide({ action: "send" })}>{asker ? `Send to ${asker}` : "Send"}</button>
-          <button type="button" className="secondary" onClick={() => void decide({ action: "accept-recommendations" })}>Accept recommendations</button>
+          <button type="button" className="primary" disabled={sending} onClick={() => send({ action: "send" })}>{sending ? "Sending…" : asker ? `Send to ${asker}` : "Send"}</button>
+          <button type="button" className="secondary" disabled={sending} onClick={() => send({ action: "accept-recommendations" })}>Accept recommendations</button>
           <span className="decision-dim decision-progress">{done} of {decision.questions.length} · ticks save to the file as you go</span>
         </footer>
       ) : null}
@@ -144,22 +126,69 @@ export function DecisionPage({ path }: { path: string }) {
   );
 }
 
-function QuestionView({ question, index, status, desktop, decide, path }: {
+/**
+ * A decision's banner, context and questions as its page draws them (DCN-05). The page answers through it; an expanded row shows it
+ * read-only, as a file's preview is, and clicking it opens the decision.
+ */
+export function DecisionBody({ item, path, interactive }: { item: OriItem; path: string; interactive: boolean }) {
+  const desktop = useDesktop();
+  const decision: Decision = item.decision ?? { context: "", questions: [] };
+  const status = statusOf(item);
+  const author = text(item.frontmatter.author);
+  const asker = item.authorTitle ?? (author?.startsWith("opencode://session/") ? "agent" : author);
+  const decide = (change: Change) => store.getState().decide(path, change);
+  const delivered = text(item.frontmatter.deliveredAt);
+  const failed = text(item.frontmatter.deliveryError);
+  return (
+    <>
+      {status === "answered" ? (
+        <div className="decision-banner answered" role="status">
+          <span>✓ Answered {clock(text(item.frontmatter.answeredAt))}{delivered ? ` · delivered to ${asker ?? "the agent"} ${clock(delivered)}` : author && !failed ? ` · sending to ${asker ?? "the agent"}…` : ""}</span>
+          {failed ? <span className="decision-error">Not delivered: {failed}</span> : null}
+          {author && interactive ? <button type="button" className="decision-banner-link" onClick={() => openExternalUri(author)}>Open session</button> : null}
+        </div>
+      ) : status === "withdrawn" ? (
+        <div className="decision-banner withdrawn" role="status">
+          <span>Withdrawn{asker ? ` by ${asker}` : ""}{text(item.frontmatter.withdrawnReason) ? `: ${String(item.frontmatter.withdrawnReason)}` : ""}</span>
+          {text(item.frontmatter.supersededBy) && interactive ? <button type="button" className="decision-banner-link" onClick={() => void openPath(String(item.frontmatter.supersededBy))}>Open the replacement</button> : null}
+        </div>
+      ) : null}
+      {decision.context ? (
+        <div
+          className="md-view decision-context"
+          onClick={interactive ? (event) => void followMarkdownLink(event, path) : undefined}
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(decision.context, path) }}
+        />
+      ) : null}
+      <ol className="decision-questions-list">
+        {decision.questions.map((question, index) => (
+          <QuestionView key={`${index}:${question.title}`} question={question} index={index} status={status} interactive={interactive} desktop={desktop} decide={decide} path={path} />
+        ))}
+      </ol>
+    </>
+  );
+}
+
+type Change = Parameters<ReturnType<typeof store.getState>["decide"]>[1];
+
+function QuestionView({ question, index, status, interactive, desktop, decide, path }: {
   question: Question;
   index: number;
   status: Status;
+  interactive: boolean;
   desktop: boolean;
-  decide: (change: Parameters<ReturnType<typeof store.getState>["decide"]>[1]) => Promise<unknown>;
+  decide: (change: Change) => Promise<unknown>;
   path: string;
 }) {
-  const open = status === "open";
+  const asking = status === "open";
+  const open = asking && interactive;
   const [note, setNote] = useState(question.note ?? "");
   const [alternatives, setAlternatives] = useState(false);
   useEffect(() => setNote(question.note ?? ""), [question.note]);
   const skipped = !answered(question);
   // The phone hides an answered decision's alternatives until the question is tapped.
-  const showAll = open || desktop || alternatives;
-  const options = open || !skipped || alternatives ? question.options.map((option, optionIndex) => ({ option, optionIndex })).filter(({ option }) => showAll || option.chosen) : [];
+  const showAll = asking || desktop || alternatives;
+  const options = asking || !skipped || alternatives ? question.options.map((option, optionIndex) => ({ option, optionIndex })).filter(({ option }) => showAll || option.chosen) : [];
   const saveNote = () => {
     if (note.trim() === (question.note ?? "").trim()) return;
     void decide({ action: "note", question: index, text: note });
@@ -173,7 +202,7 @@ function QuestionView({ question, index, status, desktop, decide, path }: {
       {options.length ? (
         <div className="decision-options" role={question.multiple ? "group" : "radiogroup"} aria-label={question.title}>
           {options.map(({ option, optionIndex }) => (
-            <label key={optionIndex} className={`decision-option${option.chosen ? " chosen" : ""}${!open && !option.chosen ? " dimmed" : ""}`}>
+            <label key={optionIndex} className={`decision-option${option.chosen ? " chosen" : ""}${!asking && !option.chosen ? " dimmed" : ""}`}>
               <input
                 type={question.multiple ? "checkbox" : "radio"}
                 name={`decision-${index}`}
@@ -207,7 +236,7 @@ function QuestionView({ question, index, status, desktop, decide, path }: {
         />
       ) : question.note ? (
         <blockquote className="decision-quote">{question.note}</blockquote>
-      ) : skipped ? (
+      ) : skipped && !asking ? (
         <div className="decision-skipped">Skipped</div>
       ) : null}
     </li>

@@ -22,7 +22,7 @@ pub enum ChipKind {
     Answered,
     /// A withdrawn decision's reason.
     Withdrawn,
-    /// Who asked a decision.
+    /// Who asked a decision, an icon like a todo's agent.
     Author,
     Overdue,
     Schedule,
@@ -215,7 +215,7 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
         let parent = if path.is_empty() { display_title(item) } else { parent_label(store, path) };
         chips.push(Chip::new(ChipKind::Symlink, &parent, false).title(format!("Reveal target in {parent}")).acts(format!("Reveal target in {parent}"), ChipAction::Reveal { path: path.to_string() }));
     }
-    if let Some(parent) = result_parent.filter(|_| !todo) {
+    if let Some(parent) = result_parent.filter(|_| !todo && item_type(item) != "decision") {
         chips.push(Chip::new(ChipKind::Result, parent, false).title("Query result"));
     }
     chips
@@ -247,7 +247,7 @@ fn decision_chips(item: &Value) -> Vec<Chip> {
     }
     if let Some(author) = text(fields, "author").filter(|author| !author.trim().is_empty()) {
         let name = text(item, "authorTitle").map(str::trim).filter(|name| !name.is_empty()).unwrap_or(author);
-        chips.push(Chip::new(ChipKind::Author, name, false).title(format!("Asked by {name}")).acts(format!("Open {name}"), ChipAction::Url { url: author.to_string() }));
+        chips.push(Chip::new(ChipKind::Author, "", false).title(format!("Asked by {name}")).acts(format!("Open {name}"), ChipAction::Url { url: author.to_string() }));
     }
     chips
 }

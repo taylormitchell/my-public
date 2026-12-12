@@ -555,8 +555,16 @@
       "skin": [
         ".row.file-line"
       ],
+      "variants": {
+        "kind": {
+          "values": [
+            "decision"
+          ]
+        }
+      },
       "contracts": [
-        "DIS-02"
+        "DIS-02",
+        "DCN-05"
       ],
       "pa": [
         "PA-04"
@@ -564,7 +572,7 @@
       "aliases": [
         "preview"
       ],
-      "note": "A file's contents, shown as read-only lines under its row when expanded. The area around them is Contents of kind preview.",
+      "note": "A file's contents, shown as read-only lines under its row when expanded; an expanded decision (kind decision) shows its banner, context and questions read-only instead, and pressing it opens the decision (DCN-05). The area around them is Contents of kind preview.",
       "shows": {
         "file.body": {}
       },

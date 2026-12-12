@@ -152,7 +152,7 @@ const chipClass: Record<ChipKind, string> = {
   questions: "chip decision-questions",
   answered: "chip decision-answered",
   withdrawn: "chip decision-withdrawn",
-  author: "chip",
+  author: "chip agent-link",
   overdue: "chip overdue",
   schedule: "chip",
   blocked: "chip blocked",
@@ -177,6 +177,7 @@ export function ChipView({ item, chip, interactive = true, stamp, open }: { item
         : chip.kind === "url" || chip.kind === "away" ? <Icon name="link" size={12} />
         : chip.kind === "symlink" ? <><Icon name="chain" size={12} />{" "}</>
         : chip.kind === "result" ? <><Icon name="query" size={12} />{" "}</>
+        : chip.kind === "author" ? <Icon name="bot" size={13} />
         : null}
       {chip.kind === "symlink" || chip.kind === "result" ? <span className="chip-label">{chip.text}</span>
         : chip.kind === "error" || chip.kind === "schedule" || chip.kind === "overdue" ? chip.text

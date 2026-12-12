@@ -120,6 +120,8 @@ pub enum Kind {
     Detail { label: String, value: String },
     Ghost,
     Preview,
+    /// An expanded decision's form, read-only (DCN-05).
+    DecisionPreview { item: Value },
     ShowMore { count: usize },
     Loading,
     Error { message: String },
@@ -397,6 +399,7 @@ fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Ro
         "detail" => Kind::Detail { label: string("label"), value: string("value") },
         "ghost" => { row.directory = string("directoryPath"); Kind::Ghost }
         "preview" => Kind::Preview,
+        "decision-preview" => Kind::DecisionPreview { item: store.resolve(&raw["item"], given)? },
         "show-more" => Kind::ShowMore { count: count("count") },
         "loading" => Kind::Loading,
         "expansion-error" => Kind::Error { message: string("message") },

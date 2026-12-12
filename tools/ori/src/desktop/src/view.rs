@@ -118,6 +118,7 @@ fn press(part: &Part, at: &At) -> Option<Press> {
         Action::OpenItem { path } => match part.component? {
             Component::Item => Press::Band,
             Component::OpenControl if at.row.is_some_and(|row| matches!(row.kind, Kind::Text { .. })) => Press::Link(path.clone()),
+            Component::Preview => Press::Link(path.clone()),
             _ => Press::Open,
         },
         Action::EditText { .. } => if part.children.iter().any(|child| is(child, Component::Label)) { Press::Editor } else { Press::Band },
@@ -1012,7 +1013,7 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
         ChipKind::Overdue | ChipKind::Error => t.danger,
         ChipKind::Decisions | ChipKind::Questions => crate::decision::attention(t),
         ChipKind::Answered => t.todo,
-        ChipKind::Reply | ChipKind::Url | ChipKind::Away | ChipKind::Agent => t.accent,
+        ChipKind::Reply | ChipKind::Url | ChipKind::Away | ChipKind::Agent | ChipKind::Author => t.accent,
         ChipKind::Review if c.action.is_some() => t.accent,
         _ => t.text_secondary,
     };
@@ -1021,7 +1022,7 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
         ChipKind::Blocked => Some(&look::BLOCKED),
         ChipKind::Waiting => Some(&look::LATER),
         ChipKind::Url | ChipKind::Away => Some(&look::LINK),
-        ChipKind::Agent => Some(&look::BOT),
+        ChipKind::Agent | ChipKind::Author => Some(&look::BOT),
         ChipKind::Symlink => Some(&look::CHAIN),
         ChipKind::Result => Some(&look::QUERY),
         _ => None,
@@ -1379,6 +1380,7 @@ fn other_row(id: TabId, entry: &Line, node: &Part, t: &Look) -> El {
             row().child(secondary(name.clone()).w(look::FIELD_LABEL_W)).child(text(value.clone()).font(look::BODY).color(t.text).grow(1.0).shrink().wrap()), label),
         Kind::Ghost => drawn(row_wrap(
             row().gap(GLYPH_GAP).center_y().child(row().w(GLYPH_W).center().child(icon(&look::PLUS, 14.0).color(t.faint))).child(secondary(node.label.clone().unwrap_or_default()).color(t.faint)), 0.0).min_h(25.0), node, &at, t),
+        Kind::DecisionPreview { item } => drawn(row_wrap(crate::decision::preview(item, t), label), node, &at, t),
         Kind::Preview => row_wrap(text(node.line.clone().unwrap_or_default()).font(type_::MONO_CAPTION).color(t.text_secondary), label).min_h(25.0),
         Kind::ShowMore { count } => row_wrap(secondary(format!("{count} more lines")), label).min_h(25.0),
         Kind::Loading => row_wrap(el(), label),

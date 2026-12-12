@@ -187,6 +187,8 @@ struct OriRowView: View {
             Text(text).font(.subheadline).foregroundStyle(.secondary).padding(.leading, 40)
         case .preview:
             Text(row.node?.line.flatMap { $0.isEmpty ? nil : $0 } ?? " ").font(.system(.footnote, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).padding(.leading, 40)
+        case .decisionPreview(let path):
+            Button { Task { if let item = try? await store.api.get(path) { nav.open(item) } } } label: { DecisionPreview(path: path) }.buttonStyle(.plain)
         case .showMore(let count):
             Button { store.revealedFileRows.insert(String(row.id.dropFirst("show-more:".count))) } label: {
                 Text("Show \(count) More Lines").font(.subheadline).foregroundStyle(.tint).padding(.leading, 40)

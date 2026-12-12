@@ -90,6 +90,7 @@ struct DecisionView: View {
     @State private var drafts: [Int: String] = [:]
     @State private var keyboard = false
     @State private var writes = DecisionWrites()
+    @State private var sending = false
 
     var body: some View {
         Group {
@@ -169,7 +170,9 @@ struct DecisionView: View {
             let age = DecisionTime.ago(decision.frontmatter["createdAt"]?.string)
             if decision.asker != nil || !age.isEmpty {
                 HStack(spacing: 6) {
-                    if let asker = decision.asker { Pill(text: asker) }
+                    if let asker = decision.asker {
+                        if let author = decision.author { Button { openLink(author) } label: { Pill(text: asker) }.buttonStyle(.plain) } else { Pill(text: asker) }
+                    }
                     if !age.isEmpty { Pill(text: "asked \(age)") }
                 }
             }
@@ -186,8 +189,9 @@ struct DecisionView: View {
             let delivered = frontmatter["deliveredAt"]?.string
             let asker = decision.asker ?? "the agent"
             VStack(alignment: .leading, spacing: 4) {
-                Text("✓ Answered \(DecisionTime.clock(frontmatter["answeredAt"]?.string))" + (delivered != nil ? " · delivered to \(asker) \(DecisionTime.clock(delivered))" : decision.author != nil ? " · not delivered yet" : ""))
+                Text("✓ Answered \(DecisionTime.clock(frontmatter["answeredAt"]?.string))" + (delivered != nil ? " · delivered to \(asker) \(DecisionTime.clock(delivered))" : decision.author != nil && frontmatter["deliveryError"]?.string == nil ? " · sending to \(asker)…" : ""))
                 if let error = frontmatter["deliveryError"]?.string { Text("Not delivered: \(error)").foregroundStyle(.red) }
+                if let author = decision.author { Button("Open session") { openLink(author) } }
             }
             .font(.subheadline).foregroundStyle(.green)
             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
@@ -210,12 +214,13 @@ struct DecisionView: View {
 
     private func footer(_ decision: OriDecision) -> some View {
         VStack(spacing: 8) {
-            Button { Task { await answer(["action": "send"]) } } label: {
-                Text(decision.asker.map { "Send to \($0)" } ?? "Send").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+            Button { Task { sending = true; await answer(["action": "send"]); sending = false } } label: {
+                Text(sending ? "Sending…" : decision.asker.map { "Send to \($0)" } ?? "Send").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
+            .disabled(sending)
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("decision-send")
-            Button { Task { await answer(["action": "accept-recommendations"]) } } label: {
+            Button { Task { sending = true; await answer(["action": "accept-recommendations"]); sending = false } } label: {
                 Text("Accept recommendations").frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
@@ -286,7 +291,7 @@ struct DecisionView: View {
     }
 }
 
-private struct QuestionSection: View {
+struct QuestionSection: View {
     let index: Int
     let question: OriDecision.Question
     let status: OriDecision.Status
@@ -295,13 +300,15 @@ private struct QuestionSection: View {
     let toggle: () -> Void
     let commit: () async -> Void
     let decide: ([String: Any]) async -> Void
+    var interactive = true
     @FocusState private var focused: Bool
 
-    private var open: Bool { status == .open }
+    private var asking: Bool { status == .open }
+    private var open: Bool { asking && interactive }
 
     private var shown: [(offset: Int, element: OriDecision.Option)] {
         let all = Array(question.options.enumerated())
-        if open || expanded { return all }
+        if asking || expanded { return all }
         return question.answered ? all.filter { $0.element.chosen } : []
     }
 
@@ -338,7 +345,7 @@ private struct QuestionSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(10)
                     .background(Color.blue.opacity(0.07))
                     .overlay(alignment: .leading) { Rectangle().fill(Color.blue).frame(width: 3) }
-            } else if !question.answered {
+            } else if !asking && !question.answered {
                 Text("Skipped").font(.subheadline).foregroundStyle(.secondary)
             }
         }
@@ -426,5 +433,31 @@ private struct FlowLinks: View {
             return host.replacingOccurrences(of: "www.", with: "") + last
         }
         return link.split(separator: "/").last.map(String.init) ?? link
+    }
+}
+
+/// An expanded decision row (DCN-05): its context and questions read-only, as its page draws them; tapping it opens the decision.
+struct DecisionPreview: View {
+    let path: String
+    @EnvironmentObject private var store: OriStore
+    @State private var decision: OriDecision?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let decision {
+                if let context = decision.decision?.context.trimmed {
+                    Text((try? AttributedString(markdown: context, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(context)).font(.subheadline)
+                }
+                ForEach(Array(decision.questions.enumerated()), id: \.offset) { index, question in
+                    QuestionSection(index: index, question: question, status: decision.status, expanded: false, note: .constant(question.note ?? ""), toggle: {}, commit: {}, decide: { _ in }, interactive: false)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .padding(.leading, 40)
+        .task(id: path) {
+            guard let data = try? await store.api.transport.call("/get", body: JSONEncoder().encode(["path": path])) else { return }
+            decision = try? JSONDecoder().decode(OriDecision.self, from: data)
+        }
     }
 }

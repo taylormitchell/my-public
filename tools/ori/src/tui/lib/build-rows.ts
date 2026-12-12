@@ -436,6 +436,11 @@ function presentRows(state: BuildRowsState, shared: Row[], width: number): OriRo
         if (row.number === 1 && file) appendFileLines(rows, state.contentByPath[file.item.path], file.item.path, row.depth, file.key, INLINE_FILE_LINE_LIMIT, railScopes, Boolean(state.revealedFileRows[file.key]), file.key);
         break;
       }
+      case "decision-preview": {
+        const file = open.at(-1);
+        if (file) appendFileLines(rows, state.contentByPath[file.item.path], file.item.path, row.depth, file.key, INLINE_FILE_LINE_LIMIT, railScopes, Boolean(state.revealedFileRows[file.key]), file.key);
+        break;
+      }
       case "show-more":
         break;
       case "field":

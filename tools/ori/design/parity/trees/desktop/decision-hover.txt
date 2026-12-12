@@ -1,0 +1,27 @@
+- sidebar-toggle (toggle)
+- item-search (search)
+- draft (create)
+- favourites
+  - favourite [path:home] (item.open)
+  - favourite [path:views/Open%20todos] (item.open)
+- main-area
+  - pane
+    - tab (select)
+    - history
+    - history
+    - location
+    - header-menu (menu)
+    - page [kind:folder state:ideal]
+      - identity-line
+      - metadata-drawer [place:page state:closed] (toggle)
+      - contents [kind:entries state:ideal]
+        - item [path:asks/fun-money-fund-setup.decision.md placement:placed type:decision] (item.open)
+          - gutter
+            - add-control (create)
+            - drag-handle (menu)
+          - glyph [state:open type:decision] (item.open)
+          - label [type:decision] (rename)
+          - chip [kind:questions place:end presence:standing]
+          - open-control (item.open)
+          - disclosure (toggle)
+        - filtered-row (toggle)

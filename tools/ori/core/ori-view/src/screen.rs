@@ -360,6 +360,7 @@ impl Screen<'_> {
             Row::Filtered { key, collection_path, count, revealed, .. } => Node { count: Some(*count), revealed: *revealed, ..Node::new(Component::FilteredRow).does(Action::RevealFiltered { collection: collection_path.clone() }).at(key) },
             Row::Ghost { key, label, directory_path, .. } => Node { label: Some(label.clone()), ..Node::new(Component::GhostRow).with("path", variant_path(directory_path)).does(Action::AddInside { key: key.clone() }).at(key) },
             Row::Preview { key, line, .. } => Node { line: Some(line.clone()), ..Node::new(Component::Preview).at(key) },
+            Row::DecisionPreview { key, path, .. } => Node::new(Component::Preview).with("kind", "decision").does(Action::OpenItem { path: path.clone() }).at(key),
             Row::Loading { key, .. } => Node::new(Component::Contents).with("state", "loading").at(key),
             Row::ExpansionError { key, .. } => Node::new(Component::Contents).with("state", "error").at(key),
             Row::CommentsHeading { key, directory_path, count, collapsed, .. } => Node { count: Some(*count), collapsed: *collapsed, ..Node::new(Component::Comments).does(Action::ToggleComments { path: directory_path.clone() }).at(key) },
