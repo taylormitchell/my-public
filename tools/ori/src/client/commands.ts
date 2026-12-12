@@ -172,6 +172,7 @@ export const COMMANDS = {
   "todo.schedule.next-week": { name: "Next week", group: "Todos", keys: ["tn"] },
   "todo.schedule.later": { name: "Later", group: "Todos", keys: ["tl"] },
   "todo.schedule.set": { name: "Schedule…", group: "Todos", keys: ["ts"] },
+  "todo.schedule.clear": { name: "Clear schedule", group: "Todos", keys: ["tc"] },
   "todo.reminder.set": { name: "Reminder…", group: "Todos", keys: ["tr"] },
   "todo.calendar.block": { name: "Block time…", group: "Todos", keys: ["tb"] },
   "todo.calendar.link": { name: "Link event…", group: "Todos", keys: ["te"] },

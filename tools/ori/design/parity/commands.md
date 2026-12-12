@@ -10,11 +10,11 @@ A command is expected on a surface when a table places it there: its keys in `co
 
 | Client | ✓ | ✗ | A | G | ? |
 | --- | --- | --- | --- | --- | --- |
-| web-desktop | 383 | 0 | 0 | 0 | 0 |
-| web-phone | 297 | 0 | 0 | 0 | 0 |
-| desktop | 349 | 0 | 0 | 34 | 0 |
-| ios | 251 | 0 | 12 | 124 | 0 |
-| tui | 348 | 0 | 15 | 21 | 0 |
+| web-desktop | 387 | 0 | 0 | 0 | 0 |
+| web-phone | 300 | 0 | 0 | 0 | 0 |
+| desktop | 353 | 0 | 0 | 34 | 0 |
+| ios | 254 | 0 | 12 | 125 | 0 |
+| tui | 352 | 0 | 15 | 21 | 0 |
 
 ## Checks
 
@@ -48,7 +48,7 @@ None.
 ## Known gaps
 
 - `tools/ori/todos/ios-parity-gaps-with-the-web-phone-app`:
-  - ios keys (86): `item.open-physical`, `item.open`, `view.zoom-in`, `nav.parent`, `nav.back`, `nav.forward`, `nav.reveal`, `directory.open-inline-link`, `help.open`, `item.expand`, `item.collapse`, `item.toggle-contents`, `item.expand-subtree`, `item.collapse-subtree`, `view.expand-layer`, `view.collapse-layer`, `view.expand-all`, `view.collapse-all`, `view.expand-to-layers.1`, `view.expand-to-layers.2`, `view.expand-to-layers.3`, `view.expand-to-layers.4`, `view.expand-to-layers.5`, `view.expand-to-layers.6`, `view.expand-to-layers.7`, `view.expand-to-layers.8`, `view.expand-to-layers.9`, `view.layout-toggle`, `selection.next`, `selection.previous`, `selection.first`, `selection.last`, `selection.half-page-down`, `selection.half-page-up`, `selection.extend-next`, `selection.extend-previous`, `selection.all`, `selection.clear`, `command.open`, `row.menu`, `item.create`, `item.insert-below`, `item.insert-above`, `item.edit`, `file.toggle-preview`, `text.shift-right`, `text.shift-left`, `item.reorder-up`, `item.reorder-down`, `item.indent`, `item.outdent`, `item.move-to`, `item.symlink-in`, `item.remove`, `history.undo`, `history.redo`, `item.copy`, `item.copy-rendered`, `item.copy-links`, `item.cut`, `item.paste`, `item.paste-above`, `item.paste-symlink-below`, `item.paste-symlink-above`, `item.complete`, `todo.status`, `todo.schedule.today`, `todo.schedule.tomorrow`, `todo.schedule.this-weekend`, `todo.schedule.next-week`, `todo.schedule.later`, `todo.schedule.set`, `todo.reminder.set`, `todo.calendar.block`, `todo.calendar.link`, `todo.copy-url`, `item.message-agent`, `session.open`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`, `view.hidden-toggle`, `view.filter`
+  - ios keys (87): `item.open-physical`, `item.open`, `view.zoom-in`, `nav.parent`, `nav.back`, `nav.forward`, `nav.reveal`, `directory.open-inline-link`, `help.open`, `item.expand`, `item.collapse`, `item.toggle-contents`, `item.expand-subtree`, `item.collapse-subtree`, `view.expand-layer`, `view.collapse-layer`, `view.expand-all`, `view.collapse-all`, `view.expand-to-layers.1`, `view.expand-to-layers.2`, `view.expand-to-layers.3`, `view.expand-to-layers.4`, `view.expand-to-layers.5`, `view.expand-to-layers.6`, `view.expand-to-layers.7`, `view.expand-to-layers.8`, `view.expand-to-layers.9`, `view.layout-toggle`, `selection.next`, `selection.previous`, `selection.first`, `selection.last`, `selection.half-page-down`, `selection.half-page-up`, `selection.extend-next`, `selection.extend-previous`, `selection.all`, `selection.clear`, `command.open`, `row.menu`, `item.create`, `item.insert-below`, `item.insert-above`, `item.edit`, `file.toggle-preview`, `text.shift-right`, `text.shift-left`, `item.reorder-up`, `item.reorder-down`, `item.indent`, `item.outdent`, `item.move-to`, `item.symlink-in`, `item.remove`, `history.undo`, `history.redo`, `item.copy`, `item.copy-rendered`, `item.copy-links`, `item.cut`, `item.paste`, `item.paste-above`, `item.paste-symlink-below`, `item.paste-symlink-above`, `item.complete`, `todo.status`, `todo.schedule.today`, `todo.schedule.tomorrow`, `todo.schedule.this-weekend`, `todo.schedule.next-week`, `todo.schedule.later`, `todo.schedule.set`, `todo.schedule.clear`, `todo.reminder.set`, `todo.calendar.block`, `todo.calendar.link`, `todo.copy-url`, `item.message-agent`, `session.open`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`, `view.hidden-toggle`, `view.filter`
   - ios row-menu (10): `directory.open-inline-link`, `selection.through`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`
   - ios header-menu (13): `workspace.migrate`, `view.markdown-display`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
   - ios palette (15): `directory.open-inline-link`, `workspace.migrate`, `view.markdown-display`, `selection.through`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
@@ -173,6 +173,7 @@ None.
 | `todo.schedule.next-week` Next week | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.schedule.later` Later | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.schedule.set` Schedule… | Todos | ✓ | – | ✓ | G | ✓ |
+| `todo.schedule.clear` Clear schedule | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.reminder.set` Reminder… | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.calendar.block` Block time… | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.calendar.link` Link event… | Todos | ✓ | – | ✓ | G | ✓ |
@@ -246,6 +247,7 @@ None.
 | `todo.schedule.next-week` Next week | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.schedule.later` Later | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.schedule.set` Schedule… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `todo.schedule.clear` Clear schedule | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.reminder.set` Reminder… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.calendar.block` Block time… | Todos | ✓ | ✓ | ✓ | G | ✓ |
 | `todo.calendar.link` Link event… | Todos | ✓ | ✓ | ✓ | G | ✓ |
@@ -317,6 +319,7 @@ None.
 | `todo.schedule.next-week` Next week | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.schedule.later` Later | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.schedule.set` Schedule… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `todo.schedule.clear` Clear schedule | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.reminder.set` Reminder… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.calendar.block` Block time… | Todos | ✓ | ✓ | ✓ | G | ✓ |
 | `todo.calendar.link` Link event… | Todos | ✓ | ✓ | ✓ | G | ✓ |
@@ -445,6 +448,7 @@ None.
 | `todo.schedule.next-week` Next week | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.schedule.later` Later | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.schedule.set` Schedule… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `todo.schedule.clear` Clear schedule | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.reminder.set` Reminder… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `todo.calendar.block` Block time… | Todos | ✓ | ✓ | ✓ | G | ✓ |
 | `todo.calendar.link` Link event… | Todos | ✓ | ✓ | ✓ | G | ✓ |

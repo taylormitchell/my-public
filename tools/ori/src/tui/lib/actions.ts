@@ -399,6 +399,7 @@ export const ACTIONS: ActionDefinition[] = [
   sharedAction("todo.url.set"),
   sharedAction("todo.review.set"),
   sharedAction("todo.schedule.set"),
+  sharedAction("todo.schedule.clear"),
   sharedAction("todo.reminder.set"),
   sharedAction("todo.calendar.block"),
   sharedAction("todo.calendar.link"),

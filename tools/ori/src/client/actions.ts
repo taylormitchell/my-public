@@ -1292,6 +1292,10 @@ const ACTIONS = {
   "todo.schedule.set": {
     run: (context) => context.ui.open({ kind: "schedule", paths: paths(todos(context)!) }),
   },
+  "todo.schedule.clear": {
+    checksFirst: true,
+    run: (context) => context.store.getState().updateTodos(paths(todos(context)!), { schedule: null }),
+  },
   "todo.reminder.set": openForTodo((path) => ({ kind: "reminder", path })),
   "todo.calendar.block": openForTodo((path) => ({ kind: "block-time", path })),
   "todo.calendar.link": openForTodo((path) => ({ kind: "link-event", path })),

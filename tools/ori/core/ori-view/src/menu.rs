@@ -150,7 +150,7 @@ const TODO_QUICK: [&str; 4] = ["todo.schedule.today", "todo.schedule.tomorrow", 
 const TODO_WEEKS: [&str; 2] = ["todo.schedule.this-weekend", "todo.schedule.next-week"];
 const TODO_DATES: [&str; 5] = ["todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.later", "todo.schedule.this-weekend", "todo.schedule.next-week"];
 const TODO_SCHEDULE_FORMS: [&str; 3] = ["todo.reminder.set", "todo.calendar.block", "todo.calendar.link"];
-const TODO_FIELDS: [&str; 7] = ["todo.schedule.set", "todo.reminder.set", "todo.calendar.block", "todo.calendar.link", "todo.status", "todo.block", "todo.unblock"];
+const TODO_FIELDS: [&str; 8] = ["todo.schedule.set", "todo.schedule.clear", "todo.reminder.set", "todo.calendar.block", "todo.calendar.link", "todo.status", "todo.block", "todo.unblock"];
 const TODO_LINKS: [&str; 2] = ["todo.open-url", "todo.copy-url"];
 const TODO_AGENT: [&str; 9] = ["todo.assign", "todo.start-agent", "todo.link-session", "todo.session-details", "todo.copy-agent-title", "todo.clear-assignee", "session.open", "session.open-opencode", "session.copy-link"];
 const DISPLAYS: [&str; 2] = ["item.show-as-content", "item.show-as-file"];
@@ -207,7 +207,7 @@ fn ids(entries: &[Entry]) -> Vec<String> {
 fn item_type_commands(make: &Make, value: &Value) -> TypeCommands {
     if item_type(value) == "todo" {
         let schedule = make.act(&["todo.schedule.set"]).into_iter().next();
-        let dates = groups(vec![make.act(&TODO_DATES), schedule.iter().cloned().map(|mut entry| { entry.hint = None; entry }).collect(), make.act(&TODO_SCHEDULE_FORMS)]);
+        let dates = groups(vec![make.act(&TODO_DATES), schedule.iter().cloned().map(|mut entry| { entry.hint = None; entry }).chain(make.act(&["todo.schedule.clear"])).collect(), make.act(&TODO_SCHEDULE_FORMS)]);
         let mut fields = vec![];
         if !dates.is_empty() {
             fields.push(Entry { label: "Schedule".into(), icon: Some("calendar".into()), hint: schedule.as_ref().and_then(|schedule| schedule.hint.clone()), children: Some(dates), ..Entry::default() });

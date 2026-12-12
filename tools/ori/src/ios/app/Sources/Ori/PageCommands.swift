@@ -31,7 +31,7 @@ struct PageCommands {
     let presenter: OriPresenter
 
     /// The web's phone page sheet (`PAGE_ROWS` with Add to favourites) after a todo's Complete and Schedule, Delete last.
-    private static let ids = ["item.complete", "todo.schedule.set", "item.edit", "item.rename-file", "item.copy", "item.move-to", "item.favourite", "item.message-agent", "item.remove"]
+    private static let ids = ["item.complete", "todo.schedule.set", "todo.schedule.clear", "item.edit", "item.rename-file", "item.copy", "item.move-to", "item.favourite", "item.message-agent", "item.remove"]
 
     private var runner: CommandRunner { CommandRunner(store: store, nav: nav, presenter: presenter) }
 

@@ -12,7 +12,7 @@ pub struct Command {
     pub aliases: Option<&'static str>,
 }
 
-pub const COMMANDS: [Command; 150] = [
+pub const COMMANDS: [Command; 151] = [
     Command { id: "item.open-physical", name: "Open at its location", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
     Command { id: "item.open", name: "Open", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
     Command { id: "view.zoom-in", name: "Zoom into section", opposite: None, group: "Navigation", icon: Some("open"), destructive: false, aliases: None },
@@ -121,6 +121,7 @@ pub const COMMANDS: [Command; 150] = [
     Command { id: "todo.schedule.next-week", name: "Next week", opposite: None, group: "Todos", icon: Some("later"), destructive: false, aliases: None },
     Command { id: "todo.schedule.later", name: "Later", opposite: None, group: "Todos", icon: Some("later"), destructive: false, aliases: None },
     Command { id: "todo.schedule.set", name: "Schedule…", opposite: None, group: "Todos", icon: Some("calendar"), destructive: false, aliases: None },
+    Command { id: "todo.schedule.clear", name: "Clear schedule", opposite: None, group: "Todos", icon: Some("calendar"), destructive: false, aliases: None },
     Command { id: "todo.reminder.set", name: "Reminder…", opposite: None, group: "Todos", icon: Some("calendar"), destructive: false, aliases: None },
     Command { id: "todo.calendar.block", name: "Block time…", opposite: None, group: "Todos", icon: Some("calendar"), destructive: false, aliases: None },
     Command { id: "todo.calendar.link", name: "Link event…", opposite: None, group: "Todos", icon: Some("link"), destructive: false, aliases: None },

@@ -21,7 +21,7 @@ pub const HANDLES: &[&str] = &[
     "item.expand", "item.collapse", "item.toggle-contents", "item.edit", "item.edit-text", "item.favourite",
     "nav.parent", "nav.back", "nav.forward", "nav.root", "nav.reveal", "view.refresh", "history.undo", "history.redo", "help.open", "settings.workspace", "command.open",
     "todo.status", "todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.this-weekend", "todo.schedule.next-week", "todo.schedule.later", "todo.unblock",
-    "item.move-to", "item.move-and-leave-links", "item.symlink-in", "todo.schedule.set",
+    "item.move-to", "item.move-and-leave-links", "item.symlink-in", "todo.schedule.set", "todo.schedule.clear",
     "item.turn-into-heading", "item.convert-text-to-todo", "item.insert-below", "item.insert-above",
     "todo.description", "todo.next.set", "todo.url.set", "todo.links.set", "todo.review.set", "todo.open-url", "todo.copy-url", "todo.reminder.set", "todo.block",
     "todo.assign", "todo.start-agent", "item.message-agent", "todo.calendar.block", "todo.calendar.link",
@@ -256,7 +256,7 @@ fn header_menu(tab: &Tab, own: &Answer, page: &Answer) -> Vec<Entry> {
         return groups(vec![own_rows, layout, view, history, app]);
     }
     let (agent, fields) = if todo {
-        let dates = groups(vec![own.rows(&["todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.later", "todo.schedule.this-weekend", "todo.schedule.next-week"]), own.rows(&["todo.schedule.set"]), own.rows(&["todo.reminder.set", "todo.calendar.block", "todo.calendar.link"])]);
+        let dates = groups(vec![own.rows(&["todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.later", "todo.schedule.this-weekend", "todo.schedule.next-week"]), own.rows(&["todo.schedule.set", "todo.schedule.clear"]), own.rows(&["todo.reminder.set", "todo.calendar.block", "todo.calendar.link"])]);
         let schedule = if dates.is_empty() { Vec::new() } else { vec![Entry::Submenu { label: "Schedule".into(), children: dates }] };
         (own.rows(&["item.message-agent", "opencode.mark-read"]), [schedule, own.rows(&["todo.block", "todo.unblock"])].concat())
     } else { (Vec::new(), Vec::new()) };
@@ -485,6 +485,7 @@ impl Tab {
                 let today = self.spec.today.clone();
                 self.write("write", move |worker| { let paths: Vec<String> = paths.iter().map(|name| worker.resolve(name)).collect(); worker.client.call("/todo/schedule-many", json!({ "paths": paths, "action": action, "asOf": today })) });
             }
+            "todo.schedule.clear" => self.write("write", move |worker| { let paths: Vec<String> = paths.iter().map(|name| worker.resolve(name)).collect(); worker.client.call("/todo/update-many", json!({ "paths": paths, "patch": { "schedule": null } })) }),
             "todo.unblock" => if let Some(path) = paths.first().cloned() { self.write("write", move |worker| { let path = worker.resolve(&path); worker.client.call("/todo/update", json!({ "path": path, "patch": { "blockedBy": null, "blockedReason": null } })) }) },
             "todo.schedule.set" => {
                 let items: Vec<Value> = if header { vec![self.header.item.clone()] } else { lines.iter().filter_map(|i| self.lines[*i].row.todo().and(self.lines[*i].row.item()).cloned()).collect() };

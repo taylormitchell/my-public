@@ -230,6 +230,7 @@ struct CommandRunner {
             "item.paste-symlink-below": { targets, finish in paste("item.paste-symlink-below", targets, asLink: true, finish) },
             "item.paste-symlink-above": { targets, finish in paste("item.paste-symlink-above", targets, asLink: true, finish) },
             "item.paste-symlink-inside": { targets, finish in paste("item.paste-symlink-inside", targets, asLink: true, finish) },
+            "todo.schedule.clear": { targets, finish in setTodo(targets, ["schedule": .null], failure: "Could not clear the schedule", finish) },
             "todo.unblock": { targets, finish in setTodo(targets, ["blocked": .null], failure: "Could not unblock", finish) },
             "todo.open-url": { targets, finish in open(targets[0].item.url, finish) },
             "todo.copy-url": { targets, finish in copy(targets[0].item.url, "URL", finish) },
@@ -395,6 +396,7 @@ enum CommandSymbol {
         case "todo.schedule.this-weekend": "sofa"
         case "todo.schedule.next-week": "calendar.badge.clock"
         case "todo.schedule.set": "calendar"
+        case "todo.schedule.clear": "calendar.badge.minus"
         case "todo.reminder.set": "bell"
         case "todo.block": "nosign"
         case "item.complete": entry.label == "Reopen" ? "arrow.uturn.backward.square" : "checkmark.square"

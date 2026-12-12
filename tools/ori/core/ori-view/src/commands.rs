@@ -1184,6 +1184,7 @@ fn rule(cx: &Cx, id: &str) -> Rule {
             let items = cx.todos().unwrap_or_default();
             shared_hint(&items, |item| when_hint(cx, item, items.len() == 1))
         }),
+        "todo.schedule.clear" => Rule::when(cx.todos().is_some_and(|items| items.iter().any(|item| schedule_of(item).is_some()))),
         "todo.reminder.set" | "todo.calendar.block" | "todo.calendar.link" => Rule::when(cx.todo().is_some()),
         "todo.block" => Rule::when(cx.todo().is_some()).hint(|| blocked_hint(cx, &cx.todo().unwrap())),
         "todo.unblock" => Rule::when(cx.todo().is_some_and(|item| blocked_reason(&item).is_some())),

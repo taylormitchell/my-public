@@ -255,7 +255,7 @@ function itemTypeCommands(item: OriItem, row: ItemRow): TypeCommands {
   const [schedule] = sheetActions(["todo.schedule.set"], [row]);
   const dates = groups(
     sheetActions(TODO_DATES, [row]),
-    schedule ? [{ ...schedule, hint: undefined }] : [],
+    [...(schedule ? [{ ...schedule, hint: undefined }] : []), ...sheetActions(["todo.schedule.clear"], [row])],
     sheetActions(TODO_SCHEDULE_FORMS, [row]),
   );
   return {
