@@ -265,16 +265,17 @@
     ]
   },
   "ios": {
-    "ranAt": "2026-12-12T08:34:59.161Z",
+    "ranAt": "2026-12-12T17:52:51.461Z",
     "host": "my-macbook",
-    "changeset": 21394,
-    "commit": "ce4e80c5ee",
-    "inputs": "0f7c27ec09fa0fba",
+    "changeset": 21636,
+    "commit": "808f348ce1",
+    "inputs": "b3ebaf15ff6a837e",
     "results": [
       {
         "client": "ios",
         "subject": "tree:agents",
-        "status": "ok"
+        "status": "error",
+        "error": "Error: the ParityStories suite wrote no /tmp/ori-parity-trees/ios-raw/agents.txt (exit 1)\n    at ios (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:489:38)\n    at tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at iosTrees (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:89:24)\n    at runDue (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:138:64)\n    at processTicksAndRejections (native:7:39)"
       },
       {
         "client": "ios",
@@ -284,13 +285,14 @@
       {
         "client": "ios",
         "subject": "tree:view-texts",
-        "status": "ok"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/view-texts.txt\n+++ actual ios\n@@ -12,4 +12,3 @@\n - item (click)\n - item\n - item\n-- item\n"
       },
       {
         "client": "ios",
         "subject": "tree:view-grouped-texts",
         "status": "diff",
-        "diff": "--- expected design/parity/trees/ios/view-grouped-texts.txt\n+++ actual ios\n@@ -7,8 +7,8 @@\n   - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:blocked type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n - item (click)\n   - disclosure [state:closed] (toggle)\n - item\n+- item\n"
+        "diff": "--- expected design/parity/trees/ios/view-grouped-texts.txt\n+++ actual ios\n@@ -7,7 +7,6 @@\n   - disclosure [state:closed] (toggle)\n - item (click)\n   - glyph [state:blocked type:todo] (todo.toggle)\n-  - disclosure [state:closed] (toggle)\n - item\n - item (click)\n   - disclosure [state:closed] (toggle)\n"
       },
       {
         "client": "ios",
@@ -310,6 +312,12 @@
       {
         "client": "ios",
         "subject": "tree:todo-page-full",
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/todo-page-full.txt\n+++ actual ios\n@@ -13,6 +13,7 @@\n - item\n - item\n - item\n+- item\n - metadata-drawer (toggle)\n - comments (click)\n - field [name:status] (click)\n"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:markdown-table",
         "status": "ok"
       },
       {
@@ -320,6 +328,21 @@
       {
         "client": "ios",
         "subject": "tree:draft-enter",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:query-draft-heading-typing",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:query-draft-heading",
+        "status": "ok"
+      },
+      {
+        "client": "ios",
+        "subject": "tree:query-draft-todo",
         "status": "ok"
       }
     ]
