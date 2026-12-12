@@ -29,11 +29,12 @@ impl Sort {
 impl Sort {
     /// Parses a saved sort for an engine that may be older than the view: a field it does not know gives no sort, so results keep the default order, and the field is returned.
     pub fn parse_known(sort: Option<&str>) -> Result<(Option<Sort>, Option<String>)> {
-        let key = sort.map(|sort| sort.strip_prefix('-').unwrap_or(sort)).unwrap_or_default();
+        let Some(sort) = sort.filter(|sort| !sort.is_empty()) else { return Ok((None, None)) };
+        let key = sort.strip_prefix('-').unwrap_or(sort);
         if is_unknown_field(key) {
             return Ok((None, Some(key.to_string())));
         }
-        Ok((Sort::parse(sort)?, None))
+        Ok((Sort::parse(Some(sort))?, None))
     }
 }
 

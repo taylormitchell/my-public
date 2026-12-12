@@ -162,4 +162,10 @@ fn a_saved_view_with_a_field_this_engine_does_not_know_still_lists() {
 
     let (_, notices, _) = listed(r#"{"query":"type:todo -status:done","sort":"title"}"#);
     assert!(notices.is_empty());
+
+    let (_, notices, _) = listed(r#"{"query":"type:todo -status:done"}"#);
+    assert!(notices.is_empty());
+
+    let (_, notices, _) = listed(r#"{"query":"directory:tasks"}"#);
+    assert!(notices.is_empty());
 }
