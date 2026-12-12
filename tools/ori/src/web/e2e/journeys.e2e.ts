@@ -360,21 +360,24 @@ test.describe("todo fields", () => {
         const response = await route.fetch();
         await route.fulfill({ response, json: { ...await response.json(), opencodeServers: ["test"] } });
       });
-      const titled = async (route: Route, pick: (body: any) => Array<{ path: string; assignee?: { title?: string | null } | null }>) => {
+      const titled = (value: unknown): void => {
+        if (Array.isArray(value)) return value.forEach(titled);
+        if (value === null || typeof value !== "object") return;
+        const entry = value as { path?: string; assignee?: { title?: string | null } | null };
+        if (entry.path === assigned.path && entry.assignee) entry.assignee.title = "Demo session";
+        Object.values(value).forEach(titled);
+      };
+      await page.route(/\/api\/(list|live|get|search)$/, async (route) => {
         const response = await route.fetch();
         const body = await response.json();
-        for (const entry of pick(body)) if (entry.path === assigned.path && entry.assignee) entry.assignee.title = "Demo session";
+        titled(body);
         await route.fulfill({ response, json: body });
-      };
-      await page.route("**/api/list", (route) => titled(route, (body) => body.entries ?? []));
-      await page.route("**/api/live", (route) => titled(route, (body) => body.items ?? []));
-      await page.route("**/api/get", (route) => titled(route, (body) => [body]));
+      });
       const sent: unknown[] = [];
       await page.route("**/api/opencode/message-agent", async (route) => {
         sent.push(route.request().postDataJSON());
         await route.fulfill({ json: { item: await api.todo.get({ path: unassigned.path }, options), serverId: "test", sessionId: "ses_new", uri: "opencode://session/ses_new", assigned: true } });
       });
-      page.on("response", async (r) => { if (!r.url().includes("/api/")) return; const t = await r.text().catch(() => ""); if (t.includes("has-an-agent") && t.includes("ses_aaaaaaaaaaaa")) console.log("DEBUGR resp", r.url().replace(/.*\/api/, ""), t.includes("Demo session")); });
       await page.goto(addressUrl(dir.path));
       const agentItems = /^(Agent|Message agent…|Start agent…|Assign agent…|Link agent session…|Session details…|Copy agent title|Clear assignee)/;
 
