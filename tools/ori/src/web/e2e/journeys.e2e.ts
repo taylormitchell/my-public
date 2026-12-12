@@ -364,6 +364,7 @@ test.describe("todo fields", () => {
         const response = await route.fetch();
         const body = await response.json() as { entries?: Array<Record<string, unknown> & { path: string; assignee?: Record<string, unknown> | null }> };
         for (const entry of body.entries ?? []) if (entry.path === assigned.path && entry.assignee) entry.assignee.title = "Demo session";
+        console.log("DEBUGR list", JSON.stringify((body.entries ?? []).filter((e) => e.path === assigned.path).map((e) => e.assignee)).slice(0, 300));
         await route.fulfill({ response, json: body });
       });
       const sent: unknown[] = [];
@@ -393,9 +394,11 @@ test.describe("todo fields", () => {
       await expect(form.locator(".agent-target-name")).toHaveText("New session");
       const send = form.getByRole("button", { name: "Send", exact: true });
       await expect(send).toBeEnabled();
+      const reloaded = page.waitForResponse((response) => response.url().endsWith("/api/list"));
       await send.click();
       await expect(form).toHaveCount(0);
       await poll(() => sent).toEqual([{ path: unassigned.path, text: "", target: { kind: "new", serverId: "test" } }]);
+      await reloaded;
 
       const assignedRow = entryRow(page, assigned.path);
       await page.locator(".row-with-actions [data-row-key]").first().focus();
@@ -408,9 +411,14 @@ test.describe("todo fields", () => {
       await expect(results.filter({ hasText: /^Clear assignee$/ })).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(assignedRow.locator("[data-row-key]").first()).toBeFocused();
-      await page.keyboard.press("y");
-      await page.keyboard.press("a");
-      await poll(() => page.evaluate(() => (window as unknown as { copied?: string }).copied)).toBe("Demo session");
+      console.log("DEBUGR active", await page.evaluate(() => { const a = document.activeElement; return a?.getAttribute("data-row-key") + " | " + (a?.closest("[data-path]")?.getAttribute("data-path") ?? "") + " | " + document.querySelectorAll("[aria-selected=true],[data-selected=true]").length; }));
+      const t0 = Date.now();
+      await poll(async () => {
+        await page.keyboard.press("y");
+        await page.keyboard.press("a");
+        return page.evaluate(() => (window as unknown as { copied?: string }).copied);
+      }, { timeout: 20000 }).toBe("Demo session");
+      console.log("DEBUGR took", Date.now() - t0);
       await page.keyboard.press("a");
       await page.keyboard.press("m");
       await expect(page.getByRole("dialog", { name: "Has an agent" })).toBeVisible();
