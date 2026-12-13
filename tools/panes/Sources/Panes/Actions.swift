@@ -110,7 +110,7 @@ final class ActionRegistry {
             ) { wm.perform { $0.cycle(step: -1) } },
             Action(
                 name: "zoom", title: "Zoom pane",
-                description: "Make the focused pane fill the screen, parking the windows of every other pane, or restore the split when the pane is already zoomed. Focusing a window in another pane or changing the pane tree also restores it.",
+                description: "Toggle full-screen view for the current workspace. While on, whichever pane has focus fills the screen and every other pane's windows are parked; focusing another window moves the full-screen view to its pane. Toggling again restores the split. Splitting or setLayout also turns it off.",
                 shortcut: Shortcut(modifiers: "⌥", key: "\\", keyCode: kVK_ANSI_Backslash)
             ) { wm.perform { $0.toggleZoom(); return nil } },
             Action(

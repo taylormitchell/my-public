@@ -341,7 +341,9 @@ public struct DropTarget: Equatable {
 
 public struct Model: Codable, Equatable {
     public static let minFraction = 0.05
-    public static let dropEdge = 0.25
+    public static let dropSideFraction = 0.25
+    public static let dropEndPoints = 40.0
+    public static let dropEndFraction = 0.1
 
     public private(set) var workspaces: [Workspace]
     public private(set) var current: WorkspaceID = 0
@@ -407,12 +409,11 @@ public struct Model: Codable, Equatable {
         get { workspaces[currentIndex].focusedPane }
         set {
             workspaces[currentIndex].focusedPane = newValue
-            if workspaces[currentIndex].zoomedPane != newValue { workspaces[currentIndex].zoomedPane = nil }
         }
     }
 
     public private(set) var zoomedPane: PaneID? {
-        get { existing(workspaces[currentIndex].zoomedPane) }
+        get { workspaces[currentIndex].zoomedPane == nil ? nil : focusedPane }
         set { workspaces[currentIndex].zoomedPane = newValue }
     }
 
@@ -641,7 +642,6 @@ public struct Model: Codable, Equatable {
         guard let path = path(of: id) else { throw ModelError.unknownPane(id) }
         let parentPath = Array(path.dropLast())
         guard let index = path.last, case .split(var split)? = root.node(at: parentPath), let removed = pane(id) else { return }
-        zoomedPane = nil
         let sibling = index > 0 ? index - 1 : index + 1
         let target = split.children[sibling].panes[0].id
         split.fractions[sibling] += split.fractions[index]
@@ -662,7 +662,6 @@ public struct Model: Codable, Equatable {
             try managed(id)
             unique.append(id)
         }
-        if pane != zoomedPane { zoomedPane = nil }
         insert(unique, into: pane)
         for id in unique { homes[id] = nil }
         if let focusedWindow, unique.contains(focusedWindow) { focusedPane = pane }
@@ -790,11 +789,13 @@ public struct Model: Codable, Equatable {
     public func dropTarget(for window: WindowID, x: Double, y: Double, in screen: Rect) -> DropTarget? {
         guard zoomedPane == nil, let (pane, rect) = root.paneRects(in: screen).first(where: { $0.rect.contains(x: x, y: y) }) else { return nil }
         let own = pane.id == paneID(containing: window)
+        let side = rect.width * Self.dropSideFraction
+        let end = min(Self.dropEndPoints, rect.height * Self.dropEndFraction)
         let distances: [(side: Direction, distance: Double)] = [
-            (.left, (x - rect.x) / rect.width), (.right, (rect.maxX - x) / rect.width),
-            (.up, (y - rect.y) / rect.height), (.down, (rect.maxY - y) / rect.height),
+            (.left, (x - rect.x) / side), (.right, (rect.maxX - x) / side),
+            (.up, (y - rect.y) / end), (.down, (rect.maxY - y) / end),
         ]
-        guard let nearest = distances.min(by: { $0.distance < $1.distance }), nearest.distance < Self.dropEdge else {
+        guard let nearest = distances.min(by: { $0.distance < $1.distance }), nearest.distance < 1 else {
             return own ? nil : DropTarget(pane: pane.id, zone: .stack, frame: rect.rounded())
         }
         guard !own || pane.windows != [window] else { return nil }

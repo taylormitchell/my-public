@@ -966,7 +966,7 @@
               "integer",
               "null"
             ],
-            "description": "Id of the pane zoomed to fill the screen in the current workspace, or null. While set, the windows of every other pane are parked."
+            "description": "Id of the pane filling the screen in the current workspace while zoom is on (always the focused pane, since zoom follows focus), or null when zoom is off. While set, the windows of every other pane are parked."
           },
           "focusedWindow": {
             "type": [

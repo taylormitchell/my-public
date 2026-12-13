@@ -290,7 +290,7 @@ private func twoPanes() -> Model {
     #expect(model.paneFrames(in: screen)[below] == Rect(x: 250, y: 200, width: 750, height: 600))
 }
 
-@Test func zoomParksOtherPanesAndFocusingAnotherPaneUnzooms() {
+@Test func zoomIsAModeThatFollowsFocusUntilToggledOff() throws {
     var model = twoPanes()
     let split = model.windowFrames(in: screen)
     model.focus(2)
@@ -299,15 +299,31 @@ private func twoPanes() -> Model {
     #expect(model.windowFrames(in: screen) == [2: screen, 3: screen])
     #expect(model.parkedWindows == [1])
 
-    model.toggleZoom()
-    #expect(model.zoomedPane == nil)
-    #expect(model.windowFrames(in: screen) == split)
-    #expect(model.parkedWindows.isEmpty)
+    model.focus(1)
+    #expect(model.zoomedPane == 0 && model.focusedPane == 0)
+    #expect(model.windowFrames(in: screen) == [1: screen])
+    #expect(model.parkedWindows == [2, 3])
+    #expect(model.focusPane(.right) == 2)
+    #expect(model.zoomedPane == 1)
+
+    model.sync([window(1, "OpenCode"), window(2, "Chrome"), window(3, "Notes"), window(4, "Mail")])
+    #expect(model.windowFrames(in: screen)[4] == screen)
+
+    try model.remove(pane: 1)
+    #expect(model.zoomedPane == 0)
+    #expect(model.windowFrames(in: screen)[1] == screen)
 
     model.toggleZoom()
-    model.focus(1)
     #expect(model.zoomedPane == nil)
-    #expect(model.focusedPane == 0)
+    #expect(model.parkedWindows.isEmpty)
+
+    model = twoPanes()
+    model.toggleZoom()
+    model.toggleZoom()
+    #expect(model.windowFrames(in: screen) == split)
+    model.toggleZoom()
+    model.splitFocusedPane(.horizontal)
+    #expect(model.zoomedPane == nil)
 }
 
 @Test func globalFocusWrapsAtTheEdgeAndSkipsEmptyPanes() throws {
@@ -358,7 +374,11 @@ private func twoPanes() -> Model {
     #expect(model.dropTarget(for: 2, x: 625, y: 400, in: screen) == nil)
     #expect(model.dropTarget(for: 1, x: 950, y: 400, in: screen) == DropTarget(pane: 1, zone: .edge(.right), frame: Rect(x: 625, y: 0, width: 375, height: 800)))
     #expect(model.dropTarget(for: 1, x: 125, y: 780, in: screen) == nil)
-    #expect(model.dropTarget(for: 2, x: 625, y: 750, in: screen)?.zone == .edge(.down))
+    #expect(model.dropTarget(for: 2, x: 625, y: 780, in: screen)?.zone == .edge(.down))
+    #expect(model.dropTarget(for: 2, x: 625, y: 750, in: screen) == nil)
+    #expect(model.dropTarget(for: 1, x: 625, y: 100, in: screen)?.zone == .stack)
+    #expect(model.dropTarget(for: 1, x: 625, y: 30, in: screen)?.zone == .edge(.up))
+    #expect(model.dropTarget(for: 1, x: 400, y: 400, in: screen)?.zone == .edge(.left))
     model.focus(2)
     model.toggleZoom()
     #expect(model.dropTarget(for: 1, x: 625, y: 400, in: screen) == nil)
@@ -374,7 +394,7 @@ private func twoPanes() -> Model {
     #expect(model.windowFrames(in: screen)[1] == left.frame)
     #expect(model.focusedWindow == 1)
 
-    let below = try #require(model.dropTarget(for: 2, x: 800, y: 750, in: screen))
+    let below = try #require(model.dropTarget(for: 2, x: 800, y: 785, in: screen))
     try model.drop(2, on: below)
     #expect(model.panes.map(\.windows) == [[], [1], [3], [2]])
     #expect(model.windowFrames(in: screen)[2] == below.frame)
