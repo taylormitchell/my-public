@@ -239,6 +239,8 @@ pub struct Tab {
     pub notes: crate::decision::Notes,
     /// The row being dragged, if any.
     pub drag: Option<crate::drag::Dragging>,
+    /// A row drag from another pane's page while it is over this one.
+    pub incoming: Option<crate::drag::Incoming>,
     /// Row rects the view records while a drag is live, which the drag reads.
     pub rects: RefCell<crate::drag::Rects>,
     /// What the window does after a handler: a field took focus (the rest lose it), a write landed (the workspace's other tabs
@@ -298,7 +300,7 @@ impl Tab {
             lines: Vec::new(), cursor: None, status: Status::default(), back: Vec::new(), forward: Vec::new(),
             redo: Vec::new(), log: Vec::new(), in_flight: 0, busy_since: None, slow: false, hovered: None, removing: HashSet::new(), queued_build: None,
             scroll: Rc::default(), scrolls: HashMap::new(), restore_scroll: None, restore_cursor: None,
-            pass_vertical: false, crossing: None, scratch: TextEdit::new(""), notes: Default::default(), drag: None, rects: Default::default(),
+            pass_vertical: false, crossing: None, scratch: TextEdit::new(""), notes: Default::default(), drag: None, incoming: None, rects: Default::default(),
             took_focus: false, wrote: false, opens: Vec::new(), editor: None, saving: HashMap::new(), menu: None, selected: Vec::new(), anchor: None, band: None, press_selects: false, effects: Vec::new(), pending_key: None, palette_answer: None, focus_title: false, pending_field: None, field_drag: None, field_site: None, undone: String::new(), editing: None, title: TextEdit::new(""), title_shown: Default::default(), trash: None, file_over: false,
         };
         tab.navigate(path);

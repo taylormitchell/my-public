@@ -1,6 +1,7 @@
 //! Drives the real window headless through navigation against a scratch Ori service: opening a todo, Back, Forward and the
 //! breadcrumbs, expanding a row in place, a flat layout, search, and Undo through the service's history. The same walk runs
-//! over an Ori server and over the Rust engine in process.
+//! over an Ori server and over the Rust engine in process. Then drags into an expanded row's children on a query page and
+//! from one pane to another.
 
 mod harness;
 
@@ -14,6 +15,9 @@ fn navigation() {
         println!("{}", if local { "\nRust engine in process" } else { "Ori server" });
         walk(Run::start_with(4797, local));
     }
+    let mut run = Run::start(4805);
+    drags_into_children(&mut run);
+    run.finish();
 }
 
 fn walk(mut run: Run) {
@@ -182,6 +186,68 @@ fn view_editing(run: &mut Run) {
     run.rt.update(|s, _| s.tab_mut().go_back());
     run.settle();
     run.check("the heading's marker zooms into its section; Up leaves it and Back returns", zoomed && up && run.rt.state.tab().spec.zoom.len() == 1, format!("{zoomed} {up} after the tap {after_tap}; now {:?} {:?}", run.rt.state.tab().spec.zoom, run.texts()));
+}
+
+/// Drags into an expanded row's children on a query page, which otherwise drags along one flat order, and drags from one pane
+/// to another: one row, then a selected run, which keeps its order.
+fn drags_into_children(run: &mut Run) {
+    let groceries = format!("{PAGE}/buy-groceries");
+    let path = groceries.clone();
+    run.rt.update(|s, _| s.tab_mut().write("write", move |worker| worker.client.call("/todo/update", serde_json::json!({ "path": path, "patch": { "status": "active" } }))));
+    run.rt.update(|s, _| s.tab_mut().open("drawer/today"));
+    run.settle();
+    let uid = run.uid("Buy groceries");
+    run.tap(&format!("disclose:{uid}"));
+    let row = |run: &Run, text: &str| run.rect(&format!("row:{}", run.uid(text)));
+    let handle = |run: &Run, text: &str| { let key = format!("handle:{}", run.uid(text)); (key.clone(), run.rt.find(&key).unwrap().0) };
+    let path_of = |run: &Run, text: &str| run.rt.state.tab().lines[run.index(text)].row.path.clone();
+    let eggs = row(run, "Eggs");
+    let (key, x) = handle(run, "Christmas shopping");
+    run.drag(&key, x, eggs[1] + 3.0);
+    let (moved, milk, eggs) = (run.index("Christmas shopping"), run.index("Milk"), run.index("Eggs"));
+    run.check("on a query page a text dragged among an expanded result's children moves there", path_of(run, "Christmas shopping").starts_with(&format!("{groceries}/")) && milk < moved && moved + 1 == eggs, format!("{} rows {:?} status {:?}", path_of(run, "Christmas shopping"), run.texts(), run.rt.state.tab().status));
+
+    run.click("Maybe", 0);
+    run.press("Escape", Key::Escape, NONE);
+    run.press("Shift-Down", Key::Down, rune::Mods { shift: true, ..NONE });
+    let milk = row(run, "Milk");
+    let (key, x) = handle(run, "Maybe");
+    run.drag(&key, x, milk[1] + 3.0);
+    let (maybe, milk) = (run.index("Maybe"), run.index("Milk"));
+    let spacer = run.rt.state.tab().lines[maybe + 1].row.path.clone();
+    run.check("a selected run of texts dragged there moves together, in order", path_of(run, "Maybe").starts_with(&format!("{groceries}/")) && spacer.starts_with(&format!("{groceries}/")) && maybe + 2 == milk, format!("{} then {spacer} rows {:?} status {:?}", path_of(run, "Maybe"), run.texts(), run.rt.state.tab().status));
+
+    // Two panes: the page on the left, Buy groceries on the right.
+    run.rt.update(|s, _| s.tab_mut().open(PAGE));
+    run.settle();
+    let left = run.rt.state.active_id().unwrap();
+    run.press("Escape", Key::Escape, NONE);
+    run.rt.update(|s, _| s.split(ori_desktop::panes::Edge::Right));
+    run.settle();
+    let right = run.rt.state.active_id().unwrap();
+    run.rt.update(|s, _| s.tab_mut().open(&groceries));
+    run.settle();
+    let line = |run: &Run, tab: u64, text: &str| run.rt.state.tabs[&tab].lines.iter().find(|line| line.edit.text == text).map(|line| (line.uid, line.row.path.clone())).unwrap_or_else(|| panic!("no row {text:?} in {} {:?}", run.rt.state.tabs[&tab].spec.path, run.rt.state.tabs[&tab].lines.iter().map(|line| &line.edit.text).collect::<Vec<_>>()));
+    let rows = |run: &Run, tab: u64| run.rt.state.tabs[&tab].lines.iter().map(|line| line.edit.text.clone()).collect::<Vec<_>>();
+    let drag_across = |run: &mut Run, text: &str, before: &str| {
+        let key = format!("handle:{}", line(run, left, text).0);
+        let target = run.rect(&format!("row:{}", line(run, right, before).0));
+        run.drag(&key, target[0] + 40.0, target[1] + 3.0);
+    };
+    drag_across(run, "Short note", "Eggs");
+    let shown = rows(run, right);
+    let at = |text: &str| shown.iter().position(|shown| shown == text);
+    run.check("a row dragged to another pane's page moves there, where it was dropped", line(run, right, "Short note").1.starts_with(&format!("{groceries}/")) && at("Short note").zip(at("Eggs")).is_some_and(|(note, eggs)| note + 1 == eggs) && !rows(run, left).contains(&"Short note".to_owned()), format!("right {shown:?} left {:?} status {:?}", rows(run, left), run.rt.state.tabs[&right].status));
+
+    run.rt.update(|s, _| s.focus_tab(left));
+    run.click("Plan the desktop client", 0);
+    run.press("Escape", Key::Escape, NONE);
+    run.press("Shift-Down", Key::Down, rune::Mods { shift: true, ..NONE });
+    let second = run.rt.state.tab().lines[run.index("Plan the desktop client") + 1].edit.text.clone();
+    drag_across(run, "Plan the desktop client", "Milk");
+    let shown = rows(run, right);
+    let at = |text: &str| shown.iter().position(|shown| shown == text);
+    run.check("a selected run dragged to another pane moves together, in order", at("Plan the desktop client").zip(at(&second)).zip(at("Milk")).is_some_and(|((first, next), milk)| first + 1 == next && next + 1 == milk), format!("{second:?} right {shown:?} status {:?}", run.rt.state.tabs[&right].status));
 }
 
 /// A query's own texts show as their text, as Today's do on the web: a heading, a text, a blank spacer, then its results.

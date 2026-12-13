@@ -171,16 +171,14 @@ fn give(element: El, press: Press, at: &At, t: &Look) -> El {
                 });
             })
         }
-        Press::Drag(None) => element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _| {
-            s.act(id, |tab| match drag.phase {
-                rune::Phase::Down => tab.drag_start(uid),
-                rune::Phase::Move => { let [_, y] = drag.window_point(); tab.drag_to(drag.dx, y) }
-                rune::Phase::Up => {
-                    let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
-                    tab.drag_end(drag.cancelled() || clicked);
-                    if clicked { tab.handle_click(uid); }
-                }
-            });
+        Press::Drag(None) => element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _| match drag.phase {
+            rune::Phase::Down => { s.act(id, |tab| tab.drag_start(uid)); }
+            rune::Phase::Move => { let [x, y] = drag.window_point(); s.row_drag_to(id, drag.dx, x, y) }
+            rune::Phase::Up => {
+                let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
+                s.row_drag_end(id, drag.cancelled() || clicked);
+                if clicked { s.act(id, |tab| tab.handle_click(uid)); }
+            }
         }),
         Press::Field(menu) => {
             let Some(Row { key, kind: Kind::Field { name, item, .. }, .. }) = at.row else { return element };
@@ -1121,7 +1119,7 @@ fn rows(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
     });
     let contents = tab.screen.as_ref().and_then(|page| part(page, Component::Contents));
     if tab.lines.is_empty() { return reporting(el().key("rows"), contents, &["kind", "state"]); }
-    if tab.drag.is_some() || tab.band.is_some() {
+    if tab.drag.is_some() || tab.incoming.is_some() || tab.band.is_some() {
         let mut rects = tab.rects.borrow_mut();
         rects.rows = tab.lines.iter().filter_map(|line| cx.window_layout(&format!("row:{}", line.uid)).map(|rect| (line.row.key.clone(), rect))).collect();
     }

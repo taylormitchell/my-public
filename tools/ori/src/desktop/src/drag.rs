@@ -1,10 +1,14 @@
-//! Dragging a row to reorder it, nest it or drop it in another group. At the press the worker asks `ori-view` how the row
-//! drags (a flat list or the page's tree, with the rows it may land between); each move resolves the gap under the pointer
-//! on the window's thread (`resolve_drop`); the release asks for the drop's structure and carries it out.
+//! Dragging a row to reorder it, nest it or drop it in another group or another pane. At the press the worker asks `ori-view`
+//! how the row drags (a flat list or the page's tree, with the rows it may land between); each move resolves the gap under the
+//! pointer on the window's thread (`resolve_drop`); the release asks for the drop's structure and carries it out. Over another
+//! pane's page the drag aims at that page's tree (`Incoming`), and the release moves the rows there.
 
+use crate::app::State;
+use crate::panes::TabId;
 use crate::tab::{Status, Tab};
-use crate::placement::{self, Drag, Target};
+use crate::placement::{self, Candidate, Drag, Target};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 /// The indentation of one level of rows, which a drag's horizontal offset counts in.
 pub const INDENT: f32 = 24.0;
@@ -21,9 +25,44 @@ pub struct Dragging {
     selection: Vec<(String, String)>,
 }
 
+/// A row drag from another pane's tab over this tab's page: where it would land here.
+pub struct Incoming {
+    from: TabId,
+    key: String,
+    plan: Option<Drag>,
+    target: Option<Target>,
+    /// Where the pointer came onto this page, which its sideways travel counts from.
+    entry_x: f32,
+    /// The sideways travel and height the pointer last had, for a release before the plan arrives.
+    aim: (f32, f32),
+}
+
 /// Where the rows were drawn in the last frame, by row key; the view keeps it while a drag is live.
 #[derive(Default)]
 pub struct Rects { pub rows: HashMap<String, [f32; 4]> }
+
+/// The tree target in the gap under `y` among `candidates`, at the depth `depth` (by default the row above the gap's) plus the
+/// pointer's sideways travel `dx` asks for.
+fn tree_target(candidates: &[Candidate], json: &str, rects: &Rects, depth: Option<usize>, dx: f32, y: f32, page: &str) -> Option<Target> {
+    let gap = candidates.iter().take_while(|candidate| rects.rows.get(&candidate.key).is_some_and(|rect| rect[1] + rect[3] / 2.0 < y)).count();
+    let depth = depth.or_else(|| Some(candidates.get(gap.checked_sub(1)?)?.depth)).unwrap_or(0) as i32 + (dx / INDENT).round() as i32;
+    placement::resolve(json, gap, depth, page).map(|target| Target::Tree { depth: target["depth"].as_u64().unwrap_or(0) as usize, target, gap })
+}
+
+/// Where the drop indicator goes for `target`: before the line at this index (the end when it is the number of lines), at this depth.
+fn marker(tab: &Tab, plan: &Drag, target: &Target) -> Option<(usize, usize)> {
+    let index_of = |key: &str| tab.lines.iter().position(|line| line.row.key == key);
+    match (target, plan) {
+        (Target::Tree { gap, depth, .. }, Drag::Tree { candidates, .. } | Drag::Flat { nest: candidates, .. }) => {
+            let at = candidates.get(*gap).and_then(|candidate| index_of(&candidate.key)).unwrap_or(tab.lines.len());
+            Some((at, *depth))
+        }
+        (Target::Flat { below, above, .. }, _) => {
+            let at = below.as_deref().and_then(index_of).or_else(|| above.as_deref().and_then(index_of).map(|i| i + 1)).unwrap_or(tab.lines.len());
+            Some((at, tab.lines.get(at).map_or(0, |line| line.row.depth)))
+        }
+    }
+}
 
 impl Tab {
     pub fn drag_start(&mut self, uid: u64) {
@@ -33,12 +72,17 @@ impl Tab {
         let selection = if self.is_selected(uid) { self.selection_names() } else { Vec::new() };
         self.drag = Some(Dragging { uid, key, depth, plan: None, target: None, selection: selection.clone() });
         self.run("drag", move |worker| { let selection = placement::current_keys(worker, &selection); placement::start_drag(worker, &spec, &selection, &asked) }, move |s, plan, _| match plan {
-            Ok(plan) => if let Some(drag) = s.drag.as_mut().filter(|drag| drag.uid == uid) { drag.plan = plan },
+            Ok(mut plan) => if let Some(drag) = s.drag.as_mut().filter(|drag| drag.uid == uid) {
+                let shown: Vec<String> = s.lines.iter().map(|line| line.row.key.clone()).collect();
+                if let Some(plan) = plan.as_mut() { placement::in_display_order(plan, &shown); }
+                drag.plan = plan;
+            },
             Err(error) => s.status = Status::error(error),
         });
     }
 
     /// The pointer moved `dx` across since the press and is at `y` in the window: find the gap under it and where a drop there lands.
+    /// On a flat page a gap inside an expanded row's children lands there as on a tree, and any other gap along the flat list.
     pub fn drag_to(&mut self, dx: f32, y: f32) {
         let page = self.spec.path.clone();
         let rects = self.rects.borrow();
@@ -46,16 +90,12 @@ impl Tab {
         let Some(plan) = &drag.plan else { return };
         let above = |key: &str| rects.rows.get(key).is_some_and(|rect| rect[1] + rect[3] / 2.0 < y);
         drag.target = match plan {
-            Drag::Tree { candidates, json } => {
-                let gap = candidates.iter().take_while(|candidate| above(&candidate.key)).count();
-                let depth = drag.depth as i32 + (dx / INDENT).round() as i32;
-                placement::resolve(json, gap, depth, &page).map(|target| Target::Tree { depth: target["depth"].as_u64().unwrap_or(0) as usize, target, gap })
-            }
-            Drag::Flat { keys } => {
+            Drag::Tree { candidates, json } => tree_target(candidates, json, &rects, Some(drag.depth), dx, y, &page),
+            Drag::Flat { keys, nest, json } => tree_target(nest, json, &rects, Some(drag.depth), dx, y, &page).filter(|target| matches!(target, Target::Tree { depth, .. } if *depth > drag.depth)).or_else(|| {
                 let list: Vec<&String> = keys.iter().filter(|key| **key != drag.key).collect();
                 let gap = list.iter().take_while(|key| above(key)).count();
                 Some(Target::Flat { above: gap.checked_sub(1).map(|at| list[at].clone()), below: list.get(gap).map(|key| (*key).clone()), gap })
-            }
+            }),
         };
     }
 
@@ -84,18 +124,90 @@ impl Tab {
 
     /// Where the drop indicator goes: before the line at this index (the end when it is the number of lines), at this depth.
     pub fn drop_marker(&self) -> Option<(usize, usize)> {
+        if let Some(incoming) = &self.incoming { return marker(self, incoming.plan.as_ref()?, incoming.target.as_ref()?); }
         let drag = self.drag.as_ref()?;
-        let index_of = |key: &str| self.lines.iter().position(|line| line.row.key == key);
-        match (drag.target.as_ref()?, drag.plan.as_ref()?) {
-            (Target::Tree { gap, depth, .. }, Drag::Tree { candidates, .. }) => {
-                let at = candidates.get(*gap).and_then(|candidate| index_of(&candidate.key)).unwrap_or(self.lines.len());
-                Some((at, *depth))
-            }
-            (Target::Flat { below, above, .. }, _) => {
-                let at = below.as_deref().and_then(index_of).or_else(|| above.as_deref().and_then(index_of).map(|i| i + 1)).unwrap_or(self.lines.len());
-                Some((at, self.lines.get(at).map_or(0, |line| line.row.depth)))
-            }
-            _ => None,
+        marker(self, drag.plan.as_ref()?, drag.target.as_ref()?)
+    }
+
+    /// A row drag from the tab `from` is over this page: ask once where it may land here, then aim at the gap under the pointer.
+    fn aim_incoming(&mut self, from: TabId, key: &str, x: f32, y: f32) {
+        if self.incoming.as_ref().is_none_or(|incoming| incoming.from != from || incoming.key != key) {
+            self.incoming = Some(Incoming { from, key: key.to_owned(), plan: None, target: None, entry_x: x, aim: (0.0, y) });
+            let (spec, asked) = (self.spec.clone(), key.to_owned());
+            self.run("drag", move |worker| placement::tree_drag(worker, &spec, &[], &asked), move |s, plan, _| match plan {
+                Ok(plan) => if let Some(incoming) = s.incoming.as_mut().filter(|incoming| incoming.from == from) { incoming.plan = plan },
+                Err(error) => s.status = Status::error(error),
+            });
         }
+        let page = self.spec.path.clone();
+        let rects = self.rects.borrow();
+        let Some(incoming) = self.incoming.as_mut() else { return };
+        let dx = x - incoming.entry_x;
+        incoming.aim = (dx, y);
+        incoming.target = match &incoming.plan {
+            Some(Drag::Tree { candidates, json }) => tree_target(candidates, json, &rects, None, dx, y, &page),
+            _ => None,
+        };
+    }
+
+    /// Drops the rows a drag from another pane's page `source` carries where it aimed on this page: they move here. A release
+    /// before the worker said where rows may land here works it out then, from where the rows were drawn.
+    fn drop_incoming(&mut self, incoming: Incoming, source: crate::page::Spec, selection: Vec<(String, String)>) {
+        let (spec, key, (dx, y)) = (self.spec.clone(), incoming.key, incoming.aim);
+        let aimed = incoming.target;
+        let rects = Rects { rows: self.rects.borrow().rows.clone() };
+        self.run("place", move |worker| {
+            let target = match aimed {
+                Some(target) => Some(target),
+                None => match placement::tree_drag(worker, &spec, &[], &key)? {
+                    Some(Drag::Tree { candidates, json }) => tree_target(&candidates, &json, &rects, None, dx, y, &spec.path),
+                    _ => None,
+                },
+            };
+            let Some(Target::Tree { target, .. }) = target else { return Ok(placement::Applied::default()) };
+            let into = (target["into"]["expanded"] == false).then(|| target["into"]["key"].as_str().zip(target["into"]["path"].as_str()).map(|(key, path)| (key.to_owned(), path.to_owned()))).flatten();
+            let selection = placement::current_keys(worker, &selection);
+            let paths = placement::dragged(worker, &source, &selection, &key)?;
+            let structure = placement::ask(worker, &spec, &[], placement::drop_paths_request(&paths, &target))?;
+            let mut applied = placement::apply(worker, &structure)?;
+            if applied.expand.is_none() && structure["kind"] == "move" { applied.expand = into; }
+            Ok(applied)
+        }, move |s, applied, _| s.placed(applied));
+    }
+}
+
+impl State {
+    /// The pane whose page is drawn under `x`, `y`, as the tab it shows.
+    fn tab_under(&self, x: f32, y: f32) -> Option<TabId> {
+        let rects = self.rects.borrow();
+        let pane = rects.panes.iter().find(|(_, rect)| x >= rect[0] && x < rect[0] + rect[2] && y >= rect[1] && y < rect[1] + rect[3])?.0;
+        self.root.pane(pane)?.active_tab()
+    }
+
+    /// A row drag from the tab `from` moved to `x`, `y`, `dx` across since the press: over another pane's page of the same
+    /// workspace it aims there, and anywhere else within its own page.
+    pub fn row_drag_to(&mut self, from: TabId, dx: f32, x: f32, y: f32) {
+        let Some(source) = self.tabs.get(&from) else { return };
+        let conn = source.conn.clone();
+        let carried = source.drag.as_ref().map(|drag| drag.key.clone());
+        let over = self.tab_under(x, y).filter(|tab| *tab != from && self.tabs.get(tab).is_some_and(|tab| Rc::ptr_eq(&tab.conn, &conn)));
+        for (id, tab) in &mut self.tabs { if Some(*id) != over { tab.incoming = None; } }
+        match (over, carried) {
+            (Some(over), Some(key)) => {
+                if let Some(drag) = self.tabs.get_mut(&from).and_then(|tab| tab.drag.as_mut()) { drag.target = None; }
+                if let Some(tab) = self.tabs.get_mut(&over) { tab.aim_incoming(from, &key, x, y); }
+            }
+            _ => { self.act(from, |tab| tab.drag_to(dx, y)); }
+        }
+    }
+
+    /// The release of a row drag from the tab `from`: in another pane's page when it last aimed there, otherwise in its own.
+    pub fn row_drag_end(&mut self, from: TabId, cancelled: bool) {
+        let over = self.tabs.iter().find(|(_, tab)| tab.incoming.as_ref().is_some_and(|incoming| incoming.from == from)).map(|(id, _)| *id);
+        let Some(over) = over else { self.act(from, |tab| tab.drag_end(cancelled)); return };
+        let incoming = self.tabs.get_mut(&over).and_then(|tab| tab.incoming.take());
+        let Some((drag, source)) = self.tabs.get_mut(&from).and_then(|tab| Some((tab.drag.take()?, tab.spec.clone()))) else { return };
+        if cancelled { return; }
+        if let Some(incoming) = incoming { self.act(over, |tab| tab.drop_incoming(incoming, source, drag.selection)); }
     }
 }

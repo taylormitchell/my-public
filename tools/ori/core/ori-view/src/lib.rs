@@ -99,7 +99,7 @@ impl View {
         Ok(format!("{{\"rows\":[{}],\"screen\":{}}}", answer.rows.join(","), to_json(&answer.screen)?))
     }
 
-    /// What a placement request makes of the page `options` describes (the page's row options plus `crossedSymlink`, `selectionActive` and `selectionRowKeys`), as JSON: `structure` (Move up, down, to top, to bottom, Indent, Outdent), `hosts`, `carried`, `drag-candidates`, `drop`, `flat-drag` and `flat-drop`.
+    /// What a placement request makes of the page `options` describes (the page's row options plus `crossedSymlink`, `selectionActive` and `selectionRowKeys`), as JSON: `structure` (Move up, down, to top, to bottom, Indent, Outdent), `hosts`, `carried`, `drag-candidates`, `drop`, `dragged` and `drop-paths` (a drag to another pane), `flat-drag` (with `nest`, the rows a flat drag reaches inside expanded rows) and `flat-drop`.
     pub fn placement(&self, options: &str, request: &str) -> Result<String, String> {
         placement::run(&self.store, &self.placed, options, parse_options(options)?, request)
     }

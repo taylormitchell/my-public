@@ -93,6 +93,10 @@ enum Structure {
     None,
 }
 
+const SCATTERED: &str = "A scattered selection moves with Move to… from the selection bar";
+/// Query results keep their place in the query; dropped into a container they are linked there (QRY-07), which a drop among its children does not do.
+const RESULT_STAYS: &str = "A query result stays in its query; link it into a row with Copy as link and Paste";
+
 fn refused(reason: impl Into<String>) -> Structure {
     Structure::Refused { reason: reason.into() }
 }
@@ -113,6 +117,8 @@ enum Request {
     Carried { keys: Vec<String>, #[serde(default)] with_results: bool },
     DragCandidates { key: String },
     Drop { key: String, target: Destination },
+    Dragged { key: String },
+    DropPaths { paths: Vec<String>, target: Destination },
     FlatDrag { key: String },
     FlatDrop { key: String, above: Option<String>, below: Option<String> },
 }
@@ -130,8 +136,10 @@ pub fn run(store: &Store, built: &Built, key: &str, options: Options, request: &
             let rows = keys.iter().filter_map(|key| placement.row(key)).collect::<Vec<_>>();
             to_json(&placement.carried_paths(&rows, with_results))
         }
-        Request::DragCandidates { key } => to_json(&placement.drag_candidates(&key)),
+        Request::DragCandidates { key } => to_json(&placement.drag_candidates(&key, false)),
         Request::Drop { key, target } => to_json(&placement.drop(&key, &target)),
+        Request::Dragged { key } => to_json(&placement.dragged(&key)),
+        Request::DropPaths { paths, target } => to_json(&placement.drop_paths(paths, &target)),
         Request::FlatDrag { key } => to_json(&placement.flat_drag(&key)),
         Request::FlatDrop { key, above, below } => to_json(&placement.flat_drop(&key, above.as_deref(), below.as_deref())),
     }
@@ -629,17 +637,24 @@ impl<'a> Placement<'a> {
         (shown > 0 && edge.iter().all(|path| paths.iter().any(|carried| carried == *path))).then(|| Structure::Move { paths, parent_path: parent_directory.clone(), relative_to: Some(parent_entry.clone()), position: direction, expand: None })
     }
 
-    /// The rows a dragged row may land between, with what the drop needs to know of each: entries outside its own subtree.
-    fn drag_candidates(&self, key: &str) -> Vec<DropRow> {
-        let Some(start) = self.index_of(key) else { return vec![] };
-        let depth = self.rows[start].depth();
-        let mut end = start + 1;
-        while end < self.rows.len() && self.rows[end].depth() > depth {
-            end += 1;
-        }
-        self.rows[..start].iter().chain(&self.rows[end..]).filter(|row| is_entry(row)).filter_map(|row| match row {
+    /// The rows a dragged row may land between, with what the drop needs to know of each: entries outside its own subtree, and
+    /// with `nest` the expanded query results whose children a flat drag can reach. A row from another page lands between any of them.
+    fn drag_candidates(&self, key: &str, nest: bool) -> Vec<DropRow> {
+        let (start, end) = match self.index_of(key) {
+            Some(start) => {
+                let depth = self.rows[start].depth();
+                let mut end = start + 1;
+                while end < self.rows.len() && self.rows[end].depth() > depth {
+                    end += 1;
+                }
+                (start, end)
+            }
+            None => (self.rows.len(), self.rows.len()),
+        };
+        self.rows[..start].iter().chain(&self.rows[end..]).filter_map(|row| match row {
             Row::TextItem { key, directory_path, entry_path, depth, .. } => Some(DropRow { key: key.clone(), depth: *depth, directory_path: directory_path.clone(), entry_path: entry_path.clone(), container: false, expanded: false, path: entry_path.clone() }),
             Row::Item { key, directory_path: Some(directory_path), entry_path, depth, value, expanded, .. } => Some(DropRow { key: key.clone(), depth: *depth, directory_path: directory_path.clone(), entry_path: entry_path.clone(), container: is_container(value), expanded: *expanded, path: json::path(value).to_string() }),
+            Row::Item { key, directory_path: None, result_of: Some(query), comments_of: None, entry_path, depth, value, expanded: true, .. } if nest && is_container(value) => Some(DropRow { key: key.clone(), depth: *depth, directory_path: query.clone(), entry_path: entry_path.clone(), container: true, expanded: true, path: json::path(value).to_string() }),
             _ => None,
         }).collect()
     }
@@ -647,16 +662,42 @@ impl<'a> Placement<'a> {
     /// The request a drop of the row at `key` makes: the dragged row, or its selected run, placed at `target`.
     fn drop(&self, key: &str, target: &Destination) -> Structure {
         let Some(row) = self.row(key) else { return Structure::None };
-        let Some(rows) = self.dragged_rows(&row) else { return refused("A scattered selection moves with Move to… from the selection bar") };
+        let rows = match self.dragged_rows(&row) {
+            Some(rows) if rows.iter().any(is_result) => return refused(RESULT_STAYS),
+            Some(rows) => rows,
+            None => return refused(SCATTERED),
+        };
         let paths = self.carried_paths(&rows, false);
+        self.place(paths, rows.first(), directory_of(&row), target)
+    }
+
+    /// The paths a drag of the row at `key` carries to another page, or why it cannot go.
+    fn dragged(&self, key: &str) -> Result<Vec<String>, String> {
+        let row = self.row(key).ok_or("That row is gone")?;
+        let rows = self.dragged_rows(&row).ok_or(SCATTERED)?;
+        if rows.iter().any(is_result) {
+            return Err(RESULT_STAYS.into());
+        }
+        Ok(self.carried_paths(&rows, false))
+    }
+
+    /// The request rows another page carried, by their paths, make when dropped at `target`: a reorder when they are already its container's entries.
+    fn drop_paths(&self, paths: Vec<String>, target: &Destination) -> Structure {
+        let parent = |path: &str| path.rsplit_once('/').map_or("", |(parent, _)| parent).to_string();
+        let directory = paths.iter().all(|path| parent(path) == target.parent_path).then_some(target.parent_path.as_str());
+        self.place(paths, None, directory, target)
+    }
+
+    /// `paths`, from the listing `directory` (`moving` the first row when the page shows it), placed at `target`.
+    fn place(&self, paths: Vec<String>, moving: Option<&Row>, directory: Option<&str>, target: &Destination) -> Structure {
         let relative_to = match (&target.relative_to, target.position) {
-            (Some(relative_to), Position::Below) => Some(self.below_anchor(&target.parent_path, relative_to, rows.first(), false)),
+            (Some(relative_to), Position::Below) => Some(self.below_anchor(&target.parent_path, relative_to, moving, false)),
             (relative_to, _) => relative_to.clone(),
         };
         if relative_to.as_ref().is_some_and(|relative_to| paths.contains(relative_to)) {
             return Structure::None;
         }
-        let Some(directory) = directory_of(&row).filter(|directory| *directory == target.parent_path) else {
+        let Some(directory) = directory.filter(|directory| *directory == target.parent_path) else {
             return Structure::Move { paths, parent_path: target.parent_path.clone(), relative_to, position: target.position, expand: None };
         };
         let entries: Vec<&str> = self.store.listings.get(directory).map_or(vec![], |listing| listing.entries.iter().map(|entry| entry.path.as_str()).collect());
@@ -697,13 +738,13 @@ impl<'a> Placement<'a> {
         if host.kind != HostKind::Query && current.group.is_none() {
             return None;
         }
-        Some(serde_json::json!({ "keys": Self::flat_keys(&host), "confined": !host.merged || current.group.is_some() }))
+        Some(serde_json::json!({ "keys": Self::flat_keys(&host), "confined": !host.merged || current.group.is_some(), "nest": self.drag_candidates(key, true) }))
     }
 
     /// The request dropping the row, or its selected run, between `above` and `below` makes: a move within its group, or a write of another group's value. What is above the gap decides the group: a row's own group, or the group a heading leads (LAY-23).
     fn flat_drop(&self, key: &str, above: Option<&str>, below: Option<&str>) -> Structure {
         let Some((row, host)) = self.row(key).filter(is_placed).and_then(|row| self.reorder_host(&row).map(|host| (row, host))) else { return Structure::None };
-        let Some(moving) = self.dragged_rows(&row) else { return refused("A scattered selection moves with Move to… from the selection bar") };
+        let Some(moving) = self.dragged_rows(&row) else { return refused(SCATTERED) };
         let candidate_of = |key: &str| host.rows.iter().find(|candidate| candidate.row.key() == key);
         let group_of = |key: &str| match candidate_of(key) {
             Some(candidate) => candidate.group.clone(),

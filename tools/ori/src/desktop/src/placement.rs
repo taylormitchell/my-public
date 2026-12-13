@@ -13,11 +13,12 @@ use serde_json::{Value, json};
 #[serde(rename_all = "camelCase")]
 pub struct Candidate { pub key: String, pub depth: usize }
 
-/// How a drag places its row: among the page's rows at any depth (`Tree`), or within one flat list of a query or grouped page.
+/// How a drag places its row: among the page's rows at any depth (`Tree`), or within one flat list of a query or grouped page,
+/// whose expanded rows' children it reaches by depth as a tree does (`nest`, as `Tree`'s candidates).
 #[derive(Clone, Debug)]
 pub enum Drag {
     Tree { candidates: Vec<Candidate>, json: String },
-    Flat { keys: Vec<String> },
+    Flat { keys: Vec<String>, nest: Vec<Candidate>, json: String },
 }
 
 /// Where a drop lands: what `resolve_drop` answered for a tree, or the rows on either side in a flat list.
@@ -58,17 +59,46 @@ pub fn ask(worker: &mut Worker, spec: &Spec, selection: &[String], request: Valu
 pub fn start_drag(worker: &mut Worker, spec: &Spec, selection: &[String], key: &str) -> Result<Option<Drag>> {
     let flat = ask(worker, spec, selection, json!({ "op": "flat-drag", "key": key }))?;
     if let Some(keys) = flat["keys"].as_array() {
-        return Ok(Some(Drag::Flat { keys: keys.iter().filter_map(Value::as_str).map(str::to_owned).collect() }));
+        let nest = serde_json::from_value(flat["nest"].clone()).unwrap_or_default();
+        return Ok(Some(Drag::Flat { keys: keys.iter().filter_map(Value::as_str).map(str::to_owned).collect(), nest, json: flat["nest"].to_string() }));
     }
+    tree_drag(worker, spec, selection, key)
+}
+
+/// The rows of this tab's page a drag of the row with `key` may land between, by depth; the row may be another page's.
+pub fn tree_drag(worker: &mut Worker, spec: &Spec, selection: &[String], key: &str) -> Result<Option<Drag>> {
     let candidates = ask(worker, spec, selection, json!({ "op": "drag-candidates", "key": key }))?;
     let parsed: Vec<Candidate> = serde_json::from_value(candidates.clone()).map_err(|error| error.to_string())?;
     if parsed.is_empty() { return Ok(None); }
     Ok(Some(Drag::Tree { candidates: parsed, json: candidates.to_string() }))
 }
 
+/// Puts a flat drag's `nest` rows in the order the page draws them, which a grouped page's groups change, leaving out any it does not draw.
+pub fn in_display_order(plan: &mut Drag, shown: &[String]) {
+    let Drag::Flat { nest, json, .. } = plan else { return };
+    let mut rows: Vec<Value> = serde_json::from_str(json).unwrap_or_default();
+    let at = |row: &Value| shown.iter().position(|key| row["key"].as_str() == Some(key));
+    rows.retain(|row| at(row).is_some());
+    rows.sort_by_key(|row| at(row));
+    *nest = serde_json::from_value(Value::Array(rows.clone())).unwrap_or_default();
+    *json = Value::Array(rows).to_string();
+}
+
+/// The paths a drag of the row with `key` on the page `spec` carries to another pane, or why they cannot go.
+pub fn dragged(worker: &mut Worker, spec: &Spec, selection: &[String], key: &str) -> Result<Vec<String>> {
+    let answer = ask(worker, spec, selection, json!({ "op": "dragged", "key": key }))?;
+    if let Some(reason) = answer["Err"].as_str() { return Err(reason.to_owned()); }
+    serde_json::from_value(answer["Ok"].clone()).map_err(|error| error.to_string())
+}
+
 /// Where a tree drop lands in the gap before `candidates[gap]` at the depth the pointer asks for (pure; runs on the window's thread).
 pub fn resolve(json: &str, gap: usize, depth: i32, page_path: &str) -> Option<Value> {
     serde_json::from_str(&ori_view::resolve_drop(json, gap, depth, page_path).ok()?).ok()
+}
+
+/// The structure dropping `paths`, another page's rows, at the tree target `target` on this page makes.
+pub fn drop_paths_request(paths: &[String], target: &Value) -> Value {
+    json!({ "op": "drop-paths", "paths": paths, "target": { "parentPath": target["parentPath"], "relativeTo": target["relativeTo"], "position": target["position"] } })
 }
 
 /// The structure a drop at `target` makes.
