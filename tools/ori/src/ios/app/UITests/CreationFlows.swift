@@ -211,6 +211,21 @@ final class CreationFlows: XCTestCase {
         try shot("08-search-opened")
     }
 
+    func testPaletteShowsBestMatchByTheField() throws {
+        launch()
+        let pill = app.descendants(matching: .any)["search-pill"].firstMatch
+        wait(pill, "search pill")
+        pill.tap()
+        let field = app.descendants(matching: .any)["palette-field"].firstMatch
+        wait(field, "palette field")
+        field.typeText("Step4")
+        let best = app.buttons["Step4 todo"].firstMatch
+        wait(best, "best match")
+        XCTAssertTrue(best.isHittable, "best match is on screen without scrolling")
+        XCTAssertLessThan(best.frame.maxY, field.frame.minY, "best match sits just above the field")
+        try shot("07b-palette-results")
+    }
+
     func testLayoutsGroupFilter() throws {
         launch(open: folder)
         wait(app.buttons["Step4 todo"].firstMatch, "folder rows")

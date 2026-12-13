@@ -71,7 +71,7 @@ final class KeyboardWatch: ObservableObject {
     }
 }
 
-/// The palette (ORI-175) as a phone opens it from the pill: item search and command search, the field above the keyboard and results growing up from it. Before typing it lists the favourites, the page's commands and a strip of recent pages, nearest the thumb last; a result opens with a physical route (`OriNav.jump`).
+/// The palette (ORI-175) as a phone opens it from the pill: item search and command search, the field above the keyboard and results growing up from it, the best match last so it sits next to the field. Before typing it lists the favourites, the page's commands and a strip of recent pages, nearest the thumb last; a result opens with a physical route (`OriNav.jump`).
 struct OriPaletteView: View {
     let opening: PaletteOpening
     @EnvironmentObject private var store: OriStore
@@ -190,20 +190,20 @@ struct OriPaletteView: View {
     }
 
     @ViewBuilder private func results(_ pageCommands: (CommandTarget, [CommandEntry])?) -> some View {
-        if !items.isEmpty {
-            header("Items")
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in itemRow(item, top: index == 0) }
-        }
         let own = page?.all()?.1.filter { matches($0.label) } ?? []
         let global = SearchCommand.allCases.filter { $0.matches(text) }
         let view = opening.page.map { page in PageViewActions.listed.filter { matches($0.label) }.map { ($0, PageViewActions(page: page, store: store, nav: nav, presenter: presenter)) } } ?? []
         if !own.isEmpty || !global.isEmpty || !view.isEmpty {
             header("Commands")
+            ForEach(global.reversed(), id: \.self) { command in commandRow(command.label, command.symbol) { Task { await run(command, store: store, nav: nav, presenter: presenter) } } }
+            ForEach(view.reversed(), id: \.0.id) { command, actions in commandRow(command.label, command.symbol) { actions.run(command.id) } }
             if let page, let target = pageCommands?.0 {
-                ForEach(own, id: \.key) { entry in commandRow(entry.label, CommandSymbol.name(entry)) { page.perform(entry.id ?? "", target) } }
+                ForEach(own.reversed(), id: \.key) { entry in commandRow(entry.label, CommandSymbol.name(entry)) { page.perform(entry.id ?? "", target) } }
             }
-            ForEach(view, id: \.0.id) { command, actions in commandRow(command.label, command.symbol) { actions.run(command.id) } }
-            ForEach(global, id: \.self) { command in commandRow(command.label, command.symbol) { Task { await run(command, store: store, nav: nav, presenter: presenter) } } }
+        }
+        if !items.isEmpty {
+            header("Items")
+            ForEach(Array(items.enumerated().reversed()), id: \.element.id) { index, item in itemRow(item, top: index == 0) }
         }
         if items.isEmpty, own.isEmpty, global.isEmpty, view.isEmpty {
             Text(failure ?? "No matches for “\(text)”").foregroundStyle(.secondary).padding(12)
