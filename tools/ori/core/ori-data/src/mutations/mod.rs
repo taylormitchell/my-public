@@ -151,6 +151,8 @@ pub enum Mutation {
     ConvertToTodos { entries: Vec<ConvertEntry>, view: Option<ViewContext>, todo_parent: String, #[serde(flatten)] clock: Clock },
     /// Remove on rows: each deletes its link or item, or takes a fact away from a query match (ORG-04).
     ViewRemove { rows: Vec<ori_view::remove::Removal>, #[serde(default = "default_remove_command")] command: String, #[serde(default)] targets: Option<Vec<CapturedTarget>>, #[serde(flatten)] clock: Clock },
+    /// Move on rows (ORI-213): each moves its entry, or is linked at the destination and loses its query match's fact.
+    ViewMove { rows: Vec<ori_view::remove::Moving>, parent_path: String, #[serde(flatten)] placement: Placement, #[serde(flatten)] clock: Clock },
     /// Answers, sends, reopens or withdraws a decision, or records its delivery (DCN-03).
     Decide { path: String, change: ori_view::decision::Change },
     /// Writes a new decision file (DCN-02).
@@ -820,6 +822,7 @@ impl Engine {
             Mutation::ViewDrop { paths, group, .. } => format!("Move {} to {}", many(paths), group.key),
             Mutation::ReplaceBlank(_) => "Replace blank text item".into(),
             Mutation::ConvertToTodos { .. } => "Convert text items to todos".into(),
+            Mutation::ViewMove { rows, .. } => if rows.len() == 1 { format!("Move {}", name(rows[0].moved.as_deref().or(rows[0].link.as_deref()).unwrap_or_default())) } else { format!("Move {} items", rows.len()) },
             Mutation::ViewRemove { rows, command, .. } => if rows.len() == 1 { format!("{command} {}", name(rows[0].delete.as_deref().or(rows[0].unmatch.as_ref().map(|found| found.path.as_str())).unwrap_or_default())) } else { format!("{command} {} items", rows.len()) },
         }
     }
@@ -892,6 +895,7 @@ impl Engine {
             Mutation::ReplaceBlank(input) => self.replace_blank(&input, lookup).map(item),
             Mutation::Decide { path, change } => self.decide(&path, &change).map(item),
             Mutation::CreateDecision { parent_path, decision, author, as_of, placement } => self.create_decision(&parent_path, &decision, author.as_deref(), as_of.as_deref(), placement).map(item),
+            Mutation::ViewMove { rows, parent_path, placement, clock } => Ok(Outcome { old_path: None, item: None, trash: Some(self.view_move(&rows, &parent_path, &placement, &clock, lookup)?), items: None, changed_paths: vec![] }),
             Mutation::ViewRemove { rows, command, targets, clock } => Ok(Outcome { old_path: None, item: None, trash: Some(self.view_remove(&rows, &command, targets.as_deref(), &clock, lookup)?), items: None, changed_paths: vec![] }),
             Mutation::ConvertToTodos { entries, view, todo_parent, clock } => Ok(Outcome { old_path: None, item: None, trash: Some(self.convert_to_todos(&entries, view.as_ref(), &clock, &todo_parent, lookup)?), items: None, changed_paths: vec![] }),
         }

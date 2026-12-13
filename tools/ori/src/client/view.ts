@@ -262,8 +262,12 @@ export type Structure =
   | { kind: "reorder"; hostKind: "listing" | "query"; hostPath: string; paths: string[]; relativeTo?: string; position: "above" | "below" | "end" }
   | { kind: "group"; drop: GroupDrop }
   | { kind: "move"; paths: string[]; parentPath: string; relativeTo?: string; position: Position; expand?: { key: string; directoryPath: string; entryPath: string; path: string; expanded: boolean; title: string } }
+  | { kind: "view-move"; rows: MovePlanRow[]; parentPath: string; relativeTo?: string; position: Position }
   | { kind: "refused"; reason: string }
   | { kind: "none" };
+
+/** What Move does to one row (ORI-213): moves the entry that lives on the page, or links the item at the destination and takes its query match's fact away. */
+export type MovePlanRow = { move?: string; link?: string; unmatch?: { path: string; query: string } };
 
 /** A row a drop may land beside, as `dragCandidates` answers and `resolveDrop` takes back. */
 export type DropRow = { key: string; depth: number; directoryPath: string; entryPath: string; container: boolean; expanded: boolean; path: string };
@@ -387,6 +391,8 @@ export type RowCommands = {
   unlisted: string[] | null;
   /** What Remove does to the targets; null where it cannot remove them or they are field rows. */
   remove: RemovePlan | null;
+  /** What Move does to each target (ORI-213); null where they cannot move. */
+  move: MovePlanRow[] | null;
   /** What Delete and Cut do to the targets: Remove's plan, except that a link placed here loses only the link; null where they cannot take them. */
   delete: RemovePlan | null;
 };

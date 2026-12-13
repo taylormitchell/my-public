@@ -7,7 +7,7 @@ enum OriSheet: Identifiable {
     case messageAgent(paths: [String])
     case addComment(path: String)
     case commands(paths: [String])
-    case move(paths: [String], operation: MoveOperation = .move)
+    case move(paths: [String], operation: MoveOperation = .move, rows: [MoveRow]? = nil)
     case newQuery(parent: String)
     case filter(path: String)
     case settings
@@ -36,7 +36,7 @@ struct OriSheetView: View {
         case .messageAgent(let paths): OriMessageAgentSheet(paths: paths)
         case .addComment(let path): OriAddCommentSheet(path: path)
         case .commands(let paths): OriCommandSheet(paths: paths)
-        case .move(let paths, let operation): OriMoveSheet(paths: paths, operation: operation)
+        case .move(let paths, let operation, let rows): OriMoveSheet(paths: paths, operation: operation, rows: rows)
         case .newQuery(let parent): OriNewQuerySheet(parent: parent)
         case .filter(let path): OriFilterSheet(path: path)
         case .settings: OriSettingsSheet()

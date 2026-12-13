@@ -90,6 +90,7 @@ const schemas: Record<string, ZodTypeAny> = {
   "/file/convert-to-todos": contracts.OriFileConvertToTodosResultSchema,
   "/view/drop": contracts.OriViewDropResultSchema,
   "/view/remove": contracts.OriViewRemoveResultSchema,
+  "/view/move": contracts.OriViewMoveResultSchema,
   "/decision/create": contracts.OriItemSchema,
   "/decision/update": contracts.OriItemSchema,
 };
@@ -197,6 +198,7 @@ test.skipIf(!available)("every route in the shared table answers with the contra
   const week = (await post("/query/create", { parentPath: other, title: "This week", fields: { query: "type:todo due<=today+7d" } })).path as string;
   await post("/todo/update", { path: todo, patch: { schedule: { from: "2026-11-27", by: "2026-11-27" } }, ...when });
   await post("/view/remove", { rows: [{ unmatch: { path: todo, query: week } }], ...when });
+  expect((await post("/view/move", { rows: [{ link: todo }], parentPath: other, ...when })).message).toMatch(/^Linked .* in /);
   expect((await post("/get", { path: todo })).frontmatter.schedule).toMatchObject({ from: "2026-12-05", by: "2026-12-05" });
   const asked = await post("/decision/create", { parentPath: todo, title: "Pick one", questions: [{ title: "Which?", options: ["A", "B"] }] });
   expect((await post("/decision/update", { path: asked.path, change: { action: "accept-recommendations" } })).decision.questions[0].options[0].chosen).toBe(true);

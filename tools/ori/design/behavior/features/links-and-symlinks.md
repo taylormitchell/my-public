@@ -21,7 +21,7 @@ A symlink places a workspace item and a link entry places a URI. Both are ordina
 | Add to… | Choose a destination container; a symlink to each target is placed at its top. Linking a symlink links its target, never a link to a link. Why: ORI-162. |
 | Move and leave link… | Choose a destination container; the targets move there and a symlink to each is left at its original position; if some links cannot be created, the message names the missing ones. |
 | Link drag | Dragging a linkable row in link mode creates a link at the drop gap, as Paste as link would, and the row stays. A selection links every linkable row in display order. Switching between moving and linking during the drag changes what the drop does; rows that cannot move, such as query results, can still be dragged to link. |
-| Dropping a query result into a container | On a query page, dragging a result into a row that holds children appends a link to its item there, without link mode, and the result stays in the query. Own entries dragged with it move instead (QRY-07). |
+| Dropping a query result into a container | Dragging a result into a container, on any page and into any expanded row's children, appends a link to its item there without link mode, and the result leaves its query as Remove takes it away (PLC-12). Own entries dragged with it move instead (QRY-07). |
 
 The root links like any folder: the item chooser finds it by the workspace's name, and a new link to it is named after the workspace's folder. A text links like the file it is. Why: ORI-48, ORI-61, ORI-141, ORI-142.
 
@@ -56,7 +56,7 @@ The root links like any folder: the item chooser finds it by the workspace's nam
 ### TUI
 
 - LNK-04: Link to item, Add to…, and Move and leave link… are in the command bar, and Link to item is in the draft type menu.
-- LNK-04, QRY-07: Dropping a query result into a container needs no Alt. The drag preview names the drop: "Link into <title>", or "Move N, link M into <title>" when own entries move with it. Why: ORI-141.
+- LNK-04, QRY-07: Dropping a query result into a container needs no Alt. The drag preview names the drop: "Link into <title>", or "Move N, link M into <title>" when own entries move with it, and the feedback after the drop names what happened (PLC-12). Why: ORI-141, ORI-213.
 - LNK-08: With no browser available, the URL is copied and the TUI says so.
 - LNK-10: A link's metadata rows are dim detail lines under the expanded row and take no cursor.
 

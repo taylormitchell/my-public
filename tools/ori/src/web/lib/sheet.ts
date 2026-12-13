@@ -1,3 +1,4 @@
+import type { MovePlanRow } from "../../client/view";
 import { create } from "zustand";
 import type { OriItem } from "../../client/types";
 import type { IconName } from "../components/ui/Icon";
@@ -60,7 +61,7 @@ export type PaletteTargets = { row: { menu: Menu; source: "selection" | "edit" |
 
 export type Sheet = (
   | ({ kind: "actions" } & Omit<Menu, "own" | "unlisted">)
-  | { kind: "move"; paths: string[]; title: string; operation?: "move" | "link-into" | "move-and-leave-link"; targetPaths?: string[] }
+  | { kind: "move"; paths: string[]; title: string; operation?: "move" | "link-into" | "move-and-leave-link"; targetPaths?: string[]; rows?: MovePlanRow[] }
   | { kind: "place-item"; directoryPath: string; relativeTo?: string; position: "above" | "below"; title: string }
   | { kind: "schedule"; paths: string[] }
   | { kind: "status"; paths: string[] }

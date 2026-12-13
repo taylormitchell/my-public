@@ -70,6 +70,13 @@ extension OriAPI {
         return removed.message
     }
 
+    /// Move by `ori-view`'s plan (ORI-213), one undo step; answers the notice that names what happened.
+    func viewMove(_ rows: [MoveRow], to parent: String) async throws -> String {
+        struct Moving: Encodable { let rows: [MoveRow]; let parentPath: String; let position: String; let asOf: String; let timeZone: String }
+        struct Moved: Decodable { let message: String }
+        return try JSONDecoder().decode(Moved.self, from: try await post("/view/move", Moving(rows: rows, parentPath: parent, position: "end", asOf: Self.today, timeZone: Self.timeZone))).message
+    }
+
     func move(_ paths: [String], to parent: String? = nil, relativeTo: String? = nil, position: Position = .end) async throws {
         if paths.count == 1 {
             struct One: Encodable { let path: String; let parentPath: String?; let relativeTo: String?; let position: Position }

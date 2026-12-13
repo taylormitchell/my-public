@@ -1169,6 +1169,22 @@ export const OriViewRemoveInputSchema = z.object({
   targets: z.array(CapturedTargetSchema).optional(),
 }).merge(OriClientDateContextSchema).strict();
 
+/** One row's Move (ORI-213): the entry it moves, or the item it links at the destination and the query match it takes a fact from. */
+export const OriViewMovingSchema = z.object({
+  move: z.string().min(1).optional(),
+  link: z.string().min(1).optional(),
+  unmatch: z.object({ path: z.string().min(1), query: z.string() }).optional(),
+}).refine((row) => row.move !== undefined || row.link !== undefined, "A row needs move or link");
+
+export const OriViewMoveInputSchema = z.object({
+  rows: z.array(OriViewMovingSchema).min(1),
+  parentPath: z.string(),
+  relativeTo: z.string().optional(),
+  position: OriPlacementPositionSchema.optional(),
+}).merge(OriClientDateContextSchema).strict();
+
+export const OriViewMoveResultSchema = z.object({ message: z.string() });
+
 export const OriViewRemoveResultSchema = OriRemoveResultSchema.extend({
   outcomes: z.array(z.object({ title: z.string(), effects: z.array(OriRemoveEffectSchema), date: z.string().optional() })),
   message: z.string(),

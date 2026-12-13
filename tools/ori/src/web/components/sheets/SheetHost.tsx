@@ -47,7 +47,7 @@ function sheetContent(sheet: Sheet, close: () => void): ReactNode {
     case "actions":
       return <ActionSheet key={sheet.title} title={sheet.title} actions={sheet.actions} rowKeys={sheet.rowKeys} phone={sheet.phone} anchor={sheet.anchor} onClose={close} />;
     case "move":
-      return <MoveSheet key={`${sheet.operation ?? "move"}:${sheet.paths.join("\u0000")}:${sheet.targetPaths?.join("\u0000") ?? ""}`} paths={sheet.paths} title={sheet.title} operation={sheet.operation} targetPaths={sheet.targetPaths} />;
+      return <MoveSheet key={`${sheet.operation ?? "move"}:${sheet.paths.join("\u0000")}:${sheet.targetPaths?.join("\u0000") ?? ""}`} paths={sheet.paths} title={sheet.title} operation={sheet.operation} targetPaths={sheet.targetPaths} rows={sheet.rows} />;
     case "place-item":
       return <PlaceItemSheet key={`${sheet.directoryPath}:${sheet.relativeTo ?? ""}:${sheet.position}`} directoryPath={sheet.directoryPath} relativeTo={sheet.relativeTo} position={sheet.position} title={sheet.title} />;
     case "schedule":

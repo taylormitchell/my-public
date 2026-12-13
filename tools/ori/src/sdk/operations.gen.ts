@@ -492,6 +492,11 @@ export const ORI_OPERATIONS = [
     "summary": "Drop rows on a group: write the group's value and place them as one action"
   },
   {
+    "path": "view.move",
+    "operationId": "ori.view.move",
+    "summary": "Move rows by why they are on their page: move each entry that lives there, or link each other row at the destination and take its query match's fact away, as one action"
+  },
+  {
     "path": "view.remove",
     "operationId": "ori.view.remove",
     "summary": "Remove rows from their page: delete each link or item, or take a fact away from each query match, as one action"

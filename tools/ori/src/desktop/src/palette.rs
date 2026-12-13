@@ -45,6 +45,7 @@ impl Chooser {
             Choice::Blocker { path, .. } => return found.item["type"] == "todo" && found.item["frontmatter"]["id"].is_string() && found.path != *path,
             Choice::Place { operation, paths } => (operation, paths),
             Choice::Assign { .. } | Choice::StartAgent { .. } | Choice::SendTo { .. } => return true,
+            Choice::MoveRows { .. } => return found.directory,
             Choice::Link { session, .. } => return *session || found.item["type"] != "error",
         };
         let candidate = found.path.as_str();
@@ -59,6 +60,8 @@ impl Chooser {
 pub enum Choice {
     /// Move to, Move and leave link, or Add to (`link-into`) the chosen folder or todo.
     Place { operation: &'static str, paths: Vec<String> },
+    /// Move to… by `ori-view`'s move plan, when a row is linked rather than moved (ORI-213).
+    MoveRows { rows: serde_json::Value },
     /// The todo at `path` waits on the chosen one (`blocked.by`, its id); `current` is the blocker it has, if any.
     Blocker { path: String, current: Option<String> },
     /// Assign agent: the chosen OpenCode session becomes the todo's assignee (web's `AgentChooserSheet`).
@@ -323,6 +326,7 @@ impl State {
             (Hit::Recent(i) | Hit::Item(i), Mode::Choose(chooser)) => if let Some(found) = if matches!(hit, Hit::Item(_)) { palette.search.hits.get(i) } else { palette.recent.get(i) } {
                 match chooser.action {
                     Choice::Place { operation, paths } => { let destination = found.path.clone(); self.act(id, |tab| tab.place_into(operation, paths, destination)); }
+                    Choice::MoveRows { rows } => { let destination = found.path.clone(); self.act(id, |tab| tab.move_rows_into(rows, destination)); }
                     Choice::Blocker { path, .. } => { let blocker = found.item["frontmatter"]["id"].as_str().map(str::to_owned); self.act(id, |tab| tab.set_blocker(path, blocker)); }
                     Choice::Assign { path } => { let uri = found.path.clone(); self.act(id, |tab| tab.write("write", move |worker| { let path = worker.resolve(&path); worker.client.call("/todo/assign", json!({ "path": path, "assignee": uri })) })); }
                     Choice::StartAgent { path } => {

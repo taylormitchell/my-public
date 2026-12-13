@@ -338,7 +338,7 @@ impl Tab {
                     if let Some(line) = self.lines.iter_mut().find(|line| &line.row.path == old && line.draft.is_none()) { rekey(&mut line.row, new); }
                 }
                 if let Some((key, path)) = applied.expand { self.spec.expanded.insert(key, path); }
-                self.status.clear();
+                match applied.message { Some(message) => self.status = message.into(), None => self.status.clear() }
             }
             Err(error) => self.status = Status::error(error),
         }

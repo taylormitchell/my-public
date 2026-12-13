@@ -1,4 +1,4 @@
-import { itemExpandable } from "../../client/view";
+import { itemExpandable, type MovePlanRow } from "../../client/view";
 import type { KeyEvent } from "@opentui/core";
 import { spawnSync } from "node:child_process";
 import type { OriStore, OriStoreState } from "../../client/store";
@@ -124,7 +124,7 @@ export interface ActionContext {
   openLinkInput(edit: LinkEdit): void;
   openUrlInput(path: string, url: string): void;
   openReviewInput(path: string, ask: string): void;
-  openMovePicker(paths: string[]): void;
+  openMovePicker(paths: string[], rows?: MovePlanRow[]): void;
   openMoveAndLeaveLinksPicker(paths: string[]): void;
   openSymlinkInPicker(paths: string[]): void;
   /** Opens the Add comment form for a directory, with About preset when the target was one of its entries (COM-06). */
@@ -1042,7 +1042,7 @@ async function openForm(context: ActionContext, form: ActionForm): Promise<void>
     case "todo-text":
       return openTodoTextInput(context, form.path, form.field);
     case "move":
-      if (form.operation === "move") return context.openMovePicker(form.paths);
+      if (form.operation === "move") return context.openMovePicker(form.paths, form.rows);
       if (form.operation === "link-into") return context.openSymlinkInPicker(form.targetPaths);
       return context.openMoveAndLeaveLinksPicker(form.paths);
     case "query":

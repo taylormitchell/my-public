@@ -114,7 +114,7 @@ impl Tab {
             let structure = placement::ask(worker, &spec, &selection, placement::drop_request(&key, &target))?;
             if let Some(request) = crate::page::structure_request(&structure) { crate::page::predict(worker, tab, &spec, request); }
             let mut applied = placement::apply(worker, &structure)?;
-            if applied.expand.is_none() && structure["kind"] == "move" { applied.expand = into; }
+            if applied.expand.is_none() && matches!(structure["kind"].as_str(), Some("move" | "view-move")) { applied.expand = into; }
             Ok(applied)
         }, move |s, applied, _| {
             s.settled(uid);
@@ -170,7 +170,7 @@ impl Tab {
             let paths = placement::dragged(worker, &source, &selection, &key)?;
             let structure = placement::ask(worker, &spec, &[], placement::drop_paths_request(&paths, &target))?;
             let mut applied = placement::apply(worker, &structure)?;
-            if applied.expand.is_none() && structure["kind"] == "move" { applied.expand = into; }
+            if applied.expand.is_none() && matches!(structure["kind"].as_str(), Some("move" | "view-move")) { applied.expand = into; }
             Ok(applied)
         }, move |s, applied, _| s.placed(applied));
     }

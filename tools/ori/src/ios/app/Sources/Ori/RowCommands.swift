@@ -54,6 +54,13 @@ struct RemoveRow: Codable {
     let unmatch: RemoveMatch?
 }
 
+/// What Move does to one row (ORI-213): moves the entry that lives on the page, or links the item at the destination and takes its query match's fact away.
+struct MoveRow: Codable {
+    let move: String?
+    let link: String?
+    let unmatch: RemoveMatch?
+}
+
 struct RemoveMatch: Codable {
     let path: String
     let query: String
@@ -66,6 +73,7 @@ struct RowCommands: Decodable {
     let remove: RemovePlan?
     /// What Delete and Cut do: Remove's plan, except that a link placed here loses only the link.
     let delete: RemovePlan?
+    let move: [MoveRow]?
 
     func info(_ id: String) -> CommandInfo? { commands.first { $0.id == id } }
     func isAvailable(_ id: String) -> Bool { info(id)?.available ?? false }
@@ -177,7 +185,10 @@ struct CommandRunner {
             "todo.block": { targets, _ in presenter.sheet = .details(path: targets[0].item.path, field: "blocked") },
             "comment.add": { targets, _ in presenter.sheet = .addComment(path: targets[0].item.path) },
             "item.message-agent": { targets, _ in presenter.sheet = .messageAgent(paths: targets.map(\.item.path)) },
-            "item.move-to": { targets, _ in presenter.sheet = .move(paths: targets.map(\.entryPath)) },
+            "item.move-to": { targets, _ in
+                let rows = commands(targets)?.move
+                presenter.sheet = .move(paths: rows?.compactMap { $0.move ?? $0.link } ?? targets.map(\.entryPath), rows: rows?.contains { $0.move == nil } == true ? rows : nil)
+            },
             "item.complete": { targets, finish in
                 let completing = !targets.allSatisfy { store.state(of: $0.item).isFinished }
                 attempt("Could not \(completing ? "complete" : "reopen")", predicting: ["kind": "complete", "paths": targets.map(\.item.path), "completed": completing], finish) { try await store.api.completeMany(targets.map(\.item.path), completed: completing) }

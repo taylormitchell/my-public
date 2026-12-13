@@ -5,7 +5,7 @@ use super::placement::query_clock;
 use super::*;
 use crate::query::{has_query, Clock as QueryClock, Matcher, Query, Subject};
 use crate::schedule;
-use ori_view::remove::{self, Effect, Outcome, Removal, Unmatch};
+use ori_view::remove::{self, Effect, Moving, Outcome, Removal, Unmatch};
 
 impl Engine {
     /// `command` is Remove, or Cut, whose trash records a later Paste moves back out (CLP-08).
@@ -38,6 +38,40 @@ impl Engine {
         }
         let removal = if deleted.is_empty() { crate::trash::Removal { results: vec![], records: vec![], failures: vec![] } } else { self.remove(&deleted, command, lookup)? };
         Ok(serde_json::json!({ "results": removal.results, "failures": removal.failures, "records": removal.records, "outcomes": outcomes, "message": remove::message(&outcomes) }))
+    }
+
+    /// `/view/move` (ORI-213): Move as one undo step. Rows inside their page move into `parent_path`; every other row is
+    /// linked there, and a query match then loses the fact its query selects it by, as Remove takes it away. Never deletes.
+    pub fn view_move(&self, rows: &[Moving], parent_path: &str, placement: &Placement, clock: &Clock, lookup: &dyn ReferenceLookup) -> Result<Value> {
+        let dates = query_clock(clock.as_of.as_deref(), clock.time_zone.as_deref())?;
+        let clock = Clock { as_of: Some(clock.as_of.clone().map_or_else(|| dates.today().map(str::to_string), Ok)?), time_zone: clock.time_zone.clone() };
+        let title = |path: &str| self.get(path).map(|item| item.title.clone().filter(|title| !title.trim().is_empty()).unwrap_or_else(|| if path.is_empty() { "workspace".into() } else { item.name.clone() }));
+        let destination = title(parent_path)?;
+        let moved: Vec<String> = rows.iter().filter_map(|row| row.moved.clone()).collect();
+        let linked: Vec<PasteItem> = rows.iter().filter_map(|row| row.link.as_ref()).map(|path| PasteItem { kind: Some("entry".into()), paste: Some("link".into()), path: Some(path.clone()), target_path: Some(path.clone()), ..PasteItem::default() }).collect();
+        let mut parts: Vec<String> = vec![];
+        if !moved.is_empty() {
+            self.move_many(&moved, parent_path, placement, lookup)?;
+        }
+        if !linked.is_empty() {
+            self.paste_many(parent_path, &linked, placement)?;
+        }
+        for row in rows {
+            let shown = row.moved.as_deref().or(row.link.as_deref()).unwrap_or_default();
+            let name = title(row.moved.as_ref().map_or(shown, |_| shown)).unwrap_or_else(|_| shown.rsplit('/').next().unwrap_or(shown).to_string());
+            let mut part = if row.moved.is_some() { format!("Moved {name} to {destination}") } else { format!("Linked {name} in {destination}") };
+            if let Some(found) = &row.unmatch {
+                if let Some((effect, _)) = self.unmatch(&found.path, &found.query, &dates, &clock, lookup)? {
+                    part.push_str(&format!(" · {} in {}", effect.label(), title(&found.query)?));
+                }
+            }
+            parts.push(part);
+        }
+        let message = match parts.as_slice() {
+            [one] => one.clone(),
+            _ => format!("Moved {} rows to {destination} ({} moved, {} linked)", rows.len(), moved.len(), linked.len()),
+        };
+        Ok(serde_json::json!({ "message": message }))
     }
 
     /// Takes away the fact `query`'s query selects `path` by, and answers what it did and, for Later, the date it moved to.

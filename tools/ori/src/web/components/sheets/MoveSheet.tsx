@@ -1,3 +1,4 @@
+import type { MovePlanRow } from "../../../client/view";
 import { useEffect, useMemo, useState } from "react";
 import { useOriStore } from "../../../client/store";
 import { displayTitle, parentItemPath, type OriItem } from "../../../client/types";
@@ -12,7 +13,7 @@ import { useItemSearch } from "./search";
 
 type Destination = { path: string; label: string; item?: OriItem };
 
-export function MoveSheet({ paths, title, operation = "move", targetPaths = paths }: { paths: string[]; title: string; operation?: "move" | "link-into" | "move-and-leave-link"; targetPaths?: string[] }) {
+export function MoveSheet({ paths, title, operation = "move", targetPaths = paths, rows }: { paths: string[]; title: string; operation?: "move" | "link-into" | "move-and-leave-link"; targetPaths?: string[]; rows?: MovePlanRow[] }) {
   const close = useSheet((state) => state.close);
   const [query, setQuery] = useState("");
   const results = useItemSearch(query);
@@ -78,7 +79,9 @@ export function MoveSheet({ paths, title, operation = "move", targetPaths = path
       setError(state.error ?? "A selected entry changed. Choose it again.");
       return;
     }
-    const result = operation === "link-into"
+    const result = rows
+      ? await state.viewMove(rows, destination.path, { position: "end" })
+      : operation === "link-into"
       ? await state.createSymlinks({ directoryPath: destination.path, targetPaths, position: "top" })
       : operation === "move-and-leave-link"
         ? await state.moveAndLeaveLinks({ paths, parentPath: destination.path })

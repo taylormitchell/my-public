@@ -33,6 +33,8 @@ pub enum Target {
 pub struct Applied {
     pub moved: Vec<(String, String)>,
     pub expand: Option<(String, String)>,
+    /// What a Move by row (ORI-213) did, for the status line.
+    pub message: Option<String>,
 }
 
 /// The selection's keys as the worker names the rows now, from the keys and names the window knew (`Tab::selection_names`).
@@ -133,6 +135,12 @@ pub fn apply(worker: &mut Worker, structure: &Value) -> Result<Applied> {
             if let (Some(key), Some(path)) = (expand["key"].as_str(), expand["path"].as_str()) { applied.expand = Some((key.to_owned(), path.to_owned())); }
         }
         "group" => { worker.client.call("/view/drop", structure["drop"].clone())?; }
+        "view-move" => {
+            let mut body = json!({ "rows": structure["rows"], "parentPath": structure["parentPath"], "position": structure["position"] });
+            if let Some(relative_to) = structure["relativeTo"].as_str() { body["relativeTo"] = json!(relative_to); }
+            let answer = worker.client.call("/view/move", body)?;
+            applied.message = answer["message"].as_str().map(str::to_owned);
+        }
         "refused" => return Err(structure["reason"].as_str().unwrap_or("That row can't move there").to_owned()),
         _ => return Ok(applied),
     }

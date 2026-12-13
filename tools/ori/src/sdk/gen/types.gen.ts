@@ -6623,6 +6623,73 @@ export type OriViewRemoveResponses = {
 
 export type OriViewRemoveResponse = OriViewRemoveResponses[keyof OriViewRemoveResponses];
 
+export type OriViewMoveData = {
+    body: {
+        rows: Array<{
+            move?: string;
+            link?: string;
+            unmatch?: {
+                path: string;
+                query: string;
+            };
+        }>;
+        parentPath: string;
+        relativeTo?: string;
+        position?: 'top' | 'above' | 'below' | 'end';
+        asOf?: string;
+        timeZone?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/view/move';
+};
+
+export type OriViewMoveErrors = {
+    /**
+     * A row cannot move
+     */
+    400: {
+        error: string;
+        receipt?: {
+            id: string;
+            label: string;
+            direction: 'undo' | 'redo';
+        } | null;
+        uncapturedEffects?: Array<{
+            effect: string;
+            error: string;
+        }>;
+    };
+    /**
+     * Entry not found
+     */
+    404: {
+        error: string;
+        receipt?: {
+            id: string;
+            label: string;
+            direction: 'undo' | 'redo';
+        } | null;
+        uncapturedEffects?: Array<{
+            effect: string;
+            error: string;
+        }>;
+    };
+};
+
+export type OriViewMoveError = OriViewMoveErrors[keyof OriViewMoveErrors];
+
+export type OriViewMoveResponses = {
+    /**
+     * The feedback naming what happened
+     */
+    200: {
+        message: string;
+    };
+};
+
+export type OriViewMoveResponse = OriViewMoveResponses[keyof OriViewMoveResponses];
+
 export type OriFileShiftManyData = {
     body: {
         entries: Array<{

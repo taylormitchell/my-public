@@ -25,7 +25,7 @@ import { EXPAND_MAX_LAYERS, EXPAND_MAX_ROWS, LAYER_COUNTS, type LayerCount } fro
 import { pageGroup } from "./view";
 import { arrange, viewRows as placementRows, type Structure } from "./view";
 import { entryRowKey, selectionRowsOf, type PlacedRow } from "./rows";
-import { creationInsertion, draftRule, fieldBlock, itemState, rowCommands, type CommandAnswer, type CommandsClient, type CreationInsertion, type RemovePlan, type RowCommands } from "./view";
+import { creationInsertion, draftRule, fieldBlock, itemState, rowCommands, type CommandAnswer, type CommandsClient, type CreationInsertion, type MovePlanRow, type RemovePlan, type RowCommands } from "./view";
 import { commentDirectoryPath } from "../shared/storage-paths";
 import { getStatusCategory, } from "../shared/todo";
 
@@ -113,7 +113,7 @@ export type ActionForm =
   | { kind: "link-session"; path: string }
   | { kind: "session-details"; path: string }
   /** The folder chooser for Move to…, Add link in…, and Move and leave link…: `paths` are the entries, `targetPaths` what a link points at. */
-  | { kind: "move"; operation: "move" | "link-into" | "move-and-leave-link"; paths: string[]; targetPaths: string[]; title: string }
+  | { kind: "move"; operation: "move" | "link-into" | "move-and-leave-link"; paths: string[]; targetPaths: string[]; title: string; rows?: MovePlanRow[] }
   /** The chooser among a text item's item links, which Follow item link opens. */
   | { kind: "inline-links"; paths: string[] }
   | { kind: "trash" }
@@ -514,8 +514,9 @@ function chooserTitle(context: ActionContext): string {
 function moveAction(operation: "move" | "move-and-leave-link"): Action {
   return {
     run: (context) => {
-      const paths = movedPaths(context)!;
-      context.ui.open({ kind: "move", operation, paths, targetPaths: paths, title: chooserTitle(context) });
+      const rows = operation === "move" ? commandAnswers(context).move ?? undefined : undefined;
+      const paths = rows ? rows.map((row) => (row.move ?? row.link)!) : movedPaths(context)!;
+      context.ui.open({ kind: "move", operation, paths, targetPaths: paths, title: chooserTitle(context), ...(rows?.some((row) => !row.move) ? { rows } : {}) });
     },
   };
 }

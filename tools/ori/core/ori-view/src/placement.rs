@@ -89,13 +89,16 @@ enum Structure {
     Reorder { host_kind: HostKind, host_path: String, paths: Vec<String>, #[serde(skip_serializing_if = "Option::is_none")] relative_to: Option<String>, position: Position },
     Group { drop: GroupDrop },
     Move { paths: Vec<String>, parent_path: String, #[serde(skip_serializing_if = "Option::is_none")] relative_to: Option<String>, position: Position, #[serde(skip_serializing_if = "Option::is_none")] expand: Option<Expand> },
+    /// Rows that do not all live in the page dropped on a place (ORI-213): moved, or linked there and taken off their query.
+    #[serde(rename = "view-move")]
+    ViewMove { rows: Vec<crate::remove::Moving>, parent_path: String, #[serde(skip_serializing_if = "Option::is_none")] relative_to: Option<String>, position: Position },
     Refused { reason: String },
     None,
 }
 
 const SCATTERED: &str = "A scattered selection moves with Move to… from the selection bar";
 /// Query results keep their place in the query; dropped into a container they are linked there (QRY-07), which a drop among its children does not do.
-const RESULT_STAYS: &str = "A query result stays in its query; link it into a row with Copy as link and Paste";
+const RESULT_STAYS: &str = "A query result keeps its place in its query; drop it into a folder to link it there";
 
 fn refused(reason: impl Into<String>) -> Structure {
     Structure::Refused { reason: reason.into() }
@@ -663,10 +666,20 @@ impl<'a> Placement<'a> {
     fn drop(&self, key: &str, target: &Destination) -> Structure {
         let Some(row) = self.row(key) else { return Structure::None };
         let rows = match self.dragged_rows(&row) {
-            Some(rows) if rows.iter().any(is_result) => return refused(RESULT_STAYS),
             Some(rows) => rows,
             None => return refused(SCATTERED),
         };
+        let page = self.options.path.as_str();
+        let moving: Option<Vec<crate::remove::Moving>> = rows.iter().map(|row| crate::remove::move_of_row(self.store, row, page)).collect();
+        if let Some(moving) = moving.filter(|moving| moving.iter().any(|row| !row.moves_only())) {
+            if rows.iter().any(|row| matches!(row, Row::Item { result_of: Some(query), directory_path: None, .. } if *query == target.parent_path)) {
+                return refused(RESULT_STAYS);
+            }
+            return Structure::ViewMove { rows: moving, parent_path: target.parent_path.clone(), relative_to: target.relative_to.clone(), position: target.position };
+        }
+        if rows.iter().any(is_result) {
+            return refused(RESULT_STAYS);
+        }
         let paths = self.carried_paths(&rows, false);
         self.place(paths, rows.first(), directory_of(&row), target)
     }

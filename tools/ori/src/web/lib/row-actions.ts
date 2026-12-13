@@ -34,6 +34,16 @@ export async function moveEntry(row: EntryRow, destination: Destination, into: D
     state.setStatus(plan.reason);
     return null;
   }
+  if (plan.kind === "view-move") {
+    const { rows, parentPath, relativeTo, position } = plan;
+    const moved = await state.viewMove(rows, parentPath, { relativeTo, position });
+    if (moved && into && !into.expanded) {
+      const message = store.getState().status;
+      await state.toggleExpand(into.key, into.path);
+      store.getState().setStatus(message);
+    }
+    return null;
+  }
   if (plan.kind === "reorder") {
     const { kind: _, ...reorder } = plan;
     await state.reorderEntries(reorder);
@@ -527,6 +537,16 @@ async function dropInto(rows: Carried[], moving: Carried[], target: ItemRow, sca
     return;
   }
   const parentPath = target.item.path;
+  const planned = dropPlan(state, rows[0]!.row.key, { parentPath, position: "end" });
+  if (planned.kind === "view-move") {
+    const moved = await state.viewMove(planned.rows, parentPath, { position: "end" });
+    if (moved && !target.expanded) {
+      const message = store.getState().status;
+      await state.toggleExpand(target.key, target.item.path);
+      store.getState().setStatus(message);
+    }
+    return;
+  }
   type Item = Parameters<typeof state.moveAndLink>[0]["items"][number];
   const items = rows.flatMap((candidate): Item[] => moving.includes(candidate)
     ? carriedPaths(state, [candidate.row.key]).map((path) => ({ kind: "move", path }))

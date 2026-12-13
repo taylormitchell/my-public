@@ -17,6 +17,8 @@ enum MoveOperation {
 struct OriMoveSheet: View {
     let paths: [String]
     var operation: MoveOperation = .move
+    /// `ori-view`'s Move plan when a row is linked rather than moved (ORI-213).
+    var rows: [MoveRow]? = nil
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var presenter: OriPresenter
     @EnvironmentObject private var nav: OriNav
@@ -107,7 +109,14 @@ struct OriMoveSheet: View {
     private func move(to path: String) async {
         do {
             switch operation {
-            case .move: try await store.api.move(paths, to: path)
+            case .move:
+                if let rows {
+                    let message = try await store.api.viewMove(rows, to: path)
+                    let history = store.history
+                    Notices.shared.show(message, action: "Undo") { await history.undo() }
+                } else {
+                    try await store.api.move(paths, to: path)
+                }
             case .linkInto: for target in paths { _ = try await store.api.createSymlink(parent: path, target: target, relativeTo: nil, position: "top") }
             case .leaveLinks: try await store.api.moveAndLeaveLinks(paths, to: path)
             }

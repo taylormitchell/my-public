@@ -30500,6 +30500,233 @@
         }
       }
     },
+    "/view/move": {
+      "post": {
+        "operationId": "ori.view.move",
+        "tags": [
+          "ori"
+        ],
+        "summary": "Move rows by why they are on their page: move each entry that lives there, or link each other row at the destination and take its query match's fact away, as one action",
+        "responses": {
+          "200": {
+            "description": "The feedback naming what happened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A row cannot move",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "move": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "link": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "unmatch": {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "query": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "path",
+                            "query"
+                          ]
+                        }
+                      }
+                    },
+                    "minItems": 1
+                  },
+                  "parentPath": {
+                    "type": "string"
+                  },
+                  "relativeTo": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "string",
+                    "enum": [
+                      "top",
+                      "above",
+                      "below",
+                      "end"
+                    ]
+                  },
+                  "asOf": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rows",
+                  "parentPath"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "/file/shift-many": {
       "post": {
         "operationId": "ori.file.shiftMany",

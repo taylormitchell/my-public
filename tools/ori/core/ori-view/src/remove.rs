@@ -259,6 +259,54 @@ pub(crate) fn of_row(store: &Store, row: &Row, page: &str, command: Command) -> 
     }
 }
 
+/// What Move does to one row (ORI-213), as the client sends it to `/view/move`: a row inside the page moves its entry (a
+/// link moves the link); any other row is linked at the destination, and a query match also loses the fact its query
+/// selects it by, as Remove takes it away.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Moving {
+    #[serde(rename = "move", skip_serializing_if = "Option::is_none")]
+    pub moved: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unmatch: Option<Match>,
+}
+
+impl Moving {
+    /// Whether this row's Move touches only where its own entry lives, as a plain move does.
+    pub fn moves_only(&self) -> bool {
+        self.link.is_none() && self.unmatch.is_none()
+    }
+}
+
+/// What Move does to a row on `page`; None for a row Move does not take, such as a comment.
+pub(crate) fn move_of_row(store: &Store, row: &Row, page: &str) -> Option<Moving> {
+    let moved = |path: &str| (!path.is_empty()).then(|| Moving { moved: Some(path.to_string()), ..Moving::default() });
+    let linked = |path: &str| (!path.is_empty()).then(|| Moving { link: Some(path.to_string()), ..Moving::default() });
+    match row {
+        Row::TextItem { entry_path, directory_path, .. } => if inside(directory_path, page) { moved(entry_path) } else { linked(entry_path) },
+        Row::Item { comments_of: Some(_), .. } => None,
+        Row::Item { value, .. } if item_type(value) == "comment" => None,
+        Row::Item { directory_path, entry_path, value, symlink, result_of, .. } => {
+            if entry_path == page {
+                return moved(entry_path);
+            }
+            if let Some(directory) = directory_path {
+                if inside(directory, page) {
+                    return moved(entry_path);
+                }
+                return linked(if is_link(value, *symlink) { text(value, "targetPath").unwrap_or_else(|| item_path(value)) } else { item_path(value) });
+            }
+            let mut moving = linked(item_path(value))?;
+            if result_of.is_some() {
+                moving.unmatch = of_row(store, row, page, Command::Remove).and_then(|(removal, _)| removal.unmatch);
+            }
+            Some(moving)
+        }
+        _ => None,
+    }
+}
+
 /// Why Remove, Delete or Cut (`verb`) can't take a row: it is on the page through a query or another row, and nothing
 /// about that can be taken away, so the target is left alone. None for a row the commands never take.
 pub(crate) fn refusal(row: &Row, page: &str, verb: &str) -> Option<String> {

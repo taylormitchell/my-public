@@ -911,6 +911,20 @@ test.describe("dropping into a row on a query page", () => {
     await poll(() => listed(inbox.path)).toEqual([]);
     expect(await paths(source.path)).toEqual([tidy.path, plants.path]);
     expect(await resultOrder()).toEqual(orderBefore);
+
+    const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
+    await api.todo.update({ path: plants.path, patch: { schedule: { from: yesterday, by: yesterday } } }, options);
+    const due = await api.query.create({ parentPath: "", title: `due-view-${Date.now()}`, fields: { query: `type:todo directory:${source.path} due<=today` }, position: "end" }, options);
+    const box = await api.directory.create({ parentPath: due.path, title: "Own box", position: "end" }, options);
+    await page.goto(addressUrl(due.path));
+    await expect(entryRow(page, plants.path)).toBeVisible();
+    await dragOver(page, entryRow(page, plants.path), rowWithText(page, "Own box"), 0.65, 60);
+    await expect(page.locator(".drop-into")).toHaveText(/Own box/);
+    await page.mouse.up();
+    await poll(() => listed(box.path)).toEqual([[`${box.path}/${plants.name}`, "symlink", plants.path]]);
+    await expect(page.locator('.visually-hidden[role="status"]')).toHaveText(`Linked Plants result in Own box · Later in ${due.name}`);
+    expect(await paths(source.path)).toEqual([tidy.path, plants.path]);
+    expect((await api.todo.get({ path: plants.path }, options)).schedule?.by).not.toBe(yesterday);
   });
 });
 

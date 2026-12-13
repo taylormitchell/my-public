@@ -87,7 +87,7 @@ import { GROUPING_LABELS, isFlatLayout, LAYOUT_LABELS, type Grouping, type Layou
 import { commentRowKey, entryRowKey } from "./rows";
 import { COMMENTS_SHOWN, commentDirectoryPath, commentsFoldKey, commentsOpen, isCommentPath } from "./comments";
 import type { ViewContext, ViewGroup } from "../shared/view-fill";
-import { createStoreCore, predict, viewContext, viewLoaded, type Prediction, type PredictRequest, type RemovePlan } from "./view";
+import { createStoreCore, predict, viewContext, viewLoaded, type MovePlanRow, type Prediction, type PredictRequest, type RemovePlan } from "./view";
 import {
   isTodoTerminalStatus,
   scheduleState,
@@ -281,6 +281,8 @@ export interface OriStoreState {
   removeEntries(paths: string[], command?: "Remove" | "Cut", targets?: CapturedTarget[]): Promise<OriRemoveResponse | null>;
   /** Remove on rows (ORG-04): `rows` are what `ori-view`'s plan says each row's Remove does; one undo step, and the feedback names what happened. */
   removeRows(rows: RemovePlan["rows"], targets?: CapturedTarget[], command?: "Remove" | "Cut"): Promise<OriViewRemoveResponse | null>;
+  /** Move by `ori-view`'s plan (ORI-213), one undo step whose feedback names what happened. */
+  viewMove(rows: MovePlanRow[], parentPath: string, placement?: { relativeTo?: string; position?: "top" | "above" | "below" | "end" }): Promise<boolean>;
   /** Cut by a Delete plan (CLP-08): deleted entries become cut entries, and a query match taken off the page becomes a link to paste. */
   cutRows(rows: RemovePlan["rows"], targets?: CapturedTarget[]): Promise<OriViewRemoveResponse | null>;
   createItem(input: {
@@ -3120,6 +3122,22 @@ export function createOriStore(
         return removing([...new Set([...deleted, ...unmatched])], unmatched, command === "Cut" ? "Cutting" : "Removing", () => runHistoryMutation(command, (options) =>
           client.ori.view.remove({ rows, command, targets, ...actingClock() }, options),
         ), (result) => unmatched.length > 0 && command === "Cut" ? `${result.message}; Paste places a link` : command === "Cut" ? `Cut ${result.results.length} ${result.results.length === 1 ? "entry" : "entries"}` : result.message);
+      },
+
+      viewMove: async (rows, parentPath, placement = {}) => {
+        const moved = rows.flatMap((row) => row.move ? [row.move] : []);
+        set({ status: "Moving" });
+        try {
+          const result = await runHistoryMutation("Move", (options) => client.ori.view.move({ rows, parentPath, ...placement, ...actingClock() }, options));
+          for (const path of new Set([parentPath, ...moved.map(parentItemPath)])) await reloadAfterMutation({ path, entryPaths: [] });
+          await reloadVisibleQueries();
+          set({ error: null, status: result.message });
+          return true;
+        } catch (error) {
+          const message = formatError(error);
+          set({ error: message, status: message });
+          return false;
+        }
       },
 
       cutRows: async (rows, targets) => {

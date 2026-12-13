@@ -115,7 +115,7 @@ import {
   type PendingDraft,
   type RenameTarget,
 } from "../client/drafts";
-import { defaultDraftType, draftRule, pageGroup, renameTarget } from "../client/view";
+import { defaultDraftType, draftRule, pageGroup, renameTarget, type MovePlanRow } from "../client/view";
 import {
   directoryTextItemDraftValue,
 } from "./lib/directory-text-item-text";
@@ -304,6 +304,7 @@ type Overlay =
       selectedIndex: number;
       mode: "move";
       paths: string[];
+      rows?: MovePlanRow[];
     }
   | {
       kind: "item-picker";
@@ -1124,7 +1125,7 @@ function OriSurface({
         setOverlay({ kind: "todo-input", mode: "review", path, query: ask, selectedIndex: 0 });
         current.setStatus(`Edit review ask for /${path}`);
       },
-      openMovePicker: (paths) => {
+      openMovePicker: (paths, rows) => {
         requestSearch("");
         setOverlay({
           kind: "item-picker",
@@ -1132,6 +1133,7 @@ function OriSurface({
           query: "",
           selectedIndex: 0,
           paths,
+          rows,
         });
         current.setStatus(
           paths.length === 1
@@ -1500,6 +1502,7 @@ function OriSurface({
                     parentPath,
                   }) !== null;
                 }
+                if (overlay.rows) return await store.getState().viewMove(overlay.rows, parentPath, { position: "end" });
                  return await store.getState().moveItems({
                   paths: overlay.paths,
                   parentPath,

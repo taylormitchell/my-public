@@ -2,7 +2,7 @@
 
 import { buildClientParams, type Client, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { HealthCheckResponses, OriChangesPollResponses, OriClientsListResponses, OriClientsOpenErrors, OriClientsOpenResponses, OriClientsReportResponses, OriCommentsAddResponses, OriCommentsGetResponses, OriCommentsListResponses, OriCommentsUpdateResponses, OriConfigGetResponses, OriCopyErrors, OriCopyResponses, OriDatabaseCreateErrors, OriDatabaseCreateResponses, OriDatabaseSqlErrors, OriDatabaseSqlResponses, OriDecisionsCreateResponses, OriDecisionsGetResponses, OriDecisionsUpdateErrors, OriDecisionsUpdateResponses, OriDecisionsWithdrawResponses, OriDirectoryCreateErrors, OriDirectoryCreateResponses, OriDisplaySetDefaultErrors, OriDisplaySetDefaultResponses, OriDisplaySetErrors, OriDisplaySetResponses, OriDocumentPatchErrors, OriDocumentPatchResponses, OriDocumentReadErrors, OriDocumentReadResponses, OriDocumentWriteErrors, OriDocumentWriteResponses, OriFacetsResponses, OriFieldOrderSetErrors, OriFieldOrderSetResponses, OriFileConvertToTodosErrors, OriFileConvertToTodosResponses, OriFileCreateErrors, OriFileCreateManyErrors, OriFileCreateManyResponses, OriFileCreateResponses, OriFileReplaceBlankErrors, OriFileReplaceBlankResponses, OriFileShiftManyErrors, OriFileShiftManyResponses, OriFsAddErrors, OriFsAddResponses, OriFsImageErrors, OriFsImageResponses, OriFsLocalErrors, OriFsLocalResponses, OriFsReadErrors, OriFsReadResponses, OriFsWriteErrors, OriFsWriteResponses, OriGetErrors, OriGetResponses, OriHistoryCloseResponses, OriHistoryLatestErrors, OriHistoryLatestResponses, OriHistoryOpenResponses, OriHistoryRedoErrors, OriHistoryRedoResponses, OriHistoryReleaseErrors, OriHistoryReleaseResponses, OriHistoryUndoErrors, OriHistoryUndoResponses, OriIndexRebuildResponses, OriIndexRefreshResponses, OriIndexStatusResponses, OriLinkClipErrors, OriLinkClipPageErrors, OriLinkClipPageResponses, OriLinkClipResponses, OriListErrors, OriListingUpdateResponses, OriListResponses, OriLiveResponses, OriMigrationsPreviewResponses, OriMigrationsRunResponses, OriMigrationsStatusResponses, OriMoveAndLeaveLinksErrors, OriMoveAndLeaveLinksResponses, OriMoveAndLinkErrors, OriMoveAndLinkResponses, OriMoveErrors, OriMoveManyResponses, OriMoveResponses, OriOpencodeAgentsErrors, OriOpencodeAgentsResponses, OriOpencodeMessageAgentErrors, OriOpencodeMessageAgentResponses, OriOpencodeSessionsSearchResponses, OriOpencodeSessionsViewErrors, OriOpencodeSessionsViewResponses, OriPasteErrors, OriPasteResponses, OriQueryClearOrderErrors, OriQueryClearOrderResponses, OriQueryCreateErrors, OriQueryCreateResponses, OriQueryEvaluateResponses, OriQueryGetErrors, OriQueryGetResponses, OriQueryRemoveErrors, OriQueryRemoveResponses, OriRemoveErrors, OriRemoveResponses, OriRenameErrors, OriRenameResponses, OriReorderErrors, OriReorderManyResponses, OriReorderResponses, OriSearchResponses, OriSettingsUpdateErrors, OriSettingsUpdateResponses, OriSymlinkCreateErrors, OriSymlinkCreateResponses, OriTelemetryCommandsResponses, OriTelemetryInteractionsResponses, OriTodoAssignErrors, OriTodoAssignResponses, OriTodoBlockTimeResponses, OriTodoCompleteErrors, OriTodoCompleteManyResponses, OriTodoCompleteResponses, OriTodoCreateResponses, OriTodoGetErrors, OriTodoGetResponses, OriTodoLinkEventResponses, OriTodoLogsAppendResponses, OriTodoLogsListResponses, OriTodoScheduleLaterResponses, OriTodoScheduleManyErrors, OriTodoScheduleManyResponses, OriTodoStartAgentErrors, OriTodoStartAgentResponses, OriTodoStatusesResponses, OriTodoUpdateManyResponses, OriTodoUpdateResponses, OriTrashDeletePermanentlyErrors, OriTrashDeletePermanentlyResponses, OriTrashListResponses, OriTrashPasteCutErrors, OriTrashPasteCutManyErrors, OriTrashPasteCutManyResponses, OriTrashPasteCutResponses, OriTrashPreviewErrors, OriTrashPreviewResponses, OriTrashRestoreResponses, OriViewDropErrors, OriViewDropResponses, OriViewRemoveErrors, OriViewRemoveResponses, OriViewStateGetResponses, OriViewStateUpdateErrors, OriViewStateUpdateResponses } from './types.gen';
+import type { HealthCheckResponses, OriChangesPollResponses, OriClientsListResponses, OriClientsOpenErrors, OriClientsOpenResponses, OriClientsReportResponses, OriCommentsAddResponses, OriCommentsGetResponses, OriCommentsListResponses, OriCommentsUpdateResponses, OriConfigGetResponses, OriCopyErrors, OriCopyResponses, OriDatabaseCreateErrors, OriDatabaseCreateResponses, OriDatabaseSqlErrors, OriDatabaseSqlResponses, OriDecisionsCreateResponses, OriDecisionsGetResponses, OriDecisionsUpdateErrors, OriDecisionsUpdateResponses, OriDecisionsWithdrawResponses, OriDirectoryCreateErrors, OriDirectoryCreateResponses, OriDisplaySetDefaultErrors, OriDisplaySetDefaultResponses, OriDisplaySetErrors, OriDisplaySetResponses, OriDocumentPatchErrors, OriDocumentPatchResponses, OriDocumentReadErrors, OriDocumentReadResponses, OriDocumentWriteErrors, OriDocumentWriteResponses, OriFacetsResponses, OriFieldOrderSetErrors, OriFieldOrderSetResponses, OriFileConvertToTodosErrors, OriFileConvertToTodosResponses, OriFileCreateErrors, OriFileCreateManyErrors, OriFileCreateManyResponses, OriFileCreateResponses, OriFileReplaceBlankErrors, OriFileReplaceBlankResponses, OriFileShiftManyErrors, OriFileShiftManyResponses, OriFsAddErrors, OriFsAddResponses, OriFsImageErrors, OriFsImageResponses, OriFsLocalErrors, OriFsLocalResponses, OriFsReadErrors, OriFsReadResponses, OriFsWriteErrors, OriFsWriteResponses, OriGetErrors, OriGetResponses, OriHistoryCloseResponses, OriHistoryLatestErrors, OriHistoryLatestResponses, OriHistoryOpenResponses, OriHistoryRedoErrors, OriHistoryRedoResponses, OriHistoryReleaseErrors, OriHistoryReleaseResponses, OriHistoryUndoErrors, OriHistoryUndoResponses, OriIndexRebuildResponses, OriIndexRefreshResponses, OriIndexStatusResponses, OriLinkClipErrors, OriLinkClipPageErrors, OriLinkClipPageResponses, OriLinkClipResponses, OriListErrors, OriListingUpdateResponses, OriListResponses, OriLiveResponses, OriMigrationsPreviewResponses, OriMigrationsRunResponses, OriMigrationsStatusResponses, OriMoveAndLeaveLinksErrors, OriMoveAndLeaveLinksResponses, OriMoveAndLinkErrors, OriMoveAndLinkResponses, OriMoveErrors, OriMoveManyResponses, OriMoveResponses, OriOpencodeAgentsErrors, OriOpencodeAgentsResponses, OriOpencodeMessageAgentErrors, OriOpencodeMessageAgentResponses, OriOpencodeSessionsSearchResponses, OriOpencodeSessionsViewErrors, OriOpencodeSessionsViewResponses, OriPasteErrors, OriPasteResponses, OriQueryClearOrderErrors, OriQueryClearOrderResponses, OriQueryCreateErrors, OriQueryCreateResponses, OriQueryEvaluateResponses, OriQueryGetErrors, OriQueryGetResponses, OriQueryRemoveErrors, OriQueryRemoveResponses, OriRemoveErrors, OriRemoveResponses, OriRenameErrors, OriRenameResponses, OriReorderErrors, OriReorderManyResponses, OriReorderResponses, OriSearchResponses, OriSettingsUpdateErrors, OriSettingsUpdateResponses, OriSymlinkCreateErrors, OriSymlinkCreateResponses, OriTelemetryCommandsResponses, OriTelemetryInteractionsResponses, OriTodoAssignErrors, OriTodoAssignResponses, OriTodoBlockTimeResponses, OriTodoCompleteErrors, OriTodoCompleteManyResponses, OriTodoCompleteResponses, OriTodoCreateResponses, OriTodoGetErrors, OriTodoGetResponses, OriTodoLinkEventResponses, OriTodoLogsAppendResponses, OriTodoLogsListResponses, OriTodoScheduleLaterResponses, OriTodoScheduleManyErrors, OriTodoScheduleManyResponses, OriTodoStartAgentErrors, OriTodoStartAgentResponses, OriTodoStatusesResponses, OriTodoUpdateManyResponses, OriTodoUpdateResponses, OriTrashDeletePermanentlyErrors, OriTrashDeletePermanentlyResponses, OriTrashListResponses, OriTrashPasteCutErrors, OriTrashPasteCutManyErrors, OriTrashPasteCutManyResponses, OriTrashPasteCutResponses, OriTrashPreviewErrors, OriTrashPreviewResponses, OriTrashRestoreResponses, OriViewDropErrors, OriViewDropResponses, OriViewMoveErrors, OriViewMoveResponses, OriViewRemoveErrors, OriViewRemoveResponses, OriViewStateGetResponses, OriViewStateUpdateErrors, OriViewStateUpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -2023,6 +2023,45 @@ export class View extends HeyApiClient {
         return (options?.client ?? this.client).post<OriViewRemoveResponses, OriViewRemoveErrors, ThrowOnError, 'data'>({
             responseStyle: 'data',
             url: '/view/remove',
+            ...options,
+            ...params,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options?.headers,
+                ...params.headers
+            }
+        });
+    }
+
+    /**
+     * Move rows by why they are on their page: move each entry that lives there, or link each other row at the destination and take its query match's fact away, as one action
+     */
+    public move<ThrowOnError extends boolean = true>(parameters?: {
+        rows?: Array<{
+            move?: string;
+            link?: string;
+            unmatch?: {
+                path: string;
+                query: string;
+            };
+        }>;
+        parentPath?: string;
+        relativeTo?: string;
+        position?: 'top' | 'above' | 'below' | 'end';
+        asOf?: string;
+        timeZone?: string;
+    }, options?: Options<never, ThrowOnError>) {
+        const params = buildClientParams([parameters], [{ args: [
+                    { in: 'body', key: 'rows' },
+                    { in: 'body', key: 'parentPath' },
+                    { in: 'body', key: 'relativeTo' },
+                    { in: 'body', key: 'position' },
+                    { in: 'body', key: 'asOf' },
+                    { in: 'body', key: 'timeZone' }
+                ] }]);
+        return (options?.client ?? this.client).post<OriViewMoveResponses, OriViewMoveErrors, ThrowOnError, 'data'>({
+            responseStyle: 'data',
+            url: '/view/move',
             ...options,
             ...params,
             headers: {

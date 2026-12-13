@@ -37,6 +37,8 @@ import {
   OriFileConvertToTodosResultSchema,
   OriViewDropInputSchema,
   OriViewDropResultSchema,
+  OriViewMoveInputSchema,
+  OriViewMoveResultSchema,
   OriViewRemoveInputSchema,
   OriViewRemoveResultSchema,
   type OriViewContext,
@@ -1869,8 +1871,30 @@ export function createOriRoutes({
       async (c) => {
         const input = c.req.valid("json");
         const shown = input.rows.map((row) => row.delete ?? row.unmatch!.path);
-        const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", await stepLabel("Remove", shown), async () =>
+        const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", await stepLabel(input.command, shown), async () =>
           OriViewRemoveResultSchema.parse((await rust.mutate({ op: "view-remove", ...input })).trash),
+        );
+        const failure = reportHistoryExecution(c, execution);
+        if (failure) return failure;
+        return c.json(requireHistoryValue(execution));
+      },
+    )
+    .post(
+      "/view/move",
+      describeRoute({
+        tags: ["ori"], operationId: "ori.view.move", summary: "Move rows by why they are on their page: move each entry that lives there, or link each other row at the destination and take its query match's fact away, as one action",
+        responses: {
+          200: { description: "The feedback naming what happened", content: jsonContent(OriViewMoveResultSchema) },
+          400: { description: "A row cannot move", content: jsonContent(ErrorStringSchema) },
+          404: { description: "Entry not found", content: jsonContent(ErrorStringSchema) },
+        },
+      }),
+      validator("json", OriViewMoveInputSchema),
+      async (c) => {
+        const input = c.req.valid("json");
+        const shown = input.rows.map((row) => row.move ?? row.link!);
+        const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", await stepLabel("Move", shown, input.parentPath), async () =>
+          OriViewMoveResultSchema.parse((await rust.mutate({ op: "view-move", ...input })).trash),
         );
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;

@@ -636,6 +636,14 @@ pub(crate) fn removals(cx: &Cx, command: remove::Command) -> Option<Vec<(Removal
     cx.targets.iter().map(|target| remove::of_row(cx.store, &target.row, cx.current(), command)).collect()
 }
 
+/// What Move does to each target (ORI-213), in order; None unless every target can move.
+pub(crate) fn moves(cx: &Cx) -> Option<Vec<remove::Moving>> {
+    if cx.targets.is_empty() || cx.any_field() {
+        return None;
+    }
+    cx.targets.iter().map(|target| remove::move_of_row(cx.store, &target.row, cx.current())).collect()
+}
+
 /// Whether Delete does something other than Remove on the targets, so menus offer it beside Remove.
 pub(crate) fn delete_differs(cx: &Cx) -> bool {
     let effects = |command| removals(cx, command).map(|removals| removals.into_iter().map(|(_, effects)| effects).collect::<Vec<_>>());
@@ -1263,9 +1271,9 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         "item.paste-symlink-below" => paste_rule(cx, beside_placement(cx, true, false), true),
         "item.paste-symlink-above" => paste_rule(cx, beside_placement(cx, false, false), true),
         "item.paste-symlink-inside" => paste_rule(cx, inside_placement(cx), true),
-        "item.move-to" => Rule::when(moved_paths(cx)),
+        "item.move-to" => Rule::when(moves(cx).is_some()),
         "item.symlink-in" => Rule::when(linked_paths(cx)),
-        "item.move-and-leave-links" => Rule::when(moved_paths(cx) && linked_paths(cx) && !cx.targets.iter().any(is_symlink)),
+        "item.move-and-leave-links" => Rule::when(moved_paths(cx) && moves(cx).is_some_and(|moves| moves.iter().all(remove::Moving::moves_only)) && linked_paths(cx) && !cx.targets.iter().any(is_symlink)),
         "item.favourite" => {
             let path = favourite_path(cx);
             let favourite = path.as_ref().is_some_and(|path| config_has(cx, |config| config.favourites.contains(path)));
@@ -1552,5 +1560,6 @@ pub fn run(store: &Store, built: &Built, key: &str, options: Options, request: &
     let differs = delete_differs(&cx);
     let remove = removals(&cx, remove::Command::Remove).map(|removals| removal_plan(&removals, differs));
     let delete = removals(&cx, remove::Command::Delete).map(|removals| removal_plan(&removals, differs));
-    to_json(&serde_json::json!({ "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()), "remove": remove, "delete": delete }))
+    let moving = moves(&cx);
+    to_json(&serde_json::json!({ "move": moving, "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()), "remove": remove, "delete": delete }))
 }

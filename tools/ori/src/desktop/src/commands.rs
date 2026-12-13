@@ -61,7 +61,7 @@ pub struct Listed { pub label: String, pub hint: Option<String>, pub available: 
 
 /// `ori-view`'s answer for some targets: every command's evaluation, and the menu it composes for them.
 #[derive(Clone, Debug, Default)]
-pub struct Answer { pub commands: HashMap<String, Listed>, pub entries: Vec<Value>, pub title: Option<String>, pub unlisted: Vec<String>, pub remove: Value, pub delete: Value }
+pub struct Answer { pub commands: HashMap<String, Listed>, pub entries: Vec<Value>, pub title: Option<String>, pub unlisted: Vec<String>, pub remove: Value, pub delete: Value, pub moving: Value }
 
 impl Answer {
     fn parse(value: Value) -> Answer {
@@ -74,6 +74,7 @@ impl Answer {
             unlisted: value["unlisted"].as_array().into_iter().flatten().filter_map(|id| id.as_str().map(str::to_owned)).collect(),
             remove: value["remove"].clone(),
             delete: value["delete"].clone(),
+            moving: value["move"].clone(),
         }
     }
 
@@ -490,7 +491,9 @@ impl Tab {
                     (paths, title)
                 };
                 let verb = match operation { "move" => "Move", "link-into" => "Add to", _ => "Move and leave links for" };
-                self.effects.push(Effect::Choose(crate::palette::Chooser { caption: format!("{verb} “{title}”"), placeholder: "Search containers".into(), action: crate::palette::Choice::Place { operation, paths } }));
+                let linking = operation == "move" && answer.moving.as_array().is_some_and(|rows| rows.iter().any(|row| row["move"].is_null()));
+                let action = if linking { crate::palette::Choice::MoveRows { rows: answer.moving.clone() } } else { crate::palette::Choice::Place { operation, paths } };
+                self.effects.push(Effect::Choose(crate::palette::Chooser { caption: format!("{verb} “{title}”"), placeholder: "Search containers".into(), action }));
             }
             "todo.status" => self.effects.push(Effect::Status { paths, current: self.todo_of(header, first).map(|item| item["frontmatter"]["status"].as_str().unwrap_or_default().to_owned()).unwrap_or_default() }),
             "todo.schedule.today" | "todo.schedule.tomorrow" | "todo.schedule.this-weekend" | "todo.schedule.next-week" | "todo.schedule.later" => {
@@ -639,6 +642,18 @@ impl Tab {
 
     /// Move to, Move and leave link, or Add to (`link-into`) a chosen folder or todo, at its end (Add to at its top), as web's
     /// `MoveSheet` does; the destination opens if it is folded on the page.
+    /// Move to… on rows that do not all live in the page (ORI-213): `ori-view`'s plan, as one `/view/move`.
+    pub fn move_rows_into(&mut self, rows: Value, destination: String) {
+        self.clear_selection();
+        self.run("place", move |worker| worker.client.call("/view/move", json!({ "rows": rows, "parentPath": destination, "position": "end" })), |tab, answer, _| {
+            match answer {
+                Ok(answer) => tab.status = answer["message"].as_str().unwrap_or_default().to_owned().into(),
+                Err(error) => tab.status = Status::error(error),
+            }
+            tab.reload();
+        });
+    }
+
     pub fn place_into(&mut self, operation: &'static str, paths: Vec<String>, destination: String) {
         self.clear_selection();
         self.write("place", move |worker| match operation {
