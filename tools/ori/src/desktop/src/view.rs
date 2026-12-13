@@ -245,7 +245,7 @@ pub fn rendered_markdown(pieces: &[markdown::Piece], shown: impl Fn(String) -> E
         .table(t.border, t.hover).table_column_rules(Some(t.border)).table_row_hover(Some(t.row_hover)).table_margin(6.0, 10.0);
     pieces.iter().enumerate().fold(col().w_full(), |column, (i, piece)| column.child(match piece {
         markdown::Piece::Text { start, text, styled } => {
-            let element = shown(text.clone()).key(format!("t{i}")).line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone());
+            let element = styled.copies_rendered(shown(text.clone()).key(format!("t{i}")).line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone()), text);
             match presses {
                 Some((field, path)) => markdown_presses_at(col().w_full().child(element), id, field.to_owned(), format!("{path}/t{i}"), *start),
                 None => element,
@@ -716,7 +716,7 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
                 rendered_markdown(pieces, shown, id, &tab.spec.path, Some(("content", &format!("body:{id}/content"))), t).key("content")
             } else { match (&styled, &code) {
                 // Selectable text keeps its own presses, so the column around it takes them.
-                (Some(styled), _) => markdown_presses(col().w_full().child(shown.line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone())), id, "content".into(), format!("body:{id}/content")),
+                (Some(styled), _) => markdown_presses(col().w_full().child(styled.copies_rendered(shown.line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone()), &file.edit.text)), id, "content".into(), format!("body:{id}/content")),
                 (None, Some(spans)) => shown.decorations(spans.clone()),
                 (None, None) => shown,
             } }
@@ -1376,16 +1376,16 @@ fn content_band(line: &Line, node: &Part, at: &At, markdown: bool, body: &str, t
     let shown = if body.trim().is_empty() {
         text("Empty file").font(look::BODY).color(t.faint)
     } else if let (true, Some(pieces)) = (markdown, line.styled.pieces(body, t).as_ref()) {
-        rendered_markdown(pieces, |words| text(words).font(look::PROSE).color(t.text).wrap(), id, &line.row.path, None, t)
+        rendered_markdown(pieces, |words| text(words).font(look::PROSE).color(t.text).wrap().selectable(true), id, &line.row.path, None, t)
     } else if markdown {
         let styled = line.styled.get(body, Scope::Document, true, true, t);
-        text(body.to_owned()).font(look::PROSE).color(t.text).wrap().line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone())
+        styled.copies_rendered(text(body.to_owned()).font(look::PROSE).color(t.text).wrap().selectable(true).line_fills(styled.fills.iter().copied()).decorations(styled.spans.clone()), body)
     } else {
-        text(body.to_owned()).font(look::BODY).color(t.text).wrap()
+        text(body.to_owned()).font(look::BODY).color(t.text).wrap().selectable(true)
     };
     let mut open = row().gap(4.0).ml(8.0).center_y().group_opacity(0.0, 1.0);
     if let Some(control) = part(node, Component::OpenControl) { open = open.child(drawn(open_control(t).key(format!("open:{uid}")), control, at, t)); }
-    let band = row().w_full().min_h(ROW_H).pr(4.0).radius(6.0).hover_fill(t.row_hover).child(el().w(24.0)).child(shown.grow(1.0).shrink().min_w(0.0).py(4.0)).child(open);
+    let band = row().w_full().min_h(ROW_H).pr(4.0).radius(6.0).hover_fill(t.row_hover).child(el().w(24.0)).child(shown.key(format!("shown:{uid}")).grow(1.0).shrink().min_w(0.0).py(4.0)).child(open);
     drawn(band, node, at, t).on_secondary_press(move |s: &mut State, press: PointerPress, _| { s.act(id, |tab| tab.open_menu(uid, crate::commands::At::Press(press))); })
 }
 

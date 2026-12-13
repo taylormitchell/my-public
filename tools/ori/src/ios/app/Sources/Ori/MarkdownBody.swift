@@ -18,6 +18,7 @@ struct MarkdownBody: View {
                 }
             }
         }
+        .textSelection(.enabled)
     }
 
     static func inline(_ text: String) -> AttributedString {

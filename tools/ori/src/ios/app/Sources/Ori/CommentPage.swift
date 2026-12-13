@@ -111,7 +111,6 @@ struct CommentPage: View {
                 .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 if let body = comment.body.trimmed {
                     MarkdownBody(body)
-                        .textSelection(.enabled)
                 }
             }
             .padding(.horizontal, 20)

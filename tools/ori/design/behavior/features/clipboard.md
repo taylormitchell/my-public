@@ -45,6 +45,8 @@ A source that no longer exists, including a cut entry deleted permanently, is sk
 
 **CLP-12 File lines.** On file line rows, Copy, Cut, and Paste work on lines as text (FIL-04). Pasting entry references into a file is unavailable.
 
+**CLP-13 Selected text copies itself.** Rendered text can be selected and copied as in any document: a file's preview, Show as content, a comment, a decision's context and prose, and their tables (FIL-10). Copy takes the text as it reads, without Markdown's hidden markers. While text is selected, the platform's copy key copies it; with none selected, the key runs Copy on its targets (INT-06).
+
 A paste that partly fails reports which items were created (ASY-08).
 
 ## Client profiles

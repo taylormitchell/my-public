@@ -27,11 +27,7 @@ fn covers(spans: &[Span], text: &str, part: &str, test: impl Fn(&Span) -> bool) 
 /// Clicks byte `at` of the editor or text `key`, with `mods` held, by finding the point that hit-tests to it: along its line
 /// in an editor, and over the whole text in a preview, which has no lines to ask for.
 fn click_byte(run: &mut Run, key: &str, at: usize, mods: rune::Mods) -> bool {
-    let (left, rows): (f32, Vec<f32>) = match run.rt.text_line(&key, at) {
-        Some(line) => (line.rect[0], vec![line.rect[1] + line.rect[3] / 2.0]),
-        None => { let rect = run.rect(key.rsplit('/').next().unwrap_or(key)); (rect[0], (0..(rect[3] / 2.0) as usize).map(|dy| rect[1] + 1.0 + dy as f32 * 2.0).collect()) }
-    };
-    let Some((x, y)) = rows.iter().find_map(|y| (0..600).map(|dx| left + dx as f32).find(|x| run.rt.text_offset_at(&key, *x, *y) == Some(at + 1)).map(|x| (x, *y))) else { return false };
+    let Some((x, y)) = point_at(run, key, at + 1) else { return false };
     run.rt.physical_input(PhysicalInput::Modifiers(mods));
     run.rt.pointer_down(x - 2.0, y);
     run.rt.pointer_up(x - 2.0, y);
@@ -39,6 +35,34 @@ fn click_byte(run: &mut Run, key: &str, at: usize, mods: rune::Mods) -> bool {
     run.rt.physical_input(PhysicalInput::Modifiers(NONE));
     run.settle();
     true
+}
+
+/// The first point in the editor or text `key` that hit-tests to byte `at`.
+fn point_at(run: &Run, key: &str, at: usize) -> Option<(f32, f32)> {
+    let (left, rows): (f32, Vec<f32>) = match run.rt.text_line(&key, at) {
+        Some(line) => (line.rect[0], vec![line.rect[1] + line.rect[3] / 2.0]),
+        None => { let rect = run.rect(key.rsplit('/').next().unwrap_or(key)); (rect[0], (0..(rect[3] / 2.0) as usize).map(|dy| rect[1] + 1.0 + dy as f32 * 2.0).collect()) }
+    };
+    rows.iter().find_map(|y| (0..600).map(|dx| left + dx as f32).find(|x| run.rt.text_offset_at(&key, *x, *y) == Some(at)).map(|x| (x, *y)))
+}
+
+/// Drags across the text `key` from byte `from` to byte `to`, as a person selecting it does, then presses Cmd-C and returns
+/// what the clipboard holds.
+fn drag_copy(run: &mut Run, key: &str, from: usize, to: usize) -> Option<String> {
+    let ((x0, y0), (x1, y1)) = (point_at(run, key, from)?, point_at(run, key, to)?);
+    let clipboard = rune::clipboard::memory();
+    run.rt.use_clipboard(&clipboard);
+    run.rt.pointer_down(x0, y0);
+    run.rt.frame(1.0 / 60.0);
+    for step in 1..=8 {
+        let t = step as f32 / 8.0;
+        run.rt.pointer_move(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+        run.rt.frame(1.0 / 60.0);
+    }
+    run.rt.pointer_up(x1, y1);
+    run.settle();
+    run.press("Cmd-C", Key::Command('c'), CMD);
+    clipboard.text().map(|text| text.to_string())
 }
 
 fn open(run: &mut Run, path: &str) {
@@ -101,6 +125,9 @@ fn markdown() {
     click_byte(&mut run, &content, task, NONE);
     let saved = std::fs::read_to_string(format!("{root}/{}", note_path())).unwrap_or_default();
     run.check("a Markdown file opens as a preview with Edit in the toolbar, and its task boxes do not change", run.rt.state.tab().previews_file() && run.rt.find("file-mode").is_some() && !editor_focused(&run) && saved == NOTE, format!("{saved:?}"));
+    let some = NOTE.find("Some").unwrap();
+    let copied = drag_copy(&mut run, &content, some, NOTE.find(" and").unwrap());
+    run.check("a drag across the preview's text selects it and Cmd-C copies it", copied.as_deref() == Some("Some bold"), format!("{copied:?}"));
     run.press("Cmd-E", Key::Command('e'), CMD);
     run.check("Cmd-E opens the editor, focused", !run.rt.state.tab().previews_file() && editor_focused(&run), String::new());
     let edited = self::spans(&run);
@@ -120,6 +147,19 @@ fn markdown() {
     run.check("in the editor a plain click on a link places the caret and stays", clicked && run.rt.state.tab().spec.path == note_path(), run.rt.state.tab().spec.path.clone());
     let clicked = click_byte(&mut run, &content, link, CMD);
     run.check("Cmd-click on a file's item link opens its target", clicked && run.rt.state.tab().spec.path == format!("{PAGE}/buy-groceries"), run.rt.state.tab().spec.path.clone());
+
+    client.call("/display/set", json!({ "paths": [note_path()], "display": "content" })).unwrap();
+    open(&mut run, PAGE);
+    run.rt.update(|s, _| s.tab_mut().reload());
+    run.settle();
+    let row = run.rt.state.tab().lines.iter().position(|line| line.row.path == note_path());
+    let uid = row.map(|i| run.rt.state.tab().lines[i].uid).unwrap_or_default();
+    let copied = drag_copy(&mut run, &format!("shown:{uid}"), some, NOTE.find(" and").unwrap());
+    run.check("a file shown as content selects and copies its text, over the rows' Copy", copied.as_deref() == Some("Some bold") && run.rt.state.tab().spec.path == PAGE, format!("{copied:?}"));
+    run.rt.update(move |s, tx| { tx.clear_text_selection(); s.tab_mut().cursor = row; });
+    run.press("Cmd-C", Key::Command('c'), CMD);
+    let status = format!("{:?}", run.rt.state.tab().status);
+    run.check("with no text selected, Cmd-C copies the cursor's row", status.contains("Copied"), status);
 
     let big: String = (0..2000).map(|n| match n % 10 {
         0 => format!("## Section {n}\n"),

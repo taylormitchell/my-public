@@ -19,6 +19,24 @@ pub struct Styled {
     pub fills: Vec<LineFill>,
 }
 
+impl Styled {
+    /// `shown`, the selectable text `text` drawn with these spans, copying a selection as it reads: without the markers a
+    /// preview hides or draws clear.
+    pub fn copies_rendered(&self, shown: rune::El, text: &str) -> rune::El {
+        let hidden: Vec<(usize, usize)> = self.spans.iter().filter(|span| span.size == Some(0.01) || span.color == Some(rune::Color::TRANSPARENT))
+            .map(|span| (span.start as usize, span.end as usize)).collect();
+        if hidden.is_empty() { return shown; }
+        let text = text.to_owned();
+        shown.selection_copy(move |selection| {
+            let [selected] = selection.texts() else { return None };
+            let range = selected.range();
+            let copied: String = text.get(range.clone())?.char_indices().map(|(i, c)| (range.start + i, c))
+                .filter(|(at, _)| !hidden.iter().any(|(start, end)| (start..end).contains(&at))).map(|(_, c)| c).collect();
+            Some(copied)
+        })
+    }
+}
+
 /// What a press on styled text lands on.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Hit {

@@ -998,6 +998,8 @@ pub fn split_key(path: &[usize]) -> String { format!("split:{}", path.iter().map
 pub fn window_keys(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
     tx.instant();
     let m = ev.mods;
+    // Selected text (a preview, a comment, a decision) copies itself, as in any document; Copy takes the rows only without it.
+    if ev.key == Key::Command('c') && m.cmd && !m.shift && !m.alt && tx.text_selection().is_some() { return false; }
     match crate::keys::chord(ev) {
         Some("command.open") => { s.toggle_palette(); return true; }
         Some("file.toggle-preview") if s.palette.is_none() && let Some(id) = s.active_id() => { s.act(id, |tab| tab.toggle_preview()); return true; }
