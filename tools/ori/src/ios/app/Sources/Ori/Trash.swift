@@ -115,7 +115,7 @@ struct OriTrashView: View {
         } message: {
             Text("This cannot be undone. Folders, todos, and queries include everything inside them.")
         }
-        .refreshable { await load() }
+        .syncRefreshable { await load() }
         .task { await load() }
         .banner()
     }

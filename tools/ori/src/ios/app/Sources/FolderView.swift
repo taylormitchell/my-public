@@ -22,7 +22,7 @@ struct FolderView: View {
         .navigationTitle(url.lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query)
-        .refreshable { await workspace.sync("pull") }
+        .syncRefreshable { load() }
         .overlay {
             if entries.isEmpty { EmptyFolder(status: workspace.status) }
         }

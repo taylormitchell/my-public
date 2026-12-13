@@ -52,7 +52,7 @@ struct OriFileView: View {
             }
             .task { await store.open(path) }
             .task { await load() }
-            .refreshable { await load() }
+            .syncRefreshable { await load() }
             .onAppear { OriRecents.note(path) }
             .banner()
     }

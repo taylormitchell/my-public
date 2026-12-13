@@ -62,7 +62,7 @@ struct OriSectionView: View {
         .textEditAlert()
         .selectionChrome(selection, page: page)
         .environmentObject(selection)
-        .refreshable { await store.refresh() }
+        .syncRefreshable { await store.refresh() }
         .task { await store.open(page) }
         .onAppear { store.show(page) }
         .onDisappear { store.hide(page) }

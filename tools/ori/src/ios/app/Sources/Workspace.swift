@@ -174,7 +174,7 @@ final class Workspace: ObservableObject {
             syncStarted = Date()
             let journaled = scanning || !Self.scanFailed.withLock { $0 }
             Fresh.mark("sync start scan=\(scanning)")
-            let stall = Self.stall()
+            let stall = Self.stall(for: cause)
             let call = Task.detached(priority: .userInitiated) { () -> SyncCall in
                 let before = Self.latestCursor()
                 let reply = Self.request(scan: scanning, stall: stall).map(Self.call) ?? ["error": Self.notSetUp]
@@ -251,12 +251,13 @@ final class Workspace: ObservableObject {
         }
     }
 
-    /// `-oriSyncStall <seconds>` in the simulator holds the launch's first sync that long, as a frozen request would, to see the watchdog cancel it.
+    /// `-oriSyncStall <seconds>` in the simulator holds the launch's first sync that long, as a frozen request would, to see the watchdog cancel it; with `-oriSyncStallOn <trigger>` it holds the first sync started by that trigger instead, such as `pull`.
     private static var stalled = false
-    private static func stall() -> Int? {
+    private static func stall(for triggers: [String]) -> Int? {
         #if targetEnvironment(simulator)
         let seconds = UserDefaults.standard.integer(forKey: "oriSyncStall")
         guard seconds > 0, !stalled else { return nil }
+        if let on = UserDefaults.standard.string(forKey: "oriSyncStallOn"), !triggers.contains(on) { return nil }
         stalled = true
         return seconds
         #else

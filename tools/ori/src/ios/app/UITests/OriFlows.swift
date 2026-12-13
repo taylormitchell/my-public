@@ -191,6 +191,20 @@ final class OriFlows: XCTestCase {
         XCTAssertTrue(app.buttons[title].waitForNonExistence(timeout: 90))
     }
 
+    /// Pulling a page down syncs (WSP-12): the pull's sync is held for 10 s by `-oriSyncStall`, the pull stays open until it ends, and "Syncing…" is gone after. XCUITest cannot look while the pull is open: it waits for the app to idle.
+    func testPullToRefreshSyncs() throws {
+        app = XCUIApplication()
+        app.launchArguments = ["-oriSyncStall", "10", "-oriSyncStallOn", "pull"] + OriService.launchArguments
+        app.launch()
+        XCTAssertTrue(app.staticTexts["today"].waitForExistence(timeout: 20))
+        let list = app.collectionViews.firstMatch
+        let started = Date()
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).press(forDuration: 0.1, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        XCTAssertGreaterThan(Date().timeIntervalSince(started), 9, "the pull did not wait for a sync it started")
+        XCTAssertFalse(app.descendants(matching: .any)["pull-syncing"].exists, "Syncing… stayed after the sync")
+        XCTAssertTrue(app.staticTexts["today"].exists)
+    }
+
     func testGroupedQueryAndError() throws {
         launch(open: "views/created")
         XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 60))

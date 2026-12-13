@@ -240,7 +240,7 @@ struct OriGridView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
-        .refreshable { await store.refresh() }
+        .syncRefreshable { await store.refresh() }
         .background(options.layout == .cards ? Color(.systemGroupedBackground) : Color(.systemBackground))
         .accessibilityIdentifier("grid-\(options.layout.rawValue)")
     }

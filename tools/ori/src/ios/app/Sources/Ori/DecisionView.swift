@@ -123,7 +123,7 @@ struct DecisionView: View {
         }
         .task { await store.open(path) }
         .task { await load() }
-        .refreshable { await load() }
+        .syncRefreshable { await load() }
         .onAppear { OriRecents.note(path) }
         .onReceive(NotificationCenter.default.publisher(for: .oriIndexCaughtUp)) { _ in Task { await load() } }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboard = true }

@@ -317,7 +317,7 @@ struct HomeView: View {
             }
         }
         .searchBar(page: nil, plus: true, fromHome: true, hidden: editMode.isEditing)
-        .refreshable { await store.loadHome() }
+        .syncRefreshable { await store.loadHome() }
         .task { await store.loadHome() }
         .task(id: scenePhase) {
             while !Task.isCancelled {

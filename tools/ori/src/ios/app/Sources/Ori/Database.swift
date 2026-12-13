@@ -72,7 +72,7 @@ struct OriDatabaseView: View {
         }
         .task { await loadTables() }
         .task(id: selected) { await preview() }
-        .refreshable { await loadTables(); await preview() }
+        .syncRefreshable { await loadTables(); await preview() }
     }
 
     @ViewBuilder private func grid(_ shown: Result<OriAPI.SQLResult, OriError>?) -> some View {

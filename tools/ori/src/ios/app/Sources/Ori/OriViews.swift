@@ -59,7 +59,7 @@ struct OriPageView: View {
         .textEditAlert()
         .selectionChrome(selection, page: path)
         .environmentObject(selection)
-        .refreshable { await store.refresh() }
+        .syncRefreshable { await store.refresh() }
         .task { await store.open(path) }
         .onAppear { store.show(path); OriRecents.note(path) }
         .onDisappear { store.hide(path) }
@@ -398,6 +398,43 @@ struct GlyphControl: View {
 extension View {
     /// A dismissible notice at the bottom of a screen for a failure that did not stop the page (ASY-02).
     func banner() -> some View { modifier(BannerModifier()) }
+}
+
+extension View {
+    /// Pull to refresh on every Ori page (WSP-12): a pull sync, then `reload`, with the spinner held and "Syncing…" shown until the sync ends, and a failure as a banner.
+    func syncRefreshable(reload: @escaping () async -> Void) -> some View { modifier(SyncRefreshModifier(reload: reload)) }
+}
+
+private struct SyncRefreshModifier: ViewModifier {
+    @EnvironmentObject private var workspace: Workspace
+    @EnvironmentObject private var store: OriStore
+    @State private var syncing = false
+    let reload: () async -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .refreshable {
+                syncing = true
+                await workspace.sync("pull")
+                await reload()
+                syncing = false
+                if let failure = workspace.status.failure { store.banner = "Couldn't sync: \(failure)" }
+            }
+            .overlay(alignment: .top) {
+                if syncing {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text("Syncing…").font(.footnote)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.bar, in: Capsule())
+                    .padding(.top, 8)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("pull-syncing")
+                }
+            }
+    }
 }
 
 private struct BannerModifier: ViewModifier {
