@@ -286,3 +286,70 @@ test("Delete is instant and reversible, and Trash can restore or permanently del
   await page.getByRole("dialog", { name: "Delete permanently" }).getByRole("button", { name: "Delete permanently" }).tap();
   await poll(async () => (await api.trash.list(options)).entries.some((entry) => entry.originalPath === trashed)).toBe(false);
 });
+
+test("dd, Remove and Delete take a row that lives elsewhere off the page, never its item", async ({ page }) => {
+  const dir = await newFolder("membership");
+  const source = await api.directory.create({ parentPath: dir.path, title: "source", position: "end" }, options);
+  const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
+  const due = await api.todo.create({ parentPath: source.path, title: "Due chore", position: "end" }, options);
+  await api.todo.update({ path: due.path, patch: { schedule: { from: yesterday, by: yesterday } } }, options);
+  const other = await api.todo.create({ parentPath: source.path, title: "Other due chore", position: "end" }, options);
+  await api.todo.update({ path: other.path, patch: { schedule: { from: yesterday, by: yesterday } } }, options);
+  const old = await api.todo.create({ parentPath: source.path, title: "Old chore", position: "end" }, options);
+  const sub = await api.todo.create({ parentPath: old.path, title: "Sub chore", position: "end" }, options);
+  const today = await api.query.create({ parentPath: dir.path, title: "today", fields: { query: `type:todo directory:${source.path} due<=today -status:done` }, position: "end" }, options);
+  const recent = await api.query.create({ parentPath: dir.path, title: "recent", fields: { query: `type:todo directory:${source.path} -status:done` }, position: "end" }, options);
+  const links = await api.directory.create({ parentPath: dir.path, title: "links", position: "end" }, options);
+  await api.symlink.create({ parentPath: links.path, targetPath: old.path, name: "old", position: "end" }, options);
+  const live = page.locator('.visually-hidden[role="status"]');
+  const row = (text: string) => page.locator(".row[data-row-key]").filter({ has: page.getByText(text, { exact: true }) });
+  const focus = async (text: string) => {
+    await expect(row(text)).toBeVisible();
+    await row(text).evaluate((element: HTMLElement) => { element.tabIndex = 0; element.focus(); });
+    await expect(row(text)).toBeFocused();
+  };
+  const lives = async () => paths(source.path);
+  const by = async (path: string) => (await api.todo.get({ path }, options)).schedule?.by;
+
+  await page.goto(addressUrl(today.path));
+  await focus("Due chore");
+  await page.keyboard.press("d");
+  await page.keyboard.press("d");
+  await poll(() => by(due.path)).not.toBe(yesterday);
+  await expect(live).toContainText("Paste places a link");
+  expect(await lives()).toEqual(expect.arrayContaining([due.path, other.path, old.path]));
+  await focus("Other due chore");
+  await page.keyboard.press("ControlOrMeta+Backspace");
+  await poll(() => by(other.path)).not.toBe(yesterday);
+  expect(await lives()).toEqual(expect.arrayContaining([due.path, other.path, old.path]));
+
+  await page.goto(addressUrl(recent.path));
+  await expect(live).toContainText("Opened");
+  const refusals = [["remove", ["Backspace"]], ["cut", ["d", "d"]], ["delete", ["ControlOrMeta+Backspace"]]] as const;
+  for (const [verb, keys] of refusals) {
+    await focus("Old chore");
+    for (const key of keys) await page.keyboard.press(key);
+    await expect(live).toContainText(`Can't ${verb} Old chore here`);
+    await expect(row("Old chore")).toBeVisible();
+  }
+  await focus("Old chore");
+  await page.keyboard.press("ArrowRight");
+  for (const [verb, keys] of refusals) {
+    await focus("Sub chore");
+    for (const key of keys) await page.keyboard.press(key);
+    await expect(live).toContainText(`Can't ${verb} Sub chore here`);
+  }
+  expect(await lives()).toEqual(expect.arrayContaining([due.path, other.path, old.path]));
+  expect(await paths(old.path)).toContain(sub.path);
+
+  await page.goto(addressUrl(links.path));
+  await focus("Old chore");
+  await page.keyboard.press("ControlOrMeta+Backspace");
+  await poll(() => paths(links.path)).toEqual([]);
+  expect(await lives()).toContain(old.path);
+
+  await page.goto(addressUrl(source.path));
+  await focus("Old chore");
+  await page.keyboard.press("ControlOrMeta+Backspace");
+  await poll(lives).not.toContain(old.path);
+});

@@ -64,6 +64,8 @@ struct RowCommands: Decodable {
     let commands: [CommandInfo]
     let phone: PhoneCommands?
     let remove: RemovePlan?
+    /// What Delete and Cut do: Remove's plan, except that a link placed here loses only the link.
+    let delete: RemovePlan?
 
     func info(_ id: String) -> CommandInfo? { commands.first { $0.id == id } }
     func isAvailable(_ id: String) -> Bool { info(id)?.available ?? false }
@@ -293,23 +295,21 @@ struct CommandRunner {
 
     /// Remove (ORG-04): each row's reason for being on the page is undone as `ori-view` planned it, in one undo step, and the notice names what happened.
     private func remove(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {
-        guard let plan = commands(targets)?.remove else { return finish() }
+        removeRows(commands(targets)?.remove, failure: "Could not remove", finish)
+    }
+
+    /// Delete (ORG-04): a row that lives here goes to the trash, a link alone; a query match leaves the page as Remove takes it, its item untouched.
+    private func delete(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {
+        removeRows(commands(targets)?.delete, failure: "Could not delete", finish)
+    }
+
+    private func removeRows(_ plan: RemovePlan?, failure: String, _ finish: @escaping () -> Void) {
+        guard let plan else { return finish() }
         let hidden = plan.rows.compactMap { $0.delete ?? $0.unmatch?.path }
-        attempt("Could not remove", predicting: ["kind": "remove", "paths": hidden], finish) {
+        attempt(failure, predicting: ["kind": "remove", "paths": hidden], finish) {
             let message = try await store.api.viewRemove(plan.rows)
             let history = store.history
             Notices.shared.show(message, action: "Undo") { await history.undo() }
-        }
-    }
-
-    /// Deletes to the trash and offers Undo, the history's step for it (ORG-04, UND-05). A link is deleted alone.
-    private func delete(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {
-        let name = targets.count == 1 ? "“\(targets[0].label)”" : "\(targets.count) items"
-        let links = targets.allSatisfy { $0.symlink || $0.kind == .link }
-        attempt("Could not delete", predicting: ["kind": "remove", "paths": targets.map(\.entryPath)], finish) {
-            _ = try await store.api.remove(targets.map(\.entryPath))
-            let history = store.history
-            Notices.shared.show(links ? "Deleted link to \(name)" : "Deleted \(name)", action: "Undo") { await history.undo() }
         }
     }
 

@@ -25,7 +25,7 @@ import { EXPAND_MAX_LAYERS, EXPAND_MAX_ROWS, LAYER_COUNTS, type LayerCount } fro
 import { pageGroup } from "./view";
 import { arrange, viewRows as placementRows, type Structure } from "./view";
 import { entryRowKey, selectionRowsOf, type PlacedRow } from "./rows";
-import { creationInsertion, draftRule, fieldBlock, itemState, rowCommands, type CommandAnswer, type CommandsClient, type CreationInsertion, type RowCommands } from "./view";
+import { creationInsertion, draftRule, fieldBlock, itemState, rowCommands, type CommandAnswer, type CommandsClient, type CreationInsertion, type RemovePlan, type RowCommands } from "./view";
 import { commentDirectoryPath } from "../shared/storage-paths";
 import { getStatusCategory, } from "../shared/todo";
 
@@ -436,15 +436,18 @@ function topLevel(paths: string[]): string[] {
   return unique.filter((path) => !unique.some((candidate) => candidate !== path && path.startsWith(`${candidate}/`)));
 }
 
-/** The placements Cut takes, and Delete too, which also takes a result's item and the opened comment: entries and text items in a host (ORG-04). */
-function entryPaths(context: ActionContext): string[] | null {
-  const paths = context.targets.map((target) => {
-    if (target.kind === "text-item") return target.entryPath || null;
-    if (target.kind !== "item") return null;
-    if (target.directoryPath !== null) return target.entryPath || null;
-    return !isComment(target) || target.resultOf === undefined ? target.entryPath || null : null;
-  });
-  return paths.length && paths.every((path) => path !== null) ? topLevel(paths) : null;
+/** The captured targets for a removal plan, when every entry it deletes is one of them. */
+function capturedFor(context: ActionContext, rows: RemovePlan["rows"]): CapturedTarget[] | undefined {
+  const captured = placementTargets(context);
+  return rows.every((row) => !row.delete || captured.some((target) => target.path === row.delete)) ? captured : undefined;
+}
+
+/** Remove or Delete on rows by their plan, one undo step whose feedback names what happened (ORG-04). */
+async function removeRows(context: ActionContext, plan: RemovePlan): Promise<void> {
+  const result = await context.store.getState().removeRows(plan.rows, capturedFor(context, plan.rows));
+  const removed = result?.results.map((entry) => entry.path) ?? [];
+  context.ui.showRemoved(removed);
+  await leaveIfGone(context, removed, result?.records);
 }
 
 /** Once Delete or Cut took the opened item, or a folder it is in, the view leaves for where it lived (ORG-07). */
@@ -1400,17 +1403,14 @@ const ACTIONS = {
         if (await clearField(context, field) && text) copy(context, [{ kind: "text", text }], `Cut ${fieldTitle(field)}`);
         return;
       }
-      const paths = entryPaths(context)!;
-      const result = await context.store.getState().cutEntries(paths, placementTargets(context));
+      const plan = commandAnswers(context).delete!;
+      const result = await context.store.getState().cutRows(plan.rows, capturedFor(context, plan.rows));
       if (!result) return;
       const state = context.store.getState();
       if (state.clipboard) context.ui.setClipboard(state.clipboard);
-      const count = state.clipboard?.entries.filter((entry) => entry.kind === "cut-entry").length ?? result.results.length;
-      const failures = result.failures.map((failure) => `${failure.path}: ${failure.error}`);
-      state.setStatus(failures.length > 0
-        ? `Cut ${count} of ${paths.length} entries; ${failures.join("; ")}`
-        : `Cut ${count} ${count === 1 ? "entry" : "entries"}`);
-      await leaveIfGone(context, result.results.map((entry) => entry.path), result.records);
+      const removed = result.results.map((entry) => entry.path);
+      context.ui.showRemoved(removed);
+      await leaveIfGone(context, removed, result.records);
     },
   },
   "item.paste": pasteAction(cursorPlacement),
@@ -1452,29 +1452,11 @@ const ACTIONS = {
         await clearField(context, field);
         return;
       }
-      const plan = commandAnswers(context).remove!;
-      const deleted = plan.rows.flatMap((row) => row.delete ? [row.delete] : []);
-      const captured = placementTargets(context);
-      const targets = deleted.every((path) => captured.some((target) => target.path === path)) ? captured : undefined;
-      const result = await context.store.getState().removeRows(plan.rows, targets);
-      const removed = result?.results.map((entry) => entry.path) ?? [];
-      context.ui.showRemoved(removed);
-      await leaveIfGone(context, removed, result?.records);
+      await removeRows(context, commandAnswers(context).remove!);
     },
   },
   "item.delete": {
-    run: async (context) => {
-      const links = onlyLinks(context);
-      const title = context.targets.length === 1 ? shownText(context.targets[0]!) : null;
-      const result = await context.store.getState().removeEntries(entryPaths(context)!, "Remove", placementTargets(context));
-      const removed = result?.results.map((entry) => entry.path) ?? [];
-      if (result && result.failures.length === 0) {
-        const what = title !== null ? title : `${removed.length} ${links ? "links" : "items"}`;
-        context.store.getState().setStatus(links && title !== null ? `Deleted link to ${what}` : `Deleted ${what}`);
-      }
-      context.ui.showRemoved(removed);
-      await leaveIfGone(context, removed, result?.records);
-    },
+    run: (context) => removeRows(context, commandAnswers(context).delete!),
   },
   "item.show-as-content": displayAction("content"),
   "item.show-as-file": displayAction("file"),

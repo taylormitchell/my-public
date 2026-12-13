@@ -30441,6 +30441,14 @@
                     },
                     "minItems": 1
                   },
+                  "command": {
+                    "type": "string",
+                    "enum": [
+                      "Remove",
+                      "Cut"
+                    ],
+                    "default": "Remove"
+                  },
                   "targets": {
                     "type": "array",
                     "items": {

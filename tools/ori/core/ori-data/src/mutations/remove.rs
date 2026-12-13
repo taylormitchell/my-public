@@ -8,7 +8,8 @@ use crate::schedule;
 use ori_view::remove::{self, Effect, Outcome, Removal, Unmatch};
 
 impl Engine {
-    pub fn view_remove(&self, rows: &[Removal], targets: Option<&[CapturedTarget]>, clock: &Clock, lookup: &dyn ReferenceLookup) -> Result<Value> {
+    /// `command` is Remove, or Cut, whose trash records a later Paste moves back out (CLP-08).
+    pub fn view_remove(&self, rows: &[Removal], command: &str, targets: Option<&[CapturedTarget]>, clock: &Clock, lookup: &dyn ReferenceLookup) -> Result<Value> {
         let dates = query_clock(clock.as_of.as_deref(), clock.time_zone.as_deref())?;
         let clock = Clock { as_of: Some(clock.as_of.clone().map_or_else(|| dates.today().map(str::to_string), Ok)?), time_zone: clock.time_zone.clone() };
         let deleted: Vec<String> = rows.iter().filter_map(|row| row.delete.clone()).collect();
@@ -29,16 +30,13 @@ impl Engine {
                         outcome.effects.push(effect);
                         outcome.date = date;
                     }
-                    None if row.delete.is_none() => {
-                        self.remove(std::slice::from_ref(&found.path), "Remove", lookup)?;
-                        outcome.effects.push(Effect::DeleteItem);
-                    }
+                    None if row.delete.is_none() => return Err(invalid(format!("Nothing takes {} off {}; it is left in place", outcome.title, found.query))),
                     None => {}
                 }
             }
             outcomes.push(outcome);
         }
-        let removal = if deleted.is_empty() { crate::trash::Removal { results: vec![], records: vec![], failures: vec![] } } else { self.remove(&deleted, "Remove", lookup)? };
+        let removal = if deleted.is_empty() { crate::trash::Removal { results: vec![], records: vec![], failures: vec![] } } else { self.remove(&deleted, command, lookup)? };
         Ok(serde_json::json!({ "results": removal.results, "failures": removal.failures, "records": removal.records, "outcomes": outcomes, "message": remove::message(&outcomes) }))
     }
 

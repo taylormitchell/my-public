@@ -387,6 +387,8 @@ export type RowCommands = {
   unlisted: string[] | null;
   /** What Remove does to the targets; null where it cannot remove them or they are field rows. */
   remove: RemovePlan | null;
+  /** What Delete and Cut do to the targets: Remove's plan, except that a link placed here loses only the link; null where they cannot take them. */
+  delete: RemovePlan | null;
 };
 
 /**

@@ -61,7 +61,7 @@ pub struct Listed { pub label: String, pub hint: Option<String>, pub available: 
 
 /// `ori-view`'s answer for some targets: every command's evaluation, and the menu it composes for them.
 #[derive(Clone, Debug, Default)]
-pub struct Answer { pub commands: HashMap<String, Listed>, pub entries: Vec<Value>, pub title: Option<String>, pub unlisted: Vec<String>, pub remove: Value }
+pub struct Answer { pub commands: HashMap<String, Listed>, pub entries: Vec<Value>, pub title: Option<String>, pub unlisted: Vec<String>, pub remove: Value, pub delete: Value }
 
 impl Answer {
     fn parse(value: Value) -> Answer {
@@ -73,6 +73,7 @@ impl Answer {
             title: value["menu"]["title"].as_str().map(str::to_owned),
             unlisted: value["unlisted"].as_array().into_iter().flatten().filter_map(|id| id.as_str().map(str::to_owned)).collect(),
             remove: value["remove"].clone(),
+            delete: value["delete"].clone(),
         }
     }
 
@@ -416,9 +417,15 @@ impl Tab {
                 let picked: Vec<String> = lines.iter().filter(|i| self.lines[**i].row.todo().is_some_and(|todo| todo.done() != complete)).map(|i| self.lines[*i].id()).collect();
                 self.write("complete", move |worker| { let paths: Vec<String> = picked.iter().map(|name| worker.resolve(name)).collect(); worker.client.call("/todo/complete-many", json!({ "paths": paths, "completed": complete })) });
             }
-            "item.remove" if answer.remove["differs"] == true => {
+            "item.remove" | "item.delete" => {
+                if header { let path = self.spec.path.clone(); self.go_up(); self.write("remove", move |worker| worker.client.call("/remove", json!({ "paths": [path] }))); return; }
                 self.clear_selection();
-                let rows = answer.remove["rows"].clone();
+                let rows = if id == "item.remove" { answer.remove["rows"].clone() } else { answer.delete["rows"].clone() };
+                if rows.as_array().is_some_and(|rows| rows.iter().all(|row| row["unmatch"].is_null())) {
+                    if lines.len() == 1 { self.remove_line(lines[0]); return; }
+                    self.write("remove", move |worker| { let paths: Vec<String> = paths.iter().map(|name| worker.resolve(name)).collect(); worker.client.call("/remove", json!({ "paths": paths })) });
+                    return;
+                }
                 self.run("remove", move |worker| worker.client.call("/view/remove", json!({ "rows": rows })), |tab, removed, _| {
                     match removed {
                         Ok(removed) => tab.status = Status { text: removed["message"].as_str().unwrap_or_default().to_owned(), error: false },
@@ -426,12 +433,6 @@ impl Tab {
                     }
                     tab.reload();
                 });
-            }
-            "item.remove" | "item.delete" => {
-                if header { let path = self.spec.path.clone(); self.go_up(); self.write("remove", move |worker| worker.client.call("/remove", json!({ "paths": [path] }))); return; }
-                self.clear_selection();
-                if lines.len() == 1 { self.remove_line(lines[0]); return; }
-                self.write("remove", move |worker| { let paths: Vec<String> = paths.iter().map(|name| worker.resolve(name)).collect(); worker.client.call("/remove", json!({ "paths": paths })) });
             }
             "item.reorder-up" => if let Some(i) = first { self.place(i, "up") },
             "item.reorder-down" => if let Some(i) = first { self.place(i, "down") },
@@ -515,7 +516,7 @@ impl Tab {
             "todo.calendar.block" | "todo.calendar.link" => if let Some(path) = paths.first().cloned() { self.effects.push(Effect::Calendar { path, block: id == "todo.calendar.block" }) },
             "item.message-agent" => if let Some(item) = if header { Some(self.header.item.clone()) } else { first.and_then(|i| self.lines[i].row.item().cloned()) } { self.effects.push(Effect::Message(item)) },
             "item.copy" | "item.copy-links" | "item.copy-rendered" => self.copy_rows(targets, id),
-            "item.cut" => self.cut_rows(paths),
+            "item.cut" => self.cut_rows(answer.delete["rows"].clone()),
             "item.paste" | "item.paste-below" | "item.paste-above" | "item.paste-inside" | "item.paste-symlink-below" | "item.paste-symlink-above" | "item.paste-symlink-inside" => self.paste(targets, id),
             "trash.open" => self.open_trash(),
             "file.add" => { let parent = self.spec.path.clone(); self.effects.push(Effect::AddFiles(parent)) }

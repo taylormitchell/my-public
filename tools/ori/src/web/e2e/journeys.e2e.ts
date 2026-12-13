@@ -677,7 +677,7 @@ test.describe("selection", () => {
     await expect(bar).toContainText("4 selected");
     await expect(entryRow(page, result.path)).toHaveClass(/selected/);
     await expect(page.locator(".row-with-actions.selected")).toHaveCount(4);
-    await expect(bar.getByRole("button", { name: "Remove", exact: true })).toBeEnabled();
+    await expect(bar.getByRole("button", { name: "Remove", exact: true })).toBeDisabled();
 
     await bar.getByRole("button", { name: "More" }).click();
     await tapAction(page, "Move up", "Arrange");
@@ -744,7 +744,7 @@ test("a query shows its own entries with its results, keeps a manual order, and 
   const sheet = page.getByRole("dialog", { name: "Alpha result" });
   await sheet.getByRole("button", { name: "More", exact: true }).tap();
   await expect(sheet.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
-  await expect(sheet.getByRole("button", { name: "Cut", exact: true })).toHaveCount(1);
+  await expect(sheet.getByRole("button", { name: "Cut", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
 

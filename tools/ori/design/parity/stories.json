@@ -507,7 +507,7 @@
     },
     {
       "id": "query-dd-result",
-      "title": "A Today-like view: dd on a query result from another folder (Water the plants) cuts that todo itself, to trash with Undo (QRY-07, CLP-08)",
+      "title": "A Today-like view: dd on a query result from another folder (Water the plants) takes it off the page by Later and leaves the todo in its folder, with a link on the clipboard (QRY-07, CLP-08, ORI-212)",
       "page": "views/Today",
       "steps": [
         {

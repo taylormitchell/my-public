@@ -8,7 +8,7 @@ The Ori clipboard holds an ordered list of items in display order (INT-14). Each
 | --- | --- | --- |
 | Entry | Copy on an entry row, a query result row, or the opened item | A duplicate (CLP-07) |
 | Reference | Copy as link | A relative symlink for an item, a heading link for a heading (LNK-04) |
-| Cut entry | Cut | The entry itself, moved out of trash while it is still there from that Cut; otherwise a duplicate (CLP-08) |
+| Cut entry | Cut on a row that lives in the page's folder | The entry itself, moved out of trash while it is still there from that Cut; otherwise a duplicate (CLP-08) |
 | Text line | Copy text, value copies, and file line commands | One text per nonblank line |
 
 The clipboard is not part of the undo history (UND-03).
@@ -29,13 +29,13 @@ The clipboard is not part of the undo history (UND-03).
 
 **CLP-07 What duplicates are.** A duplicated folder, todo, or query includes everything inside it, and every duplicated todo, nested ones included, gets a new todo ID. A duplicated symlink is a new symlink to the same target, a link entry holds the same URI, a text is a new text with the same text (a blank text stays blank), and a reference is a new symlink or heading link to the same target. Duplicates keep the source's name, numbered when taken (NEW-09), and the feedback names any numbered name. Pasting a container into itself or its descendant is rejected with nothing created.
 
-**CLP-08 Cut moves.** Cut deletes its targets to trash exactly like Delete (ORG-04), at once as one undo step, and stores them as cut entries. Paste of a cut entry still in trash from that Cut moves it to the paste position with its identity intact (same texts, same todo IDs), rewrites references, and numbers its name if taken (NEW-09). Once it is out of trash, by a Paste, Undo, or Restore, later pastes duplicate it from where it now is. Cut and each Paste are separate undo steps (UND-04):
+**CLP-08 Cut moves.** Cut does to its targets exactly what Delete does (ORG-04), at once as one undo step. A row that lives in the page's folder goes to trash and is stored as a cut entry. A query match keeps its item where it is: Cut takes it off the page as Remove does and stores a reference to it, so Paste places a link (CLP-03); Cut is refused where Delete is. Paste of a cut entry still in trash from that Cut moves it to the paste position with its identity intact (same texts, same todo IDs), rewrites references, and numbers its name if taken (NEW-09). Once it is out of trash, by a Paste, Undo, or Restore, later pastes duplicate it from where it now is. Cut and each Paste are separate undo steps (UND-04):
 
 - Undo after the moving Paste returns the entries to trash in their cut state, so a later Paste moves them again.
 - A further Undo reverses the Cut (ORG-05); the clipboard then refers to the restored entries, so Paste duplicates them.
 - Redo reapplies the Cut, then the moving Paste.
 
-A source that no longer exists, including a cut entry deleted permanently, is skipped and named. Why: ORI-16, ORI-38.
+A source that no longer exists, including a cut entry deleted permanently, is skipped and named. Why: ORI-16, ORI-38, ORI-212.
 
 **CLP-09 External text wins when newer.** When the client can read the system clipboard and its text differs from the plain-text form of the Ori clipboard, Paste uses the system text, one text per nonblank line. Otherwise Paste uses the Ori clipboard.
 

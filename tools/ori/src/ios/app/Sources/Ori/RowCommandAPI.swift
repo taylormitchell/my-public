@@ -118,16 +118,20 @@ extension OriAPI {
         return (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) ?? NSNull()
     }
 
-    /// Cuts entries to the trash and answers what the clipboard keeps for them, each with its trash identity, so Paste brings it back (CLP-05).
-    func cut(_ paths: [String]) async throws -> [[String: Any]] {
-        let answer = try await raw("/remove", ["paths": paths, "command": "Cut"]) as? [String: Any] ?? [:]
+    /// Cut by `ori-view`'s Delete plan (CLP-08): entries go to the trash and the clipboard keeps each with its trash identity, so Paste brings it back;
+    /// a query match is taken off the page and the clipboard keeps a link to it. Answers the entries and the notice.
+    func cut(_ rows: [RemoveRow]) async throws -> ([[String: Any]], String) {
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(rows))
+        let answer = try await raw("/view/remove", ["rows": encoded, "command": "Cut", "asOf": Self.today, "timeZone": Self.timeZone]) as? [String: Any] ?? [:]
         let trashPaths = Dictionary(((answer["results"] as? [[String: Any]]) ?? []).compactMap { result in (result["path"] as? String).map { ($0, result["trashPath"] as? String ?? "") } }, uniquingKeysWith: { first, _ in first })
-        let entries: [[String: Any]] = ((answer["records"] as? [[String: Any]]) ?? []).compactMap { record in
-            guard let id = record["id"] as? String, let path = record["originalPath"] as? String else { return nil }
+        let records = (answer["records"] as? [[String: Any]]) ?? []
+        let entries: [[String: Any]] = rows.compactMap { row in
+            if let path = row.unmatch?.path { return ["kind": "entry", "path": path, "targetPath": path, "paste": "link"] }
+            guard let path = row.delete, let record = records.first(where: { $0["originalPath"] as? String == path }), let id = record["id"] as? String else { return nil }
             return ["kind": "cut-entry", "path": path, "trashPath": trashPaths[path] ?? "", "recordId": id]
         }
         if entries.isEmpty, let failure = (answer["failures"] as? [[String: Any]])?.first?["error"] as? String { throw OriError(message: failure) }
-        return entries
+        return (entries, answer["message"] as? String ?? "Cut")
     }
 
     /// Pastes the clipboard at a spot `ori-view` chose (PLC-02, CLP-06): cut entries come back from the trash, anything else is copied, or linked with `asLink`.

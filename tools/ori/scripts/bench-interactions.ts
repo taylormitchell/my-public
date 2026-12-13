@@ -105,7 +105,7 @@ try {
     assert.equal(state().queriesByPath["views/open-todos"]!.items.some((item) => item.path === todos[4]), false);
     await openAndRest(bench);
     await time("schedule today", () => state().scheduleTodos([todos[5]!], "today"));
-    await time("cut", () => state().cutEntries([textItems[5]!]));
+    await time("cut", () => state().cutRows([{ delete: textItems[5]! }]));
     const cutEntries = (state().clipboard?.entries ?? []).flatMap((entry) => entry.kind === "cut-entry" ? [entry] : []);
     await time("paste cut", () => state().pasteEntries({ directoryPath: `${bench}/other`, items: cutEntries, position: "end" }));
     await time("copy paste", () => state().pasteEntries({ directoryPath: `${bench}/other`, items: [{ kind: "entry", path: todos[6]!, paste: "copy" }], position: "end" }));
@@ -131,7 +131,7 @@ try {
       await state().open(item.path);
       assert.equal(state().contentByPath[item.path]?.body, "");
     });
-    await time("cut large folder", () => state().cutEntries(["todo/areas/home"]));
+    await time("cut large folder", () => state().cutRows([{ delete: "todo/areas/home" }]));
     assert.equal(existsSync(join(root, "todo/areas/home")), false);
     const cutFolder = (state().clipboard?.entries ?? []).flatMap((entry) => entry.kind === "cut-entry" ? [entry] : []);
     await time("paste large folder", () => state().pasteEntries({ directoryPath: "todo/areas", items: cutFolder, position: "end" }));

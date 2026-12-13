@@ -2002,6 +2002,7 @@ export class View extends HeyApiClient {
                 query: string;
             };
         }>;
+        command?: 'Remove' | 'Cut';
         targets?: Array<{
             path: string;
             entryKind: 'file' | 'directory' | 'symlink';
@@ -2014,6 +2015,7 @@ export class View extends HeyApiClient {
     }, options?: Options<never, ThrowOnError>) {
         const params = buildClientParams([parameters], [{ args: [
                     { in: 'body', key: 'rows' },
+                    { in: 'body', key: 'command' },
                     { in: 'body', key: 'targets' },
                     { in: 'body', key: 'asOf' },
                     { in: 'body', key: 'timeZone' }

@@ -272,9 +272,9 @@ pub fn item_phone_kind(item: &Value, symlink: bool) -> &'static str {
     if display_kind(item) == Some(DisplayKind::Image) { "image" } else { "file" }
 }
 
-/// Remove, and Delete beside it where it does something else: on a query match that Remove changes instead of deleting.
+/// Remove, and Delete beside it where it does something else, such as on a link whose target Remove also takes off the page.
 fn removing(make: &Make) -> Vec<Entry> {
-    let differs = crate::commands::removals(make.cx).is_some_and(|removals| removals.iter().any(|(_, effects)| effects.iter().any(|effect| !effect.deletes())));
+    let differs = crate::commands::delete_differs(make.cx);
     make.act(if differs { &["item.remove", "item.delete"] } else { &["item.remove"] })
 }
 

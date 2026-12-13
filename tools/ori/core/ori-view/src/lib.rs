@@ -83,7 +83,7 @@ impl View {
         let options = parse_options(options)?;
         let mut rows = rows::build_scoped(&self.store, &options);
         chips::attach(&self.store, &options.today, &mut rows);
-        remove::attach(&self.store, &mut rows);
+        remove::attach(&self.store, &options.path, &mut rows);
         to_json(&Page { rows })
     }
 

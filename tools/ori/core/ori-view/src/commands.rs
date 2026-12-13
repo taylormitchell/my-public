@@ -604,20 +604,6 @@ fn every(cx: &Cx, check: impl Fn(&Target) -> bool) -> bool {
     !cx.targets.is_empty() && cx.targets.iter().all(check)
 }
 
-/// The placements Cut takes, and Delete too, which also takes a result's item and the opened comment (ORG-04).
-fn entry_paths(cx: &Cx) -> bool {
-    every(cx, |target| {
-        if let Some(text) = target.text_view() {
-            return !text.entry_path.is_empty();
-        }
-        let Some(view) = target.item_view() else { return false };
-        if view.directory_path.is_some() {
-            return !view.entry_path.is_empty();
-        }
-        (!Cx::is_comment(target) || view.result_of.is_none()) && !view.entry_path.is_empty()
-    })
-}
-
 fn moved_paths(cx: &Cx) -> bool {
     every(cx, |target| Cx::placed_path(target).is_some())
 }
@@ -642,23 +628,35 @@ fn only_links(cx: &Cx) -> bool {
     every(cx, |target| target.item_view().is_some_and(|view| is_symlink(target) || item_type(view.value) == "link"))
 }
 
-/// What Remove does to each target, in order (`remove::of_row`); None unless every target can go.
-pub(crate) fn removals(cx: &Cx) -> Option<Vec<(Removal, Vec<Effect>)>> {
-    if cx.targets.is_empty() {
+/// What Remove, or Delete and Cut, do to each target, in order (`remove::of_row`); None unless every target can go.
+pub(crate) fn removals(cx: &Cx, command: remove::Command) -> Option<Vec<(Removal, Vec<Effect>)>> {
+    if cx.targets.is_empty() || cx.any_field() {
         return None;
     }
-    cx.targets.iter().map(|target| remove::of_row(cx.store, &target.row)).collect()
+    cx.targets.iter().map(|target| remove::of_row(cx.store, &target.row, cx.current(), command)).collect()
+}
+
+/// Whether Delete does something other than Remove on the targets, so menus offer it beside Remove.
+pub(crate) fn delete_differs(cx: &Cx) -> bool {
+    let effects = |command| removals(cx, command).map(|removals| removals.into_iter().map(|(_, effects)| effects).collect::<Vec<_>>());
+    effects(remove::Command::Delete).is_some_and(|deleted| effects(remove::Command::Remove).is_some_and(|removed| removed != deleted))
+}
+
+/// Why Remove, Delete or Cut can't take the targets: the first that is on the page only through a query or another row.
+fn refusal(cx: &Cx, id: &str) -> String {
+    let verb = nm(id).to_lowercase();
+    cx.targets.iter().find_map(|target| remove::refusal(&target.row, cx.current(), &verb)).unwrap_or_else(|| format!("{} is unavailable here", nm(id)))
 }
 
 /// The plan a client sends to `/view/remove`, with the effect each row gets for its swipe button.
-fn removal_plan(removals: &[(Removal, Vec<Effect>)]) -> Value {
+fn removal_plan(removals: &[(Removal, Vec<Effect>)], differs: bool) -> Value {
     let rows: Vec<&Removal> = removals.iter().map(|(removal, _)| removal).collect();
     let effects: Vec<&Vec<Effect>> = removals.iter().map(|(_, effects)| effects).collect();
     let short = match removals {
-        [(_, effects)] => remove::Swipe::of(effects).short,
+        [(_, effects)] => remove::Swipe::of(effects, None).short,
         _ => "Remove".into(),
     };
-    serde_json::json!({ "rows": rows, "effects": effects, "short": short, "deletes": effects.iter().flat_map(|effects| effects.iter()).any(|effect| effect.deletes()), "differs": effects.iter().any(|effects| effects.iter().any(|effect| !effect.deletes())) })
+    serde_json::json!({ "rows": rows, "effects": effects, "short": short, "deletes": effects.iter().flat_map(|effects| effects.iter()).any(|effect| effect.deletes()), "differs": differs })
 }
 
 /// What a text item shows: its text without a heading's marks.
@@ -1255,8 +1253,8 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         "item.copy-links" => Rule::when(every(cx, referenced)),
         "item.cut" => {
             let field = cx.field();
-            Rule::when(match &field { Some(field) => can_clear(field), None => entry_paths(cx) })
-                .reason(match &field { Some(field) => unclearable(field), None => format!("{} is unavailable here", nm(id)) })
+            Rule::when(match &field { Some(field) => can_clear(field), None => removals(cx, remove::Command::Delete).is_some() })
+                .reason(match &field { Some(field) => unclearable(field), None => refusal(cx, id) })
         }
         "item.paste" => paste_rule(cx, cursor_placement(cx), false),
         "item.paste-below" => paste_rule(cx, beside_placement(cx, true, false), false),
@@ -1275,20 +1273,23 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         }
         "item.remove" => match cx.field() {
             Some(field) => Rule::when(can_clear(&field)).label(if field.value.is_some() { "Remove" } else { "Clear" }).reason(unclearable(&field)),
-            None => match removals(cx) {
+            None => match removals(cx, remove::Command::Remove) {
                 Some(removals) => {
                     let effects: Vec<Vec<Effect>> = removals.iter().map(|(_, effects)| effects.clone()).collect();
                     let deletes = effects.iter().flatten().any(|effect| effect.deletes());
                     Rule::when(true).label(remove::label(&effects)).destructive(deletes).icon(if deletes { "trash" } else { "close" })
                 }
-                None => Rule::when(false).label(nm(id)).reason(format!("{} is unavailable here", nm(id))),
+                None => Rule::when(false).label(nm(id)).reason(refusal(cx, id)),
             },
         },
-        "item.delete" => {
-            let name = if only_links(cx) { "Delete link".to_string() } else { nm(id) };
-            let label = if cx.targets.len() > 1 { format!("{name} {} selected", cx.targets.len()) } else { name };
-            Rule::when(!cx.any_field() && entry_paths(cx)).label(label).reason(format!("{} is unavailable here", nm(id)))
-        }
+        "item.delete" => match removals(cx, remove::Command::Delete) {
+            Some(removals) if removals.iter().all(|(_, effects)| effects.iter().all(|effect| effect.deletes())) => {
+                let name = if only_links(cx) { "Delete link".to_string() } else { nm(id) };
+                Rule::when(true).label(if cx.targets.len() > 1 { format!("{name} {} selected", cx.targets.len()) } else { name })
+            }
+            Some(removals) => Rule::when(true).label(remove::label(&removals.into_iter().map(|(_, effects)| effects).collect::<Vec<_>>())).destructive(false).icon("close"),
+            None => Rule::when(false).reason(refusal(cx, id)),
+        },
         "item.show-as-content" => display_rule(cx, "content"),
         "item.show-as-file" => display_rule(cx, "file"),
         "view.markdown-display" => Rule::when(markdown_display(cx).is_some()).label(nm_opp(id, markdown_display(cx) == Some("content"))),
@@ -1548,6 +1549,8 @@ pub fn run(store: &Store, built: &Built, key: &str, options: Options, request: &
     let evals = all(&cx);
     let menu = crate::menu::build(&cx, &evals, request.selection);
     let commands: Vec<Listed> = evals.iter().map(|(id, eval)| Listed { id, label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, available: eval.available, reason: eval.reason.clone(), icon: eval.icon.clone(), destructive: eval.destructive }).collect();
-    let remove = if cx.any_field() { None } else { removals(&cx) }.map(|removals| removal_plan(&removals));
-    to_json(&serde_json::json!({ "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()), "remove": remove }))
+    let differs = delete_differs(&cx);
+    let remove = removals(&cx, remove::Command::Remove).map(|removals| removal_plan(&removals, differs));
+    let delete = removals(&cx, remove::Command::Delete).map(|removals| removal_plan(&removals, differs));
+    to_json(&serde_json::json!({ "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()), "remove": remove, "delete": delete }))
 }

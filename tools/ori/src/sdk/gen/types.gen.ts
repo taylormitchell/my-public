@@ -6535,6 +6535,7 @@ export type OriViewRemoveData = {
                 query: string;
             };
         }>;
+        command?: 'Remove' | 'Cut';
         targets?: Array<{
             path: string;
             entryKind: 'file' | 'directory' | 'symlink';

@@ -51,7 +51,7 @@ import type {
   TodoDetailField,
 } from "./types";
 import { actingClock } from "./types";
-import { remapClipboard, type OriClipboard } from "./clipboard";
+import { remapClipboard, type OriClipboard, type OriClipboardEntry } from "./clipboard";
 import {
   apiResponseFields,
   historyResultMessage,
@@ -280,8 +280,9 @@ export interface OriStoreState {
   setTodosCompleted(paths: string[], completed: boolean): Promise<boolean>;
   removeEntries(paths: string[], command?: "Remove" | "Cut", targets?: CapturedTarget[]): Promise<OriRemoveResponse | null>;
   /** Remove on rows (ORG-04): `rows` are what `ori-view`'s plan says each row's Remove does; one undo step, and the feedback names what happened. */
-  removeRows(rows: RemovePlan["rows"], targets?: CapturedTarget[]): Promise<OriViewRemoveResponse | null>;
-  cutEntries(paths: string[], targets?: CapturedTarget[]): Promise<OriRemoveResponse | null>;
+  removeRows(rows: RemovePlan["rows"], targets?: CapturedTarget[], command?: "Remove" | "Cut"): Promise<OriViewRemoveResponse | null>;
+  /** Cut by a Delete plan (CLP-08): deleted entries become cut entries, and a query match taken off the page becomes a link to paste. */
+  cutRows(rows: RemovePlan["rows"], targets?: CapturedTarget[]): Promise<OriViewRemoveResponse | null>;
   createItem(input: {
     parentPath: string;
     title: string;
@@ -3112,33 +3113,24 @@ export function createOriStore(
           : `Deleted ${movedCount} of ${uniquePaths.length} entries; ${result.failures.map((failure) => `${failure.path.split("/").at(-1)} could not be deleted`).join(", ")}`);
       },
 
-      removeRows: async (rows, targets) => {
+      removeRows: async (rows, targets, command = "Remove") => {
         if (rows.length === 0) return null;
         const deleted = rows.flatMap((row) => row.delete ? [row.delete] : []);
         const unmatched = rows.flatMap((row) => row.unmatch ? [row.unmatch.path] : []);
-        return removing([...new Set([...deleted, ...unmatched])], unmatched, "Removing", () => runHistoryMutation("Remove", (options) =>
-          client.ori.view.remove({ rows, targets, ...actingClock() }, options),
-        ), (result) => result.message);
+        return removing([...new Set([...deleted, ...unmatched])], unmatched, command === "Cut" ? "Cutting" : "Removing", () => runHistoryMutation(command, (options) =>
+          client.ori.view.remove({ rows, command, targets, ...actingClock() }, options),
+        ), (result) => unmatched.length > 0 && command === "Cut" ? `${result.message}; Paste places a link` : command === "Cut" ? `Cut ${result.results.length} ${result.results.length === 1 ? "entry" : "entries"}` : result.message);
       },
 
-      cutEntries: async (paths, targets) => {
-        const result = await get().removeEntries(paths, "Cut", targets);
+      cutRows: async (rows, targets) => {
+        const result = await get().removeRows(rows, targets, "Cut");
         if (!result) return null;
         const trashPathByPath = new Map<string, string>(result.results.map((entry) => [entry.path, entry.trashPath]));
-        for (const failure of result.failures) {
-          if (failure.trashPath) trashPathByPath.set(failure.path, failure.trashPath);
-        }
-        const entries = (result.records ?? []).flatMap((record) => {
-          const trashPath = trashPathByPath.get(record.originalPath);
-          return trashPath
-            ? [{
-                kind: "cut-entry" as const,
-                path: record.originalPath,
-                trashPath,
-                recordId: record.id,
-                groupId: record.groupId,
-              }]
-            : [];
+        const entries = rows.flatMap((row): OriClipboardEntry[] => {
+          if (row.unmatch) return [{ kind: "entry", path: row.unmatch.path, targetPath: row.unmatch.path, paste: "link" }];
+          const record = result.records?.find((candidate) => candidate.originalPath === row.delete);
+          const trashPath = row.delete ? trashPathByPath.get(row.delete) : undefined;
+          return record && trashPath ? [{ kind: "cut-entry", path: record.originalPath, trashPath, recordId: record.id, groupId: record.groupId }] : [];
         });
         if (entries.length) get().setClipboard({ entries });
         return result;

@@ -61,26 +61,29 @@ impl Tab {
         self.status = "Copied path".into();
     }
 
-    /// Cut: the entries go to the trash with the Cut command, and the clipboard holds their records for Paste.
-    pub fn cut_rows(&mut self, paths: Vec<String>) {
-        let total = paths.len();
+    /// Cut by `ori-view`'s Delete plan (CLP-08): deleted entries go to the trash with the Cut command and the clipboard
+    /// holds their records for Paste; a query match is taken off the page and the clipboard holds a link to it.
+    pub fn cut_rows(&mut self, rows: Value) {
         self.clear_selection();
-        self.run("cut", move |worker| {
-            let paths: Vec<String> = paths.iter().map(|name| worker.resolve(name)).collect();
-            worker.client.call("/remove", json!({ "paths": paths, "command": "Cut" }))
-        }, move |tab, answer, _| {
+        let plan = rows.clone();
+        self.run("cut", move |worker| worker.client.call("/view/remove", json!({ "rows": rows, "command": "Cut" })), move |tab, answer, _| {
             match answer {
                 Ok(answer) => {
                     let trash_path = |path: &str| answer["results"].as_array().into_iter().flatten().chain(answer["failures"].as_array().into_iter().flatten())
                         .find(|entry| entry["path"] == path).and_then(|entry| entry["trashPath"].as_str().map(str::to_owned));
-                    let entries: Vec<Value> = answer["records"].as_array().into_iter().flatten().filter_map(|record| {
-                        let path = record["originalPath"].as_str()?;
+                    let entries: Vec<Value> = plan.as_array().into_iter().flatten().filter_map(|row| {
+                        if let Some(path) = row["unmatch"]["path"].as_str() { return Some(json!({ "kind": "entry", "path": path, "targetPath": path, "paste": "link" })); }
+                        let path = row["delete"].as_str()?;
+                        let record = answer["records"].as_array().into_iter().flatten().find(|record| record["originalPath"] == path)?;
                         Some(json!({ "kind": "cut-entry", "path": path, "trashPath": trash_path(path)?, "recordId": record["id"], "groupId": record["groupId"] }))
                     }).collect();
+                    let linked = plan.as_array().into_iter().flatten().any(|row| !row["unmatch"].is_null());
                     let count = entries.len();
                     let failures: Vec<String> = answer["failures"].as_array().into_iter().flatten().map(|failure| format!("{}: {}", failure["path"].as_str().unwrap_or_default(), failure["error"].as_str().unwrap_or_default())).collect();
                     if count > 0 { tab.set_clipboard(entries, String::new()); }
-                    tab.status = if failures.is_empty() { format!("Cut {count} {}", if count == 1 { "entry" } else { "entries" }).into() } else { Status::error(format!("Cut {count} of {total} entries; {}", failures.join("; "))) };
+                    tab.status = if !failures.is_empty() { Status::error(format!("Cut {count} entries; {}", failures.join("; "))) }
+                        else if linked { format!("{}; Paste places a link", answer["message"].as_str().unwrap_or("Cut")).into() }
+                        else { format!("Cut {count} {}", if count == 1 { "entry" } else { "entries" }).into() };
                 }
                 Err(error) => tab.status = Status::error(error),
             }

@@ -315,8 +315,11 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-206 | 2026-12-12 | Chips line up in a column at the row's end | current | [2026-12.md](2026-12.md) |
 | ORI-207 | 2026-12-12 | Markdown tables render everywhere Markdown does | current | [2026-12.md](2026-12.md) |
 | ORI-208 | 2026-12-12 | A draft creates the type it shows; typed Markdown wins | current | [2026-12.md](2026-12.md) |
-| ORI-209 | 2026-12-12 | Cut, and so `dd`, works on query results | current | [2026-12.md](2026-12.md) |
-| ORI-210 | 2026-12-12 | Remove takes a row off its page by undoing why it is there | current | [2026-12.md](2026-12.md) |
+| ORI-209 | 2026-12-12 | Cut, and so `dd`, works on query results | partly superseded by ORI-212 | [2026-12.md](2026-12.md) |
+| ORI-210 | 2026-12-12 | Remove takes a row off its page by undoing why it is there | partly superseded by ORI-212 | [2026-12.md](2026-12.md) |
+| ORI-211 | 2026-12-13 | Pull to refresh on the phone runs a sync | current | [2026-12.md](2026-12.md) |
+| ORI-212 | 2026-12-13 | Only a row that lives in the page's folder deletes its file; every other row acts like a link | current | [2026-12.md](2026-12.md) |
+| ORI-213 | 2026-12-13 | Move gives a row the destination's reason to be there and takes away the source's | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

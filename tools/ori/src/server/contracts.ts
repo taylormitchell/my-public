@@ -1165,6 +1165,7 @@ export const OriViewRemovalSchema = z.object({
 
 export const OriViewRemoveInputSchema = z.object({
   rows: z.array(OriViewRemovalSchema).min(1),
+  command: z.enum(["Remove", "Cut"]).default("Remove"),
   targets: z.array(CapturedTargetSchema).optional(),
 }).merge(OriClientDateContextSchema).strict();
 

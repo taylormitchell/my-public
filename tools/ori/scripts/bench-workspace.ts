@@ -144,7 +144,7 @@ async function interactions(client: OriClient, transport: Transport, tag: string
 
     const count = (await readdir(join(root, large))).length;
     await state().open("tools/ori");
-    await time(`cut large folder (${large})`, () => state().cutEntries([large]));
+    await time(`cut large folder (${large})`, () => state().cutRows([{ delete: large }]));
     assert.equal(existsSync(join(root, large)), false);
     const cut = (state().clipboard?.entries ?? []).flatMap((entry) => entry.kind === "cut-entry" ? [entry] : []);
     await time("restore large folder", () => state().pasteEntries({ directoryPath: "tools/ori", items: cut, position: "end" }));

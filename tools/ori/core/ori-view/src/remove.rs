@@ -204,40 +204,76 @@ pub fn expression_of(item: &Value) -> Option<String> {
     }
 }
 
-/// What Remove does to a row: a link placed here is deleted, alone or with the fact its target matches the page's query
-/// by; an item that lives here, the opened item and a comment are deleted; a query match loses the fact its query selects
-/// it by, or is deleted when there is none. None for a row Remove does not take, such as a comment among results.
-pub(crate) fn of_row(store: &Store, row: &Row) -> Option<(Removal, Vec<Effect>)> {
+/// Which command a row's plan is for. Delete and Cut share one plan; Remove also takes away the fact a link's target
+/// matches the page's query by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Command {
+    Remove,
+    Delete,
+}
+
+/// Whether a placement in `directory` lies inside `page`, the folder being viewed: in it, or in a folder below it shown
+/// by expanding a row. Rows shown through a query match or a link to somewhere else are not.
+fn inside(directory: &str, page: &str) -> bool {
+    page.is_empty() || directory == page || directory.strip_prefix(page).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// What Remove, Delete and Cut do to a row. Only a row that is physically inside the page acts on its file or folder: an
+/// item or text that lives here is deleted, a link placed here is deleted without its target, and the opened item and a
+/// comment are deleted. Every other row acts on its place in the view and never moves or deletes its target: a query
+/// match loses the fact its query selects it by. None when there is nothing to take away, such as a match of a query that
+/// selects on nothing Remove can change, or a row shown inside an expanded match or link.
+pub(crate) fn of_row(store: &Store, row: &Row, page: &str, command: Command) -> Option<(Removal, Vec<Effect>)> {
     let deleted = |path: &str, link: bool| (Removal { delete: Some(path.to_string()), link, unmatch: None }, vec![if link { Effect::DeleteLink } else { Effect::DeleteItem }]);
     let query_expression = |path: &str| store.queries.get(path).and_then(|query| query.expression.clone()).or_else(|| store.items.get(path).and_then(|item| expression_of(item)));
     match row {
-        Row::TextItem { entry_path, .. } => (!entry_path.is_empty()).then(|| deleted(entry_path, false)),
+        Row::TextItem { entry_path, directory_path, .. } => (!entry_path.is_empty() && inside(directory_path, page)).then(|| deleted(entry_path, false)),
         Row::Item { directory_path, entry_path, value, symlink, result_of, .. } => {
             if entry_path.is_empty() {
                 return None;
             }
-            if let Some(directory) = directory_path {
+            if let Some(directory) = directory_path.as_deref().filter(|_| entry_path != page) {
+                if !inside(directory, page) {
+                    return None;
+                }
                 if !is_link(value, *symlink) {
                     return Some(deleted(entry_path, false));
                 }
                 let (mut removal, mut effects) = deleted(entry_path, true);
+                if command == Command::Delete {
+                    return Some((removal, effects));
+                }
                 let target = text(value, "targetPath").unwrap_or_else(|| item_path(value));
-                let matched = store.queries.get(directory.as_str()).and_then(|query| query.items.iter().find(|item| item_path(item) == target));
+                let matched = store.queries.get(directory).and_then(|query| query.items.iter().find(|item| item_path(item) == target));
                 if let Some(found) = matched.and_then(|item| query_expression(directory).and_then(|expression| unmatch(&expression, item))) {
                     effects.push(found.effect);
-                    removal.unmatch = Some(Match { path: target.to_string(), query: directory.clone() });
+                    removal.unmatch = Some(Match { path: target.to_string(), query: directory.to_string() });
                 }
                 return Some((removal, effects));
             }
             let Some(query) = result_of else { return Some(deleted(entry_path, false)) };
-            match query_expression(query).and_then(|expression| unmatch(&expression, value)) {
-                Some(found) => Some((Removal { delete: None, link: false, unmatch: Some(Match { path: item_path(value).to_string(), query: query.clone() }) }, vec![found.effect])),
-                None if item_type(value) == "comment" && !symlink => None,
-                None => Some(deleted(entry_path, false)),
-            }
+            let found = query_expression(query).and_then(|expression| unmatch(&expression, value))?;
+            Some((Removal { delete: None, link: false, unmatch: Some(Match { path: item_path(value).to_string(), query: query.clone() }) }, vec![found.effect]))
         }
         _ => None,
     }
+}
+
+/// Why Remove, Delete or Cut (`verb`) can't take a row: it is on the page through a query or another row, and nothing
+/// about that can be taken away, so the target is left alone. None for a row the commands never take.
+pub(crate) fn refusal(row: &Row, page: &str, verb: &str) -> Option<String> {
+    let (title, query) = match row {
+        Row::TextItem { entry_path, directory_path, .. } if !inside(directory_path, page) => (crate::json::base_name(entry_path).to_string(), false),
+        Row::Item { directory_path: Some(directory), entry_path, value, .. } if entry_path != page && !inside(directory, page) => (title_of(value), false),
+        Row::Item { directory_path: None, result_of: Some(_), value, .. } => (title_of(value), true),
+        _ => return None,
+    };
+    let why = if query { "this page's query selects it by nothing that can be taken away" } else { "it lives in another folder" };
+    Some(format!("Can't {verb} {title} here: {why}. Open it where it lives to delete it."))
+}
+
+fn title_of(item: &Value) -> String {
+    text(item, "title").filter(|title| !title.trim().is_empty()).or_else(|| text(item, "name")).map(str::to_string).unwrap_or_else(|| crate::json::base_name(item_path(item)).to_string())
 }
 
 /// What a swipe button shows for Remove on one row: its effect's short text, whether it deletes, and whether Delete differs from it.
@@ -249,15 +285,17 @@ pub struct Swipe {
 }
 
 impl Swipe {
-    pub fn of(effects: &[Effect]) -> Swipe {
-        Swipe { short: effects.iter().map(|effect| effect.short()).collect::<Vec<_>>().join(", "), deletes: effects.iter().any(|effect| effect.deletes()), differs: effects.iter().any(|effect| !effect.deletes()) }
+    /// The swipe for a row whose Remove has `effects` and whose Delete has `deleted`.
+    pub fn of(effects: &[Effect], deleted: Option<&[Effect]>) -> Swipe {
+        Swipe { short: effects.iter().map(|effect| effect.short()).collect::<Vec<_>>().join(", "), deletes: effects.iter().any(|effect| effect.deletes()), differs: deleted.is_some_and(|deleted| deleted != effects) }
     }
 }
 
 /// Sets each item row's `remove`, as `chips::attach` sets its chips.
-pub fn attach(store: &Store, rows: &mut [Row]) {
+pub fn attach(store: &Store, page: &str, rows: &mut [Row]) {
     for index in 0..rows.len() {
-        let swipe = of_row(store, &rows[index]).map(|(_, effects)| Swipe::of(&effects));
+        let deleted = of_row(store, &rows[index], page, Command::Delete).map(|(_, effects)| effects);
+        let swipe = of_row(store, &rows[index], page, Command::Remove).map(|(_, effects)| Swipe::of(&effects, deleted.as_deref()));
         if let Row::Item { remove, .. } = &mut rows[index] {
             *remove = swipe;
         }

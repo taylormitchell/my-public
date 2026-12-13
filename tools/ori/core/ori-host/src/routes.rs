@@ -652,7 +652,7 @@ impl Request<'_> {
             }
             "/view/remove" => {
                 need!(body["rows"].as_array().filter(|rows| !rows.is_empty()));
-                Ok(Some(self.mutation(Self::with_op("view-remove", pick(body, &["rows", "targets", "asOf", "timeZone"])))?["trash"].clone()))
+                Ok(Some(self.mutation(Self::with_op("view-remove", pick(body, &["rows", "command", "targets", "asOf", "timeZone"])))?["trash"].clone()))
             }
             "/file/convert-to-todos" => {
                 let entries = need!(body["entries"].as_array());

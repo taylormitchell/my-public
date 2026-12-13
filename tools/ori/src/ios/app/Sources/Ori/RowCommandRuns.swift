@@ -51,11 +51,13 @@ extension CommandRunner {
     }
 
     func cut(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {
+        guard let plan = commands(targets)?.delete else { return finish() }
         Task {
-            let paths = targets.map(\.entryPath)
+            let paths = plan.rows.compactMap { $0.delete ?? $0.unmatch?.path }
             _ = await store.predicting(["kind": "remove", "paths": paths], failure: "Could not cut") {
-                OriClipboard.shared.entries = try await store.api.cut(paths)
-                Notices.shared.show(paths.count == 1 ? "Cut “\(targets[0].label)”" : "Cut \(paths.count) items")
+                let (entries, message) = try await store.api.cut(plan.rows)
+                OriClipboard.shared.entries = entries
+                Notices.shared.show(plan.rows.contains { $0.unmatch != nil } ? "\(message); Paste places a link" : paths.count == 1 ? "Cut “\(targets[0].label)”" : "Cut \(paths.count) items")
             }
             finish()
         }

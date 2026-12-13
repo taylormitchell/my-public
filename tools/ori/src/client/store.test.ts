@@ -304,7 +304,7 @@ test("pastes selected cut entries in order and preserves their todo identities a
     if (!first || !second) return;
     const firstId = (await client.ori.todo.get({ path: first.path }, { throwOnError: true })).id;
     const secondId = (await client.ori.todo.get({ path: second.path }, { throwOnError: true })).id;
-    await store.getState().cutEntries([first.path, second.path]);
+    await store.getState().cutRows([{ delete: first.path }, { delete: second.path }]);
     const cutEntries = store.getState().clipboard?.entries.filter(
       (entry) => entry.kind === "cut-entry",
     );
@@ -522,7 +522,7 @@ test("replaces a blank text item as one undoable entry and cut-pastes by recorde
     expect(todo).not.toBeNull();
     if (!todo) return;
     const todoBefore = await client.ori.todo.get({ path: todo.path }, { throwOnError: true });
-    const cut = await store.getState().cutEntries([todo.path]);
+    const cut = await store.getState().cutRows([{ delete: todo.path }]);
     expect(cut?.records?.[0]?.id).toBeString();
     const clipEntry = store.getState().clipboard?.entries[0];
     expect(clipEntry?.kind).toBe("cut-entry");
