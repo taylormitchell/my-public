@@ -13,6 +13,11 @@ pub fn rule(request: Value) -> Value {
     ori_view::draft(&request.to_string()).ok().and_then(|answer| serde_json::from_str(&answer).ok()).unwrap_or(Value::Null)
 }
 
+/// The level of the heading a text draft's `text` already is, by `ori-view`'s rule.
+pub fn heading_level(text: &str) -> Option<usize> {
+    rule(json!({ "event": "heading-level", "text": text })).as_u64().map(|level| level as usize)
+}
+
 /// The draft holding `text`, as `ori-view`'s draft rules take it.
 fn shared(draft: &Draft, text: &str) -> Value {
     json!({

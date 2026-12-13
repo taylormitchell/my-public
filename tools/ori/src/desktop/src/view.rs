@@ -93,14 +93,27 @@ fn node_of<'a>(tab: &'a Tab, line: &'a Line) -> Cow<'a, Part> {
     tab.node_of(line).map_or_else(|| Cow::Owned(local_node(line)), Cow::Borrowed)
 }
 
-/// A draft's node: an `item` of its type with a drag handle and a label, as a text row has.
+/// A draft's node: an `item` of its type with a drag handle, the glyph its committed row will have and a label, as the tree gives it.
 fn local_node(line: &Line) -> Part {
     let Some(draft) = &line.draft else { return Part::default() };
     let made = |component: Component, variants: &[(&str, &str)], action: Option<Action>, children: Vec<Part>| Part {
         component: Some(component), variants: variants.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(), action, children, ..Part::default()
     };
     let key = || line.row.key.clone();
-    made(Component::Item, &[("type", &draft.kind), ("placement", "placed")], Some(Action::EditText { key: key() }), vec![made(Component::Gutter, &[], None, vec![made(Component::DragHandle, &[], Some(Action::RowMenu { key: key() }), vec![])]), made(Component::Label, &[("type", &draft.kind)], None, vec![])])
+    let level = if draft.kind == "text" { crate::creation::heading_level(&line.edit.text) } else { None };
+    let kind = if level.is_some() { "heading" } else { draft.kind.as_str() };
+    let glyph = match draft.kind.as_str() {
+        "todo" => Some(made(Component::Glyph, &[("type", "todo"), ("state", "ready")], None, vec![])),
+        "decision" => Some(made(Component::Glyph, &[("type", "decision"), ("state", "open")], None, vec![])),
+        "folder" | "query" => Some(made(Component::Glyph, &[("type", &draft.kind)], None, vec![])),
+        "file" | "md" => Some(made(Component::Glyph, &[("type", "file")], None, vec![])),
+        "symlink" | "session-link" => Some(made(Component::Glyph, &[("type", "symlink")], None, vec![])),
+        _ => None,
+    };
+    let mut label = made(Component::Label, &[("type", kind)], None, vec![]);
+    label.level = level;
+    let gutter = made(Component::Gutter, &[], None, vec![made(Component::DragHandle, &[], Some(Action::RowMenu { key: key() }), vec![])]);
+    made(Component::Item, &[("type", kind), ("placement", "placed")], Some(Action::EditText { key: key() }), [vec![gutter], glyph.into_iter().collect(), vec![label]].concat())
 }
 
 /// What a press on a part runs, from what the tree says it does.
@@ -1096,7 +1109,8 @@ fn glyph(node: &Part, at: &At, line: &Line, t: &Look) -> El {
     let uid = at.uid;
     let cell = || rune::row().w(GLYPH_W).h(ROW_H).center();
     let kind = node.variants.get("type").map_or("", String::as_str);
-    if let Some(todo) = line.row.todo().filter(|_| kind == "todo") { return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t); }
+    let drafted = line.draft.is_some().then(|| crate::page::Todo { display: "ready".into(), label: String::new(), agent: None, title: String::new(), deferred: false });
+    if let Some(todo) = line.row.todo().or(drafted.as_ref()).filter(|_| kind == "todo") { return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t); }
     if kind == "decision" { return drawn(cell().key(format!("glyph:{uid}")).child(crate::decision::glyph(node.variants.get("state").map_or("open", String::as_str), 16.0, t)), node, at, t); }
     let shape = match kind { "symlink" => &look::CHAIN, "query" => &look::QUERY, "folder" => &look::FOLDER, _ => &look::FILE };
     drawn(cell().key(format!("glyph:{uid}")).child(icon(shape, 16.0).color(t.text_secondary)), node, at, t)

@@ -134,9 +134,12 @@ fn outliner_editing() {
     run.settle();
     let tab = run.rt.state.tab();
     run.check("the gutter's Add opens a draft below the row", tab.focused() == Some(below) && tab.lines[below].draft.is_some(), format!("focused {:?} rows {:?}", tab.focused(), run.texts()));
+    let glyph = |run: &Run, key: &str| run.rt.state.tab().focused().is_some_and(|i| run.rt.find(&format!("{key}:{}", run.rt.state.tab().lines[i].uid)).is_some());
+    run.check("a text draft has no glyph", !glyph(&run, "check") && !glyph(&run, "glyph") && !glyph(&run, "marker"), format!("rows {:?}", run.texts()));
     run.typed("[] ");
     let kind = |run: &Run| run.rt.state.tab().focused().and_then(|i| run.rt.state.tab().lines[i].draft.as_ref().map(|draft| draft.kind.clone()));
     run.check("typing `[] ` makes the draft a todo draft", kind(&run).as_deref() == Some("todo") && run.focused().is_some_and(|(text, _)| text.is_empty()), format!("{:?} {:?}", kind(&run), run.focused()));
+    run.check("the todo draft shows its todo glyph at once", glyph(&run, "check"), format!("rows {:?}", run.texts()));
     run.typed("Buy milk");
     run.press("Escape", Key::Escape, NONE);
     let todo = std::fs::metadata(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/buy-milk", run.port)).is_ok_and(|meta| meta.is_dir());
@@ -151,10 +154,20 @@ fn outliner_editing() {
     run.check("`/` in an empty draft opens the type menu, filtered by what follows", first == Some("Folder".into()), format!("{first:?}"));
     run.press("Enter (choose)", Key::Enter, NONE);
     run.check("Enter chooses the first option and keeps the draft", kind(&run).as_deref() == Some("folder") && run.focused().is_some_and(|(text, _)| text.is_empty()), format!("{:?} {:?}", kind(&run), run.focused()));
+    run.check("the folder draft shows its folder glyph at once", glyph(&run, "glyph"), format!("rows {:?}", run.texts()));
     run.typed("Boxes");
     run.press("Escape", Key::Escape, NONE);
     let folder = std::fs::metadata(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/boxes", run.port)).is_ok_and(|meta| meta.is_dir());
     run.check("the folder draft is created as a folder", folder, format!("rows {:?}", run.texts()));
+
+    // A draft beside a todo is a todo draft with its glyph before any typing, and a typed heading marker gives a heading draft its marker.
+    run.tap(&format!("add:{}", run.uid("Buy milk")));
+    run.settle();
+    run.check("Add beside a todo opens a todo draft with its glyph", kind(&run).as_deref() == Some("todo") && glyph(&run, "check"), format!("{:?} rows {:?}", kind(&run), run.texts()));
+    run.press("Backspace (back to text)", Key::Backspace, NONE);
+    run.typed("## ");
+    run.check("a heading draft shows its marker at once", glyph(&run, "marker"), format!("{:?} rows {:?}", kind(&run), run.texts()));
+    run.press("Escape", Key::Escape, NONE);
 
     // An existing blank text, even one holding only spaces, opens the type menu too; another type replaces the text.
     let made = run.rt.state.tab().conn.client.call("/file/create-many", serde_json::json!({ "parentPath": PAGE, "texts": ["   "], "position": "end" })).unwrap_or_default();
