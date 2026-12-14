@@ -79,6 +79,8 @@ pub struct Client {
     pub reaches_local_servers: bool,
     pub opens_sessions: Sessions,
     pub edits_source: bool,
+    /// Shows its pages in split panes, so a page can open in the pane beside.
+    pub opens_to_side: bool,
     pub edits_settings: bool,
     pub quits: bool,
     pub inserts_item_link: bool,
@@ -1341,6 +1343,7 @@ fn rule(cx: &Cx, id: &str) -> Rule {
             let icon = if error { "retry" } else { "open" };
             Rule::when(opens(cx, false)).label(if error { "Retry".to_string() } else { nm(id) }).reason(if cx.targets.len() > 1 { "Open needs a single target" } else { "Open is unavailable here" }).icon(icon)
         }
+        "item.open-to-right" => Rule::when(client.opens_to_side && cx.single().is_some_and(|target| target.field_view().is_none() && !target.text_view().is_some_and(|text| text.heading_level.is_some())) && opens(cx, false) && !cx.single_item().is_some_and(|view| is_error(view.value))).reason("Open to the Right needs a single page to open"),
         "view.zoom-in" => Rule::when(opens(cx, false) && !cx.single_item().is_some_and(|view| is_error(view.value))),
         "nav.parent" => Rule::when(!cx.options.zoom_stack.is_empty() || !cx.current().is_empty() || client.route_levels > 0),
         "nav.back" => Rule::when(client.can_step.back),

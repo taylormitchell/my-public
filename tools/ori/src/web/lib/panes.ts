@@ -5,7 +5,7 @@ import { store } from "./api";
 import { activeBackend } from "./backend";
 import { designMode } from "./design";
 import { isDesktop } from "./desktop";
-import { currentEntry, setTabHistory, showEntry, useLocation, type LocationEntry } from "./location";
+import { currentEntry, setTabHistory, shownEntry, showEntry, useLocation, type LocationEntry } from "./location";
 
 /**
  * Tabs and split panes on web desktop, behind the design flag. The window is a
@@ -135,7 +135,8 @@ export const usePanes = create<Layout & {
   openTab(paneId?: string, options?: { index?: number }): void;
   closeTab(paneId: string, tabId: string): void;
   split(edge: Edge): void;
-  openToSide(): void;
+  /** Focuses the pane after the focused one, or splits one off; true when it is new, so that its first page is not a step Back. */
+  openToSide(): boolean;
   cycleTab(step: number): void;
   selectTab(index: number): void;
   moveTab(fromPane: string, tabId: string, toPane: string, target: { index: number } | { edge: Edge }): void;
@@ -199,15 +200,14 @@ export const usePanes = create<Layout & {
       const { root, focused } = saveFocused();
       const panes = allPanes(root);
       const beside = panes[panes.findIndex((pane) => pane.id === focused) + 1];
-      const tab = newTab(structuredClone(locationEntry()));
       if (beside) {
-        beside.tabs.splice(beside.tabs.findIndex((candidate) => candidate.id === beside.active) + 1, 0, tab);
-        beside.active = tab.id;
         commit(root, beside.id);
-        return;
+        showEntry(activeTab(beside).entry);
+        return false;
       }
-      const added = newPane(tab);
+      const added = newPane(newTab(structuredClone(locationEntry())));
       commit(splitAt(root, focused, "right", added), added.id);
+      return true;
     },
 
     cycleTab: (step) => {
@@ -286,13 +286,19 @@ export function startPanes(): () => void {
     usePanes.setState({ root: next });
   };
   setTabHistory({
-    beforeOpen: () => {
+    beforeOpen: async () => {
       const intent = openIntent;
       openIntent = null;
-      if (!intent || Date.now() - intent.at > OPEN_INTENT_MS) return;
-      freshTab = true;
-      if (intent.kind === "tab") usePanes.getState().openTab();
-      else usePanes.getState().openToSide();
+      if (!intent || Date.now() - intent.at > OPEN_INTENT_MS) return false;
+      if (intent.kind === "tab") {
+        freshTab = true;
+        usePanes.getState().openTab();
+        return false;
+      }
+      freshTab = usePanes.getState().openToSide();
+      if (freshTab) return false;
+      await shownEntry();
+      return true;
     },
     navigated: (leaving) => {
       if (freshTab) {

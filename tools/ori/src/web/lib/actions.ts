@@ -17,6 +17,7 @@ import { commandsCatalogue } from "../../client/view";
 import { keepKeyboardOpen } from "./keyboard";
 import { focusRowCursor, watchRestoredRow } from "./row-cursor";
 import { entryRowKey, renameEditKey, type Row } from "../../client/rows";
+import { intendOpen, panesEnabled } from "./panes";
 import { useSheet, type SheetAction } from "./sheet";
 import { openSearch } from "../components/navigation/actions";
 import { showSentToast } from "../components/ui/SentToast";
@@ -108,6 +109,11 @@ const ui: ClientUi = {
   insertItemLink: null,
   fileLines: null,
   picksRows: true,
+  opensToSide: panesEnabled,
+  openToSide: (open) => {
+    intendOpen("side");
+    open();
+  },
   editField: (target) => {
     const element = rowElement(target.key);
     const control = element && fieldPrimary(element);

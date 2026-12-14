@@ -10,11 +10,11 @@ A command is expected on a surface when a table places it there: its keys in `co
 
 | Client | ✓ | ✗ | A | G | ? |
 | --- | --- | --- | --- | --- | --- |
-| web-desktop | 387 | 0 | 0 | 0 | 0 |
-| web-phone | 299 | 0 | 0 | 0 | 0 |
-| desktop | 353 | 0 | 0 | 34 | 0 |
-| ios | 253 | 0 | 12 | 126 | 0 |
-| tui | 352 | 0 | 15 | 21 | 0 |
+| web-desktop | 389 | 0 | 0 | 0 | 0 |
+| web-phone | 301 | 0 | 0 | 0 | 0 |
+| desktop | 355 | 0 | 0 | 34 | 0 |
+| ios | 253 | 0 | 14 | 126 | 0 |
+| tui | 352 | 0 | 17 | 21 | 0 |
 
 ## Checks
 
@@ -195,6 +195,7 @@ None.
 | Command | Group | web-desktop | web-phone | desktop | ios | tui |
 | --- | --- | --- | --- | --- | --- | --- |
 | `item.open` Open | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `item.open-to-right` Open to the Right | Navigation | ✓ | ✓ | ✓ | A PA-61 | A PA-61 |
 | `view.zoom-in` Zoom into section | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `nav.reveal` Reveal in folder | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `nav.reveal-target` Reveal target in folder | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -358,6 +359,7 @@ None.
 | Command | Group | web-desktop | web-phone | desktop | ios | tui |
 | --- | --- | --- | --- | --- | --- | --- |
 | `item.open` Open | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `item.open-to-right` Open to the Right | Navigation | ✓ | ✓ | ✓ | A PA-61 | A PA-61 |
 | `view.zoom-in` Zoom into section | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `nav.parent` Up | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `nav.reveal` Reveal in folder | Navigation | ✓ | ✓ | ✓ | ✓ | ✓ |

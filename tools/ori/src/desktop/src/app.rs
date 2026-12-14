@@ -464,11 +464,10 @@ impl State {
                 self.insert_tab(pane, at, id);
             }
             Open::Side => {
-                let id = self.make_tab(conn, false, path);
                 let panes: Vec<PaneId> = self.root.panes().iter().map(|pane| pane.id).collect();
-                match panes.iter().position(|id| *id == pane).and_then(|i| panes.get(i + 1)).copied() {
-                    Some(side) => { let end = self.root.pane(side).unwrap().tabs.len(); self.insert_tab(side, end, id); }
-                    None => { let new = self.next_id(); self.root.split(pane, Edge::Right, Pane::new(new, id)); self.focus_tab(id); }
+                match panes.iter().position(|id| *id == pane).and_then(|i| panes.get(i + 1)).copied().and_then(|side| self.root.pane(side).unwrap().active_tab()) {
+                    Some(shown) => { self.focus_tab(shown); self.act(shown, |tab| tab.open(path)); }
+                    None => { let id = self.make_tab(conn, false, path); let new = self.next_id(); self.root.split(pane, Edge::Right, Pane::new(new, id)); self.focus_tab(id); }
                 }
             }
         }

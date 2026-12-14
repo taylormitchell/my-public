@@ -225,6 +225,10 @@ export type ClientUi = {
   fileLines: (() => SelectionRow[]) | null;
   /** Picks single rows into a selection; kept for Taylor: the TUI selects runs only (INT-05, DEC-47b). */
   picksRows: boolean;
+  /** Shows pages in split panes, so a row can open in the pane to the right. */
+  opensToSide: boolean;
+  /** Runs `open`, a navigation, so that its page appears in the pane to the right. */
+  openToSide(open: () => unknown): void;
   /** Starts the client's editor for a field, as clicking its value does: an editor in place, a sheet, or an input (ORI-163). */
   editField(target: FieldTarget): void;
   /** What Expand and Collapse do to a field the client can disclose, such as a cut-off text or the Links list; null where it cannot. */
@@ -1550,6 +1554,9 @@ const ACTIONS = {
   "item.open": {
     run: (context) => opening(context)!(),
   },
+  "item.open-to-right": {
+    run: (context) => context.ui.openToSide(opening(context)!),
+  },
   "view.zoom-in": {
     run: (context) => opening(context)!(),
   },
@@ -1717,6 +1724,7 @@ export function commandsClient(context: ActionContext): CommandsClient {
     input: ui.input(),
     forms: FORMS.filter((kind) => ui.shows(kind)),
     picksRows: ui.picksRows,
+    opensToSide: ui.opensToSide,
     reachesLocalServers: ui.reachesLocalServers,
     opensSessions: ui.opensSessions,
     editsSource: ui.editSource !== null,

@@ -318,7 +318,7 @@ fn single_menu(make: &Make, target: &Target) -> Menu {
     let entries = groups(vec![
         typed.lead.clone(),
         agent_fields,
-        [make.act(&["item.open"]), rename, make.act(own), typed.main.clone(), make.act(&DISPLAYS), make.act(&["selection.row", "selection.through"])].concat(),
+        [make.act(&["item.open", "item.open-to-right"]), rename, make.act(own), typed.main.clone(), make.act(&DISPLAYS), make.act(&["selection.row", "selection.through"])].concat(),
         typed.section.clone(),
         more_entries,
         removing(make),

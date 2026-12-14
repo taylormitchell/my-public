@@ -157,4 +157,32 @@ test.describe("design", () => {
     await page.goto(`${addressUrl(dir.path)}?design=off`);
     await expect(page.locator(".tab-strip")).toHaveCount(0);
   });
+  test("Open to the Right from a row's menu splits a pane off, then reuses it as a navigation that Back undoes", async ({ page }) => {
+    const dir = await newFolder("open-right", ["A note"]);
+    const first = await api.directory.create({ parentPath: dir.path, title: "first", position: "end" }, options);
+    const second = await api.directory.create({ parentPath: dir.path, title: "second", position: "end" }, options);
+    await page.goto(`${addressUrl(dir.path)}?design=on`);
+    const panes = page.locator(".pane");
+    const inPane = (index: number, path: string) => panes.nth(index).locator(`.row-with-actions[data-entry-path="${path}"]`);
+    const openRight = async (index: number, path: string) => {
+      await inPane(index, path).locator(".row").click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Open to the Right" }).click();
+    };
+    await expect(panes).toHaveCount(1);
+
+    await openRight(0, first.path);
+    await expect(panes).toHaveCount(2);
+    await expect(panes.nth(1)).toHaveClass(/focused/);
+    await expect(page).toHaveURL(new RegExp(`${first.path}$`));
+    await expect(panes.nth(0).locator(".tab.active")).toHaveText(dir.path);
+
+    await panes.nth(0).click({ position: { x: 200, y: 200 } });
+    await openRight(0, second.path);
+    await expect(panes).toHaveCount(2);
+    await expect(panes.nth(1).locator(".tab")).toHaveCount(1);
+    await expect(panes.nth(1)).toHaveClass(/focused/);
+    await expect(page).toHaveURL(new RegExp(`${second.path}$`));
+    await page.keyboard.press("[");
+    await expect(page).toHaveURL(new RegExp(`${first.path}$`));
+  });
 });

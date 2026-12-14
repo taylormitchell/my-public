@@ -24,8 +24,8 @@ export type LocationEntry = { url: string; state: unknown };
 
 /** With tabs and panes on, each tab keeps its own Back and Forward, and the browser's history holds only the focused tab's page. */
 export type TabHistory = {
-  /** Before a navigation: a modified click or key may open it in a new tab or to the side, which moves the focus there. */
-  beforeOpen(): void;
+  /** Before a navigation: a modified click or key may open it in a new tab or to the side, which moves the focus there. True when it showed another page, so the navigation starts from it. */
+  beforeOpen(): Promise<boolean>;
   /** After a navigation away from `leaving` in the focused tab. */
   navigated(leaving: LocationEntry): void;
   back(current: LocationEntry): LocationEntry | null;
@@ -33,6 +33,7 @@ export type TabHistory = {
   canGoBack(): boolean;
 };
 let tabHistory: TabHistory | null = null;
+let restoring: Promise<void> = Promise.resolve();
 
 export function setTabHistory(history: TabHistory | null): void {
   tabHistory = history;
@@ -63,6 +64,11 @@ export function currentEntry(): LocationEntry {
 export function showEntry(entry: LocationEntry): void {
   window.history.replaceState(entry.state, "", entry.url);
   window.dispatchEvent(new PopStateEvent("popstate", { state: entry.state }));
+}
+
+/** Resolves when the page `showEntry` or the browser's Back last showed has loaded. */
+export function shownEntry(): Promise<void> {
+  return restoring;
 }
 
 export function pathFromLocation(): string {
@@ -179,10 +185,11 @@ function savePosition(): void {
 }
 
 async function navigate(action: (isCurrent: () => boolean) => void | Promise<void>, replace = false): Promise<boolean> {
-  const sequence = ++locationSequence;
+  let sequence = ++locationSequence;
   locationTransitionCount++;
   try {
     if (!await commitEditorsBeforeLeave() || sequence !== locationSequence) return false;
+    if (tabHistory && await tabHistory.beforeOpen()) sequence = ++locationSequence;
     const isCurrent = () => sequence === locationSequence;
     const previous = historyState();
     const before = store.getState();
@@ -192,7 +199,6 @@ async function navigate(action: (isCurrent: () => boolean) => void | Promise<voi
     const beforeRoute = before.routeLevels.map((level) => `${level.path}:${level.crossedSymlink}`).join("\u0000");
     savePosition();
     const leaving: LocationEntry = { url: window.location.pathname + window.location.search, state: window.history.state };
-    tabHistory?.beforeOpen();
     await action(isCurrent);
     if (!isCurrent()) return false;
     const state = store.getState();
@@ -501,7 +507,7 @@ export function startLocationSync(): () => void {
     }
   };
   void restore(true);
-  const onPopState = () => void restore();
+  const onPopState = () => { restoring = restore(); };
   window.addEventListener("popstate", onPopState);
   const unsubscribe = store.subscribe((state, previous) => {
     const left = previous.zoomStack.at(-1);

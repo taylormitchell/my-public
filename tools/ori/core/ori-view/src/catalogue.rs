@@ -12,9 +12,10 @@ pub struct Command {
     pub aliases: Option<&'static str>,
 }
 
-pub const COMMANDS: [Command; 152] = [
+pub const COMMANDS: [Command; 153] = [
     Command { id: "item.open-physical", name: "Open at its location", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
     Command { id: "item.open", name: "Open", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
+    Command { id: "item.open-to-right", name: "Open to the Right", opposite: None, group: "Navigation", icon: Some("open"), destructive: false, aliases: Some("side split pane beside") },
     Command { id: "view.zoom-in", name: "Zoom into section", opposite: None, group: "Navigation", icon: Some("open"), destructive: false, aliases: None },
     Command { id: "nav.parent", name: "Up", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
     Command { id: "nav.back", name: "Back", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },

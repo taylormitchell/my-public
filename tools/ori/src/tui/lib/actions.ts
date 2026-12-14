@@ -668,6 +668,8 @@ function makeSharedContext(context: ActionContext, rowTarget: (context: ActionCo
       insertItemLink: context.editingDirectoryTextItem ? context.openInlineItemPicker : null,
       fileLines: () => fileLineSelectionRows(context.navigation.selectableRows),
       picksRows: false,
+      opensToSide: false,
+      openToSide: () => {},
       editField: (target) => {
         const row = context.rows.find((candidate) => candidate.key === target.key);
         if (row?.kind === "detail-field") context.editDetailField(row);

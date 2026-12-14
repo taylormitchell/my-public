@@ -9,7 +9,7 @@
 use crate::client::Result;
 use crate::page::{self, Spec};
 use crate::service::Worker;
-use crate::tab::{Status, Tab};
+use crate::tab::{Open, Status, Tab};
 use rune::{PointerPress, PopupItem, PopupMenu};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -17,7 +17,7 @@ use std::collections::HashMap;
 
 /// The command ids this window runs, which `ori-view` offers and nothing else.
 pub const HANDLES: &[&str] = &[
-    "item.open", "item.open-file", "item.open-physical", "item.complete", "item.remove", "item.delete", "item.reorder-up", "item.reorder-down", "item.indent", "item.outdent",
+    "item.open", "item.open-to-right", "item.open-file", "item.open-physical", "item.complete", "item.remove", "item.delete", "item.reorder-up", "item.reorder-down", "item.indent", "item.outdent",
     "item.expand", "item.collapse", "item.toggle-contents", "item.edit", "item.edit-text", "item.favourite",
     "nav.parent", "nav.back", "nav.forward", "nav.root", "nav.reveal", "view.refresh", "history.undo", "history.redo", "help.open", "settings.workspace", "command.open",
     "todo.status", "todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.this-weekend", "todo.schedule.next-week", "todo.schedule.later", "todo.unblock",
@@ -177,7 +177,7 @@ pub fn client(tab: &Tab, keyboard: bool) -> Value {
     let anchor = tab.anchor.and_then(|uid| tab.index_of_uid(uid)).map(|i| tab.lines[i].row.key.clone());
     json!({
         "platform": "desktop", "input": if keyboard { "keyboard" } else { "pointer" }, "opensSessions": "app", "handles": HANDLES, "forms": FORMS,
-        "editsSettings": false, "reachesLocalServers": true, "clipboard": *tab.conn.clipboard.borrow(), "picksRows": true, "pickAnchor": anchor,
+        "editsSettings": false, "reachesLocalServers": true, "clipboard": *tab.conn.clipboard.borrow(), "picksRows": true, "opensToSide": true, "pickAnchor": anchor,
         "history": { "open": true, "redo": tab.redo_label() },
         "config": { "favourites": *tab.conn.favourites.borrow(), "opencodeServers": usize::from(tab.conn.agents.get()), "filter": tab.conn.config.borrow()["filter"].as_str().is_some_and(|filter| !filter.is_empty()),
             "todoParent": destination("todoParent"), "viewParent": destination("viewParent"), "notesParent": destination("notesParent") },
@@ -405,6 +405,7 @@ impl Tab {
         if let Some(op) = crate::layers::Layers::of(id) { self.layers(op); return; }
         match id {
             "item.open" | "item.open-file" => if let Some(i) = first { self.activate(i) },
+            "item.open-to-right" => if let Some(i) = first { self.activate_with(i, Open::Side) },
             "item.open-physical" => if let Some(i) = first { self.activate_physical(i) },
             "nav.reveal" => if let Some(i) = first {
                 let line = &self.lines[i];

@@ -341,6 +341,7 @@ export type CommandsClient = {
   /** The forms and choosers the client shows (`ActionForm` kinds). */
   forms: string[];
   picksRows: boolean;
+  opensToSide: boolean;
   reachesLocalServers: boolean;
   /** `app` hands an `opencode://` link to the app, `terminal` attaches the terminal app, which needs the session's server and directory. */
   opensSessions: "app" | "terminal" | "none";

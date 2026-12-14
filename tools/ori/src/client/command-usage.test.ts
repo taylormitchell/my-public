@@ -36,7 +36,7 @@ test("a command run through the registry is counted with its origin and the kind
   const store = createOriStore(client);
   await store.getState().hydrate();
   const ui = {
-    platform: "web", input: () => "pointer", opensSessions: "app", shows: () => true, open() {}, picksRows: true, reachesLocalServers: false, editSource: null, editSettings: null, quit: null, insertItemLink: null,
+    platform: "web", input: () => "pointer", opensSessions: "app", shows: () => true, open() {}, picksRows: true, opensToSide: false, openToSide() {}, reachesLocalServers: false, editSource: null, editSettings: null, quit: null, insertItemLink: null,
     fieldDisclosure: () => null, clipboard: () => null, canStep: () => false,
   } as unknown as ClientUi;
   const context = (origin: ActionContext["origin"]): ActionContext => ({ store, targets: [], ui, origin });

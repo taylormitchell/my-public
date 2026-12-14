@@ -75,6 +75,7 @@ The register of intentional differences between the TUI, web desktop, and web ph
 | PA-58 | FIL-11 | iOS shows media files (pictures, PDFs, audio, video, fonts) in Quick Look, as iOS shows files, and edits source in its plain text editor; the web edits source in a code editor; the TUI shows raw line rows (PA-48). | Each platform has its own native file preview and editor. |
 | PA-59 | ORG-04 | iOS rows also take Remove by a full trailing swipe whose button names the effect ("Later", "Delete link", "Delete"), red only when it deletes, with Delete as a second button where it differs; the TUI and the web reach Remove by key and menu. Why: ORI-210. | Swiping a row is the touch platform's convention for taking it out of a list. |
 | PA-60 | WSP-12 | iOS runs a sync when a page is pulled down, since it holds its own copy; the TUI and the web read a service's checkout, which Tide keeps current, so their refresh only reloads. Why: ORI-211. | Only a client with its own copy has anything to pull. |
+| PA-61 | NAV-18 | Open to the Right is offered only where pages show in split panes: the web with the design flag on and the native desktop app. The TUI and iOS show one page and the web phone has no panes (PA-54), so they list it as unavailable. | There is no pane to the right to open into. |
 
 ## Known gaps
 

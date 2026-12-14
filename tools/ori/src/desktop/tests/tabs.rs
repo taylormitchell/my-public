@@ -22,6 +22,14 @@ fn tabs_and_splits() {
     let panes = |run: &Run| run.rt.state.root.panes().into_iter().map(|pane| pane.tabs.iter().map(|id| run.rt.state.tabs[id].spec.path.clone()).collect::<Vec<_>>()).collect::<Vec<_>>();
 
     let uid = run.uid("Buy groceries");
+    let (x, y) = run.rt.find(&format!("row:{uid}")).unwrap();
+    run.rt.secondary_down(x, y);
+    run.rt.secondary_up(x, y);
+    run.settle();
+    let row_menu: Vec<String> = run.rt.popup_menu().map(|menu| menu.entries().iter().filter_map(|entry| match entry { rune::PopupEntry::Item(item) => Some(item.title().to_owned()), _ => None }).collect()).unwrap_or_default();
+    let _ = run.rt.resolve_popup(None);
+    run.settle();
+    run.check("a row's menu offers Open to the Right", row_menu.iter().any(|title| title == "Open to the Right"), format!("{row_menu:?}"));
     run.rt.physical_input(PhysicalInput::Modifiers(CMD));
     run.tap(&format!("open:{uid}"));
     run.rt.physical_input(PhysicalInput::Modifiers(NONE));
@@ -90,6 +98,17 @@ fn tabs_and_splits() {
     run.rt.update(|s, _| s.focus_tab(right));
     run.press("Cmd-W", Key::Command('w'), CMD);
     run.check("closing a pane's last tab closes the pane", panes(&run).len() == 1 && !run.rt.state.tabs.contains_key(&right), format!("{:?}", panes(&run)));
+    let from = run.rt.state.active_id().unwrap();
+    run.rt.update(|s, _| s.open_from(from, &groceries, Open::Side));
+    run.settle();
+    let side = run.rt.state.active_id().unwrap();
+    run.check("Open to the Right with no pane there splits one off, opens the page in it and focuses it", side != from && panes(&run).len() == 2 && path_of(&run, side) == groceries && run.rt.state.root.panes()[1].tabs == [side], format!("{:?}", panes(&run)));
+    run.rt.update(|s, _| s.open_from(from, "drawer", Open::Side));
+    run.settle();
+    let shown_back = { run.rt.update(|s, _| { s.act(side, |tab| tab.go_back()); }); run.settle(); path_of(&run, side) };
+    run.check("a second Open to the Right reuses that pane, replacing its page as a navigation that Back undoes", run.rt.state.active_id() == Some(side) && panes(&run).len() == 2 && run.rt.state.root.panes()[1].tabs == [side] && shown_back == groceries, format!("{:?} back to {shown_back}", panes(&run)));
+    run.rt.update(|s, _| s.close_tab(side));
+    run.settle();
     run.press("Cmd-\\ (split again)", Key::Command('\\'), CMD);
 
     let scrolled = run.rt.state.active_id().unwrap();
