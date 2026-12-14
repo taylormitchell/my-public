@@ -83,7 +83,7 @@ extension CommandRunner {
         let raw = target.item.rawText ?? ""
         guard let turned = RowSource.draft(["event": "turn-into", "text": raw, "heading": target.kind != .heading]) as? String else { return finish() }
         Task {
-            await OriTextEditing.write(.init(path: target.item.path, original: raw), turned, store: store)
+            await OriTextEditing.shared.replace(target, with: turned, store: store)
             finish()
         }
     }

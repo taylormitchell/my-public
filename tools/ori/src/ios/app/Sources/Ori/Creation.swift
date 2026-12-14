@@ -95,6 +95,8 @@ struct Draft: Equatable {
 final class OriComposer: ObservableObject {
     static let shared = OriComposer()
 
+    private init() { DraftBackspace.install }
+
     @Published private(set) var draft: Draft?
     /// Counts compose's events, so the pages it places rows on build again.
     @Published private(set) var frame = 0
@@ -125,12 +127,14 @@ final class OriComposer: ObservableObject {
     }
 
     /// Opens a draft on `page` at an insertion `ori-view` answered, leaving the open one first (EDT-04).
-    func start(_ kind: DraftKind, on page: String, at insertion: [String: Any], store: OriStore) {
+    func start(_ kind: DraftKind, on page: String, at insertion: [String: Any], replacing: [String: String]? = nil, store: OriStore) {
         self.store = store
         var insertion = insertion
         insertion["type"] = kind.draftType
         insertion["text"] = kind.startText
-        let started = send(["event": "start", "page": page, "insertion": insertion, "policy": policy]) as? [String: Any]
+        var event: [String: Any] = ["event": "start", "page": page, "insertion": insertion, "policy": policy]
+        event["replacesTextItem"] = replacing
+        let started = send(event) as? [String: Any]
         if (started?["left"] as? [String: Any])?["kind"] as? String == "submit" { run() }
         mirror(started?["draft"], page: page)
     }
@@ -139,6 +143,12 @@ final class OriComposer: ObservableObject {
     @discardableResult
     func type(_ text: String) -> String {
         guard let draft else { return text }
+        if text.contains("\n"), !allowBreak, draft.text.isEmpty, text.count > 1, text.trimmed != nil, draft.kind == .text || draft.kind == .todo {
+            // Lines pasted into an empty draft become one text item each (BLK-13).
+            mirror((send(["event": "paste", "text": text]) as? [String: Any])?["draft"], page: draft.page)
+            finish()
+            return ""
+        }
         if text.contains("\n"), !allowBreak {
             // Return alone leaves an untouched continuation untouched, so it closes without a blank line (EDT-06).
             let line = text.replacingOccurrences(of: "\n", with: "")
@@ -147,6 +157,7 @@ final class OriComposer: ObservableObject {
             return ""
         }
         allowBreak = false
+        guard text != draft.text else { return text }
         guard let typed = send(["event": "type", "text": text]) as? [String: Any] else { return text }
         mirror(typed["draft"], page: draft.page)
         return self.draft?.text ?? text
@@ -179,6 +190,24 @@ final class OriComposer: ObservableObject {
             }
             finish()
         }
+    }
+
+    /// Backspace in an empty draft (BLK-05): another type goes back to text with its typed prefix, a text draft deletes its line, and a staged replacement leaves the blank text it would have replaced as it was (NEW-05).
+    func backspace() {
+        guard let draft, let step = send(["event": "backspace"]) as? [String: Any] else { return }
+        if step["kind"] as? String == "edit" { return mirror(step["draft"], page: draft.page) }
+        self.draft = nil
+        if let path = step["trash"] as? String, let store {
+            Task { _ = try? await store.api.remove([path]); await store.load(draft.page) }
+        }
+    }
+
+    /// A type menu entry chosen on the blank text item `item` edited in place (NEW-05): the item gives way to a draft of that type, which replaces it when it commits, and a link opens its chooser first.
+    func replace(_ item: OriItem, row key: String, depth: Int, with option: SlashOption, page: String, store: OriStore) {
+        let insertion: [String: Any] = ["directoryPath": (item.path as NSString).deletingLastPathComponent, "relativeTo": item.path, "position": "above", "depth": depth]
+        let link = option.creates == "symlink" ? OriTyping.Choice.item : option.creates == "session-link" ? .session : nil
+        start(link == nil ? option.kind : .text, on: page, at: insertion, replacing: ["path": item.path, "rowKey": key], store: store)
+        if let link { self.link(link) }
     }
 
     func insertLineBreak() {
@@ -252,6 +281,13 @@ final class OriComposer: ObservableObject {
         let position = placement["position"] as? String ?? "top"
         let choice = job["choice"] as? [String: Any] ?? [:]
         let text = (job["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if let replaced = (job["replacesTextItem"] as? [String: Any])?["path"] as? String {
+            var choice = (job["choice"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
+            for field in ["title", "name"] { choice[field] = choice[field]?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            if choice["type"] == "md", let name = choice["name"], !name.lowercased().hasSuffix(".md") { choice["name"] = name + ".md" }
+            let view = choice["type"] == "todo" ? store.source.creation(RowPage(path: job["page"] as? String ?? parent, zoom: nil), data: store.rowData(), ["kind": "view", "directoryPath": parent, "relativeTo": replaced]) : nil
+            return try await store.api.replaceBlank(replaced, directory: parent, choice: choice, view: view.flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) })
+        }
         switch job["type"] as? String ?? "text" {
         case "symlink":
             return try await store.api.createSymlink(parent: parent, target: choice["targetPath"] as? String ?? "", relativeTo: relativeTo, position: position)
@@ -261,9 +297,16 @@ final class OriComposer: ObservableObject {
             // A todo made on a query page or in a group gets the view's fields, and lands in the Todos destination (QRY-13, QRY-14).
             let view = store.source.creation(RowPage(path: job["page"] as? String ?? parent, zoom: nil), data: store.rowData(), ["kind": "view", "directoryPath": parent, "relativeTo": relativeTo ?? NSNull()])
             return try await store.api.create("todo", text: text, parent: parent, relativeTo: relativeTo, position: position, view: view.flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) })
+        case "text" where job["pasteLines"] as? Bool == true:
+            return try await store.api.create("text", text: text, lines: pastedLines(job["text"] as? String ?? ""), parent: parent, relativeTo: relativeTo, position: position)
         case let type:
             return try await store.api.create(type, text: text, parent: parent, relativeTo: relativeTo, position: position)
         }
+    }
+
+    /// One text item per nonblank line of pasted text (BLK-13).
+    private func pastedLines(_ text: String) -> [String] {
+        text.replacingOccurrences(of: "\r\n?", with: "\n", options: .regularExpression).split(separator: "\n", omittingEmptySubsequences: false).map(String.init).filter { $0.trimmed != nil }
     }
 
     // MARK: Edits of existing rows
@@ -317,7 +360,7 @@ extension OriAPI {
     private struct DatabaseRequest: Encodable { let parentPath: String; let name: String }
 
     /// Creates what a draft of `type` became and returns its path, at the placement compose resolved.
-    func create(_ type: String, text: String, parent: String, relativeTo: String?, position: String, view: JSONValue? = nil) async throws -> String {
+    func create(_ type: String, text: String, lines: [String]? = nil, parent: String, relativeTo: String?, position: String, view: JSONValue? = nil) async throws -> String {
         var request = CreateRequest(parentPath: parent, relativeTo: relativeTo, position: position)
         let operation: String
         switch type {
@@ -343,12 +386,12 @@ extension OriAPI {
             request.title = text
         default:
             operation = "/file/create-many"
-            request.texts = [text]
+            request.texts = lines ?? [text]
         }
         let data = try await transport.call(operation, body: JSONEncoder().encode(request))
         if operation == "/file/create-many" {
-            guard let first = try JSONDecoder().decode(CreatedMany.self, from: data).items.first else { throw OriError(message: "Nothing was created") }
-            return first.path
+            guard let last = try JSONDecoder().decode(CreatedMany.self, from: data).items.last else { throw OriError(message: "Nothing was created") }
+            return last.path
         }
         return try JSONDecoder().decode(Created.self, from: data).path
     }
@@ -678,5 +721,39 @@ private struct ComposerBarModifier: ViewModifier {
             Button("Done") { if drafting { composer.finish() } else { hideKeyboard() } }.fontWeight(.semibold)
         }
         .font(.body)
+    }
+}
+
+
+/// Backspace in an empty draft (BLK-05). A SwiftUI field never sees it, since there is no text to change, so the draft field's
+/// `deleteBackward` is watched where UIKit handles it, for the software keyboard and a hardware one alike.
+private enum DraftBackspace {
+    static let install: Void = {
+        for (type, original, watched) in [
+            (UITextView.self, #selector(UITextView.deleteBackward), #selector(UITextView.watchedDeleteBackward)),
+            (UITextField.self, #selector(UITextField.deleteBackward), #selector(UITextField.watchedDeleteBackward)),
+        ] {
+            guard let a = class_getInstanceMethod(type, original), let b = class_getInstanceMethod(type, watched) else { continue }
+            method_exchangeImplementations(a, b)
+        }
+    }()
+
+    static func deleted(in view: UIView, empty: Bool) {
+        guard empty, view.accessibilityIdentifier == "draft-field" else { return }
+        Task { @MainActor in OriComposer.shared.backspace() }
+    }
+}
+
+private extension UITextView {
+    @objc func watchedDeleteBackward() {
+        DraftBackspace.deleted(in: self, empty: text.isEmpty)
+        watchedDeleteBackward()
+    }
+}
+
+private extension UITextField {
+    @objc func watchedDeleteBackward() {
+        DraftBackspace.deleted(in: self, empty: text?.isEmpty ?? true)
+        watchedDeleteBackward()
     }
 }

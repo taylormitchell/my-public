@@ -120,6 +120,131 @@ final class CreationFlows: XCTestCase {
         assertSteady(frames, report)
     }
 
+    /// `/` and a type on a blank text item hand its row to a draft that replaces it (NEW-05): the blank text vanishes once, the
+    /// draft's row shows the new todo from the first frame it is submitted until the reload lists it, and nothing comes back.
+    /// Writes wait 2 s to widen the window.
+    func testReplaceBlankDoesNotFlicker() throws {
+        let folder = OriService.post("/directory/create", ["title": "Replace blank", "parentPath": "ios-test"]).json["path"] as? String ?? ""
+        OriService.post("/file/create-many", ["parentPath": folder, "texts": ["", "Kept after blank"], "position": "top"])
+        launch(open: folder, arguments: ["-oriWriteDelay", "2"])
+        let blank = app.staticTexts["Blank text item"].firstMatch
+        wait(blank, "the blank text")
+        blank.tap()
+        let editor = app.textFields["text-editor"]
+        wait(editor, "the text editor")
+        editor.typeText("/")
+        wait(app.buttons["slash-Todo"], "the type menu on a blank text")
+        app.buttons["slash-Todo"].tap()
+        let field = app.textFields["draft-field"]
+        wait(field, "the replacement's draft field")
+        XCTAssertFalse(app.staticTexts["Blank text item"].exists, "the blank text stayed beside its replacement")
+        field.typeText("Replaced once\n")
+        wait(app.buttons["glyph-Replaced once"], "the todo that replaced the blank text", timeout: 30)
+        sleep(4)
+
+        let frames = try frameLog(folder)
+        let report = frames.map { "\($0.frame): \(zip($0.keys, $0.labels).map { "\($0)=\($1)" }.joined(separator: ", "))" }.joined(separator: "\n")
+        let pending = Set(frames.flatMap(\.pending))
+        XCTAssertEqual(pending.count, 1, "one submitted draft\n\(report)")
+        guard let id = pending.first else { return XCTFail("no submitted draft\n\(report)") }
+        for frame in frames.drop(while: { !$0.pending.contains(id) }) {
+            XCTAssertEqual(frame.label(id), "Replaced once", "the todo's row at frame \(frame.frame)\n\(report)")
+            XCTAssertTrue(frame.labels.contains("Kept after blank"), "frame \(frame.frame) lost the other text\n\(report)")
+        }
+        assertSteady(frames, report)
+    }
+
+    /// Backspace in an empty typed draft (BLK-05) gives back the prefix that made it a todo.
+    func testBackspaceInEmptyDraft() throws {
+        launch(open: folder)
+        wait(app.buttons["Step4 todo"].firstMatch, "folder rows")
+        tap("new-item")
+        let field = app.textFields["draft-field"]
+        wait(field, "draft field")
+        typeInDraft("[] ", then: "")
+        let todo = XCTNSPredicateExpectation(predicate: NSPredicate(format: "placeholderValue == 'New Todo'"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [todo], timeout: 10), .completed, "the draft did not become a todo")
+        field.typeText(XCUIKeyboardKey.delete.rawValue)
+        let text = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value BEGINSWITH '[]'"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [text], timeout: 10), .completed, "Backspace did not turn the todo draft back into text with its prefix")
+    }
+
+    /// A dismissed link chooser on a blank text leaves the blank text as it was (NEW-05).
+    func testDismissedLinkChooserKeepsBlankText() throws {
+        continueAfterFailure = false
+        let folder = OriService.post("/directory/create", ["title": "Link blank", "parentPath": "ios-test"]).json["path"] as? String ?? ""
+        OriService.post("/file/create-many", ["parentPath": folder, "texts": ["", "Kept for link"], "position": "top"])
+        launch(open: folder)
+        let blank = app.staticTexts["Blank text item"].firstMatch
+        wait(blank, "the blank text")
+        blank.tap()
+        let editor = app.textFields["text-editor"]
+        wait(editor, "the text editor")
+        editor.typeText("/link")
+        wait(app.buttons["slash-Link to item"], "the link option")
+        app.buttons["slash-Link to item"].tap()
+        let chooser = app.navigationBars["Link to Item"]
+        wait(chooser, "the item chooser")
+        app.buttons["Cancel"].tap()
+        wait(app.staticTexts["Blank text item"].firstMatch, "the blank text back")
+        XCTAssertFalse(app.textFields["draft-field"].exists, "the replacement draft stayed")
+    }
+
+    /// Lines pasted into an empty draft become one text item each (BLK-13).
+    func testPasteLinesIntoDraft() throws {
+        let folder = OriService.post("/directory/create", ["title": "Paste lines", "parentPath": "ios-test"]).json["path"] as? String ?? ""
+        OriService.post("/file/create-many", ["parentPath": folder, "texts": ["Kept for paste"], "position": "top"])
+        launch(open: folder)
+        wait(app.staticTexts["Kept for paste"], "the folder's text")
+        tap("new-item")
+        let field = app.textFields["draft-field"]
+        wait(field, "draft field")
+        UIPasteboard.general.string = "Pasted one\nPasted two"
+        field.press(forDuration: 1)
+        let paste = app.menuItems["Paste"]
+        wait(paste, "the Paste menu item")
+        paste.tap()
+        if app.alerts.buttons["Allow Paste"].waitForExistence(timeout: 3) { app.alerts.buttons["Allow Paste"].tap() }
+        wait(app.staticTexts["Pasted one"], "the first pasted line", timeout: 30)
+        wait(app.staticTexts["Pasted two"], "the second pasted line", timeout: 30)
+    }
+
+    /// Edit Text on a heading and Turn into heading on a text item, from their row menus, show the new text at once and save it (EDT-04, NEW-06).
+    func testEditTextAndTurnIntoHeading() throws {
+        let folder = OriService.post("/directory/create", ["title": "Edit text menu", "parentPath": "ios-test"]).json["path"] as? String ?? ""
+        OriService.post("/file/create-many", ["parentPath": folder, "texts": ["# Old heading", "Plain line"], "position": "top"])
+        launch(open: folder)
+        let run = { (command: String, label: String) -> XCUIElement in
+            let row = self.app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+            self.wait(row, label)
+            row.press(forDuration: 1.2)
+            if !self.app.buttons[command].firstMatch.waitForExistence(timeout: 5) {
+                self.tap("More…")
+                let search = self.app.searchFields["Search Commands"]
+                self.wait(search, "the command search")
+                search.tap()
+                search.typeText(command)
+            }
+            return self.app.buttons[command].firstMatch
+        }
+        let edit = run("Edit text", "Old heading")
+        wait(edit, "Edit text")
+        edit.tap()
+        let alert = app.alerts["Edit Text"]
+        wait(alert, "the Edit Text alert")
+        let field = alert.textFields.firstMatch
+        field.tap()
+        field.typeText(" renamed")
+        alert.buttons["Save"].tap()
+        wait(app.staticTexts["Old heading renamed"], "the edited heading", timeout: 30)
+
+        let turn = run("Turn into heading", "Plain line")
+        wait(turn, "Turn into heading")
+        turn.tap()
+        wait(app.buttons["Plain line"].firstMatch, "the turned heading", timeout: 30)
+        wait(run("Turn into text", "Plain line"), "Turn into text on the heading it became")
+    }
+
     private struct Frame {
         let frame: Int
         let keys: [String]
@@ -199,7 +324,8 @@ final class CreationFlows: XCTestCase {
         editor.typeText("/")
         wait(app.buttons["slash-Todo"], "the type menu on a blank text")
         app.buttons["slash-Todo"].tap()
-        editor.typeText("Replaced blank\n")
+        wait(field, "the replacement's draft field")
+        field.typeText("Replaced blank\n")
         wait(app.buttons["glyph-Replaced blank"], "the todo that replaced the blank text", timeout: 30)
         XCTAssertFalse(app.staticTexts["Blank text item"].exists, "the blank text stayed")
 

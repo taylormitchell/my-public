@@ -80,7 +80,7 @@ private struct RowActionsModifier: ViewModifier {
         guard !text.isEmpty, text != renameText(target), !titled || composer.commit(target.id, text: text) else { return composer.cancel(target.id) }
         let field = titled ? "title" : "name"
         Task {
-            let renamed = await store.predicting(["kind": "rename", "path": target.entryPath, "title": text, "field": field], failure: "Could not rename") {
+            let renamed = await store.predicting(titled ? nil : ["kind": "rename", "path": target.entryPath, "title": text, "field": field], failure: "Could not rename") {
                 _ = try await store.api.rename(target.entryPath, to: text, field: field)
             }
             guard titled else { return }

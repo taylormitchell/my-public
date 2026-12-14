@@ -165,7 +165,7 @@ struct OriRowView: View {
         case .heading(let item, _, let folded, let key):
             if let node = row.node { headingRow(item, node, folded: folded, key: key) }
         case .text(let item, let key):
-            if let node = row.node { InlineTextRow(item: item, node: node, key: key) }
+            if let node = row.node { InlineTextRow(item: item, node: node, key: key, depth: row.depth) }
         case .item(let item):
             if let node = row.node { ItemRowView(row: item, node: node) }
         case .filtered:

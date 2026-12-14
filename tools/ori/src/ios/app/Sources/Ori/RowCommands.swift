@@ -219,7 +219,7 @@ struct CommandRunner {
                 finish()
             },
             "item.edit-text": { targets, finish in
-                OriTextEditing.shared.begin(targets[0].item)
+                OriTextEditing.shared.begin(targets[0], store: store)
                 finish()
             },
             "view.zoom-in": { targets, finish in
