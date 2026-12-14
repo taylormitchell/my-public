@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cargo build --release",
-    "test": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cargo test"
+    "test": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cargo test",
+    "test:sessions": "export PATH=\"$HOME/.cargo/bin:$PATH\" && ORI_PROPERTY_CASES=${ORI_PROPERTY_CASES:-3000} cargo test -j 2 -p ori-host --test sessions -- --nocapture"
   },
   "dependencies": {
     "@my/ori": "workspace:*"
