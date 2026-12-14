@@ -417,7 +417,7 @@ impl Engine {
         let siblings = self.child_names(&parent_path)?;
         let plan = if bookkeeping && record.original_path != current_path { Some(self.prepare_move(lookup, vec![PathMapping { old_path: current_path.clone(), new_path: record.original_path.clone() }])?) } else { None };
         self.make_dir_all(destination.parent().unwrap())?;
-        self.move_physical(&source.absolute, &destination)?;
+        self.rename_path(&source.absolute, &destination)?;
         self.mark_vanished(id, &current_path, fs::read_link(&destination).ok().map(|target| target.to_string_lossy().to_string()));
         if bookkeeping && !is_comment_path(&current_path) {
             let name = source.item.name.clone();

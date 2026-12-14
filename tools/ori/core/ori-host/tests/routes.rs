@@ -160,3 +160,33 @@ fn undoing_a_todo_made_in_a_view_removes_the_destination_it_created() {
     assert!(root.join(text["path"].as_str().unwrap()).exists());
     std::fs::remove_dir_all(&root).ok();
 }
+
+#[test]
+fn undoing_the_paste_of_a_cut_link_puts_it_back_in_the_trash() {
+    let root = std::env::temp_dir().join(format!("ori-host-cut-link-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let host = Host::open(&root).unwrap();
+    post(&host, "/directory/create", json!({ "parentPath": "", "title": "F0" }));
+    post(&host, "/directory/create", json!({ "parentPath": "", "title": "G" }));
+    let todo = post(&host, "/todo/create", json!({ "parentPath": "F0", "title": "Buy milk", "asOf": "2026-12-14", "timeZone": "America/Toronto" }));
+    let in_g = format!("../{}", todo["path"].as_str().unwrap());
+    for (name, target, site, pasted_target) in [("lnk0", "F0", "", "F0"), ("lnk1", todo["path"].as_str().unwrap(), "G", in_g.as_str())] {
+        post(&host, "/symlink/create", json!({ "parentPath": "", "targetPath": target, "name": name }));
+        let cut = post(&host, "/view/remove", json!({ "rows": [{ "delete": name, "link": true }], "command": "Cut", "asOf": "2026-12-14", "timeZone": "America/Toronto" }));
+        assert!(std::fs::symlink_metadata(root.join(name)).is_err());
+        let pasted = post(&host, "/trash/paste-cut-many", json!({ "entries": [{ "id": cut["records"][0]["id"] }], "placement": { "parentPath": site } }));
+        assert_eq!(pasted["failures"].as_array().unwrap().len(), 0, "{pasted}");
+        let pasted_at = root.join(site).join(name);
+        assert_eq!(std::fs::read_link(&pasted_at).unwrap(), std::path::Path::new(pasted_target));
+
+        let receipt = post(&host, "/history/latest", json!({}))["receipt"]["id"].as_str().unwrap().to_string();
+        let undone = post(&host, "/history/undo", json!({ "receiptId": receipt }));
+        assert_eq!(undone["conflicts"].as_array().map_or(0, Vec::len), 0, "{undone}");
+        assert!(std::fs::symlink_metadata(&pasted_at).is_err(), "{name} is still at the paste site");
+        let receipt = post(&host, "/history/latest", json!({}))["receipt"]["id"].as_str().unwrap().to_string();
+        let undone = post(&host, "/history/undo", json!({ "receiptId": receipt }));
+        assert_eq!(undone["conflicts"].as_array().map_or(0, Vec::len), 0, "{undone}");
+        assert_eq!(std::fs::read_link(root.join(name)).unwrap(), std::path::Path::new(target));
+    }
+    std::fs::remove_dir_all(&root).ok();
+}

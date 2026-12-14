@@ -444,7 +444,8 @@ impl Engine {
             let target = self.absolute(record.symlink_target_path.as_ref().unwrap());
             let relative = pathdiff_relative(destination.parent().unwrap(), &target);
             self.make_dir_all(destination.parent().unwrap())?;
-            self.make_symlink(if relative.is_empty() { "." } else { &relative }, destination).map_err(io)?;
+            // Not `make_symlink`: its Created effect would undo the restore a second time beside `mark_appeared`.
+            std::os::unix::fs::symlink(if relative.is_empty() { "." } else { &relative }, destination).map_err(io)?;
             self.remove_file(source).map_err(io)?;
         } else {
             self.move_physical(source, destination)?;
