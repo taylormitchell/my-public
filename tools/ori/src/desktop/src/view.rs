@@ -95,7 +95,7 @@ fn node_of<'a>(tab: &'a Tab, line: &'a Line) -> Cow<'a, Part> {
 
 /// A draft's node: an `item` of its type with a drag handle, the glyph its committed row will have and a label, as the tree gives it.
 fn local_node(line: &Line) -> Part {
-    let Some(draft) = &line.draft else { return Part::default() };
+    let Some(draft) = line.draft.as_ref().or(line.created.as_ref()) else { return Part::default() };
     let made = |component: Component, variants: &[(&str, &str)], action: Option<Action>, children: Vec<Part>| Part {
         component: Some(component), variants: variants.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(), action, children, ..Part::default()
     };
@@ -1109,7 +1109,7 @@ fn glyph(node: &Part, at: &At, line: &Line, t: &Look) -> El {
     let uid = at.uid;
     let cell = || rune::row().w(GLYPH_W).h(ROW_H).center();
     let kind = node.variants.get("type").map_or("", String::as_str);
-    let drafted = line.draft.is_some().then(|| crate::page::Todo { display: "ready".into(), label: String::new(), agent: None, title: String::new(), deferred: false });
+    let drafted = line.draft.as_ref().or(line.created.as_ref()).map(|_| crate::page::Todo { display: "ready".into(), label: String::new(), agent: None, title: String::new(), deferred: false });
     if let Some(todo) = line.row.todo().or(drafted.as_ref()).filter(|_| kind == "todo") { return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t); }
     if kind == "decision" { return drawn(cell().key(format!("glyph:{uid}")).child(crate::decision::glyph(node.variants.get("state").map_or("open", String::as_str), 16.0, t)), node, at, t); }
     let shape = match kind { "symlink" => &look::CHAIN, "query" => &look::QUERY, "folder" => &look::FOLDER, _ => &look::FILE };
@@ -1350,12 +1350,14 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
     } else if comment {
         item = item.child(rune::row().w(GLYPH_W).h(ROW_H).center().child(icon(&look::COMMENT, 16.0).color(t.text_secondary))).child(el().w(GLYPH_GAP));
     }
-    if let Some(level) = heading {
+    if let Some(level) = heading.filter(|_| !line.draft.as_ref().is_some_and(|draft| !draft.creating)) {
         let marker = rune::TextStyle::new(font.size * 0.8, 600.0).mono().tracking(-0.12 * font.size * 0.8);
         // The marker zooms into the heading's section, as web's `heading-marker` button.
         item = item.child(row().key(format!("marker:{uid}")).w(GLYPH_W).center().radius(4.0).hover_fill(t.hover)
             .child(text("#".repeat(level)).font(marker).color(if folded { t.accent } else { t.faint }))
             .child(action_marker("zoom", None)).on_press(on(id, move |tab| if let Some(i) = tab.index_of_uid(uid) { tab.zoom_into(i) }))).child(el().w(GLYPH_GAP));
+    } else if heading.is_some() {
+        item = item.child(el().w(GLYPH_W)).child(el().w(GLYPH_GAP));
     }
     item = item.child(body);
     if let Some(action) = label.and_then(|label| label.action.as_ref().filter(|_| press(label, &at).is_some())) { item = item.child(action_marker(action.verb(), Some(&field))); }

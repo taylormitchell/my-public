@@ -259,6 +259,16 @@ fn query_texts(run: &mut Run) {
     let result = rows.iter().any(|(text, kind)| text == "Plan the trip" && matches!(kind, Kind::Item { .. }));
     run.check("a query's content texts show as text, blanks as spacers, above its results", text("Maybe", Some(2)) && text("Christmas shopping", None) && text("", None) && result, format!("{rows:?}"));
 
+    // `n` puts the draft where its todo is saved, above the results, and it does not move when it commits.
+    run.typed("n");
+    run.settle();
+    let drafted = run.rt.state.tab().lines.iter().position(|line| line.draft.is_some());
+    run.typed("Zed thing");
+    run.press("Enter", Key::Enter, NONE);
+    let saved = run.rt.state.tab().lines.iter().position(|line| line.edit.text == "Zed thing");
+    run.press("Escape", Key::Escape, NONE);
+    run.check("n on a query page puts the draft above its results, where its todo is saved", drafted == Some(0) && saved == Some(0), format!("draft {drafted:?} saved {saved:?} rows {:?}", run.texts()));
+
     // A todo another device writes reaches the open query through the change feed, as Tide delivers it, and leaves it when it is done there.
     // Only over the server: the scratch server has a feed of its own (`scratch-server.ts`), a scratch folder in process has no Tide.
     if !std::env::var("ORI_DESKTOP_WORKSPACE").is_ok_and(|workspace| workspace.starts_with("http")) { return; }

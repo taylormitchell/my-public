@@ -120,12 +120,12 @@ final class OriComposer: ObservableObject {
         var next: [String: Any] = at.map { shown.contains($0) } == true ? ["directoryPath": page, "relativeTo": at!, "position": before ? "above" : "below"] : ["directoryPath": page, "position": "top"]
         var placed: [[String: Any]] = []
         for row in pending {
-            var entry: [String: Any] = ["id": row.id.uuidString, "anchor": next, "depth": 0]
+            var entry: [String: Any] = ["id": row.id.uuidString, "anchor": next, "depth": 0, "type": row.kind.draftType]
             entry["created"] = row.created
             placed.append(entry)
             next = ["directoryPath": page, "pending": row.id.uuidString, "position": "below"]
         }
-        if let draft { placed.append(["id": draft.id.uuidString, "anchor": next, "depth": 0]) }
+        if let draft { placed.append(["id": draft.id.uuidString, "anchor": next, "depth": 0, "type": draft.kind.draftType]) }
         return placed
     }
 
@@ -590,8 +590,7 @@ struct DraftGlyph: View {
     var body: some View {
         switch kind {
         case .todo: TodoGlyph(state: .ready)
-        case .text: Color.clear
-        case .heading: Image(systemName: "number").foregroundStyle(.secondary)
+        case .text, .heading: Color.clear
         case .folder: Image(systemName: "folder.fill").foregroundStyle(.tint)
         case .markdown: Image(systemName: "doc.text").foregroundStyle(.secondary)
         case .file: Image(systemName: "doc").foregroundStyle(.secondary)

@@ -320,6 +320,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-211 | 2026-12-13 | Pull to refresh on the phone runs a sync | current | [2026-12.md](2026-12.md) |
 | ORI-212 | 2026-12-13 | Only a row that lives in the page's folder deletes its file; every other row acts like a link | current | [2026-12.md](2026-12.md) |
 | ORI-213 | 2026-12-13 | Move gives a row the destination's reason to be there and takes away the source's | current | [2026-12.md](2026-12.md) |
+| ORI-215 | 2026-12-14 | A draft shows its type's glyph at once, except a heading | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

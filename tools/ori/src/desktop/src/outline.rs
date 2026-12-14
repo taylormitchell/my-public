@@ -130,7 +130,7 @@ impl Tab {
             match path {
                 Ok(path) => match s.line_mut(uid) {
                     // It keeps its `draft:` key until a build lists the entry and takes the line over (`apply_built`).
-                    Some(line) => { line.draft = None; line.row.path = path; }
+                    Some(line) => { line.created = line.draft.take(); line.row.path = path; }
                     None => s.mark_removing(&path),
                 },
                 Err(error) => {

@@ -141,7 +141,20 @@ fn outliner_editing() {
     run.check("typing `[] ` makes the draft a todo draft", kind(&run).as_deref() == Some("todo") && run.focused().is_some_and(|(text, _)| text.is_empty()), format!("{:?} {:?}", kind(&run), run.focused()));
     run.check("the todo draft shows its todo glyph at once", glyph(&run, "check"), format!("rows {:?}", run.texts()));
     run.typed("Buy milk");
-    run.press("Escape", Key::Escape, NONE);
+    // Committing it draws no frame without the row or its glyph between the draft and the saved todo (EDT-09).
+    let draft_uid = run.rt.state.tab().focused().map(|i| run.rt.state.tab().lines[i].uid).unwrap_or_default();
+    run.rt.key(rune::KeyEvent { key: Key::Escape, mods: NONE });
+    let (start, mut bare) = (Instant::now(), Vec::new());
+    loop {
+        run.rt.frame(1.0 / 60.0);
+        let drawn = run.rt.find(&format!("check:{draft_uid}")).is_some();
+        let listed = run.rt.state.tab().lines.iter().any(|line| line.uid == draft_uid);
+        if !(drawn && listed) { bare.push((drawn, listed)); }
+        if (run.rt.state.in_flight() == 0 && start.elapsed().as_secs_f64() > 0.1) || start.elapsed().as_secs_f64() > 5.0 { break; }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    run.settle();
+    run.check("committing a todo draft drops neither its row nor its glyph for a frame", bare.is_empty(), format!("frames without them (glyph, row): {bare:?}"));
     let todo = std::fs::metadata(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/buy-milk", run.port)).is_ok_and(|meta| meta.is_dir());
     run.check("the todo draft is created as a todo", todo, format!("rows {:?}", run.texts()));
     run.click("Fresh row", 9);
@@ -166,7 +179,8 @@ fn outliner_editing() {
     run.check("Add beside a todo opens a todo draft with its glyph", kind(&run).as_deref() == Some("todo") && glyph(&run, "check"), format!("{:?} rows {:?}", kind(&run), run.texts()));
     run.press("Backspace (back to text)", Key::Backspace, NONE);
     run.typed("## ");
-    run.check("a heading draft shows its marker at once", glyph(&run, "marker"), format!("{:?} rows {:?}", kind(&run), run.texts()));
+    let styled = run.focused().is_some_and(|(text, _)| ori_desktop::creation::heading_level(&text) == Some(2));
+    run.check("a heading draft shows the heading's style and no glyph", styled && !glyph(&run, "marker") && !glyph(&run, "glyph") && !glyph(&run, "check"), format!("{:?} rows {:?}", kind(&run), run.texts()));
     run.press("Escape", Key::Escape, NONE);
 
     // An existing blank text, even one holding only spaces, opens the type menu too; another type replaces the text.

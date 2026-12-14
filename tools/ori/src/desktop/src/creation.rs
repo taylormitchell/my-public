@@ -99,7 +99,9 @@ impl Tab {
         let depth = insertion["depth"].as_u64().unwrap_or(0) as usize;
         let beside = beside.and_then(|uid| self.index_of_uid(uid));
         let after = relative_to.as_deref().and_then(|path| self.lines.iter().position(|line| line.row.path == path && line.draft.is_none()));
-        let first = self.lines.iter().position(|line| line.row.depth == 0 && line.row.directory == directory && line.draft.is_none());
+        // As `ori-view`'s `place` puts it: a draft that is not a text is saved as a result when the page's query fits it, and results come first.
+        let result_bound = directory == self.spec.path && insertion["type"].as_str().is_some_and(|kind| kind != "text");
+        let first = self.lines.iter().position(|line| line.row.depth == 0 && line.draft.is_none() && if result_bound { matches!(line.row.kind, Kind::Text { .. } | Kind::Item { comment: false, .. }) } else { line.row.directory == directory });
         let (index, anchor) = match (beside, where_) {
             (Some(i), "above") => (i, self.lines[i].uid),
             (Some(i), _) => (self.after_contents(i), self.lines[i].uid),

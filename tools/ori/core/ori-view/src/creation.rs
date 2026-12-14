@@ -472,6 +472,9 @@ struct Placed {
     anchor: Anchor,
     depth: usize,
     replaces_text_item: Option<Value>,
+    /// What the draft creates; a text is an entry of its own page, any other type may be filled in as a query result.
+    #[serde(rename = "type", default)]
+    kind: String,
     /// The entry a submitted draft's create made, once it answered.
     created: Option<String>,
 }
@@ -496,7 +499,7 @@ fn place_drafts(lines: &[RowLine], drafts: &[Placed], page_path: &str, grouped: 
             Some(created) => Anchor { directory_path: draft.anchor.directory_path.clone(), relative_to: Some((*created).into()), pending: None, position: draft.anchor.position.clone() },
             None => draft.anchor.clone(),
         };
-        let at = draft_index(&slots, lines, drafts, &anchor, page_path, grouped);
+        let at = draft_index(&slots, lines, drafts, draft, &anchor, page_path, grouped);
         slots.insert(at, Slot::Draft(index));
     }
     let shown = || drafts.iter().filter(|draft| !settled.contains_key(draft.id.as_str()));
@@ -518,7 +521,7 @@ fn place_drafts(lines: &[RowLine], drafts: &[Placed], page_path: &str, grouped: 
     Value::Array(order)
 }
 
-fn draft_index(slots: &[Slot], lines: &[RowLine], drafts: &[Placed], anchor: &Anchor, page_path: &str, grouped: bool) -> usize {
+fn draft_index(slots: &[Slot], lines: &[RowLine], drafts: &[Placed], draft: &Placed, anchor: &Anchor, page_path: &str, grouped: bool) -> usize {
     let line = |slot: &Slot| match slot {
         Slot::Line(index) => Some(&lines[*index]),
         Slot::Draft(_) => None,
@@ -545,6 +548,12 @@ fn draft_index(slots: &[Slot], lines: &[RowLine], drafts: &[Placed], anchor: &An
             return if anchor.position == "above" { index } else { index + 1 };
         }
     } else if anchor.position == "top" {
+        // A draft that is not a text is saved as a result when the page's query fits it, and results come first: the top of the page.
+        if directory == page_path && !matches!(draft.kind.as_str(), "" | "text") {
+            if let Some(index) = find(&|row| row.placed() && row.depth == 0) {
+                return index;
+            }
+        }
         if let Some(index) = find(&|row| row.shared() && row.listing_path() == Some(directory)) {
             return index;
         }

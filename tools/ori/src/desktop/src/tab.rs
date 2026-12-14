@@ -42,6 +42,8 @@ pub struct Line {
     /// The text the workspace holds (or will, once the calls in flight land), so a reload leaves an unsaved edit alone.
     pub saved: String,
     pub draft: Option<Draft>,
+    /// The draft this line was once its create call answered, drawn as before until a build's row takes the line over (EDT-09).
+    pub created: Option<Draft>,
     /// Calls about this line that have not answered yet; the line draws dimmed and reloads leave its text alone.
     pub pending: usize,
     pub styled: crate::markdown::Cache,
@@ -51,7 +53,7 @@ pub struct Line {
 
 impl Line {
     pub fn new(uid: u64, row: Row) -> Self {
-        Line { uid, edit: TextEdit::new(row.text.clone()), saved: row.text.clone(), row, draft: None, pending: 0, styled: Default::default(), node: None }
+        Line { uid, edit: TextEdit::new(row.text.clone()), saved: row.text.clone(), row, draft: None, created: None, pending: 0, styled: Default::default(), node: None }
     }
     pub fn field(&self) -> String { field_key(self.uid) }
     /// How a queued call names the line's entry: its path, or its draft key before the file exists.
@@ -496,6 +498,7 @@ impl Tab {
                         line.saved = row.text.clone();
                     }
                     line.row = row;
+                    line.created = None;
                     line
                 }
                 None => match Self::moved_from(&mut old, &tracked, &row) {

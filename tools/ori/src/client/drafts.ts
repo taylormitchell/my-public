@@ -340,7 +340,7 @@ export function withDrafts<R extends Line, D extends Line>(
   const order = draftRule<Array<number | string>>({
     event: "place",
     lines: rows.map(lineOf),
-    drafts: drafts.map(({ draft: { id, anchor, depth, replacesTextItem } }) => ({ id, anchor, depth, replacesTextItem })),
+    drafts: drafts.map(({ draft: { id, anchor, depth, replacesTextItem, type } }) => ({ id, anchor, depth, replacesTextItem, type })),
     pagePath,
     grouped,
   });
