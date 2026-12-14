@@ -3,7 +3,6 @@
   - glyph [state:ready type:todo]
 - item
   - glyph [state:ready type:todo]
-- item
 - item (click)
 - item
 - item (click)

@@ -1,7 +1,6 @@
 - item-search (search)
 - draft (create)
 - location (click)
-- item
 - item (click)
 - item
 - item (click)
