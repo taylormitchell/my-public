@@ -21,7 +21,7 @@ struct OriSectionView: View {
         let title = listing?.byPath[heading]?.headingText ?? (heading as NSString).lastPathComponent
         let level = listing?.byPath[heading]?.headingLevel
         let rows = level.map { store.rows(page, zoom: (heading, $0), logged: true) }
-        List(selection: $selection.ids) {
+        List(selection: selection.binding(rows ?? [])) {
             if let rows {
                 ForEach(rows, id: \.drawn) { row in
                     OriRowView(row: row, page: page)

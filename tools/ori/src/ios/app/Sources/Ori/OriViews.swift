@@ -14,7 +14,7 @@ struct OriPageView: View {
     var body: some View {
         let rows = store.listings[path] == nil ? nil : store.rows(path, logged: true)
         let directory = store.listings[path]?.directory
-        List(selection: $selection.ids) {
+        List(selection: selection.binding(rows ?? [])) {
             if let rows {
                 ForEach(rows, id: \.drawn) { row in
                     OriRowView(row: row, page: path)

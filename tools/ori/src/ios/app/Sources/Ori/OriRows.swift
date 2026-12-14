@@ -303,6 +303,12 @@ final class RowSource {
         return try? JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed])
     }
 
+    /// One event of `ori-view`'s selection machine on the rows as shown, as JSON.
+    static func select(_ request: [String: Any]) -> Any? {
+        guard let body = try? JSONSerialization.data(withJSONObject: request), let text = try? viewSelect(request: String(decoding: body, as: UTF8.self)) else { return nil }
+        return try? JSONSerialization.jsonObject(with: Data(text.utf8))
+    }
+
     /// The rows a dragged row may land between, as `ori-view` answers and `resolveDrop` takes back (the JSON is the answer itself).
     func dragCandidates(_ page: RowPage, data: RowData, key: String) -> (rows: [DropRowInfo], json: String)? {
         guard let answer = placement(page, data: data, ["op": "drag-candidates", "key": key]), let rows = try? JSONDecoder().decode([DropRowInfo].self, from: answer) else { return nil }

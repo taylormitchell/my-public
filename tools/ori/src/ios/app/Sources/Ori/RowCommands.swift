@@ -171,12 +171,14 @@ struct CommandRunner {
 
     // MARK: Running
 
+    private func pageRows(_ target: CommandTarget) -> [OriRow] { store.rows(target.page.path, zoom: target.page.zoom) }
+
     private typealias Handler = (_ targets: [CommandTarget], _ finish: @escaping () -> Void) -> Void
 
-    /// The commands this client runs, by id. Select, Rename and Set Status are the surface's own (`RowActions`, `StatusPicker`), so they have no handler here but are still the client's to offer.
+    /// The commands this client runs, by id. Rename and Set Status are the surface's own (`RowActions`, `StatusPicker`), so they have no handler here but are still the client's to offer.
     private var handlers: [String: Handler] {
         var table: [String: Handler] = [
-            "selection.row": { _, _ in }, "item.edit": { _, _ in }, "item.rename-file": { _, _ in }, "todo.status": { _, _ in },
+            "item.edit": { _, _ in }, "item.rename-file": { _, _ in }, "todo.status": { _, _ in },
             "item.open": { targets, _ in nav.open(targets[0].item) },
             "nav.reveal": { targets, _ in nav.openPage(targets[0].hostPath) },
             "nav.reveal-target": { targets, _ in nav.openPage((targets[0].item.path as NSString).deletingLastPathComponent) },
@@ -244,7 +246,11 @@ struct CommandRunner {
             "item.show-as-file": { targets, finish in attempt("Could not change display", finish) { try await store.api.setDisplay(targets.map(\.item.path), to: .file) } },
             "item.remove": { targets, finish in remove(targets, finish) },
             "item.delete": { targets, finish in delete(targets, finish) },
-            "selection.section": { _, _ in },
+            "selection.row": { targets, _ in OriSelection.shown?.begin(with: targets[0].id, rows: pageRows(targets[0])) },
+            "selection.section": { targets, _ in
+                OriSelection.shown?.begin()
+                OriSelection.shown?.selectSection(targets[0].id, rows: pageRows(targets[0]))
+            },
             "item.expand": { targets, finish in Task { if let key = targets[0].key { await store.expand(key) }; finish() } },
             "item.collapse": { targets, finish in if let key = targets[0].key { store.collapse(key) }; finish() },
             "item.expand-subtree": { targets, finish in expandSubtree(targets[0], finish) },

@@ -744,6 +744,12 @@ pub fn view_draft(request: String) -> Result<String, EngineError> {
     view::draft(&request).map_err(invalid)
 }
 
+/// One selection event on the rows as shown (see `ori-view`'s `selection`), as JSON.
+#[uniffi::export]
+pub fn view_select(request: String) -> Result<String, EngineError> {
+    view::select(&request).map_err(invalid)
+}
+
 /// What a quick schedule tile shows under its name (`today`, `tomorrow`, `this-weekend`, `next-week`, `later`).
 #[uniffi::export]
 pub fn view_quick_schedule_hint(action: String, today: String) -> String {

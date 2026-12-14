@@ -169,7 +169,7 @@ final class CreationFlows: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [text], timeout: 10), .completed, "Backspace did not turn the todo draft back into text with its prefix")
     }
 
-    /// A dismissed link chooser on a blank text leaves the blank text as it was (NEW-05).
+    /// A dismissed link chooser on a blank text goes back to editing it (NEW-05).
     func testDismissedLinkChooserKeepsBlankText() throws {
         continueAfterFailure = false
         let folder = OriService.post("/directory/create", ["title": "Link blank", "parentPath": "ios-test"]).json["path"] as? String ?? ""
@@ -186,8 +186,41 @@ final class CreationFlows: XCTestCase {
         let chooser = app.navigationBars["Link to Item"]
         wait(chooser, "the item chooser")
         app.buttons["Cancel"].tap()
-        wait(app.staticTexts["Blank text item"].firstMatch, "the blank text back")
+        wait(app.textFields["text-editor"], "the blank text edited again")
         XCTAssertFalse(app.textFields["draft-field"].exists, "the replacement draft stayed")
+        XCTAssertTrue(waitForFocus(app.textFields["text-editor"]), "the blank text took no focus")
+    }
+
+    /// Backspace in a staged replacement goes back to editing the blank text item it would have replaced (NEW-05).
+    func testBackspaceInReplacementEditsBlankText() throws {
+        continueAfterFailure = false
+        let folder = OriService.post("/directory/create", ["title": "Backspace blank", "parentPath": "ios-test"]).json["path"] as? String ?? ""
+        OriService.post("/file/create-many", ["parentPath": folder, "texts": ["", "Kept for backspace"], "position": "top"])
+        launch(open: folder)
+        let blank = app.staticTexts["Blank text item"].firstMatch
+        wait(blank, "the blank text")
+        blank.tap()
+        let editor = app.textFields["text-editor"]
+        wait(editor, "the text editor")
+        editor.typeText("/")
+        wait(app.buttons["slash-Todo"], "the type menu on a blank text")
+        app.buttons["slash-Todo"].tap()
+        let field = app.textFields["draft-field"]
+        wait(field, "the replacement's draft field")
+        XCTAssertTrue(waitForFocus(field), "the replacement took no focus")
+        field.typeText(XCUIKeyboardKey.delete.rawValue)
+        wait(app.textFields["text-editor"], "the blank text edited again")
+        XCTAssertFalse(app.textFields["draft-field"].exists, "the replacement draft stayed")
+        XCTAssertTrue(waitForFocus(app.textFields["text-editor"]), "the blank text took no focus")
+        app.textFields["text-editor"].typeText("Typed back")
+        app.buttons["Done"].firstMatch.tap()
+        wait(app.staticTexts["Typed back"], "the text typed into the blank text")
+        XCTAssertTrue(app.staticTexts["Kept for backspace"].exists)
+    }
+
+    private func waitForFocus(_ element: XCUIElement) -> Bool {
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: element)
+        return XCTWaiter().wait(for: [focused], timeout: 10) == .completed
     }
 
     /// Lines pasted into an empty draft become one text item each (BLK-13).

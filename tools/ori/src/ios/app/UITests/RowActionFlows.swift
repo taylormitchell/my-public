@@ -274,6 +274,21 @@ final class RowActionFlows: XCTestCase {
         try shot("select-handles")
     }
 
+    /// Select section on a heading starts Select mode with the heading and what follows it, as the selection machine answers.
+    func testSelectSection() throws {
+        menu("Step2 heading")
+        let entry = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Select section")).firstMatch
+        if !entry.waitForExistence(timeout: 3) {
+            app.buttons["More…"].tap()
+            try shot("select-section-more")
+        }
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "no Select section")
+        entry.tap()
+        XCTAssertTrue(selected(" Selected").waitForExistence(timeout: 10), "Select section did not start Select mode")
+        XCTAssertFalse(selected("0 Selected").exists, "Select section selected nothing")
+        try shot("select-section")
+    }
+
     func testSelection() throws {
         app.buttons["View Options"].tap()
         app.buttons["Select"].tap()
@@ -284,6 +299,15 @@ final class RowActionFlows: XCTestCase {
         }
         XCTAssertTrue(selected("2 Selected").waitForExistence(timeout: 10))
         try shot("25-select")
+        app.buttons["Select All"].tap()
+        XCTAssertTrue(app.buttons["Select None"].waitForExistence(timeout: 10), "Select All left the button as it was")
+        XCTAssertFalse(selected("2 Selected").exists, "Select All kept the two rows")
+        app.buttons["Select None"].tap()
+        XCTAssertTrue(selected("0 Selected").waitForExistence(timeout: 10))
+        for title in ["Step2 todo A", "Step2 todo C"] {
+            row(title).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(selected("2 Selected").waitForExistence(timeout: 10))
         app.buttons["More"].tap()
         try shot("26-select-more")
         app.buttons["Tomorrow"].firstMatch.tap()

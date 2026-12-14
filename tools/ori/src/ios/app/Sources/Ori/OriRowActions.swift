@@ -56,10 +56,6 @@ private struct RowActionsModifier: ViewModifier {
 
     private func perform(_ id: String, _ target: CommandTarget) {
         switch id {
-        case "selection.row": selection.begin(with: target.id)
-        case "selection.section":
-            selection.begin()
-            selection.ids = Set(runner.section(target))
         case "item.edit", "item.rename-file":
             draft = renameText(target)
             renaming = true

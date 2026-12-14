@@ -86,6 +86,8 @@ struct Draft: Equatable {
     let page: String
     var kind: DraftKind
     var text: String
+    /// The row key of the blank text item the draft would replace (NEW-05).
+    var replaces: String? = nil
 }
 
 /// The page's inline composition over `ori-view`'s compose (ORI-217), which holds the open draft, the submitted ones and edits of
@@ -98,6 +100,8 @@ final class OriComposer: ObservableObject {
     private init() { DraftBackspace.install }
 
     @Published private(set) var draft: Draft?
+    /// The row key of a blank text item that goes back to being edited, once its row shows again (NEW-05).
+    @Published private(set) var resume: String?
     /// Counts compose's events, so the pages it places rows on build again.
     @Published private(set) var frame = 0
 
@@ -119,7 +123,8 @@ final class OriComposer: ObservableObject {
     private func mirror(_ draft: Any?, page: String) {
         guard let draft = draft as? [String: Any], let id = draft["id"] as? String else { return self.draft = nil }
         let text = draft["text"] as? String ?? ""
-        self.draft = Draft(id: id, page: page, kind: DraftKind(draftType: draft["type"] as? String ?? "text", text: text), text: text)
+        let replaces = (draft["replacesTextItem"] as? [String: Any])?["rowKey"] as? String
+        self.draft = Draft(id: id, page: page, kind: DraftKind(draftType: draft["type"] as? String ?? "text", text: text), text: text, replaces: replaces)
     }
 
     func start(_ kind: DraftKind, in placement: DraftPlacement, store: OriStore) {
@@ -186,10 +191,17 @@ final class OriComposer: ObservableObject {
             switch pick {
             case .item(let item): send(["event": "choose", "choice": ["type": "symlink", "targetPath": item.resolved.path], "text": item.label])
             case .session(let session): send(["event": "choose", "choice": ["type": "session-link", "title": session.title, "sessionUri": session.uri], "text": session.title])
-            case nil: send(["event": "drop"])
+            case nil:
+                send(["event": "drop"])
+                resume = self.draft?.replaces
             }
             finish()
         }
+    }
+
+    /// The blank text item `rowKey` is being edited again.
+    func resumed(_ rowKey: String) {
+        if resume == rowKey { resume = nil }
     }
 
     /// Backspace in an empty draft (BLK-05): another type goes back to text with its typed prefix, a text draft deletes its line, and a staged replacement leaves the blank text it would have replaced as it was (NEW-05).
@@ -197,6 +209,7 @@ final class OriComposer: ObservableObject {
         guard let draft, let step = send(["event": "backspace"]) as? [String: Any] else { return }
         if step["kind"] as? String == "edit" { return mirror(step["draft"], page: draft.page) }
         self.draft = nil
+        if step["restore"] as? Bool == true { resume = draft.replaces }
         if let path = step["trash"] as? String, let store {
             Task { _ = try? await store.api.remove([path]); await store.load(draft.page) }
         }

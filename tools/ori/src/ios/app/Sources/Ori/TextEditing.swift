@@ -237,60 +237,73 @@ struct InlineTextRow: View {
     @State private var text = ""
     @State private var selection: TextSelection?
     @FocusState private var focused: Bool
-    private var composer: OriComposer { .shared }
+    @ObservedObject private var composer = OriComposer.shared
     private var rowKey: String { node.key ?? item.path }
 
     var body: some View {
         let shown = node.label(or: item.renderedText ?? "")
-        if let target {
-            let menu = target.original.trimmed == nil ? SlashOption.menu(text, selection) : nil
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 12) {
-                    TextField("Text", text: $text, selection: $selection, axis: .vertical)
-                        .focused($focused)
-                        .onAppear { focused = true }
-                        .accessibilityIdentifier("text-editor")
+        Group {
+            if let target {
+                let menu = target.original.trimmed == nil ? SlashOption.menu(text, selection) : nil
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 12) {
+                        TextField("Text", text: $text, selection: $selection, axis: .vertical)
+                            .focused($focused)
+                            .onAppear { focused = true }
+                            .accessibilityIdentifier("text-editor")
+                    }
+                    if let menu, !menu.isEmpty { SlashMenu(options: menu, choose: choose) }
                 }
-                if let menu, !menu.isEmpty { SlashMenu(options: menu, choose: choose) }
-            }
-            .onChange(of: text) { old, new in
-                guard new.hasSuffix("\n") else { return }
-                if let first = SlashOption.menu(old, nil)?.first, target.original.trimmed == nil {
-                    text = old
-                    choose(first)
-                } else {
-                    commit()
+                .onChange(of: text) { old, new in
+                    guard new.hasSuffix("\n") else { return }
+                    if let first = SlashOption.menu(old, nil)?.first, target.original.trimmed == nil {
+                        text = old
+                        choose(first)
+                    } else {
+                        commit()
+                    }
                 }
-            }
-            .onChange(of: focused) { _, now in
-                guard now else { if typing.choosing == nil { commit() }; return }
-                typing.editing = page
-                // UIKit places the caret as the field takes focus; it starts at the end, as before the field reported it.
-                Task { selection = TextSelection(insertionPoint: text.endIndex) }
-            }
-            .onChange(of: typing.linkRequests) { _, _ in
-                guard focused else { return }
-                typing.choose(.item) { pick in
-                    if case .item(let item) = pick { text.insertAtCaret("[[\(item.path)]]", &selection) }
-                    focused = true
+                .onChange(of: typing.linkRequests) { _, _ in
+                    guard focused else { return }
+                    typing.choose(.item) { pick in
+                        if case .item(let item) = pick { text.insertAtCaret("[[\(item.path)]]", &selection) }
+                        focused = true
+                    }
                 }
-            }
-        } else {
-            HStack {
-                Text(shown.isEmpty ? " " : shown)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture { RowPress(store: store, nav: nav).run(node.action, item: item, key: key, edit: { begin() }) }
-                    .accessibilityLabel(shown.isEmpty ? "Blank text item" : shown)
-                    .accessibilityHint("Edits the text")
-                if let disclosure = node.part(.disclosure) {
-                    let open = store.disclosure[key] == .expanded
-                    Button { RowPress(store: store, nav: nav).run(disclosure.action, item: item, key: key) } label: { Disclosure(open: open).contentShape(Rectangle()) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(open ? "Collapse \(item.label)" : "Expand \(item.label)")
+            } else {
+                HStack {
+                    Text(shown.isEmpty ? " " : shown)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { RowPress(store: store, nav: nav).run(node.action, item: item, key: key, edit: { begin() }) }
+                        .accessibilityLabel(shown.isEmpty ? "Blank text item" : shown)
+                        .accessibilityHint("Edits the text")
+                        .onAppear { resume() }
+                        .onChange(of: composer.resume) { _, _ in resume() }
+                    if let disclosure = node.part(.disclosure) {
+                        let open = store.disclosure[key] == .expanded
+                        Button { RowPress(store: store, nav: nav).run(disclosure.action, item: item, key: key) } label: { Disclosure(open: open).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(open ? "Collapse \(item.label)" : "Expand \(item.label)")
+                    }
                 }
             }
         }
+        // On the row, not the field, so a field that goes away with its focus, as a replacement's does, is not seen losing it when the next one opens.
+        .onChange(of: focused) { _, now in
+            guard target != nil else { return }
+            guard now else { if typing.choosing == nil { commit() }; return }
+            typing.editing = page
+            // UIKit places the caret as the field takes focus; it starts at the end, as before the field reported it.
+            Task { selection = TextSelection(insertionPoint: text.endIndex) }
+        }
+    }
+
+    /// A staged replacement given up (NEW-05) goes back to editing the blank text it would have replaced.
+    private func resume() {
+        guard composer.resume == rowKey else { return }
+        composer.resumed(rowKey)
+        begin()
     }
 
     private func begin(_ text: String? = nil) {
