@@ -18,7 +18,7 @@ This document owns revealing contents inline: what each row reveals, folds, coll
 | Heading | Its section (DIS-03) |
 | Text (including a blank text), binary file, text file over the edit limit, heading link, URL link | Nothing; no disclosure control |
 
-A container with no visible entries shows no "Empty" text, but a todo shows an "Add a sub-item" row and any other container an "Add an item" row (DIS-13).
+A container with no visible entries shows no "Empty" text, but a todo shows an "Add a sub-item" row and any other container an "Add an item" row (DIS-13). A folder or query lists its contents once per page: a second expanded row that would list the same contents, as a symlink and its target both expanded, or a container already open above it in the same chain, shows an "Already shown above" row instead, so every row on a page has one identity. Why: DEC-66.
 
 **DIS-03 Heading folds.** Folding a heading conceals every row of its section, including expanded descendants, without changing anything. Headings start unfolded, and a heading with an empty section has no fold control. Folds and expansions are independent: unfolding restores each row's own expansion. A section page's header heading cannot be folded there.
 

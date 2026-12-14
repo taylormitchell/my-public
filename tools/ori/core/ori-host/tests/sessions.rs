@@ -36,6 +36,8 @@ const QUERIES: [&str; 2] = ["Today", "Recent"];
 const SAVED: &[&str] = &[
     // Backspace on a match of a query that selects on nothing removable deleted the todo (fixed in 1b869c8ca3).
     r#"{"workspace":{"folders":[{"todos":[false],"texts":0,"nested":false}],"links":[],"list":true},"actions":[{"Goto":3},"Remove"]}"#,
+    // A folder expanded directly and through a link listed its rows twice under the same keys.
+    r#"{"workspace":{"folders":[{"todos":[],"texts":2,"nested":false}],"links":[[1,0]],"list":false},"actions":["Expand",{"Cursor":5},"Expand"]}"#,
     // Undo of pasting a cut link conflicted (fixed in changeset 26610).
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[[1,0]],"list":false},"actions":["Cut","Paste","Undo"]}"#,
 ];
@@ -370,10 +372,7 @@ impl Sim {
         let mut seen = BTreeSet::new();
         for row in &self.rows {
             let key = row["key"].as_str().unwrap_or("").to_string();
-            // Known: a folder expanded twice on a page, directly and through a link, lists its rows twice under the same keys
-            // (tools/ori/todos/expanding-a-folder-and-a-link-to-it-repeats-row-keys).
-            let shown_twice = self.expanded.values().collect::<BTreeSet<_>>().len() < self.expanded.len();
-            if !seen.insert(key.clone()) && !shown_twice {
+            if !seen.insert(key.clone()) {
                 return Err(format!("ROWS: duplicate row key {key}"));
             }
             if let Some(p) = row["entryPath"].as_str().filter(|p| !p.is_empty()) {

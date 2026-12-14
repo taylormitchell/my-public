@@ -208,6 +208,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | DEC-63 | 2026-11-09 | About, comment addresses, and moves | current | [2026-11.md](2026-11.md) |
 | DEC-64 | 2026-11-09 | Comments in queries and activity | partly superseded by ORI-128 | [2026-11.md](2026-11.md) |
 | DEC-65 | 2026-11-09 | The schema 3 step | current | [2026-11.md](2026-11.md) |
+| DEC-66 | 2026-12-14 | A folder or query lists its contents once per page | current | [2026-12.md](2026-12.md) |
 | ORI-94 | 2026-11-09 | Comment authors, undated log documents, and moved files | current | [2026-11.md](2026-11.md) |
 | ORI-98 | 2026-11-09 | A subtle Comments section, only when there are comments | current | [2026-11.md](2026-11.md) |
 | OD-13 | 2026-11-09 | Comments with no author | resolved by ORI-94 | [2026-11.md](2026-11.md) |

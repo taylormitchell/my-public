@@ -8,6 +8,7 @@ use crate::store::{Entry, Store};
 use crate::todo::{self, item_state, ItemState};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -193,6 +194,8 @@ pub struct Ctx<'a> {
     pub store: &'a Store,
     pub options: &'a Options,
     pub unfolded: HashSet<String>,
+    /// The folders and queries an expanded row has already listed on this page; each lists once, so its rows keep one key (DIS-02).
+    pub shown: RefCell<HashSet<String>>,
 }
 
 type Ancestors = HashSet<String>;
@@ -210,7 +213,7 @@ pub fn build(store: &Store, options: &Options) -> Vec<Row> {
             unfolded.insert(entry_row_key(&scope.directory_path, &scope.entry_path));
         }
     }
-    let ctx = Ctx { store, options, unfolded };
+    let ctx = Ctx { store, options, unfolded, shown: RefCell::default() };
     let path = options.path.as_str();
     match options.mode {
         Mode::Page => page_rows(&ctx, path),
@@ -602,15 +605,20 @@ fn expanded_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref: &ItemRef
 fn expansion_content_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref: &ItemRef, depth: usize, symlink: bool, result_of: Option<&str>, ancestors: &Ancestors) -> Vec<Row> {
     let path = json::path(item);
     let properties: Vec<Row> = if is_directory(item) && item_type(item) == "todo" && ctx.options.todo_properties { properties_rows(ctx, row_key, item, item_ref, depth, symlink || result_of.is_some()) } else { vec![] };
+    let already_shown = |path: &str| ancestors.contains(path) || !ctx.shown.borrow_mut().insert(path.to_string());
+    let shown_above = || vec![Row::Detail { key: format!("cycle:{row_key}"), label: String::new(), value: "Already shown above".into(), depth: depth + 1 }];
     if has_query_source(item) {
+        if already_shown(path) {
+            return properties.into_iter().chain(shown_above()).collect();
+        }
         let mut inner = ancestors.clone();
         inner.insert(path.to_string());
         let rows = grouped_page_rows(ctx, path, query_content_rows(ctx, path, depth + 1, &inner));
         return properties.into_iter().chain(rows).collect();
     }
     if is_directory(item) {
-        if ancestors.contains(path) {
-            return vec![Row::Detail { key: format!("cycle:{row_key}"), label: String::new(), value: "Already shown above".into(), depth: depth + 1 }];
+        if already_shown(path) {
+            return properties.into_iter().chain(shown_above()).collect();
         }
         let children = directory_rows(ctx, path, depth + 1, ancestors);
         if !children.is_empty() {
@@ -632,7 +640,7 @@ fn expansion_content_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref:
         return link_metadata_rows(item, depth + 1);
     }
     if ctx.store.listings.contains_key(path) {
-        return directory_rows(ctx, path, depth + 1, ancestors);
+        return if already_shown(path) { shown_above() } else { directory_rows(ctx, path, depth + 1, ancestors) };
     }
     vec![]
 }
