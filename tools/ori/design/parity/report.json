@@ -304,11 +304,11 @@
     ]
   },
   "ios": {
-    "ranAt": "2026-12-14T18:51:38.595Z",
+    "ranAt": "2026-12-14T20:24:47.956Z",
     "host": "my-macbook",
-    "changeset": 26771,
-    "commit": "28cf544f02",
-    "inputs": "c9ca4786d69f9202",
+    "changeset": 26792,
+    "commit": "23ac54d695",
+    "inputs": "754c1e43aeeaa514",
     "results": [
       {
         "client": "ios",
@@ -328,8 +328,7 @@
       {
         "client": "ios",
         "subject": "tree:view-grouped-texts",
-        "status": "error",
-        "error": "Error: the ParityStories suite wrote no /tmp/ori-parity-trees/ios-raw/view-grouped-texts.txt (exit 1)\n    at ios (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:490:38)\n    at tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at iosTrees (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:89:24)"
+        "status": "ok"
       },
       {
         "client": "ios",
@@ -354,8 +353,7 @@
       {
         "client": "ios",
         "subject": "tree:markdown-table",
-        "status": "error",
-        "error": "Error: the ParityStories suite wrote no /tmp/ori-parity-trees/ios-raw/markdown-table.txt (exit 1)\n    at ios (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:490:38)\n    at tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at iosTrees (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:89:24)"
+        "status": "ok"
       },
       {
         "client": "ios",
@@ -365,20 +363,19 @@
       {
         "client": "ios",
         "subject": "tree:draft-enter",
-        "status": "error",
-        "error": "Error: the ParityStories suite wrote no /tmp/ori-parity-trees/ios-raw/draft-enter.txt (exit 1)\n    at ios (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:490:38)\n    at tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at iosTrees (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:89:24)"
+        "status": "ok"
       },
       {
         "client": "ios",
         "subject": "tree:draft-saving",
-        "status": "error",
-        "error": "Error: the ParityStories suite wrote no /tmp/ori-parity-trees/ios-raw/draft-saving.txt (exit 1)\n    at ios (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:490:38)\n    at tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at iosTrees (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:89:24)"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/draft-saving.txt\n+++ actual ios\n@@ -3,7 +3,6 @@\n   - glyph [state:ready type:todo]\n - item\n   - glyph [state:ready type:todo]\n-- item\n - item (click)\n - item\n - item (click)\n"
       },
       {
         "client": "ios",
         "subject": "tree:title-edit-saving",
-        "status": "error",
-        "error": "Error: the ParityStories suite wrote no /tmp/ori-parity-trees/ios-raw/title-edit-saving.txt (exit 1)\n    at ios (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:490:38)\n    at tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at iosTrees (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:89:24)"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/ios/title-edit-saving.txt\n+++ actual ios\n@@ -1,7 +1,6 @@\n - item-search (search)\n - draft (create)\n - location (click)\n-- item\n - item (click)\n - item\n - item (click)\n"
       },
       {
         "client": "ios",
