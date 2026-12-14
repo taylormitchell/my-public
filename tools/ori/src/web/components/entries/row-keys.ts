@@ -798,13 +798,23 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
     }
   };
 
-  /** Leaves the editor with its whole row selected, so Shift+arrows carry on through rows. */
+  /** Leaves the editor with its whole row selected, so Shift+arrows carry on through rows. The row is selected from the frame the editor closes, while its save is in flight (ORI-217); a failed save opens the editor again and ends the selection. */
   const selectRowFromEditor = (row: CursorRow) => {
-    void commitEditorsBeforeLeave().then((ok) => {
+    const leaving = commitEditorsBeforeLeave();
+    const closed = new Promise<boolean>((resolve) => {
+      const stop = useCompose.subscribe((state) => {
+        if (state.editing?.key === row.key) return;
+        stop();
+        resolve(true);
+      });
+      void leaving.then((ok) => { stop(); resolve(ok); });
+    });
+    void closed.then((ok) => {
       if (!ok) return;
       selectionEvent(store, source.rows(), { kind: "escape" }, { editing: row.key });
       focusRow(row.key);
     });
+    void leaving.then((ok) => { if (!ok) selectionEvent(store, source.rows(), { kind: "clear" }); });
   };
 
   /** Shift+Up or Down past what the text can select pops out to selecting the text item. */

@@ -92,3 +92,4 @@
           - label [type:text]
           - open-control (item.open)
         - filtered-row (toggle)
+- selection-pill

@@ -641,6 +641,12 @@ test.describe("selection", () => {
     await expect.poll(async () => routePathOf((await opened).url())).toBe(three.path);
     await expect(page).toHaveURL(new RegExp(`${todos.path}$`));
     await expect(bar).toHaveCount(0);
+    await entryRow(page, one.path).locator(".todo-title > span").click();
+    await entryRow(page, one.path).locator("input.rename-field").press("Escape");
+    await expect(bar).toContainText("1 selected");
+    await expect(entryRow(page, one.path)).toHaveClass(/selected/);
+    await page.keyboard.press("Escape");
+    await expect(bar).toHaveCount(0);
     await selectRow(entryRow(page, one.path));
     await entryRow(page, two.path).locator(".row-with-actions-main").click({ modifiers: ["Shift"] });
     await expect(bar).toContainText("2 selected");
