@@ -640,7 +640,7 @@ const SLASH: [(&str, &str, &str, &str, &str); 9] = [
 
 /// What a creation command creates, for the commands that start a draft of a chosen type.
 pub(crate) fn creates(command: &str) -> Option<&'static str> {
-    SLASH.iter().find(|entry| entry.0 == command).map(|entry| entry.4)
+    SLASH.iter().find(|entry| entry.0 == command).map(|entry| entry.4).or((command == "directory.link-from").then_some("session-link"))
 }
 
 /// A draft of what a creation command makes: a heading is a text draft that starts with its marker.

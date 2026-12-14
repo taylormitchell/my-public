@@ -14,7 +14,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { COMMANDS, commandKeys, commandName, type CommandGroup, type CommandId } from "../src/client/commands";
+import { COMMANDS, commandKeys, commandName, CORE_ONLY_COMMANDS, type CommandGroup, type CommandId } from "../src/client/commands";
 import { isActionId } from "../src/client/actions";
 import { ACTIONS as TUI_ACTIONS } from "../src/tui/lib/actions";
 import { commandsCatalogue, draftRule } from "../src/client/view";
@@ -260,7 +260,7 @@ function invalidExceptions(): string[] {
 
 /** Where `ori-view`'s catalogue (`catalogue.rs`) disagrees with `commands.ts`: it must hold exactly the commands with a rule, named alike. */
 function catalogueDrift(): string[] {
-  const rust = commandsCatalogue();
+  const rust = commandsCatalogue().filter((command) => !CORE_ONLY_COMMANDS.has(command.id));
   const withRule = new Set<CommandId>(IDS.filter((id) => isActionId(id)));
   const rustIds = new Set(rust.map((command) => command.id));
   return [

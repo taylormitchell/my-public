@@ -3,7 +3,7 @@
 use crate::chips::Chip;
 use crate::dates::{self, date_group_label, status_label};
 use crate::fields::{self, FieldCtx};
-use crate::json::{self, comment_directory_path, entry_kind, frontmatter, get, has_query_source, is_comment_path, is_directory, item_type, saved_listing_field, string, text};
+use crate::json::{self, comment_directory_path, entry_kind, filled, frontmatter, get, has_query_source, is_comment_path, is_directory, item_type, saved_listing_field, string, text};
 use crate::store::{Entry, Store};
 use crate::todo::{self, item_state, ItemState};
 use serde::{Deserialize, Serialize};
@@ -400,11 +400,12 @@ fn remote_link(uri: &str) -> bool {
 
 pub(crate) fn display_title(item: &Value) -> String {
     let link = get(item, "link");
-    if matches!(text(get(link, "target"), "kind"), Some("opencode-session")) {
-        let server = text(get(link, "session"), "serverId");
-        let provider = if let Some(server) = server.filter(|server| !server.is_empty()) { format!("opencode/{server}") } else { "opencode".into() };
+    let details = get(link, "details");
+    let source = filled(get(details, "source"));
+    if source.is_some() || matches!(text(get(link, "target"), "kind"), Some("opencode-session")) {
+        let source = source.or(filled(get(details, "provider"))).unwrap_or("opencode");
         let title = text(item, "title").map(str::trim).filter(|title| !title.is_empty()).unwrap_or(string(item, "name"));
-        return format!("{title} ({provider})");
+        return format!("{title} ({source})");
     }
     // A link a plugin's provider recognises shows the provider's title (docs/PLUGINS.md).
     let uses_title = is_directory(item) || item_type(item) == "comment" || !get(link, "target").is_null() || get(item, "linkDetails").is_object();
@@ -651,7 +652,7 @@ fn expansion_content_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref:
     if is_text_file(item) {
         return file_preview_rows(ctx, row_key, path, depth);
     }
-    if get(item, "link").get("session").is_some_and(|session| !session.is_null()) {
+    if get(get(item, "link"), "details").is_object() && todo::has_session_link(item) {
         return session_rows(item, depth + 1).into_iter().chain(link_metadata_rows(item, depth + 1)).collect();
     }
     if !link_metadata(item).is_empty() {
@@ -693,18 +694,20 @@ fn file_preview_rows(ctx: &Ctx, row_key: &str, path: &str, depth: usize) -> Vec<
 
 fn session_rows(item: &Value, depth: usize) -> Vec<Row> {
     let link = get(item, "link");
-    let session = get(link, "session");
+    let details = get(link, "details");
+    let data = get(details, "data");
     let path = json::path(item);
     let detail = |key: &str, label: &str, value: &str| Row::Detail { key: format!("{key}:{path}"), label: label.into(), value: value.into(), depth };
-    let mut rows = vec![detail("session-state", "State", string(session, "state"))];
-    if let Some(activity) = text(session, "activity").filter(|activity| !activity.is_empty()) {
+    let state = if get(details, "unread").is_object() { "replied" } else { string(details, "state") };
+    let mut rows = vec![detail("session-state", "State", state)];
+    if let Some(activity) = filled(get(details, "stateLabel")) {
         rows.push(detail("session-activity", "Activity", activity));
     }
-    if let Some(directory) = text(session, "directory").filter(|directory| !directory.is_empty()) {
+    if let Some(directory) = filled(get(data, "directory")) {
         rows.push(detail("session-directory", "Working directory", directory));
     }
     if let Some(session_id) = text(get(link, "target"), "sessionId").filter(|_| todo::has_session_link(item)) {
-        if let Some(server) = text(session, "serverId").filter(|server| !server.is_empty()) {
+        if let Some(server) = filled(get(data, "serverId")) {
             rows.push(detail("session-server", "Server", server));
         }
         rows.push(detail("session-id", "Session", session_id));

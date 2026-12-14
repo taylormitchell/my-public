@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createEmbeddedOriClient, disposeOriClient } from "../../sdk/runtime";
+import { fakeSessionDetails } from "../../shared/fake-session-details";
 import { todayLocalDate } from "../../shared/todo";
 
 /** The OpenCode integration the `session` query field needs, pointed at an address where nothing listens, so no agent call leaves the machine. */
@@ -14,7 +15,7 @@ type Answered = Record<string, unknown> & { title?: string };
 export const withFixtureSessions = (items: Answered[]) => {
   for (const item of items) {
     if (item.title !== "Try Claude Max") continue;
-    item.assignee = { uri: "opencode://session/ses_0000000000000000000000test", target: { kind: "opencode-session", sessionId: "ses_0000000000000000000000test" }, title: "Test session", session: { availability: "available", state: "working", activity: "Running tests", serverId: "test" } };
+    item.assignee = { uri: "opencode://session/ses_0000000000000000000000test", target: { kind: "opencode-session", sessionId: "ses_0000000000000000000000test" }, title: "Test session", session: { availability: "available", state: "working", activity: "Running tests", serverId: "test" }, details: fakeSessionDetails("opencode://session/ses_0000000000000000000000test", "Test session", { state: "working", activity: "Running tests", serverId: "test" }) };
   }
 };
 

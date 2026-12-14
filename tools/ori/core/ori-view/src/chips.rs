@@ -4,7 +4,7 @@ use crate::dates::schedule_date_label;
 use crate::json::{self, frontmatter, get, item_type, string, text};
 use crate::rows::{display_title, parent_label, Row};
 use crate::store::Store;
-use crate::todo::{blocked_by, blocked_reason, display_state, has_session_link, read_schedule, review_ask, schedule_state, state_label, unread_reply, Schedule};
+use crate::todo::{blocked_by, blocked_reason, detailed, display_state, read_schedule, review_ask, schedule_state, state_label, unread_reply, Schedule};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -153,10 +153,9 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
     if let Some(error) = text(fields, "error").filter(|error| !error.is_empty()) {
         chips.push(Chip::new(ChipKind::Error, format!("Error: {error}"), true));
     }
-    if unread_reply(item, today) {
-        let field = if has_session_link(item) { "link" } else { "assignee" };
+    if let Some((field, details)) = detailed(item).filter(|_| unread_reply(item, today)) {
         let link = get(item, field);
-        let activity = text(get(link, "session"), "activity").filter(|activity| !activity.is_empty()).unwrap_or("Replied");
+        let activity = text(get(details, "unread"), "label").filter(|label| !label.is_empty()).unwrap_or("Replied");
         let named = if todo { text(get(item, "assignee"), "title") } else { text(item, "title") };
         let name = named.map(str::trim).filter(|name| !name.is_empty()).unwrap_or(string(link, "uri"));
         chips.push(Chip::new(ChipKind::Reply, "Replied", true).title(activity).acts(format!("Open session {name}"), ChipAction::Session { field: field.into() }));
@@ -212,9 +211,11 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
     let assignee = get(item, "assignee");
     if todo && assignee.is_object() {
         let name = text(assignee, "title").map(str::trim).filter(|name| !name.is_empty()).unwrap_or(string(assignee, "uri"));
-        let live = get(assignee, "session");
-        let away = if live.is_object() && text(live, "availability") != Some("available") { format!(" ({})", text(live, "activity").unwrap_or("unavailable").to_lowercase()) } else { String::new() };
-        let url = if is_session_target(get(assignee, "target")) { session_open_url(assignee) } else { string(assignee, "uri").to_string() };
+        let away = match text(get(assignee, "details"), "unavailable") {
+            Some(why) => format!(" ({})", text(get(assignee, "details"), "stateLabel").unwrap_or(if why == "missing" { "session missing" } else { "server unavailable" }).to_lowercase()),
+            None => String::new(),
+        };
+        let url = string(assignee, "uri").to_string();
         let mut chip = Chip::new(ChipKind::Agent, "", false).title(format!("Agent: {name}{away}")).acts(format!("Open agent {name}{away}"), ChipAction::Agent { url });
         chip.unavailable = !away.is_empty();
         chips.push(chip);

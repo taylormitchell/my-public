@@ -6,6 +6,7 @@ use crate::dates::{add_days, schedule_date_label, status_label};
 use crate::fields::{self, instant_ms, string_fields, FieldCtx};
 use crate::json::{self, filled, frontmatter, get, has_query_source, is_comment_path, is_directory, item_type, path as item_path, saved_listing_field, string, text};
 use crate::placement::{Arrangement, Built, Placement};
+use crate::plugins::PluginCommand;
 use crate::remove::{self, Effect, Removal};
 use crate::rows::{self, display_kind, display_title, heading_level, DisplayKind, ItemRef, Options, Row};
 use crate::store::Store;
@@ -197,6 +198,10 @@ pub struct Eval {
     pub icon: Option<String>,
     /// Set where the command is drawn in the danger colour only when it deletes, as Remove is.
     pub destructive: Option<bool>,
+    /// A plugin command's group, id of its plugin, and whether it asks for input before it runs; none for a built-in command.
+    pub group: Option<String>,
+    pub plugin: Option<String>,
+    pub input: bool,
 }
 
 #[derive(Default)]
@@ -856,8 +861,8 @@ fn opens_session(cx: &Cx, link: &Value) -> bool {
         Sessions::App => true,
         Sessions::None => false,
         Sessions::Terminal => {
-            let session = get(link, "session");
-            filled(get(session, "serverUrl")).is_some() && filled(get(session, "directory")).is_some()
+            let data = get(get(link, "details"), "data");
+            filled(get(data, "serverUrl")).is_some() && filled(get(data, "directory")).is_some()
         }
     }
 }
@@ -953,7 +958,53 @@ fn main_agent_action(cx: &Cx) -> Option<&'static str> {
 }
 
 fn replied(cx: &Cx) -> bool {
-    session_item(cx).is_some_and(|item| todo::unread_reply(item, cx.today()))
+    cx.single_item().is_some_and(|view| todo::unread_reply(view.value, cx.today()))
+}
+
+/// The details a provider gave the one selected item's link, or a todo's assignee.
+fn single_details<'a>(cx: &'a Cx) -> Option<&'a Value> {
+    cx.single_item().and_then(|view| todo::detailed(view.value)).map(|(_, details)| details)
+}
+
+// ---- plugin commands
+
+/// The providers of the links an item carries details from: its own link, a todo's assignee, and its `url` or `links` match.
+fn providers_of(item: &Value) -> impl Iterator<Item = &str> {
+    [get(get(item, "link"), "details"), get(get(item, "assignee"), "details"), get(item, "linkDetails")].into_iter().filter_map(|details| text(details, "provider"))
+}
+
+fn has_field(item: &Value, name: &str) -> bool {
+    match get(frontmatter(item), name) {
+        Value::Null => false,
+        Value::String(value) => !value.trim().is_empty(),
+        Value::Array(values) => !values.is_empty(),
+        _ => true,
+    }
+}
+
+fn plugin_selection(cx: &Cx, selection: &str) -> Option<Vec<Arc<Value>>> {
+    match selection {
+        "none" => cx.targets.is_empty().then(Vec::new),
+        "todo" => cx.todo().map(|item| vec![item]),
+        "optional-todo" => if cx.targets.is_empty() { Some(vec![]) } else { cx.todo().map(|item| vec![item]) },
+        "item" => cx.single_item().map(|view| vec![view.value.clone()]),
+        "items" => {
+            let items: Vec<Arc<Value>> = cx.targets.iter().filter_map(|target| target.item_view().map(|view| view.value.clone())).collect();
+            (!items.is_empty() && items.len() == cx.targets.len()).then_some(items)
+        }
+        _ => None,
+    }
+}
+
+fn plugin_eval(cx: &Cx, command: &PluginCommand) -> Eval {
+    let when = &command.when;
+    let available = plugin_selection(cx, &when.selection).is_some_and(|items| {
+        (when.provider.is_none() && when.field.is_none() || !items.is_empty())
+            && items.iter().all(|item| when.provider.as_deref().is_none_or(|provider| providers_of(item).any(|candidate| candidate == provider)))
+            && items.iter().all(|item| when.field.as_ref().is_none_or(|field| has_field(item, &field.name) == field.present))
+    });
+    let reason = (!available).then(|| format!("{} is unavailable here", command.name.replacen('…', "", 1)));
+    Eval { available, label: command.name.clone(), reason, icon: command.icon.clone(), group: command.group.clone(), plugin: Some(command.plugin.clone()), input: !command.input.is_empty(), ..Eval::default() }
 }
 
 fn todo_urls(cx: &Cx) -> Vec<String> {
@@ -1233,14 +1284,19 @@ fn rule(cx: &Cx, id: &str) -> Rule {
                 _ => "New session".into(),
             }
         }),
-        "todo.assign" => todo_form(cx, "assign-agent", cx.todo().is_some()),
+        "todo.assign" => Rule::when(cx.todo().is_some() && (cx.shows("assign-agent") || cx.store.plugins.searches())),
+        "item.message-assignee" => Rule::when(single_details(cx).is_some_and(|details| cx.store.plugins.sends(text(details, "provider")))).hint(|| single_details(cx).and_then(|details| filled(get(details, "title"))).unwrap_or("Assignee").to_string()),
+        "link.mark-read" => Rule::when(replied(cx)),
+        "link.open" => Rule::when(single_details(cx).is_some_and(|details| filled(get(details, "open")).is_some())),
+        "link.details" => Rule::when(single_details(cx).is_some() || cx.single_item().is_some_and(|view| get(view.value, "linkDetails").is_object())),
+        "directory.link-from" => Rule::when(new_insertion(cx).is_some() && cx.store.plugins.searches()),
         "todo.start-agent" => todo_form(cx, "start-agent", cx.todo().is_some() && config_has(cx, |config| config.opencode_servers > 0)),
         "todo.link-session" => todo_form(cx, "link-session", cx.todo().is_some()),
         "todo.session-details" => todo_form(cx, "session-details", cx.todo().is_some_and(|item| !get(&item, "assignee").is_null())),
         "todo.copy-agent-title" => Rule::when(cx.todo().is_some_and(|item| filled(get(get(&item, "assignee"), "title")).is_some())),
         "todo.clear-assignee" => Rule::when(cx.todo().is_some_and(|item| !get(&item, "assignee").is_null())),
         "opencode.open-tui" => Rule::when(session(cx).is_some_and(|link| opens_session(cx, link))),
-        "opencode.open-web" => Rule::when(session(cx).is_some_and(|link| filled(get(get(link, "session"), "webUrl")).is_some() && client.reaches_local_servers)),
+        "opencode.open-web" => Rule::when(session(cx).is_some_and(|link| filled(get(get(link, "details"), "open")).is_some() && client.reaches_local_servers)),
         "opencode.mark-read" => Rule::when(replied(cx)),
         "session.open" => {
             let main = main_agent_action(cx);
@@ -1430,7 +1486,7 @@ const FIELD_COMMANDS: [&str; 14] = [
 
 fn is_item_command(id: &str) -> bool {
     let family = id.split('.').next().unwrap_or("");
-    (matches!(family, "item" | "todo" | "comment" | "opencode" | "session" | "text" | "directory") || matches!(id, "view.zoom-in" | "query.add" | "query.remove")) && !matches!(id, "item.create" | "item.quick-note")
+    (matches!(family, "item" | "todo" | "comment" | "opencode" | "session" | "link" | "text" | "directory") || matches!(id, "view.zoom-in" | "query.add" | "query.remove")) && !matches!(id, "item.create" | "item.quick-note")
 }
 
 fn refused_on_field(cx: &Cx, id: &str) -> bool {
@@ -1441,9 +1497,15 @@ fn available(cx: &Cx, id: &str) -> bool {
     !refused_on_field(cx, id) && rule(cx, id).available
 }
 
+/// The commands that work on any link provider's details, which no client runs until it lists them in `handles`.
+const GENERIC: [&str; 5] = ["item.message-assignee", "link.mark-read", "link.open", "link.details", "directory.link-from"];
+
 fn evaluate(cx: &Cx, id: &str) -> Eval {
     let refused = refused_on_field(cx, id);
-    let unhandled = cx.client.handles.as_ref().is_some_and(|handles| !handles.contains(id));
+    let unhandled = match &cx.client.handles {
+        Some(handles) => !handles.contains(id),
+        None => GENERIC.contains(&id),
+    };
     let rule = rule(cx, id);
     let label = rule.label.clone().unwrap_or_else(|| nm(id));
     let available = !refused && !unhandled && rule.available;
@@ -1460,7 +1522,7 @@ fn evaluate(cx: &Cx, id: &str) -> Eval {
         })
     };
     let icon = rule.icon.or_else(|| icon_of(cx, id, &label)).or_else(|| catalogue::find(id).and_then(|command| command.icon).map(str::to_string));
-    Eval { available, label, hint: if refused { None } else { rule.hint }, current: !refused && rule.current, reason, icon, destructive: rule.destructive }
+    Eval { available, label, hint: if refused { None } else { rule.hint }, current: !refused && rule.current, reason, icon, destructive: rule.destructive, ..Eval::default() }
 }
 
 fn icon_of(cx: &Cx, id: &str, label: &str) -> Option<String> {
@@ -1471,8 +1533,9 @@ fn icon_of(cx: &Cx, id: &str, label: &str) -> Option<String> {
     }
 }
 
-pub(crate) fn all(cx: &Cx) -> Vec<(&'static str, Eval)> {
-    COMMANDS.iter().map(|command| (command.id, evaluate(cx, command.id))).collect()
+pub(crate) fn all(cx: &Cx) -> Vec<(String, Eval)> {
+    let builtin = COMMANDS.iter().map(|command| (command.id.to_string(), evaluate(cx, command.id)));
+    builtin.chain(cx.store.plugins.commands.iter().map(|command| (command.id.clone(), plugin_eval(cx, command)))).collect()
 }
 
 // ---- the call
@@ -1529,7 +1592,7 @@ fn to_json<T: Serialize>(value: &T) -> Result<String, String> {
 
 #[derive(Serialize)]
 struct Listed {
-    id: &'static str,
+    id: String,
     label: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     hint: Option<String>,
@@ -1542,6 +1605,12 @@ struct Listed {
     icon: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     destructive: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    group: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plugin: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    input: bool,
 }
 
 pub fn catalogue_json() -> String {
@@ -1559,10 +1628,92 @@ pub fn run(store: &Store, built: &Built, key: &str, options: Options, request: &
     let cx = Cx { store, options: &options, client: &request.client, placement: &placement, keys: targets.iter().map(|target| target.key().to_string()).collect(), targets };
     let evals = all(&cx);
     let menu = crate::menu::build(&cx, &evals, request.selection);
-    let commands: Vec<Listed> = evals.iter().map(|(id, eval)| Listed { id, label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, available: eval.available, reason: eval.reason.clone(), icon: eval.icon.clone(), destructive: eval.destructive }).collect();
+    let commands: Vec<Listed> = evals.iter().map(|(id, eval)| Listed { id: id.clone(), label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, available: eval.available, reason: eval.reason.clone(), icon: eval.icon.clone(), destructive: eval.destructive, group: eval.group.clone(), plugin: eval.plugin.clone(), input: eval.input }).collect();
     let differs = delete_differs(&cx);
     let remove = removals(&cx, remove::Command::Remove).map(|removals| removal_plan(&removals, differs));
     let delete = removals(&cx, remove::Command::Delete).map(|removals| removal_plan(&removals, differs));
     let moving = moves(&cx);
     to_json(&serde_json::json!({ "move": moving, "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()), "remove": remove, "delete": delete }))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::View;
+    use serde_json::{json, Value};
+
+    fn loaded(plugins: Value) -> (View, String) {
+        let assignee = json!({ "uri": "opencode://session/ses_a", "target": { "kind": "opencode-session", "sessionId": "ses_a" }, "title": "Fix login", "details": { "provider": "opencode", "uri": "opencode://session/ses_a", "title": "Fix login", "state": "watching", "open": "http://stub/session/ses_a", "unread": { "at": 20, "label": "Replied" }, "data": { "sessionId": "ses_a" }, "updatedAt": null, "error": null } });
+        let todo = json!({ "path": "home/t", "name": "t", "title": "T", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready", "url": "https://x.test" }, "assignee": assignee });
+        let page = json!({ "path": "home", "name": "home", "type": "folder", "entryKind": "directory", "frontmatter": {} });
+        let mut view = View::new();
+        view.put("item", "home", &page.to_string()).unwrap();
+        view.put("item", "home/t", &todo.to_string()).unwrap();
+        view.put("listing", "home", &json!({ "entries": [todo] }).to_string()).unwrap();
+        view.put("plugins", "", &plugins.to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-14", "layout": "document", "scoped": true }).to_string();
+        let rows: Value = serde_json::from_str(&view.rows(&options).unwrap()).unwrap();
+        let key = rows["rows"].as_array().unwrap().iter().find(|row| row["kind"] == "item").unwrap()["key"].as_str().unwrap().to_string();
+        (view, format!("{options}\u{0}{key}"))
+    }
+
+    fn ask(view: &View, packed: &str, client: Value, keys: bool) -> Value {
+        let (options, key) = packed.split_once('\u{0}').unwrap();
+        let request = json!({ "keys": if keys { vec![key] } else { vec![] }, "client": client });
+        serde_json::from_str(&view.commands(options, &request.to_string()).unwrap()).unwrap()
+    }
+
+    fn command<'a>(answer: &'a Value, id: &str) -> &'a Value {
+        answer["commands"].as_array().unwrap().iter().find(|command| command["id"] == id).unwrap_or_else(|| panic!("{id} listed"))
+    }
+
+    fn plugin_command(id: &str, when: Value) -> Value {
+        json!({ "id": id, "plugin": "opencode", "name": "Do it…", "group": "Todos", "icon": "bot", "when": when, "input": [{ "name": "prompt", "label": "Prompt", "required": true, "kind": "text", "dynamic": false }] })
+    }
+
+    #[test]
+    fn generic_commands_follow_the_details_and_the_providers() {
+        let providers = json!([{ "id": "opencode", "plugin": "opencode", "search": true, "send": true, "markRead": true }]);
+        let (view, packed) = loaded(json!({ "commands": [], "providers": providers }));
+        let handled = json!({ "handles": ["item.message-assignee", "link.mark-read", "link.open", "link.details", "directory.link-from", "todo.assign"] });
+        let answer = ask(&view, &packed, handled, true);
+        for id in ["item.message-assignee", "link.mark-read", "link.open", "link.details", "todo.assign"] {
+            assert_eq!(command(&answer, id)["available"], true, "{id}");
+        }
+        assert_eq!(command(&answer, "item.message-assignee")["hint"], "Fix login");
+        let unhandled = ask(&view, &packed, json!({}), true);
+        assert_eq!(command(&unhandled, "link.mark-read")["available"], false);
+        let (silent, packed) = loaded(json!({ "commands": [], "providers": [{ "id": "opencode", "plugin": "opencode", "search": false, "send": false, "markRead": false }] }));
+        let answer = ask(&silent, &packed, json!({ "handles": ["item.message-assignee", "link.mark-read", "todo.assign"] }), true);
+        assert_eq!(command(&answer, "item.message-assignee")["available"], false);
+        assert_eq!(command(&answer, "link.mark-read")["available"], true);
+        assert_eq!(command(&answer, "todo.assign")["available"], false);
+    }
+
+    #[test]
+    fn plugin_commands_follow_their_when() {
+        let commands = json!([
+            plugin_command("opencode.here", json!({ "selection": "todo", "provider": "opencode" })),
+            plugin_command("github.elsewhere", json!({ "selection": "todo", "provider": "github" })),
+            plugin_command("opencode.items", json!({ "selection": "items", "field": { "name": "url", "present": true } })),
+            plugin_command("opencode.no-url", json!({ "selection": "item", "field": { "name": "url", "present": false } })),
+            plugin_command("opencode.anywhere", json!({ "selection": "none" })),
+            plugin_command("opencode.optional", json!({ "selection": "optional-todo" })),
+        ]);
+        let (view, packed) = loaded(json!({ "commands": commands, "providers": [] }));
+        let on_row = ask(&view, &packed, json!({}), true);
+        let available = |answer: &Value, id: &str| command(answer, id)["available"].as_bool().unwrap();
+        assert!(available(&on_row, "opencode.here"));
+        assert!(!available(&on_row, "github.elsewhere"));
+        assert!(available(&on_row, "opencode.items"));
+        assert!(!available(&on_row, "opencode.no-url"));
+        assert!(!available(&on_row, "opencode.anywhere"));
+        assert!(available(&on_row, "opencode.optional"));
+        assert_eq!((command(&on_row, "opencode.here")["plugin"].as_str(), command(&on_row, "opencode.here")["input"].as_bool(), command(&on_row, "opencode.here")["group"].as_str()), (Some("opencode"), Some(true), Some("Todos")));
+        assert!(on_row["menu"]["entries"].as_array().unwrap().iter().any(|entry| entry["id"] == "opencode.here"));
+        assert!(!on_row["menu"]["entries"].as_array().unwrap().iter().any(|entry| entry["id"] == "github.elsewhere"));
+        let on_page = ask(&view, &packed, json!({}), false);
+        assert!(available(&on_page, "opencode.anywhere"));
+        assert!(available(&on_page, "opencode.optional"));
+        assert!(!available(&on_page, "opencode.here"));
+    }
 }

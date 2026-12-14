@@ -7,6 +7,7 @@ import { createOriClient, type OriClient } from "@my/ori/sdk/client";
 import { createOriApplication, type OriApplication } from "@my/ori/server/app";
 import { createRunningClients } from "@my/ori/server/clients";
 import { ORI_CLIENT_HEADER } from "@my/ori/shared/changes";
+import { fakeSessionDetails } from "@my/ori/shared/fake-session-details";
 import { todayLocalDate } from "@my/ori/shared/todo";
 
 const root = process.env.MOCK_WORKSPACE ?? join(tmpdir(), "ori-workbench/my");
@@ -70,7 +71,7 @@ function fakeAgents(value: unknown): void {
   if (!value || typeof value !== "object") return;
   const item = value as Record<string, unknown>;
   const agent = item.type === "todo" && typeof item.title === "string" ? AGENTS[item.title] : undefined;
-  if (agent) item.assignee = { uri: "opencode://session/ses_demo", target: { kind: "opencode-session" }, session: { availability: "available", ...agent } };
+  if (agent) item.assignee = { uri: "opencode://session/ses_demo", target: { kind: "opencode-session" }, session: { availability: "available", ...agent }, details: fakeSessionDetails("opencode://session/ses_demo", String(item.title), agent) };
   for (const child of Object.values(item)) fakeAgents(child);
 }
 

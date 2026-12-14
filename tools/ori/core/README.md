@@ -87,6 +87,14 @@ Left in the clients: `createDraftEntry` (iOS `OriComposer.create`; the pending q
 
 **Desktop** (`src/desktop/src/creation.rs`): New item, the gutter's Add (Alt for above; `look.rs`'s slot), typed prefixes, the type menu under the caret (text, heading, todo, folder, file, Markdown, query; the link types need choosers the window lacks), drafts of every one of those types with a placeholder, Backspace in an empty typed draft back to text, Insert above and below and Turn into heading, text or todo in the row menu. `tests/editing.rs` checks the gutter's Add, `[] ` and `/fol`; `scripts/look-pairs.ts` has the `slash-menu` pair. Add comment and Add file are not there yet.
 
+## Link details and plugin commands (plugins v2, stage 3)
+
+`ori-view` reads a link provider's generic `details` where it once read OpenCode's `session` (`todo.rs`, `chips.rs`, `rows.rs`, `commands.rs`, `predict.rs`): the agent glyph and the Agent grouping come from the assignee's `details.state` (`working`, `watching`, `attention`→`agent-permission`, `question`, `failed`), a link's signal from its own, `details.unread` is the Reply chip (its label the tooltip) and the "needs" group, `details.unavailable` the missing or unreachable agent, `details.source` the ` (source)` after a link's title, and `details.data` the facts the OpenCode commands read (`serverUrl`, `directory`). `target.kind: "opencode-session"` still says that a link is a session where nothing else does (a session link's expansion, `opencode.*` and `session.*` commands, `session-link` drafts) until stage 4 deletes those commands.
+
+A client puts the server's `/plugins/commands` answer in the `View` with `put("plugins", "", json)` (`remove` clears it). The `commands` answer then lists each plugin command with its `label`, `icon`, `group`, `plugin` and `input` (whether it asks for a form first), available by its `when` (`selection` `none`, `todo`, `optional-todo`, `item` or `items`; `provider` is the one the selected item's link, assignee or `url` match belongs to; `field` a frontmatter field every item has or lacks), and the single-row and selection menus carry the available ones as a group before More. A plugin command is never left out by `handles`; running it is the client's.
+
+The generic commands `item.message-assignee` (the assignee's or the link's provider can `send`), `link.mark-read` (`details.unread`), `link.open` (`details.open`), `link.details` and `directory.link-from` (creation, some provider can `search`) are offered only to a client that lists them in `handles`, until the clients run them. `todo.assign` is also available where some provider can `search`.
+
 ## View layer (phase V, step 2b: commands; fork `ori-commands`)
 
 `ori-view` also answers what a row offers. `View::commands(options, request)` takes the page's row options (as `placement` does) and `{ keys, client, selection?, drawer? }` and answers, as JSON, in one call per menu open:

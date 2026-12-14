@@ -266,29 +266,24 @@ fn query_placed(host: &str, query: &Query, paths: &[String], relative_to: Option
     PredictedQuery { path: host.into(), children: children.into_iter().map(str::to_string).collect(), order }
 }
 
-/// Marks a session's reply read on every item that links to it with a reply no newer than this one (`sessionWithReplyRead`).
+/// Marks a link's unread update read on every item that links to it with an update no newer than this one (`sessionWithReplyRead`).
 fn mark_read(store: &Store, link: &Value, prediction: &mut Prediction) {
-    let session = get(link, "session");
-    if text(session, "state") != Some("replied") {
+    if !get(get(link, "details"), "unread").is_object() {
         return;
     }
     let target = get(link, "target");
-    let read_at = get(get(session, "reply"), "at").as_f64().unwrap_or(f64::INFINITY);
+    let read_at = get(get(get(link, "details"), "unread"), "at").as_f64().unwrap_or(f64::INFINITY);
     let same = |other: &Value| {
         let other_target = get(other, "target");
-        let other_session = get(other, "session");
-        other_target.is_object() && text(other_target, "kind") == text(target, "kind") && get(other_target, "sessionId") == get(target, "sessionId")
-            && text(other_session, "state") == Some("replied") && get(get(other_session, "reply"), "at").as_f64().unwrap_or(read_at) <= read_at
+        let unread = get(get(other, "details"), "unread");
+        let same_link = text(other, "uri").is_some_and(|uri| Some(uri) == text(link, "uri"))
+            || (other_target.is_object() && text(other_target, "kind") == text(target, "kind") && get(other_target, "sessionId") == get(target, "sessionId"));
+        same_link && unread.is_object() && get(unread, "at").as_f64().unwrap_or(read_at) <= read_at
     };
     let read = |other: &mut Value| {
-        if !same(other) {
-            return;
+        if same(other) {
+            other["details"].as_object_mut().unwrap().remove("unread");
         }
-        let session = other["session"].as_object_mut().unwrap();
-        let reply = session.get("reply").cloned().unwrap_or(Value::Null);
-        session.insert("state".into(), get(&reply, "state").as_str().map_or_else(|| "idle".into(), Value::from));
-        session.insert("activity".into(), get(&reply, "activity").as_str().map_or_else(|| "Idle".into(), Value::from));
-        session.insert("reply".into(), Value::Null);
     };
     let mut visit = |item: &Value| {
         let links = ["link", "assignee", "reviewLink"].iter().any(|key| same(get(item, key))) || get(item, "sessionLinks").as_array().is_some_and(|links| links.iter().any(same));

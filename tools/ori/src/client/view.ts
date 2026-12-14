@@ -359,8 +359,8 @@ export type CommandsClient = {
   pickAnchor: string | null;
 };
 
-/** One command's answer for the targets: `hint` is the target's current value, `current` marks a tile already chosen, `reason` says why it is unavailable (CMD-09), `icon` is the web's icon name. */
-export type CommandAnswer = { id: string; label: string; hint?: string; current?: true; available: boolean; reason?: string; icon?: string; destructive?: boolean };
+/** One command's answer for the targets: `hint` is the target's current value, `current` marks a tile already chosen, `reason` says why it is unavailable (CMD-09), `icon` is the web's icon name. A plugin's command also has its `group`, its `plugin` and `input` when it asks for a form first; it is run through the server (`/plugins/run`). */
+export type CommandAnswer = { id: string; label: string; hint?: string; current?: true; available: boolean; reason?: string; icon?: string; destructive?: boolean; group?: string; plugin?: string; input?: true };
 
 export type RemoveEffect = "delete-link" | "delete-item" | "later" | "clear-schedule" | "clear-reminder" | "unassign" | "unblock" | "set-ready" | "remove-tag";
 

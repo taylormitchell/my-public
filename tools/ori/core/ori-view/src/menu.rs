@@ -40,6 +40,9 @@ pub struct Entry {
     /// Set on a row of More's list: its label with the path of the submenu it came from.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub family: Option<String>,
+    /// A plugin command's group, which picks its section of a phone sheet's More list.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 pub struct Menu {
@@ -153,6 +156,7 @@ const TODO_SCHEDULE_FORMS: [&str; 3] = ["todo.reminder.set", "todo.calendar.bloc
 const TODO_FIELDS: [&str; 8] = ["todo.schedule.set", "todo.schedule.clear", "todo.reminder.set", "todo.calendar.block", "todo.calendar.link", "todo.status", "todo.block", "todo.unblock"];
 const TODO_LINKS: [&str; 2] = ["todo.open-url", "todo.copy-url"];
 const TODO_AGENT: [&str; 9] = ["todo.assign", "todo.start-agent", "todo.link-session", "todo.session-details", "todo.copy-agent-title", "todo.clear-assignee", "session.open", "session.open-opencode", "session.copy-link"];
+const LINK_UNLISTED: [&str; 2] = ["link.open", "link.details"];
 const DISPLAYS: [&str; 2] = ["item.show-as-content", "item.show-as-file"];
 const ARRANGE: [&str; 4] = ["item.reorder-up", "item.reorder-down", "item.indent", "item.outdent"];
 const SHIFTS: [&str; 2] = ["text.shift-right", "text.shift-left"];
@@ -160,12 +164,12 @@ const PASTES: [&str; 6] = ["item.paste-above", "item.paste-symlink-above", "item
 
 struct Make<'a, 'b> {
     cx: &'a Cx<'b>,
-    evals: &'a [(&'static str, Eval)],
+    evals: &'a [(String, Eval)],
 }
 
 impl Make<'_, '_> {
     fn eval(&self, id: &str) -> &Eval {
-        &self.evals.iter().find(|(candidate, _)| *candidate == id).expect("a catalogued command").1
+        &self.evals.iter().find(|(candidate, _)| candidate == id).expect("a catalogued command").1
     }
 
     /// Touch clients reorder by drag, so their menus leave the Arrange commands out, though the keys still run them.
@@ -180,7 +184,12 @@ impl Make<'_, '_> {
 
     fn entry(&self, id: &str) -> Entry {
         let eval = self.eval(id);
-        Entry { id: Some(id.to_string()), label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, destructive: eval.destructive.unwrap_or_else(|| catalogue::find(id).is_some_and(|command| command.destructive)), icon: eval.icon.clone(), ..Entry::default() }
+        Entry { id: Some(id.to_string()), label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, destructive: eval.destructive.unwrap_or_else(|| catalogue::find(id).is_some_and(|command| command.destructive)), icon: eval.icon.clone(), group: eval.group.clone(), ..Entry::default() }
+    }
+
+    /// The plugin commands that apply to the targets, in the order the plugins registered them.
+    fn plugin(&self) -> Vec<Entry> {
+        self.evals.iter().filter(|(_, eval)| eval.plugin.is_some() && eval.available).map(|(id, _)| self.entry(id)).collect()
     }
 
     fn slot(&self, slot: &str, label: &str) -> Entry {
@@ -213,7 +222,7 @@ fn item_type_commands(make: &Make, value: &Value) -> TypeCommands {
             fields.push(Entry { label: "Schedule".into(), icon: Some("calendar".into()), hint: schedule.as_ref().and_then(|schedule| schedule.hint.clone()), children: Some(dates), ..Entry::default() });
         }
         fields.extend(make.act(&["todo.block", "todo.unblock"]));
-        return TypeCommands { agent: Some(make.act(&["item.message-agent", "opencode.mark-read"])), fields, extra: make.act(&["item.complete", "todo.status"]), links: make.act(&TODO_LINKS), unlisted: ids(&make.act(&TODO_AGENT)), ..TypeCommands::default() };
+        return TypeCommands { agent: Some(make.act(&["item.message-agent", "item.message-assignee", "opencode.mark-read", "link.mark-read"])), fields, extra: make.act(&["item.complete", "todo.status"]), links: make.act(&TODO_LINKS), unlisted: ids(&make.act(&TODO_AGENT)), ..TypeCommands::default() };
     }
     if crate::json::get(crate::json::get(value, "link"), "target").get("kind").and_then(Value::as_str) == Some("ori-heading") {
         return TypeCommands { main: make.act(&["view.zoom-in"]), ..TypeCommands::default() };
@@ -307,7 +316,7 @@ fn single_menu(make: &Make, target: &Target) -> Menu {
     };
     let rename = make.act(&[if text.is_some() { "item.rename-file" } else { "item.edit" }]);
     let toggle = if item.is_some() { make.act(&["item.expand", "item.collapse"]) } else { vec![] };
-    let own: &[&str] = if typed.agent.is_some() { &["item.move-to", "item.symlink-in", "item.copy"] } else { &["item.move-to", "item.symlink-in", "item.copy", "item.message-agent", "opencode.mark-read"] };
+    let own: &[&str] = if typed.agent.is_some() { &["item.move-to", "item.symlink-in", "item.copy"] } else { &["item.move-to", "item.symlink-in", "item.copy", "item.message-agent", "item.message-assignee", "opencode.mark-read", "link.mark-read"] };
     let agent_fields: Vec<Entry> = typed.agent.iter().flatten().cloned().chain(typed.fields.iter().cloned()).collect();
     let entry_row = text.is_some() || item.as_ref().is_some_and(|view| view.directory_path.is_some());
     let more_entries = more(vec![
@@ -320,6 +329,7 @@ fn single_menu(make: &Make, target: &Target) -> Menu {
         agent_fields,
         [make.act(&["item.open", "item.open-to-right"]), rename, make.act(own), typed.main.clone(), make.act(&DISPLAYS), make.act(&["selection.row", "selection.through"])].concat(),
         typed.section.clone(),
+        make.plugin(),
         more_entries,
         removing(make),
     ]);
@@ -328,7 +338,8 @@ fn single_menu(make: &Make, target: &Target) -> Menu {
         return finish(Some(if title.is_empty() { "Blank text item".into() } else { title }), entries, Some(if text.heading_level.is_some() { "heading" } else { "text" }.into()), vec![]);
     }
     let view = item.expect("an item row");
-    finish(Some(display_title(view.value)), entries, Some(single_phone_kind(target)), typed.unlisted)
+    let unlisted = typed.unlisted.into_iter().chain(ids(&make.act(&LINK_UNLISTED))).collect();
+    finish(Some(display_title(view.value)), entries, Some(single_phone_kind(target)), unlisted)
 }
 
 fn field_menu(make: &Make, target: &Target) -> Menu {
@@ -385,6 +396,7 @@ fn selection_menu(make: &Make) -> Menu {
         make.act(&TODO_QUICK),
         make.act(&TODO_FIELDS),
         make.act(&["item.move-to", "item.symlink-in", "item.copy", "item.cut", "item.show-as-content", "item.show-as-file", "item.convert-text-to-todo"]),
+        make.plugin(),
         more(vec![[make.act(&TODO_WEEKS), copy_as(make), paste(make), submenu("Arrange", arrange_entries, "arrange"), make.act(&["item.move-and-leave-links"])].concat()]),
         removing(make),
     ]);
@@ -397,7 +409,7 @@ fn finish(title: Option<String>, entries: Vec<Entry>, kind: Option<String>, unli
 }
 
 /// The menu of the targets: a field row's own, a selection's when `selection` is set, else one row's; none when there is no such menu (a page, or a row of no menu).
-pub fn build(cx: &Cx, evals: &[(&'static str, Eval)], selection: bool) -> Option<Menu> {
+pub fn build(cx: &Cx, evals: &[(String, Eval)], selection: bool) -> Option<Menu> {
     let make = Make { cx, evals };
     let first = cx.targets.first()?;
     if cx.targets.len() == 1 && first.field_view().is_some() {
@@ -504,6 +516,9 @@ fn with_current_choice(mut entry: Entry) -> Entry {
 const SECTION_ORDER: [&str; 9] = ["Todos", "Organizing", "Selection", "Clipboard", "Creation", "Navigation", "Disclosure", "Editing", "Queries and view"];
 
 fn section_of(entry: &Entry) -> String {
+    if let Some(group) = entry.group.as_ref().filter(|group| SECTION_ORDER.contains(&group.as_str())) {
+        return group.clone();
+    }
     if let Some(id) = &entry.id {
         return catalogue::find(id).map_or("Other", |command| command.group).to_string();
     }

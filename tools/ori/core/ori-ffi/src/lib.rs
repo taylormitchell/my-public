@@ -332,7 +332,7 @@ fn wire(value: impl serde::Serialize) -> Result<String, EngineError> {
     Ok(value.to_string())
 }
 
-/// The server answers an item whose link or assignee is an agent session with `session` details; without a session service they read "unavailable", and the host replaces them with live ones.
+/// The server answers an item whose link or assignee is an agent session with `session` and `details`; without a session service they read "unavailable", and the host replaces them with live ones.
 fn unavailable_sessions(value: &mut serde_json::Value) {
     use serde_json::{json, Value};
     match value {
@@ -342,6 +342,9 @@ fn unavailable_sessions(value: &mut serde_json::Value) {
                 if let Some(Value::Object(link)) = object.get_mut(key) {
                     if link.get("target").and_then(|t| t.get("kind")).is_some_and(|kind| kind == "opencode-session") {
                         link.insert("session".into(), json!({"availability": "unavailable", "state": "unknown", "activity": "Server unavailable", "directory": null, "serverId": null, "serverUrl": null, "webUrl": null, "updatedAt": null}));
+                        let uri = link.get("uri").cloned().unwrap_or(Value::Null);
+                        let session_id = link["target"]["sessionId"].clone();
+                        link.insert("details".into(), json!({"provider": "opencode", "uri": uri, "title": session_id, "state": "unknown", "stateLabel": "Server unavailable", "unavailable": "unreachable", "data": {"sessionId": session_id}, "updatedAt": null, "error": null}));
                     }
                 }
             }
@@ -769,6 +772,7 @@ mod tests {
         });
         unavailable_sessions(&mut listing);
         assert_eq!(listing["entries"][0]["assignee"]["session"]["availability"], "unavailable");
+        assert_eq!(listing["entries"][0]["assignee"]["details"]["unavailable"], "unreachable");
         assert!(listing["entries"][1]["link"].get("session").is_none());
 
         let todo = json!({"path": "q/todo", "assignee": {"uri": "opencode://session/ses_1", "target": {"kind": "opencode-session", "sessionId": "ses_1"}}});

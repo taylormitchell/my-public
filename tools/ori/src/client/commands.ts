@@ -221,6 +221,9 @@ export const COMMANDS = {
 } as const satisfies Record<string, Command>;
 
 export type CommandId = keyof typeof COMMANDS;
+
+/** Commands on any link provider's details that `ori-view` offers, to a client that lists them in `handles`, before any client runs them: each gets an action and a place in `COMMANDS` when a client does. */
+export const CORE_ONLY_COMMANDS: ReadonlySet<string> = new Set(["directory.link-from", "item.message-assignee", "link.details", "link.mark-read", "link.open"]);
 export type CommandClient = "tui" | "web";
 
 const COMMAND_IDS = Object.keys(COMMANDS) as CommandId[];

@@ -1,6 +1,7 @@
 //! What a client has loaded: items, listings, queries, file contents and comment pages, kept by path so a page build sends only what changed.
 
 use crate::json::{filled, get, string, text};
+use crate::plugins::Plugins;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -86,6 +87,7 @@ pub struct Store {
     pub queries: HashMap<String, Query>,
     pub contents: HashMap<String, Content>,
     pub comments: HashMap<String, Comments>,
+    pub plugins: Plugins,
     versions: HashMap<(String, String), u64>,
     clock: u64,
 }
@@ -127,6 +129,7 @@ impl Store {
                 let items = entries.iter().map(|comment| (string(comment, "path").to_string(), Arc::new(comment_item(comment)))).collect();
                 self.comments.insert(key, Comments { total: get(&value, "total").as_u64().unwrap_or(0) as usize, paths: list, items });
             }
+            "plugins" => self.plugins = serde_json::from_value(value).map_err(|error| error.to_string())?,
             other => return Err(format!("Unknown kind {other}")),
         }
         Ok(())
@@ -140,6 +143,7 @@ impl Store {
             "query" => drop(self.queries.remove(key)),
             "content" => drop(self.contents.remove(key)),
             "comments" => drop(self.comments.remove(key)),
+            "plugins" => self.plugins = Plugins::default(),
             _ => {}
         }
     }

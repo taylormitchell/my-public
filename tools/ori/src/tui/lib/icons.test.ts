@@ -7,12 +7,20 @@ import { COLORS } from "./theme";
 import { rowSearchText } from "./list-navigation";
 import { openCodeSessionRowMetadata, type OriRow } from "./types";
 
+const DETAIL_STATES: Record<string, string> = { permission: "attention", blocked: "attention" };
+
 function todo(frontmatter: Record<string, unknown>, session?: { state: string; availability?: string; reply?: { at: number; state: string; activity: string } }): OriItem {
+  const state = session?.state === "replied" ? session.reply?.state ?? "idle" : session?.state ?? "idle";
   return {
     path: "todo/t", name: "t", type: "todo", entryKind: "directory", targetPath: null, title: "T", frontmatter: { status: "ready", ...frontmatter }, link: null,
     assignee: session ? {
       uri: "opencode://session/ses_t", title: "S", target: { kind: "opencode-session", sessionId: "ses_t" },
       session: { availability: session.availability ?? "available", state: session.state, activity: null, directory: null, serverId: "test", serverUrl: null, webUrl: null, updatedAt: null, ...(session.reply ? { reply: session.reply } : {}) },
+      details: {
+        provider: "opencode", uri: "opencode://session/ses_t", title: "S", state: DETAIL_STATES[state] ?? state, updatedAt: null, error: null, source: "opencode/test", data: { sessionId: "ses_t", serverId: "test" },
+        ...(session.state === "replied" ? { unread: { at: session.reply?.at ?? 0, label: "Replied" } } : {}),
+        ...(session.availability && session.availability !== "available" ? { unavailable: "unreachable" } : {}),
+      },
     } as OriItem["assignee"] : null,
     hasChildren: false, editableSource: true,
   };

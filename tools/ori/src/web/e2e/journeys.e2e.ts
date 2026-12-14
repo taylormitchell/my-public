@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, poll, settled, test, type Locator, type Page, type Route } from "./fixtures";
 import { addressFromLocation, addressUrl } from "../../shared/address";
+import { fakeSessionDetails } from "../../shared/fake-session-details";
 import { todayLocalDate } from "../../shared/todo";
 import { api, textItemRow, entryRow, menuItem, newFolder, openHeaderMenu, openRowMenu, options, paths, redo, rowWithText, search, selectRow, tapAction, texts, undo } from "./helpers";
 
@@ -443,6 +444,7 @@ test.describe("todo fields", () => {
         target: { kind: "opencode-session", sessionId: "ses_aaaa" },
         title: "Agent session",
         session: { availability: "available", state: "idle", activity: "Idle", directory: null, serverId: "test", serverUrl: "https://test.example.com", webUrl: null, updatedAt: 1 },
+        details: fakeSessionDetails(sessionUri, "Agent session", { state: "idle", activity: "Idle", serverId: "test", serverUrl: "https://test.example.com" }),
       };
       const withAssignee = (value: unknown): void => {
         if (Array.isArray(value)) return value.forEach(withAssignee);
@@ -1213,7 +1215,7 @@ test.describe("navigation", () => {
           const session = sessions[entry.path];
           if (!session) continue;
           if (entry.path === sessionLink.path) {
-            entry.link = { ...entry.link as object, session: live(session) };
+            entry.link = { ...entry.link as object, session: live(session), details: fakeSessionDetails("opencode://session/ses_link", "demo", live(session)) };
             continue;
           }
           entry.assignee = {
@@ -1221,6 +1223,7 @@ test.describe("navigation", () => {
             target: { kind: "opencode-session", sessionId: "ses_demo" },
             title: "Demo session",
             session: live(session),
+            details: fakeSessionDetails("opencode://session/ses_demo", "Demo session", live(session)),
           };
         }
       };

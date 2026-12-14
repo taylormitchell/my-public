@@ -277,16 +277,23 @@ pub fn has_live_session(item: &Value) -> bool {
 
 /// The sessions an item shows, which a `/live` answer may change.
 pub fn live_sessions(item: &Value) -> Value {
-    Value::Array(SESSION_FIELDS.iter().map(|key| if *key == "sessionLinks" { item[*key].clone() } else { item[*key]["session"].clone() }).collect())
+    Value::Array(SESSION_FIELDS.iter().map(|key| if *key == "sessionLinks" { item[*key].clone() } else { json!([item[*key]["session"], item[*key]["details"]]) }).collect())
 }
 
-/// Puts a `/live` answer's sessions into an item: the session of each link, and the session links whole; true when it changed.
+/// Puts a `/live` answer's sessions into an item: the session and details of each link, and the session links whole; true when it changed.
 fn merge_live(item: &mut Value, fresh: &Value) -> bool {
     let mut changed = false;
     for key in SESSION_FIELDS {
         if fresh[key].is_null() { continue; }
-        let (into, from) = if key != "sessionLinks" && item[key].is_object() { (&mut item[key]["session"], &fresh[key]["session"]) } else { (&mut item[key], &fresh[key]) };
-        if into != from { *into = from.clone(); changed = true; }
+        if key != "sessionLinks" && item[key].is_object() {
+            for field in ["session", "details"] {
+                let from = fresh[key][field].clone();
+                if item[key][field] != from { item[key][field] = from; changed = true; }
+            }
+        } else if item[key] != fresh[key] {
+            item[key] = fresh[key].clone();
+            changed = true;
+        }
     }
     changed
 }

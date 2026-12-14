@@ -116,15 +116,6 @@ pub fn display_state(item: &Value, today: &str) -> &'static str {
     visual_state(item, today).unwrap_or("ready")
 }
 
-/// A session as it shows beside its unread reply: the state and activity it returns to once the reply is read.
-fn read_session(session: &Value) -> (&str, Option<&str>) {
-    if text(session, "state") != Some("replied") {
-        return (text(session, "state").unwrap_or(""), text(session, "activity"));
-    }
-    let reply = get(session, "reply");
-    (text(reply, "state").unwrap_or("idle"), Some(text(reply, "activity").unwrap_or("Idle")))
-}
-
 fn is_session_target(target: &Value) -> bool {
     matches!(text(target, "kind"), Some("opencode-session"))
 }
@@ -133,7 +124,34 @@ pub fn has_session_link(item: &Value) -> bool {
     is_session_target(get(get(item, "link"), "target"))
 }
 
-/// The live state that shows in place of the todo's own, by TDO-02's priority: its assigned agent's, else what a link provider says about its `url` or `links` (docs/PLUGINS.md).
+/// Whether a provider can reach what the details describe.
+fn reachable(details: &Value) -> bool {
+    details.is_object() && text(details, "unavailable").is_none()
+}
+
+/// The link object of an item that carries a provider's details, with its field: the item's own link, else a todo's assignee.
+pub fn detailed(item: &Value) -> Option<(&'static str, &Value)> {
+    let own = get(get(item, "link"), "details");
+    if own.is_object() {
+        return Some(("link", own));
+    }
+    let assignee = get(get(item, "assignee"), "details");
+    (item_type(item) == "todo" && assignee.is_object()).then_some(("assignee", assignee))
+}
+
+/// The state glyph a provider's state draws, in the agent glyphs' words.
+fn agent_glyph(state: Option<&str>) -> Option<&'static str> {
+    match state {
+        Some("working") => Some("working"),
+        Some("watching") => Some("watching"),
+        Some("attention") => Some("permission"),
+        Some("question") => Some("question"),
+        Some("failed") => Some("failed"),
+        _ => None,
+    }
+}
+
+/// The live state that shows in place of the todo's own, by TDO-02's priority: its assignee's, else what a link provider says about its `url` or `links` (docs/PLUGINS.md).
 pub fn agent_state(item: &Value, today: &str) -> Option<&'static str> {
     if matches!(display_state(item, today), "done" | "closed") {
         return None;
@@ -142,61 +160,44 @@ pub fn agent_state(item: &Value, today: &str) -> Option<&'static str> {
 }
 
 fn assigned_state(item: &Value) -> Option<&'static str> {
-    let live = get(get(item, "assignee"), "session");
-    if text(live, "availability") != Some("available") {
-        return None;
-    }
-    match read_session(live).0 {
-        "permission" | "blocked" => Some("permission"),
-        "question" => Some("question"),
-        "working" => Some("working"),
-        "watching" => Some("watching"),
-        "failed" => Some("failed"),
-        _ => None,
-    }
+    let details = get(get(item, "assignee"), "details");
+    agent_glyph(text(details, "state").filter(|_| reachable(details)))
 }
 
-/// The Agent grouping's group for an item: its session link's or assignee's live session, whatever the todo's own state.
+/// The Agent grouping's group for an item: its link's or assignee's details, whatever the todo's own state.
 pub fn agent_group(item: &Value, today: &str) -> &'static str {
-    let link = if has_session_link(item) {
-        get(item, "link")
-    } else if item_type(item) == "todo" && is_session_target(get(get(item, "assignee"), "target")) {
-        get(item, "assignee")
-    } else {
-        return "none";
+    let Some((_, details)) = detailed(item) else {
+        let session = has_session_link(item) || (item_type(item) == "todo" && is_session_target(get(get(item, "assignee"), "target")));
+        return if session { "unknown" } else { "none" };
     };
-    let session = get(link, "session");
-    match text(session, "availability") {
+    match text(details, "unavailable") {
         Some("missing") => return "none",
-        Some("available") => {}
-        _ => return "unknown",
+        Some(_) => return "unknown",
+        None => {}
     }
     if unread_reply(item, today) {
         return "needs";
     }
-    match read_session(session).0 {
-        "working" | "watching" => "working",
-        "permission" | "blocked" | "question" => "needs",
-        "failed" => "failed",
-        "idle" => "idle",
+    match text(details, "state") {
+        Some("working" | "watching") => "working",
+        Some("attention" | "question") => "needs",
+        Some("failed") => "failed",
+        Some("idle" | "done" | "closed") => "idle",
         _ => "unknown",
     }
 }
 
-/// A link provider's state as the agent state that draws the same: working spins, attention shows `!`, failed shows ×.
+/// A link provider's state as the agent state that draws the same.
 fn link_state(item: &Value) -> Option<&'static str> {
-    match text(get(item, "linkDetails"), "state") {
-        Some("working") => Some("working"),
-        Some("attention") => Some("permission"),
-        Some("failed") => Some("failed"),
-        _ => None,
-    }
+    agent_glyph(text(get(item, "linkDetails"), "state"))
 }
 
 fn link_label(state: &str) -> &'static str {
     match state {
         "working" => "In progress",
+        "watching" => "Watching",
         "permission" => "Needs attention",
+        "question" => "Has a question",
         "failed" => "Failed",
         _ => "",
     }
@@ -207,43 +208,25 @@ fn link_title(details: &Value, state: &str) -> String {
     [filled(get(details, "title")), filled(get(details, "stateLabel")).or(Some(link_label(state)).filter(|label| !label.is_empty()))].into_iter().flatten().collect::<Vec<_>>().join(": ")
 }
 
-/// A link provider's signal for a link file, in the session links' vocabulary.
+/// What a reachable link is doing that is worth showing, in the session links' vocabulary.
 fn link_signal(details: &Value) -> Option<&'static str> {
+    if !reachable(details) {
+        return None;
+    }
     match text(details, "state") {
         Some("working") => Some("working"),
-        Some("attention") => Some("attention"),
+        Some("attention" | "question") => Some("attention"),
         Some("failed") => Some("failed"),
         _ => None,
     }
 }
 
-/// What a reachable session is doing that is worth showing.
-pub fn session_signal(live: &Value) -> Option<&'static str> {
-    if text(live, "availability") != Some("available") {
-        return None;
-    }
-    match read_session(live).0 {
-        "permission" | "question" | "blocked" => Some("attention"),
-        "working" => Some("working"),
-        "failed" => Some("failed"),
-        _ => None,
-    }
-}
-
-/// Whether the item shows an unread reply: a session link's own session, or an open todo's assignee.
+/// Whether the item shows an unread update: its own link's details, or an open todo's assignee's.
 pub fn unread_reply(item: &Value, today: &str) -> bool {
     if matches!(visual_state(item, today), Some("done" | "closed")) {
         return false;
     }
-    let link = if has_session_link(item) {
-        get(item, "link")
-    } else if is_session_target(get(get(item, "assignee"), "target")) {
-        get(item, "assignee")
-    } else {
-        return false;
-    };
-    let session = get(link, "session");
-    text(session, "availability") == Some("available") && text(session, "state") == Some("replied")
+    detailed(item).is_some_and(|(_, details)| reachable(details) && get(details, "unread").is_object())
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -264,10 +247,10 @@ pub struct TodoState {
 pub struct ItemState {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub todo: Option<TodoState>,
-    /// A session link's signal.
+    /// A link's signal.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub signal: Option<&'static str>,
-    /// What a reachable session link is doing, as it reads once an unread reply is read.
+    /// What a reachable link is doing, as it reads once an unread update is read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub activity: Option<String>,
     pub reply: bool,
@@ -281,8 +264,8 @@ pub fn item_state(item: &Value, today: &str) -> ItemState {
         let display = display_state(item, today);
         let agent = agent_state(item, today);
         let assigned = assigned_state(item).is_some();
-        let session = get(get(item, "assignee"), "session");
-        let activity = if matches!(agent, Some("permission" | "question")) || !session.is_object() { None } else { read_session(session).1.filter(|activity| !activity.is_empty()) };
+        let assignee = get(get(item, "assignee"), "details");
+        let activity = if matches!(agent, Some("permission" | "question")) || !assignee.is_object() { None } else { filled(get(assignee, "stateLabel")) };
         let title = match agent {
             None => state_label(display).to_string(),
             Some(agent) if assigned => [Some(agent_label(agent)), activity].into_iter().flatten().collect::<Vec<_>>().join(": "),
@@ -297,11 +280,71 @@ pub fn item_state(item: &Value, today: &str) -> ItemState {
             deferred: matches!(display, "blocked" | "scheduled" | "backlog") && agent.is_none(),
         }
     });
-    let live = get(get(item, "link"), "session");
-    let details = get(item, "linkDetails");
+    let own = get(get(item, "link"), "details");
+    let details = if own.is_object() { own } else { get(item, "linkDetails") };
     let linked = item_type(item) != "todo" && details.is_object();
-    let activity = if live.is_object() { read_session(live).1.map(str::to_string) } else if linked { filled(get(details, "stateLabel")).map(str::to_string) } else { None };
-    let signal = if live.is_object() { session_signal(live) } else if linked { link_signal(details) } else { None };
+    let activity = if linked { filled(get(details, "stateLabel")).map(str::to_string) } else { None };
+    let signal = if linked { link_signal(details) } else { None };
     let decision = (item_type(item) == "decision").then(|| crate::decision::status_value(item));
     ItemState { todo, signal, activity, reply: unread_reply(item, today), decision }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn todo_assigned(details: Value) -> Value {
+        json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready" }, "assignee": { "uri": "opencode://session/ses_a", "target": { "kind": "opencode-session", "sessionId": "ses_a" }, "title": "Fix login", "details": details } })
+    }
+
+    fn details(state: &str, extra: Value) -> Value {
+        let mut details = json!({ "provider": "opencode", "uri": "opencode://session/ses_a", "title": "Fix login", "state": state, "updatedAt": null, "error": null });
+        details.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        details
+    }
+
+    #[test]
+    fn an_assignee_s_details_draw_the_agent_glyph() {
+        for (state, agent) in [("working", "working"), ("watching", "watching"), ("attention", "permission"), ("question", "question"), ("failed", "failed")] {
+            let state = item_state(&todo_assigned(details(state, json!({}))), "2026-12-14").todo.unwrap();
+            assert_eq!(state.agent, Some(agent));
+        }
+        let idle = item_state(&todo_assigned(details("idle", json!({}))), "2026-12-14").todo.unwrap();
+        assert_eq!(idle.agent, None);
+        let gone = item_state(&todo_assigned(details("working", json!({ "unavailable": "unreachable" }))), "2026-12-14").todo.unwrap();
+        assert_eq!(gone.agent, None);
+    }
+
+    #[test]
+    fn an_unread_update_is_a_reply_and_needs_you() {
+        let item = todo_assigned(details("watching", json!({ "stateLabel": "Watching bun test", "unread": { "at": 20, "label": "Replied while watching bun test" } })));
+        let state = item_state(&item, "2026-12-14");
+        assert!(state.reply);
+        assert_eq!(agent_group(&item, "2026-12-14"), "needs");
+        assert_eq!(state.todo.unwrap().title, "Agent watching: Watching bun test");
+    }
+
+    #[test]
+    fn the_agent_group_follows_details_and_availability() {
+        let group = |details| agent_group(&todo_assigned(details), "2026-12-14");
+        assert_eq!(group(details("working", json!({}))), "working");
+        assert_eq!(group(details("question", json!({}))), "needs");
+        assert_eq!(group(details("failed", json!({}))), "failed");
+        assert_eq!(group(details("idle", json!({}))), "idle");
+        assert_eq!(group(details("unknown", json!({ "unavailable": "missing" }))), "none");
+        assert_eq!(group(details("unknown", json!({ "unavailable": "unreachable" }))), "unknown");
+        let plain = json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": {}, "assignee": { "uri": "https://example.com/pr/1", "target": null } });
+        assert_eq!(agent_group(&plain, "2026-12-14"), "none");
+    }
+
+    #[test]
+    fn a_link_signals_from_its_details() {
+        let link = |state: &str, extra: Value| json!({ "path": "l", "type": "link", "entryKind": "file", "link": { "uri": "opencode://session/ses_a", "target": { "kind": "opencode-session", "sessionId": "ses_a" }, "details": details(state, extra) } });
+        assert_eq!(item_state(&link("working", json!({ "stateLabel": "Running tests" })), "2026-12-14").signal, Some("working"));
+        assert_eq!(item_state(&link("question", json!({})), "2026-12-14").signal, Some("attention"));
+        assert_eq!(item_state(&link("watching", json!({})), "2026-12-14").signal, None);
+        let unavailable = item_state(&link("unknown", json!({ "unavailable": "unreachable", "stateLabel": "Server unavailable" })), "2026-12-14");
+        assert_eq!((unavailable.signal, unavailable.activity.as_deref()), (None, Some("Server unavailable")));
+    }
 }

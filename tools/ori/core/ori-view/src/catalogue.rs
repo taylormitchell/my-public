@@ -1,6 +1,7 @@
 //! Every command that has an availability rule, with its name, group and the web's icon, from `src/client/commands.ts` (names, groups, opposite names) and `ACTIONS` in `src/client/actions.ts`.
 //! `src/client/catalogue.test.ts` checks that this table holds exactly the commands `ACTIONS` runs, named as `COMMANDS` names them;
 //! the other commands in `COMMANDS` are key-only or one client's own, with no rule here.
+//! The generic commands (`GENERIC` in `commands.rs`) are here before any client runs them; `CORE_ONLY_COMMANDS` in `commands.ts` names them until the clients do.
 
 pub struct Command {
     pub id: &'static str,
@@ -12,7 +13,7 @@ pub struct Command {
     pub aliases: Option<&'static str>,
 }
 
-pub const COMMANDS: [Command; 153] = [
+pub const COMMANDS: [Command; 158] = [
     Command { id: "item.open-physical", name: "Open at its location", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
     Command { id: "item.open", name: "Open", opposite: None, group: "Navigation", icon: None, destructive: false, aliases: None },
     Command { id: "item.open-to-right", name: "Open to the Right", opposite: None, group: "Navigation", icon: Some("open"), destructive: false, aliases: Some("side split pane beside") },
@@ -81,6 +82,7 @@ pub const COMMANDS: [Command; 153] = [
     Command { id: "query.create", name: "New query", opposite: None, group: "Creation", icon: Some("query"), destructive: false, aliases: None },
     Command { id: "directory.item-picker", name: "Link to item…", opposite: None, group: "Creation", icon: Some("chain"), destructive: false, aliases: None },
     Command { id: "opencode.link-session", name: "Link to session…", opposite: None, group: "Creation", icon: Some("link"), destructive: false, aliases: None },
+    Command { id: "directory.link-from", name: "Link from…", opposite: None, group: "Creation", icon: Some("link"), destructive: false, aliases: None },
     Command { id: "item.quick-note", name: "Quick note", opposite: None, group: "Creation", icon: Some("edit"), destructive: false, aliases: None },
     Command { id: "item.edit", name: "Rename", opposite: None, group: "Editing", icon: Some("edit"), destructive: false, aliases: None },
     Command { id: "item.edit-text", name: "Edit text", opposite: None, group: "Editing", icon: Some("edit"), destructive: false, aliases: None },
@@ -139,6 +141,10 @@ pub const COMMANDS: [Command; 153] = [
     Command { id: "comment.add", name: "Add comment…", opposite: None, group: "Todos", icon: Some("comment"), destructive: false, aliases: None },
     Command { id: "comment.copy-link", name: "Copy link", opposite: None, group: "Todos", icon: Some("chain"), destructive: false, aliases: None },
     Command { id: "item.message-agent", name: "Message agent…", opposite: None, group: "Todos", icon: Some("bot"), destructive: false, aliases: None },
+    Command { id: "item.message-assignee", name: "Message assignee…", opposite: None, group: "Todos", icon: Some("bot"), destructive: false, aliases: None },
+    Command { id: "link.mark-read", name: "Mark read", opposite: None, group: "Todos", icon: Some("reply"), destructive: false, aliases: None },
+    Command { id: "link.open", name: "Open link", opposite: None, group: "Todos", icon: Some("link"), destructive: false, aliases: None },
+    Command { id: "link.details", name: "Link details…", opposite: None, group: "Todos", icon: Some("link"), destructive: false, aliases: None },
     Command { id: "session.open", name: "Open agent", opposite: None, group: "Todos", icon: Some("bot"), destructive: false, aliases: None },
     Command { id: "todo.assign", name: "Assign agent…", opposite: None, group: "Todos", icon: Some("link"), destructive: false, aliases: None },
     Command { id: "todo.start-agent", name: "Start agent…", opposite: None, group: "Todos", icon: Some("link"), destructive: false, aliases: None },

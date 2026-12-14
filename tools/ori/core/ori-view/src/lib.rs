@@ -13,6 +13,7 @@ pub mod files;
 mod json;
 mod menu;
 mod placement;
+mod plugins;
 mod predict;
 mod quick_schedule;
 pub mod remove;
@@ -81,7 +82,7 @@ impl View {
         View::default()
     }
 
-    /// Stores what the client loaded. `kind` is `item`, `listing`, `query`, `content` or `comments`, `json` what the client's API returned for `key`.
+    /// Stores what the client loaded. `kind` is `item`, `listing`, `query`, `content`, `comments` or `plugins` (the `/plugins/commands` answer, whose key is ignored), `json` what the client's API returned for `key`.
     pub fn put(&mut self, kind: &str, key: &str, json: &str) -> Result<(), String> {
         self.placed.get_mut().unwrap().clear();
         self.store.put(kind, key, json)
