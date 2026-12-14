@@ -32,6 +32,7 @@ export const quickScheduleHint: (a: number, b: number, c: number, d: number, e: 
 export const resolveDrop: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const stateLabels: (a: number) => void;
 export const view_commands: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const view_compose: (a: number, b: number, c: number, d: number) => void;
 export const view_creation: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const view_fieldBlock: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
 export const view_new: () => number;

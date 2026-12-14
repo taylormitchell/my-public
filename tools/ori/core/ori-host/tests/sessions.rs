@@ -1,6 +1,6 @@
 //! Random sessions: a small random workspace and a random sequence of user actions, sent through the calls the clients make
 //! (`Host::route` for writes, `ori_store` for what a client holds, `View::commands` for the plan a command sends,
-//! `View::creation` and `ori_view::draft` for where a draft goes and what leaving it creates), checked after every step against
+//! `View::creation` for where a draft goes and `View::compose` for what typing, leaving and saving it show and create), checked after every step against
 //! the standing rules. The rules are stated against facts on disk, not against the current spec, and change only by Taylor's
 //! decision (`areas/dev/research-testing-that-would-catch-ori-and-app-bugs-automatically`):
 //!
@@ -11,6 +11,13 @@
 //! 4. PLACEMENT: an item created from a draft lands where the core placed the draft.
 //! 5. CUT/PASTE: what Cut took out of the workspace is back after Paste.
 //! 6. AVAILABLE: a command the core says is available is not refused by the engine.
+//! 7. FRAMES: from one frame to the next, a row stays, keeps its place among the rows that stay, and keeps its glyph and
+//!    label, unless the step itself changes them; no row shows twice (ORI-217). Drafts, edits and their saves run through
+//!    `View::compose` as a client sends them (start, typing, Enter or Escape, the queue's next, created, the reload,
+//!    reloaded; edit, commit, saved), and the page is drawn after each event without reading, as a client draws it, so a
+//!    draft and the entry it becomes, and an edit and its saved text, are checked frame by frame, including the create's
+//!    answer before the reload, another device's change while drafting, and undo. A renamed todo may take its new place
+//!    in a sorted query when its saved title arrives.
 //!
 //! Also: row keys are unique, every item row's path exists, and every item row of the screen tree has one glyph.
 //!
@@ -44,6 +51,17 @@ const SAVED: &[&str] = &[
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[[1,0]],"list":false},"actions":[{"Cursor":5},"Expand","Cut",{"Create":{"below":false,"todo":false,"empty":false,"enter":false}},{"Create":{"below":false,"todo":false,"empty":false,"enter":false}},{"Cursor":14},"Paste",{"Create":{"below":false,"todo":true,"empty":false,"enter":false}},{"Cursor":7},{"Create":{"below":false,"todo":false,"empty":false,"enter":false}}]}"#,
     // Seed 303: Undo, then a Move that changes nothing, then Redo; every client drops Redo after any write.
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false},{"todos":[],"texts":0,"nested":true}],"links":[],"list":false},"actions":[{"Goto":3},"Cut","Undo",{"MoveTo":2},"Redo"]}"#,
+    // FRAMES (ORI-217): a renamed todo that had been expanded and collapsed showed its old title after the reload, because the
+    // item read for its expansion shadowed the listing's fresh entry.
+    r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":true}],"links":[[1,0]],"list":false},"actions":[{"Goto":2},"Expand","Expand","Edit"]}"#,
+    // FRAMES: Enter's continuation jumped to the end of the page when the create answered before the reload listed its entry.
+    r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[],"list":false},"actions":[{"Create":{"below":false,"todo":false,"empty":false,"enter":true,"typed":0,"midway":false,"late":true}}]}"#,
+    // DRAFT: Escape in an untouched bullet continuation created a `- ` line.
+    r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[],"list":false},"actions":[{"Create":{"below":false,"todo":false,"empty":false,"enter":true,"typed":3}}]}"#,
+    // FRAMES: a text draft in the List layout changed from no glyph to the file glyph of the row it became.
+    r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":true}],"links":[],"list":true},"actions":[{"Create":{"below":false,"todo":false,"empty":false,"enter":false,"typed":0}}]}"#,
+    // FRAMES: a todo made on Today below an expanded query took the place of that query's match of it, not of Today's result.
+    r#"{"workspace":{"folders":[{"todos":[true],"texts":0,"nested":false}],"links":[],"list":false,"touch":false},"actions":["Cut",{"Goto":6},"Paste",{"MoveTo":0},{"Create":{"below":false,"todo":false,"empty":false,"enter":false,"typed":0,"midway":false,"late":false}},{"MoveTo":0},"Expand",{"Create":{"below":true,"todo":false,"empty":false,"enter":false,"typed":0,"midway":false,"late":false}}]}"#,
     // Undo of pasting a cut link conflicted (fixed in changeset 26610).
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[[1,0]],"list":false},"actions":["Cut","Paste","Undo"]}"#,
 ];
@@ -58,6 +76,15 @@ impl Client for HostClient<'_> {
 fn post(host: &Host, path: &str, body: Value) -> Result<Value, String> {
     match host.route(path, &body, Some("sessions")) {
         Some(Ok(reply)) => Ok(reply.body),
+        Some(Err(failure)) => Err(failure.error.to_string()),
+        None => Err(format!("{path} not served")),
+    }
+}
+
+/// A write's reply with the paths it changed.
+fn post_changed(host: &Host, path: &str, body: Value) -> Result<(Value, Vec<String>), String> {
+    match host.route(path, &body, Some("sessions")) {
+        Some(Ok(reply)) => Ok((reply.body, reply.changed_paths)),
         Some(Err(failure)) => Err(failure.error.to_string()),
         None => Err(format!("{path} not served")),
     }
@@ -88,6 +115,9 @@ struct WsSpec {
     /// Every page in the list layout instead of the document layout, the default.
     #[serde(default)]
     list: bool,
+    /// Every page drawn for touch, as the phone draws it, instead of a pointer.
+    #[serde(default)]
+    touch: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -103,8 +133,11 @@ enum Action {
     /// Cmd+Backspace
     Delete,
     Complete,
-    /// A draft above or below the cursor row, typed (or left empty) and left by Enter or Escape.
-    Create { below: bool, todo: bool, empty: bool, enter: bool },
+    /// A draft above or below the cursor row, typed (or left empty) and left by Enter or Escape. `typed` starts the text with
+    /// nothing, a heading marker, a todo's `[] `, a bullet or a folder's `> ` (NEW-06, ORI-208).
+    /// `midway` reloads the page while the draft is open, as another device's change does (EDT-11); `late` leaves Enter's
+    /// continuation only after the created entry is listed, so it follows the entry (EDT-09).
+    Create { below: bool, todo: bool, empty: bool, enter: bool, #[serde(default)] typed: u8, #[serde(default)] midway: bool, #[serde(default)] late: bool },
     /// A todo's title, or a text item's text.
     Edit,
     /// A link below the cursor row to an entry, by index.
@@ -123,7 +156,7 @@ struct Session {
 
 fn session_strategy() -> impl Strategy<Value = Session> {
     let folder = (prop::collection::vec(any::<bool>(), 0..4), 0u8..3, any::<bool>()).prop_map(|(todos, texts, nested)| FolderSpec { todos, texts, nested });
-    let workspace = (prop::collection::vec(folder, 1..4), prop::collection::vec((0u8..4, 0u8..12), 0..3), prop::bool::weighted(0.25)).prop_map(|(folders, links, list)| WsSpec { folders, links, list });
+    let workspace = (prop::collection::vec(folder, 1..4), prop::collection::vec((0u8..4, 0u8..12), 0..3), prop::bool::weighted(0.25), prop::bool::weighted(0.25)).prop_map(|(folders, links, list, touch)| WsSpec { folders, links, list, touch });
     let action = prop_oneof![
         2 => (0u8..8).prop_map(Action::Goto),
         3 => (0u8..16).prop_map(Action::Cursor),
@@ -132,7 +165,7 @@ fn session_strategy() -> impl Strategy<Value = Session> {
         2 => Just(Action::Remove),
         1 => Just(Action::Delete),
         2 => Just(Action::Complete),
-        3 => (any::<bool>(), any::<bool>(), prop::bool::weighted(0.2), any::<bool>()).prop_map(|(below, todo, empty, enter)| Action::Create { below, todo, empty, enter }),
+        3 => (any::<bool>(), any::<bool>(), prop::bool::weighted(0.2), any::<bool>(), prop_oneof![3 => Just(0u8), 1 => Just(1u8), 1 => Just(2u8), 1 => Just(3u8), 1 => Just(4u8)], prop::bool::weighted(0.25), prop::bool::weighted(0.3)).prop_map(|(below, todo, empty, enter, typed, midway, late)| Action::Create { below, todo, empty, enter, typed, midway, late }),
         2 => Just(Action::Edit),
         1 => (0u8..16).prop_map(Action::Link),
         2 => (0u8..8).prop_map(Action::MoveTo),
@@ -257,6 +290,85 @@ fn glyph_problem(rows: &[Value], screen: Option<&ori_view::Node>) -> Option<Stri
     found.into_iter().find(|(_, n)| *n != 1).map(|(k, n)| format!("GLYPH: row {k} has {n} glyphs in the screen tree"))
 }
 
+// ---------- frames ----------
+
+/// One row of a frame as a person sees it: what it is drawn as (a draft's row and the entry it became share an id), its
+/// glyph, its label and its in-between state.
+#[derive(Clone, Debug, PartialEq)]
+struct Shown {
+    id: String,
+    key: String,
+    glyph: String,
+    text: Option<String>,
+    state: Option<String>,
+}
+
+/// A row's glyph: the glyph's type and state, a disclosure drawn in its place, or none.
+fn glyph_of(node: &ori_view::Node) -> String {
+    use ori_view::Component;
+    let parts: Vec<&ori_view::Node> = node.children.iter().filter(|part| part.component != Some(Component::Gutter)).collect();
+    let label = parts.iter().position(|part| part.component == Some(Component::Label)).unwrap_or(parts.len());
+    match parts[..label].iter().find(|part| matches!(part.component, Some(Component::Glyph | Component::Disclosure))) {
+        Some(part) if part.component == Some(Component::Glyph) => format!("{}/{}", part.variants.get("type").map_or("", String::as_str), part.variants.get("state").map_or("", String::as_str)),
+        Some(_) => "disclosure".into(),
+        None => "none".into(),
+    }
+}
+
+/// The page's contents rows as they are drawn.
+fn frame_of(screen: Option<&ori_view::Node>) -> Vec<Shown> {
+    use ori_view::Component;
+    let contents = screen.into_iter().flat_map(|page| page.children.iter()).find(|part| part.component == Some(Component::Contents));
+    contents.into_iter().flat_map(|contents| contents.children.iter()).filter(|node| node.component == Some(Component::Item)).map(|node| Shown {
+        id: node.id.clone().or_else(|| node.key.clone()).unwrap_or_default(),
+        key: node.key.clone().unwrap_or_default(),
+        glyph: glyph_of(node),
+        text: node.children.iter().find(|part| part.component == Some(Component::Label)).and_then(|label| label.text.clone()),
+        state: node.variants.get("state").cloned(),
+    }).collect()
+}
+
+/// What one step may do to the rows it touches: take them away, change their text, change their glyph, move them.
+#[derive(Default)]
+struct Allow {
+    gone: Vec<String>,
+    text: Vec<String>,
+    glyph: Vec<String>,
+    moved: Vec<String>,
+}
+
+/// FRAMES: from one frame to the next, a row stays (unless the step takes it away), keeps its place among the rows that stay,
+/// keeps its glyph and label (unless the step changes them), and no row shows twice.
+fn continuity(before: &[Shown], after: &[Shown], what: &str, allow: &Allow) -> Result<(), String> {
+    let mut seen = BTreeSet::new();
+    if let Some(twice) = after.iter().find(|row| !seen.insert(row.id.clone())) {
+        return Err(format!("FRAMES: {what}: row {} shows twice", twice.id));
+    }
+    let now: BTreeMap<&str, &Shown> = after.iter().map(|row| (row.id.as_str(), row)).collect();
+    for row in before {
+        match now.get(row.id.as_str()) {
+            None if allow.gone.contains(&row.id) => {}
+            None => return Err(format!("FRAMES: {what}: row {} ({:?}) vanished", row.id, row.text)),
+            Some(next) => {
+                if next.glyph != row.glyph && !allow.glyph.contains(&row.id) {
+                    return Err(format!("FRAMES: {what}: row {} ({:?}, then {:?}) changed its glyph from {} to {}", row.id, row.text, next.text, row.glyph, next.glyph));
+                }
+                if next.text != row.text && !allow.text.contains(&row.id) {
+                    return Err(format!("FRAMES: {what}: row {} changed its label from {:?} to {:?}", row.id, row.text, next.text));
+                }
+            }
+        }
+    }
+    let had: BTreeSet<&str> = before.iter().map(|row| row.id.as_str()).collect();
+    let stays = |id: &&str| !allow.moved.iter().any(|moved| moved == id);
+    let kept_before: Vec<&str> = before.iter().map(|row| row.id.as_str()).filter(|id| now.contains_key(id)).filter(stays).collect();
+    let kept_after: Vec<&str> = after.iter().map(|row| row.id.as_str()).filter(|id| had.contains(id)).filter(stays).collect();
+    if kept_before != kept_after {
+        return Err(format!("FRAMES: {what}: rows jumped: {kept_before:?} -> {kept_after:?}"));
+    }
+    Ok(())
+}
+
 // ---------- the client ----------
 
 struct Sim {
@@ -268,6 +380,7 @@ struct Sim {
     cursor: usize,
     rows: Vec<Value>,
     layout: &'static str,
+    input: &'static str,
     /// Expanded rows by key, with the path each shows.
     expanded: BTreeMap<String, String>,
     options: String,
@@ -279,11 +392,13 @@ struct Sim {
     cut_lost: BTreeSet<String>,
     counter: usize,
     log: Vec<String>,
+    /// The page's rows as last drawn.
+    shown: Vec<Shown>,
 }
 
-fn page_options(path: &str, layout: &str, expanded: &BTreeMap<String, String>) -> Value {
+fn page_options(path: &str, layout: &str, input: &str, expanded: &BTreeMap<String, String>) -> Value {
     json!({"mode":"page","path":path,"today":TODAY,"layout":layout,"expandedRows":expanded.keys().collect::<Vec<_>>(),"expandedMetadataFields":[],"revealedCollections":[],"collapsedHeadings":[],"groupings":{},"todoProperties":true,"scoped":true,"crossedSymlink":false,"selectionActive":false,"selectionRowKeys":[],"showHidden":false,"zoomStack":[],
-        "screen": {"client": {"platform": "desktop", "input": "pointer"}, "ui": {"metadataFlipped": false}}})
+        "screen": {"client": {"platform": "desktop", "input": input}, "ui": {"metadataFlipped": false}}})
 }
 
 fn stat(line: &str) {
@@ -344,7 +459,7 @@ impl Sim {
             let target = entries[*target as usize % entries.len()].clone();
             let _ = post(&host, "/symlink/create", json!({"parentPath": parent, "targetPath": target, "name": format!("lnk{n}")}));
         }
-        let mut sim = Sim { root, host, store: Store::new(), pages, page: 0, cursor: 0, rows: vec![], layout: if spec.list { "list" } else { "document" }, expanded: BTreeMap::new(), options: String::new(), undo_base: None, redo: None, clipboard: vec![], cut_lost: BTreeSet::new(), counter: 0, log: vec![] };
+        let mut sim = Sim { root, host, store: Store::new(), pages, page: 0, cursor: 0, rows: vec![], layout: if spec.list { "list" } else { "document" }, input: if spec.touch { "touch" } else { "pointer" }, expanded: BTreeMap::new(), options: String::new(), undo_base: None, redo: None, clipboard: vec![], cut_lost: BTreeSet::new(), counter: 0, log: vec![], shown: vec![] };
         sim.refresh().unwrap();
         sim
     }
@@ -367,8 +482,10 @@ impl Sim {
         let path = self.page_path();
         let page = Page { path: path.clone(), expanded: self.expanded.clone(), comments: None };
         load(&mut self.store, &HostClient(&self.host), &page);
-        let built = self.store.build(&page, page_options(&path, self.layout, &self.expanded))?;
-        let glyphs = glyph_problem(&built.rows, built.screen.as_ref());
+        let built = self.store.build(&page, page_options(&path, self.layout, self.input, &self.expanded))?;
+        // A touch row draws a folder's disclosure in its glyph's place (PA-04).
+        let glyphs = if self.input == "pointer" { glyph_problem(&built.rows, built.screen.as_ref()) } else { None };
+        self.shown = frame_of(built.screen.as_ref());
         self.rows = built.rows.into_iter().filter(|r| matches!(r["kind"].as_str(), Some("item" | "text-item"))).collect();
         self.options = built.options;
         self.cursor = self.cursor.min(self.rows.len().saturating_sub(1));
@@ -388,6 +505,51 @@ impl Sim {
             }
         }
         Ok(())
+    }
+
+    /// One event of the page's in-between rows, as the client sends it.
+    fn compose(&self, event: Value) -> Result<Value, String> {
+        serde_json::from_str(&self.store.view().compose(&event.to_string())?).map_err(|error| error.to_string())
+    }
+
+    /// Draws the page from what the client holds, without reading anything, as a client does after an event, and checks it
+    /// against the frame before.
+    fn watch(&mut self, what: &str, allow: &Allow) -> Result<(), String> {
+        let path = self.page_path();
+        let page = Page { path: path.clone(), expanded: self.expanded.clone(), comments: None };
+        let built = self.store.build(&page, page_options(&path, self.layout, self.input, &self.expanded))?;
+        let now = frame_of(built.screen.as_ref());
+        self.log.push(format!("  frame {what}: {}", now.iter().map(|row| format!("{}{}", row.id, row.state.as_ref().map(|state| format!("[{state}]")).unwrap_or_default())).collect::<Vec<_>>().join(" ")));
+        continuity(&self.shown, &now, what, allow)?;
+        self.shown = now;
+        Ok(())
+    }
+
+    /// The continuation Enter opens is untouched; leaving it creates nothing (EDT-06).
+    fn leave_continuation(&mut self, next: Option<String>, policy: &Value) -> Result<(), String> {
+        let Some(next) = next else { return Ok(()) };
+        let closed = self.compose(json!({"event": "exit", "policy": policy}))?;
+        if closed["kind"] != "close" {
+            return Err(format!("DRAFT: leaving an untouched continuation does {closed}"));
+        }
+        self.watch("continuation left", &Allow { gone: vec![next], ..Allow::default() })
+    }
+
+    /// Reloads as `refresh` does, and checks the frame it draws against the frame before.
+    fn reload_watched(&mut self, what: &str, allow: &Allow) -> Result<(), String> {
+        let before = std::mem::take(&mut self.shown);
+        self.refresh()?;
+        continuity(&before, &self.shown, what, allow)
+    }
+
+    /// The rows a write that changed `changed` may take away, move or redraw: the rows of those paths and of the folders whose
+    /// order or metadata it changed, and every row inside them.
+    fn touched(&self, changed: &[String]) -> Vec<String> {
+        let paths: Vec<String> = changed.iter().map(|path| if path.starts_with(".ori") { String::new() } else { path.split("/.ori").next().unwrap_or(path).to_string() }).collect();
+        let under = |path: &str, of: &str| of.is_empty() || path == of || path.starts_with(&format!("{of}/"));
+        // A link's row shows its target's title.
+        let links: Vec<&str> = self.rows.iter().filter(|r| r["symlink"] == true && self.protected_target(r).is_some_and(|target| paths.iter().any(|path| under(&target, path)))).filter_map(|r| r["key"].as_str()).collect();
+        self.shown.iter().filter(|shown| links.contains(&shown.key.as_str()) || paths.iter().any(|path| path.is_empty() || [&shown.key, &shown.id].iter().any(|key| key.ends_with(&format!(":{path}")) || key.contains(&format!(":{path}/")) || key.contains(&format!(":{path}:"))))).map(|shown| shown.id.clone()).collect()
     }
 
     fn commands(&self, key: &str) -> Value {
@@ -528,7 +690,7 @@ impl Sim {
                 result.map_err(|e| format!("AVAILABLE: complete refused: {e}"))?;
                 mutated = true;
             }
-            Action::Create { below, todo, empty, enter } => {
+            Action::Create { below, todo, empty, enter, typed, midway, late } => {
                 let Some(row) = self.row() else { return Ok(()) };
                 let key = row["key"].as_str().unwrap().to_string();
                 let command = if *below { "item.insert-below" } else { "item.insert-above" };
@@ -536,46 +698,85 @@ impl Sim {
                 if spot.is_null() || matches!(spot["type"].as_str(), Some("symlink" | "session-link")) {
                     return Ok(());
                 }
-                let kind = if *todo { "todo" } else { spot["type"].as_str().unwrap_or("text") };
-                let label = if *empty { String::new() } else { format!("new{}", self.counter) };
-                let draft = json!({"id": "draft", "anchor": {"directoryPath": spot["directoryPath"], "relativeTo": spot["relativeTo"], "position": spot["position"]}, "depth": spot["depth"], "type": kind, "text": label, "untouched": spot["untouched"] == true});
+                let page = self.page_path();
                 let policy = json!({"flat": self.layout != "document"});
-                let event = if *enter { json!({"event": "enter", "draft": draft, "caret": label.len(), "policy": policy, "nextId": "next"}) } else { json!({"event": "exit", "draft": draft, "policy": policy}) };
-                let answer: Value = serde_json::from_str(&ori_view::draft(&event.to_string())?).unwrap();
-                self.log.push(format!("Create {command} {kind} {label:?} enter={enter} at {} -> {}", placement(&spot), answer["kind"]));
-                stat(&format!("Create {kind} empty={empty} enter={enter} -> {}", answer["kind"]));
-                if answer["kind"] != "submit" {
-                    return Ok(());
+                let mut insertion = spot.clone();
+                if *todo {
+                    insertion["type"] = json!("todo");
                 }
-                let submit = &answer["submit"];
-                let mut body = placement(&submit["anchor"]);
-                let result = if submit["type"] == "todo" {
-                    body["title"] = submit["text"].clone();
+                let started = self.compose(json!({"event": "start", "page": page, "insertion": insertion, "policy": policy}))?;
+                let id = started["id"].as_str().unwrap_or_default().to_string();
+                self.watch("draft opened", &Allow::default())?;
+                let prefix = ["", "## ", "[] ", "- ", "> "][*typed as usize % 5];
+                let label = if *empty { String::new() } else { format!("{prefix}new{}", self.counter) };
+                let mut field = String::new();
+                for c in label.chars() {
+                    field.push(c);
+                    let typed = self.compose(json!({"event": "type", "text": field}))?;
+                    field = typed["draft"]["text"].as_str().unwrap_or_default().to_string();
+                    let retyped = typed["retyped"] == true;
+                    self.watch("typing", &Allow { text: vec![id.clone()], glyph: if retyped { vec![id.clone()] } else { vec![] }, ..Allow::default() })?;
+                }
+                if *midway {
+                    self.reload_watched("another device's change while drafting", &Allow::default())?;
+                }
+                let caret = field.encode_utf16().count();
+                let mut left = if *enter { self.compose(json!({"event": "enter", "caret": caret, "policy": policy}))? } else { self.compose(json!({"event": "exit", "policy": policy}))? };
+                if left["kind"] == "edit" {
+                    // Enter kept the draft open (an empty todo became a text, a name is missing); the user leaves it.
+                    self.watch("Enter kept the draft", &Allow { text: vec![id.clone()], glyph: vec![id.clone()], ..Allow::default() })?;
+                    left = self.compose(json!({"event": "exit", "policy": policy}))?;
+                }
+                self.log.push(format!("Create {command} {} {label:?} enter={enter} at {} -> {}", insertion["type"], placement(&spot), left["kind"]));
+                stat(&format!("Create {} typed={typed} empty={empty} enter={enter} -> {}", insertion["type"], left["kind"]));
+                if left["kind"] != "submit" {
+                    return self.watch("draft closed", &Allow { gone: vec![id.clone()], ..Allow::default() });
+                }
+                // Enter keeps the text before the caret; Escape on an empty todo leaves a blank text (EDT-06).
+                self.watch("draft submitted", &Allow { text: vec![id.clone()], glyph: if *enter { vec![] } else { vec![id.clone()] }, ..Allow::default() })?;
+                let continuation = left["next"]["id"].as_str().map(str::to_string);
+                if continuation.is_some() {
+                    self.watch("continuation opened", &Allow::default())?;
+                }
+                if !*late {
+                    self.leave_continuation(continuation.clone(), &policy)?;
+                }
+                let job = self.compose(json!({"event": "next"}))?;
+                if job["id"] != id.as_str() {
+                    return Err(format!("DRAFT: the queue hands out {job} for draft {id}"));
+                }
+                let mut body = placement(&job["placement"]);
+                let result = if job["type"] == "todo" {
+                    body["title"] = job["text"].clone();
                     body["asOf"] = json!(TODAY);
                     body["timeZone"] = json!(TZ);
                     // As the desktop does for every todo: the view it is made in, which makes it a match beside a query's results.
-                    let view = self.creation(json!({"kind": "view", "directoryPath": submit["anchor"]["directoryPath"], "relativeTo": submit["anchor"]["relativeTo"]}));
+                    let view = self.creation(json!({"kind": "view", "directoryPath": job["placement"]["directoryPath"], "relativeTo": job["placement"]["relativeTo"]}));
                     if !view.is_null() {
                         body["view"] = view;
                     }
-                    post(&self.host, "/todo/create", body)
+                    post(&self.host, "/todo/create", body).map(|reply| reply["path"].clone())
+                } else if job["type"] == "folder" {
+                    body["title"] = job["text"].clone();
+                    post(&self.host, "/directory/create", body).map(|reply| reply["path"].clone())
                 } else {
-                    body["texts"] = json!([submit["text"]]);
-                    post(&self.host, "/file/create-many", body)
+                    body["texts"] = json!([job["text"]]);
+                    post(&self.host, "/file/create-many", body).map(|reply| reply["items"][0]["path"].clone())
                 };
                 self.log.push(format!("  created -> {}", ok(&result)));
-                result.map_err(|e| format!("AVAILABLE: create refused: {e}"))?;
+                let path = result.map_err(|e| format!("AVAILABLE: create refused: {e}"))?;
                 mutated = true;
-                // The continuation Enter opens is untouched; leaving it creates nothing (EDT-06).
-                if !answer["next"].is_null() {
-                    let exit = json!({"event": "exit", "draft": answer["next"], "policy": policy});
-                    let left: Value = serde_json::from_str(&ori_view::draft(&exit.to_string())?).unwrap();
-                    if left["kind"] != "close" {
-                        return Err(format!("DRAFT: leaving an untouched continuation does {left}"));
-                    }
-                }
+                self.compose(json!({"event": "created", "id": id, "path": path}))?;
+                self.watch("create answered", &Allow::default())?;
                 let keys_before: Vec<Value> = self.rows.iter().map(|r| r["key"].clone()).collect();
-                self.refresh()?;
+                // A flat layout shows a text as its file, named by the engine from its first words (MOD-07).
+                let named = if job["type"] == "text" && self.layout != "document" { vec![id.clone()] } else { vec![] };
+                self.reload_watched("reload after the create", &Allow { text: named, ..Allow::default() })?;
+                self.compose(json!({"event": "reloaded", "page": page}))?;
+                self.watch("reloaded", &Allow::default())?;
+                if *late {
+                    self.leave_continuation(continuation, &policy)?;
+                }
                 if !self.on_query() {
                     let new: Vec<usize> = self.rows.iter().enumerate().filter(|(_, r)| !keys_before.contains(&r["key"])).map(|(i, _)| i).collect();
                     // The draft opened beside the cursor row; another row can show the same path (a query match of the same todo).
@@ -593,19 +794,47 @@ impl Sim {
             Action::Edit => {
                 let Some(row) = self.row() else { return Ok(()) };
                 let Some(path) = row["entryPath"].as_str().filter(|_| row["symlink"] != true).map(str::to_string) else { return Ok(()) };
+                let key = row["key"].as_str().unwrap_or_default().to_string();
                 let text = format!("edited {}", self.counter);
-                let result = if row["todo"].is_object() {
-                    post(&self.host, "/rename", json!({"path": path, "title": text}))
-                } else if path.ends_with(".md") && self.root.join(&path).is_file() {
-                    before_survivors.remove(&format!("text:{}", std::fs::read_to_string(self.root.join(&path)).unwrap()));
-                    post(&self.host, "/fs/write", json!({"path": path, "content": format!("{text}\n")}))
+                let todo = row["todo"].is_object();
+                let Some(shown) = self.shown.iter().find(|shown| shown.key == key).cloned() else { return Ok(()) };
+                let base = if todo {
+                    shown.text.clone().unwrap_or_default()
+                } else if row["kind"] == "text-item" && row["asFile"] != true && self.root.join(&path).is_file() {
+                    row["rawText"].as_str().unwrap_or_default().to_string()
                 } else {
                     return Ok(());
+                };
+                let page = self.page_path();
+                let id = shown.id;
+                self.compose(json!({"event": "edit", "page": page, "key": key, "path": path, "text": base, "textItem": !todo}))?;
+                self.watch("editor opened", &Allow::default())?;
+                let commit = self.compose(json!({"event": "commit", "key": key, "text": text}))?;
+                // Every row of the item shows the text the editor left with, as the edited one does.
+                let keys: Vec<&str> = self.rows.iter().filter(|r| r["entryPath"] == path.as_str() || r["item"]["path"] == path.as_str() || (r["symlink"] == true && self.protected_target(r).as_deref() == Some(path.as_str()))).filter_map(|r| r["key"].as_str()).collect();
+                let rows_of_item: Vec<String> = self.shown.iter().filter(|shown| shown.id == id || keys.contains(&shown.key.as_str())).map(|shown| shown.id.clone()).collect();
+                self.watch("editor left", &Allow { text: rows_of_item.clone(), ..Allow::default() })?;
+                let label = self.shown.iter().find(|shown| shown.id == id).and_then(|shown| shown.text.clone());
+                if commit["save"] == true && label.as_deref() != Some(text.as_str()) {
+                    return Err(format!("FRAMES: the edited row {id} shows {label:?} after its editor left with {text:?}"));
+                }
+                let result = if todo {
+                    post(&self.host, "/rename", json!({"path": path, "title": text}))
+                } else {
+                    before_survivors.remove(&format!("text:{}", std::fs::read_to_string(self.root.join(&path)).unwrap()));
+                    post(&self.host, "/fs/write", json!({"path": path, "content": format!("{text}\n")}))
                 };
                 self.log.push(format!("Edit {path} -> {}", ok(&result)));
                 stat("Edit");
                 result.map_err(|e| format!("AVAILABLE: edit refused: {e}"))?;
                 mutated = true;
+                self.compose(json!({"event": "saved", "key": key}))?;
+                self.watch("save answered", &Allow::default())?;
+                // A query sorts its results; a renamed match takes its new place, with its expanded rows, once the saved title arrives.
+                let moved = if todo { self.shown.iter().filter(|shown| rows_of_item.contains(&shown.id) || shown.key.contains(&format!("{path}/")) || shown.key.contains(&format!("{path}:"))).map(|shown| shown.id.clone()).collect() } else { vec![] };
+                self.reload_watched("reload after the edit", &Allow { moved, ..Allow::default() })?;
+                self.compose(json!({"event": "reloaded", "page": page}))?;
+                self.watch("reloaded", &Allow::default())?;
             }
             Action::Link(i) => {
                 let Some(row) = self.row() else { return Ok(()) };
@@ -679,7 +908,7 @@ impl Sim {
                 let Some(base) = self.undo_base.take() else { return Ok(()) };
                 // Once undo brings cut entries out of trash, Paste duplicates them from where they are (CLP-08).
                 self.cut_lost.clear();
-                let undone = post(&self.host, "/history/undo", json!({"receiptId": before_receipt}))?;
+                let (undone, changed) = post_changed(&self.host, "/history/undo", json!({"receiptId": before_receipt}))?;
                 self.log.push(format!("Undo {before_receipt} -> conflicts {}", undone["conflicts"]));
                 stat("Undo");
                 if undone["conflicts"].as_array().is_some_and(|c| !c.is_empty()) {
@@ -690,11 +919,12 @@ impl Sim {
                     return Err(format!("UNDO: the tree after undo differs from before the action: {}", difference(&base, &after)));
                 }
                 self.redo = Some((undone["nextReceipt"]["id"].clone(), before_tree));
-                return self.refresh();
+                let touched = self.touched(&changed);
+                return self.reload_watched("reload after undo", &Allow { gone: touched.clone(), text: touched.clone(), glyph: touched.clone(), moved: touched });
             }
             Action::Redo => {
                 let Some((receipt, base)) = self.redo.take() else { return Ok(()) };
-                let redone = post(&self.host, "/history/redo", json!({"receiptId": receipt}))?;
+                let (redone, changed) = post_changed(&self.host, "/history/redo", json!({"receiptId": receipt}))?;
                 self.log.push(format!("Redo {receipt} -> conflicts {}", redone["conflicts"]));
                 stat("Redo");
                 if redone["conflicts"].as_array().is_some_and(|c| !c.is_empty()) {
@@ -705,7 +935,8 @@ impl Sim {
                     return Err(format!("UNDO: the tree after redo differs from after the action: {}", difference(&base, &after)));
                 }
                 self.undo_base = Some(before_tree);
-                return self.refresh();
+                let touched = self.touched(&changed);
+                return self.reload_watched("reload after redo", &Allow { gone: touched.clone(), text: touched.clone(), glyph: touched.clone(), moved: touched });
             }
         }
         if let Some((target, Some(files), what)) = &protected {

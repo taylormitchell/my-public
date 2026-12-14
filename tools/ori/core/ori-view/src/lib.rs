@@ -4,6 +4,7 @@
 mod catalogue;
 mod chips;
 mod commands;
+mod compose;
 mod creation;
 mod dates;
 pub mod decision;
@@ -47,6 +48,8 @@ pub struct View {
     placed: std::sync::Mutex<HashMap<String, Arc<Vec<Row>>>>,
     applied: HashMap<u64, predict::Applied>,
     next_applied: u64,
+    /// Drafts, pending creations and edits in progress, which `rows` and `screen` place among each page's rows.
+    compose: std::sync::Mutex<compose::Compose>,
 }
 
 #[derive(Serialize)]
@@ -78,25 +81,42 @@ impl View {
         self.store.remove(kind, key);
     }
 
-    /// The rows of the page, directory or query in `options`, as `{ "rows": [...] }`.
-    pub fn rows(&self, options: &str) -> Result<String, String> {
-        let options = parse_options(options)?;
-        let mut rows = rows::build_scoped(&self.store, &options);
+    /// The page's rows with their chips and swipes, and its drafts and edits placed among them.
+    fn built(&self, options: &Options) -> (Vec<Row>, compose::Overlay) {
+        let mut rows = rows::build_scoped(&self.store, options);
         chips::attach(&self.store, &options.today, &mut rows);
         remove::attach(&self.store, &options.path, &mut rows);
+        let mut compose = self.compose.lock().unwrap();
+        if compose.touches(&options.path) { compose.overlay(&options.path, rows) } else { (rows, compose::Overlay::default()) }
+    }
+
+    /// The rows of the page, directory or query in `options`, as `{ "rows": [...] }`.
+    pub fn rows(&self, options: &str) -> Result<String, String> {
+        let (rows, _) = self.built(&parse_options(options)?);
         to_json(&Page { rows })
     }
 
     /// The rows of the page `options` describes, as `rows` answers them, and the typed tree of its regions; `request` is `{ "client", "ui": { "metadataFlipped" } }` (see `screen.rs`).
     pub fn screen_parts(&self, options: &str, request: &str) -> Result<(String, Node), String> {
-        let answer = screen::run(&self.store, parse_options(options)?, request)?;
+        let options = parse_options(options)?;
+        let (rows, overlay) = self.built(&options);
+        let answer = screen::run(&self.store, options, rows, &overlay, request)?;
         Ok((answer.rows_json(), answer.screen))
     }
 
     /// `screen_parts` as `{ "rows": [...], "screen": Node }` JSON, for clients that cannot take the typed tree (wasm).
     pub fn screen(&self, options: &str, request: &str) -> Result<String, String> {
-        let answer = screen::run(&self.store, parse_options(options)?, request)?;
+        let options = parse_options(options)?;
+        let (rows, overlay) = self.built(&options);
+        let answer = screen::run(&self.store, options, rows, &overlay, request)?;
         Ok(format!("{{\"rows\":[{}],\"screen\":{}}}", answer.rows.join(","), to_json(&answer.screen)?))
+    }
+
+    /// One event of a page's in-between rows, as JSON (`compose.rs`): a draft's `start`, `type`, `retype`, `move`, `choose`,
+    /// `paste`, `enter`, `exit`, `backspace` and `drop`; the creation queue's `next`, `created`, `failed`, `retry` and `discard`;
+    /// an existing row's `edit`, `commit`, `saved`, `edit-failed` and `cancel`; `reloaded` after a page's reload; and `state`.
+    pub fn compose(&self, event: &str) -> Result<String, String> {
+        self.compose.lock().unwrap().event(event)
     }
 
     /// What a placement request makes of the page `options` describes (the page's row options plus `crossedSymlink`, `selectionActive` and `selectionRowKeys`), as JSON: `structure` (Move up, down, to top, to bottom, Indent, Outdent), `hosts`, `carried`, `drag-candidates`, `drop`, `dragged` and `drop-paths` (a drag to another pane), `flat-drag` (with `nest`, the rows a flat drag reaches inside expanded rows) and `flat-drop`.
@@ -256,6 +276,10 @@ mod wasm {
 
         pub fn predict(&self, request: &str) -> Result<String, JsError> {
             self.0.predict(request).map_err(error)
+        }
+
+        pub fn compose(&self, event: &str) -> Result<String, JsError> {
+            self.0.compose(event).map_err(error)
         }
 
         #[wasm_bindgen(js_name = fieldBlock)]

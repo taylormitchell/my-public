@@ -395,8 +395,22 @@ impl Store {
             }
         }
         let limit = read.body["limit"].as_u64().map(|limit| limit as usize);
+        let listed: Vec<String> = match (&read.resource, &answer) {
+            (Resource::Listing(_), Ok(value)) => value["entries"].as_array().into_iter().flatten().filter_map(|entry| entry["path"].as_str().map(str::to_owned)).collect(),
+            (Resource::Query(_), Ok(value)) => ["children", "items"].iter().flat_map(|key| value[*key].as_array().into_iter().flatten()).filter_map(|item| item["path"].as_str().map(str::to_owned)).collect(),
+            _ => vec![],
+        };
         if self.hold(read.resource.clone(), answer, read.epoch, read.seq, limit) {
             taken.push(Taken { resource: read.resource, merged: read.partial.is_some() });
+            // An item read before this answer would shadow the entry it lists, which rows prefer: a todo renamed since its
+            // row was expanded showed its old title until something read it again. One a page still reads stays until its read lands.
+            for path in listed {
+                let resource = Resource::Item(path);
+                if self.held.get(&resource).is_some_and(|held| held.epoch < read.epoch) && !self.guarded(&resource) && !self.in_flight.contains_key(&resource) {
+                    self.held.remove(&resource);
+                    self.view.remove("item", resource.path());
+                }
+            }
         }
         taken
     }

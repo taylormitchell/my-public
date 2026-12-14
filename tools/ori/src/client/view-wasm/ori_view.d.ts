@@ -61,6 +61,7 @@ export class View {
   rows(options: string): string;
   remove(kind: string, key: string): void;
   screen(options: string, request: string): string;
+  compose(event: string): string;
   predict(request: string): string;
   commands(options: string, request: string): string;
   creation(options: string, request: string): string;
@@ -102,6 +103,7 @@ export interface InitOutput {
   readonly resolveDrop: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly stateLabels: (a: number) => void;
   readonly view_commands: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly view_compose: (a: number, b: number, c: number, d: number) => void;
   readonly view_creation: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly view_fieldBlock: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
   readonly view_new: () => number;

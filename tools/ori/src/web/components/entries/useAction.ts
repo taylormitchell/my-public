@@ -78,6 +78,8 @@ export function useAction(row: Row): Press {
         const chip = row.chips?.[action.index];
         return chip?.action ? runChip(row.item, chip.action) : undefined;
       }
+      case "retry-create":
+        return useCompose.getState().retryPending(action.id);
       case "status-menu":
       case "edit-field":
         return;

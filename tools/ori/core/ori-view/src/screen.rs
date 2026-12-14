@@ -1,8 +1,9 @@
 //! The screen: the regions a page shows, as a tree of the components in `design/workbench/components.json`, derived from the typed rows `rows` builds and the page's item.
 //! A client draws the tree and joins it to the rows by `key` (and a chip by `index`), so every client shows one structure and differs only in how it draws it.
-//! Hover, focus, editing, drafts and selection are the client's own and are not in the tree.
+//! Drafts and the state of edits are in the tree (`compose.rs`); hover, focus, the text being typed and selection are the client's own and are not.
 
 use crate::chips::{self, Chip, ChipKind};
+use crate::compose::Overlay;
 use crate::commands::{self, Client, Input};
 use crate::fields::{self, FieldBlock};
 use crate::json::{self, get, item_type, string};
@@ -58,10 +59,12 @@ pub enum Part {
     Content,
     /// A Cards tile's preview text or image.
     TileBody,
+    /// Why a draft's create failed, with Retry (EDT-09).
+    Failure,
 }
 
 impl Part {
-    pub const ALL: &'static [Part] = &[Part::Detail, Part::FieldValue, Part::ShowMore, Part::CommentAdd, Part::Comment, Part::CommentGlyph, Part::CommentTitle, Part::CommentTag, Part::CommentAbout, Part::CommentByline, Part::CommentOpen, Part::Content, Part::TileBody];
+    pub const ALL: &'static [Part] = &[Part::Detail, Part::FieldValue, Part::ShowMore, Part::CommentAdd, Part::Comment, Part::CommentGlyph, Part::CommentTitle, Part::CommentTag, Part::CommentAbout, Part::CommentByline, Part::CommentOpen, Part::Content, Part::TileBody, Part::Failure];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,6 +113,7 @@ actions! {
     EditField { key: String, name: String } "edit";
     Rename { key: String } "rename";
     OpenChip { key: String, index: usize } "open";
+    RetryCreate { id: String } "retry";
 }
 
 #[derive(Serialize)]
@@ -143,6 +147,9 @@ pub struct Node {
     /// The row (or `header:<path>`) the node draws; parts inside a row omit it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    /// What a client draws the row as, when that differs from `key`: a row a draft became keeps the draft's id, so it is the same row on screen (`compose.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
     /// What an item or text row's node is a function of (see `fingerprint`); when the request lists it as `known`, the node is only this and `key`, and the client keeps the node it holds under `fp`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fp: Option<u64>,
@@ -237,14 +244,12 @@ impl Answer {
     }
 }
 
-pub fn run(store: &Store, options: Options, request: &str) -> Result<Answer, String> {
+/// The page's tree from its rows as `View` built them, with the drafts and edits `compose` placed among them.
+pub fn run(store: &Store, options: Options, rows: Vec<Row>, overlay: &Overlay, request: &str) -> Result<Answer, String> {
     let request: Request = serde_json::from_str(request).map_err(|error| error.to_string())?;
-    let mut rows = rows::build_scoped(store, &options);
-    chips::attach(store, &options.today, &mut rows);
-    crate::remove::attach(store, &options.path, &mut rows);
     let item = store.items.get(&options.path).ok_or_else(|| format!("{} is not loaded", options.path))?;
     let texts = rows.iter().map(|row| serde_json::to_string(row).map_err(|error| error.to_string())).collect::<Result<Vec<_>, _>>()?;
-    let screen = Screen { store, options: &options, client: &request.client, ui: &request.ui, known: request.known.as_ref(), pointer: request.client.input == Input::Pointer, document: shows_folds(&options), adds: RefCell::default() }.page(item, &rows, &texts);
+    let screen = Screen { store, options: &options, client: &request.client, ui: &request.ui, known: request.known.as_ref(), pointer: request.client.input == Input::Pointer, document: shows_folds(&options), adds: RefCell::default(), overlay }.page(item, &rows, &texts);
     Ok(Answer { rows: texts, screen })
 }
 
@@ -273,6 +278,28 @@ fn field_action(key: &str, name: &str) -> Option<Action> {
         "schedule" | "reminder" | "description" | "next" | "url" | "links" | "blocked" | "review" | "assignee" => Some(Action::EditField { key: key.into(), name: name.into() }),
         _ => None,
     }
+}
+
+/// What an item row draws as: its type, or how it links.
+fn item_kind(value: &Value, symlink: bool, todo: bool) -> &'static str {
+    if symlink { "symlink" } else if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "decision" { "decision" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" }
+}
+
+/// The entry a draft of `kind` becomes, as far as its row shows it: a todo is ready, a folder, todo or query a directory, a Markdown note's name ends in `.md` (NEW-03, NEW-07).
+fn becomes(kind: &str, text: &str, directory: &str) -> Value {
+    let name = if kind == "md" && !text.to_lowercase().ends_with(".md") { format!("{text}.md") } else { text.to_owned() };
+    let path = if directory.is_empty() { name.clone() } else { format!("{directory}/{name}") };
+    let (entry_kind, item_type) = match kind {
+        "todo" | "folder" | "query" => ("directory", kind),
+        "md" => ("file", "md"),
+        _ => ("file", "file"),
+    };
+    let fields = if kind == "todo" { serde_json::json!({ "status": "ready" }) } else { serde_json::json!({}) };
+    let mut value = serde_json::json!({ "path": path, "name": name, "title": if matches!(kind, "todo" | "query") { text } else { name.as_str() }, "entryKind": entry_kind, "type": item_type, "frontmatter": fields });
+    if kind == "session-link" {
+        value["link"] = serde_json::json!({});
+    }
+    value
 }
 
 /// What a row shows as its text: an item's title, else its name.
@@ -307,6 +334,7 @@ struct Screen<'a> {
     document: bool,
     /// Whether Add field has a field to add, by field block.
     adds: RefCell<HashMap<String, bool>>,
+    overlay: &'a Overlay,
 }
 
 impl Screen<'_> {
@@ -354,9 +382,13 @@ impl Screen<'_> {
 
     fn row(&self, row: &Row, text: &str) -> Node {
         match row {
-            Row::TextItem { key, entry_path, raw_text, heading_level, as_file, expandable, .. } => self.known(key, text, (), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable)),
+            Row::TextItem { key, entry_path, raw_text, heading_level, as_file, expandable, .. } => {
+                let state = self.overlay.edits.get(key).map(|edit| edit.state);
+                self.marked(key, self.known(key, text, (state, self.born(key)), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable)))
+            }
             Row::Item { comments_of: Some(_), .. } => self.comment(row),
-            Row::Item { .. } => self.item(row, text),
+            Row::Item { key, .. } => self.marked(key, self.item(row, text)),
+            Row::Draft { .. } => self.draft(row),
             Row::Group { key, label, count, collapsed, .. } => Node { label: Some(label.clone()), count: Some(*count), collapsed: *collapsed, ..Node::new(Component::GroupHeading).does(Action::CollapseGroup { key: key.clone() }).at(key) },
             Row::Filtered { key, collection_path, count, revealed, .. } => Node { count: Some(*count), revealed: *revealed, ..Node::new(Component::FilteredRow).does(Action::RevealFiltered { collection: collection_path.clone() }).at(key) },
             Row::Ghost { key, label, directory_path, .. } => Node { label: Some(label.clone()), ..Node::new(Component::GhostRow).with("path", variant_path(directory_path)).does(Action::AddInside { key: key.clone() }).at(key) },
@@ -479,7 +511,7 @@ impl Screen<'_> {
     fn item(&self, row: &Row, text: &str) -> Node {
         let Row::Item { key, entry_path, value, symlink, content, state, .. } = row else { return Node::bare(row.key()) };
         let todo = state.todo.is_some();
-        let kind = if *symlink { "symlink" } else if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "decision" { "decision" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" };
+        let kind = item_kind(value, *symlink, todo);
         let loaded = self.store.contents.get(entry_path);
         let shown = content.is_some() && loaded.is_some_and(|content| !content.truncated && content.body.is_some());
         let content_state = match content {
@@ -488,9 +520,77 @@ impl Screen<'_> {
             Some(_) if shown => Some("shown"),
             _ => None,
         };
-        let title = item_text(value);
+        let edit = self.overlay.edits.get(key);
+        let title = edit.and_then(|edit| edit.text.clone()).unwrap_or_else(|| item_text(value));
         let renames = !*symlink && item_type(value) != "error";
-        self.known(key, text, (kind, &title, shown, renames, content_state), || self.item_node(row, kind, shown, renames, &title, content_state))
+        self.known(key, text, (kind, &title, shown, renames, content_state, edit.map(|edit| edit.state), self.born(key)), || self.item_node(row, kind, shown, renames, &title, content_state))
+    }
+
+    fn born(&self, key: &str) -> Option<&str> {
+        self.overlay.born.get(key).map(String::as_str)
+    }
+
+    /// An item or text row with what `compose` says of it: the drawing id of the draft it was, and the state of its edit.
+    fn marked(&self, key: &str, mut node: Node) -> Node {
+        node.id = self.overlay.born.get(key).cloned();
+        let Some(edit) = self.overlay.edits.get(key).filter(|_| node.component.is_some()) else { return node };
+        node = node.with("state", edit.state);
+        if let Some(error) = &edit.error {
+            node.children.push(Node { label: Some(error.clone()), ..Node::part(Part::Failure) });
+        }
+        node
+    }
+
+    /// A creation draft, drawn as the row it becomes (NEW-03, ORI-215): the glyph its type has, or a heading's fold, and its
+    /// label, from the same rules as that row, so nothing changes on screen when the entry replaces it (EDT-09). It has no
+    /// presses until it exists, except Retry on a failed one.
+    fn draft(&self, row: &Row) -> Node {
+        let Row::Draft { key, directory_path, depth, draft_type, text, heading_level, state, error, .. } = row else { return Node::bare(row.key()) };
+        // A flat layout shows a text item as its file (LAY-10), so a text draft there is drawn as one.
+        let flat = self.options.layout.as_deref().is_some_and(|layout| layout != "document");
+        let mut node = if draft_type == "text" && !flat {
+            self.text(key, "", text, *heading_level, false, false)
+        } else {
+            let value = Arc::new(becomes(if draft_type == "text" { "md" } else { draft_type }, text, directory_path));
+            let symlink = draft_type == "symlink";
+            let todo_state = crate::todo::item_state(&value, &self.options.today);
+            let kind = item_kind(&value, symlink, todo_state.todo.is_some());
+            let title = item_text(&value);
+            let shaped = Row::Item {
+                key: key.clone(),
+                directory_path: Some(directory_path.clone()),
+                entry_path: json::path(&value).to_owned(),
+                item: crate::rows::ItemRef::given(),
+                expandable: rows::is_expandable(&value),
+                value,
+                symlink,
+                result_parent: None,
+                result_of: None,
+                comments_of: None,
+                expanded: false,
+                depth: *depth,
+                content: None,
+                state: todo_state,
+                chips: vec![],
+                remove: None,
+            };
+            self.item_node(&shaped, kind, false, true, &title, None)
+        };
+        let label = node.children.iter().position(|part| part.component == Some(Component::Label)).unwrap_or(0);
+        let mut parts: Vec<Node> = node.children.drain(..).enumerate().filter(|(index, part)| match part.component {
+            Some(Component::Glyph | Component::Label | Component::Fold) => true,
+            Some(Component::Disclosure) => *index < label,
+            _ => false,
+        }).map(|(_, part)| part).collect();
+        for part in &mut parts {
+            part.action = None;
+        }
+        if let Some(error) = error {
+            parts.push(Node { label: Some(error.clone()), ..Node::part(Part::Failure).does(Action::RetryCreate { id: key.clone() }) });
+        }
+        node.variants.remove("path");
+        node.action = None;
+        node.with("placement", "draft").with("state", *state).holding(parts)
     }
 
     fn item_node(&self, row: &Row, kind: &str, shown: bool, renames: bool, title: &str, content: Option<&str>) -> Node {
@@ -793,8 +893,8 @@ mod tests {
              export type Component =\n  | {};\n\n\
              export type Part =\n  | {};\n\n\
              export type Action =\n{};\n\n\
-             /** One region or part of a page's screen (`View.screen`): `children` in the order a client draws them. An item or text row's node has an `fp`, and arrives as only its `key` and `fp` when the request's `known` listed it. */\n\
-             export type Node = {{\n  component?: Component;\n  part?: Part;\n  variants?: Record<string, string>;\n  action?: Action;\n  key?: string;\n  fp?: number;\n  reveal?: \"hover\";\n  text?: string;\n  chip?: Chip;\n  level?: number;\n  label?: string;\n  count?: number;\n  collapsed?: true;\n  revealed?: true;\n  line?: string;\n  children?: Node[];\n}};\n",
+             /** One region or part of a page's screen (`View.screen`): `children` in the order a client draws them. A row a draft became has the draft's `id`, which a client draws it under. An item or text row's node has an `fp`, and arrives as only its `key` and `fp` when the request's `known` listed it. */\n\
+             export type Node = {{\n  component?: Component;\n  part?: Part;\n  variants?: Record<string, string>;\n  action?: Action;\n  key?: string;\n  id?: string;\n  fp?: number;\n  reveal?: \"hover\";\n  text?: string;\n  chip?: Chip;\n  level?: number;\n  label?: string;\n  count?: number;\n  collapsed?: true;\n  revealed?: true;\n  line?: string;\n  children?: Node[];\n}};\n",
             components.join("\n  | "),
             parts.join("\n  | "),
             actions.concat().trim_end()

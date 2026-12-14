@@ -162,6 +162,23 @@ pub enum Row {
     CommentsHeading { key: String, directory_path: String, count: usize, collapsed: bool, depth: usize },
     CommentAdd { key: String, directory_path: String, depth: usize },
     CommentsOlder { key: String, directory_path: String, count: usize, depth: usize },
+    /// A creation draft among the page's rows (`compose.rs`): `state` is `editing` while open, `saving` until its entry is listed, or `failed`.
+    Draft {
+        key: String,
+        directory_path: String,
+        depth: usize,
+        #[serde(rename = "type")]
+        draft_type: String,
+        text: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        heading_level: Option<usize>,
+        state: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        error: Option<String>,
+        /// The blank text item a staged replacement takes the place of (NEW-05).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        replaces: Option<String>,
+    },
 }
 
 impl Row {
@@ -169,7 +186,7 @@ impl Row {
         match self {
             Row::TextItem { depth, .. } | Row::Item { depth, .. } | Row::Filtered { depth, .. } | Row::Group { depth, .. } | Row::Detail { depth, .. } | Row::Properties { depth, .. } | Row::Field { depth, .. }
             | Row::FieldValue { depth, .. } | Row::Ghost { depth, .. } | Row::Preview { depth, .. } | Row::DecisionPreview { depth, .. } | Row::ShowMore { depth, .. } | Row::Loading { depth, .. } | Row::ExpansionError { depth, .. }
-            | Row::CommentsHeading { depth, .. } | Row::CommentAdd { depth, .. } | Row::CommentsOlder { depth, .. } => *depth,
+            | Row::CommentsHeading { depth, .. } | Row::CommentAdd { depth, .. } | Row::CommentsOlder { depth, .. } | Row::Draft { depth, .. } => *depth,
         }
     }
 
@@ -177,7 +194,7 @@ impl Row {
         match self {
             Row::TextItem { key, .. } | Row::Item { key, .. } | Row::Filtered { key, .. } | Row::Group { key, .. } | Row::Detail { key, .. } | Row::Properties { key, .. } | Row::Field { key, .. }
             | Row::FieldValue { key, .. } | Row::Ghost { key, .. } | Row::Preview { key, .. } | Row::DecisionPreview { key, .. } | Row::ShowMore { key, .. } | Row::Loading { key, .. } | Row::ExpansionError { key, .. }
-            | Row::CommentsHeading { key, .. } | Row::CommentAdd { key, .. } | Row::CommentsOlder { key, .. } => key,
+            | Row::CommentsHeading { key, .. } | Row::CommentAdd { key, .. } | Row::CommentsOlder { key, .. } | Row::Draft { key, .. } => key,
         }
     }
 }

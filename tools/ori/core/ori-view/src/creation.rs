@@ -313,7 +313,8 @@ pub fn exit_draft(draft: Draft, policy: Policy) -> Value {
         let caret = len16(&draft.text);
         return edit(&draft, caret);
     }
-    if draft.untouched && draft.text.is_empty() {
+    // The bullet a list's continuation starts with is Ori's, not typed (EDT-06).
+    if draft.untouched && (draft.text.is_empty() || is_list_prefix_only(&draft.text)) {
         return json!({ "kind": "close" });
     }
     let unlabeled = needs_label(&draft);
@@ -426,7 +427,7 @@ fn rename_continuation(target: &RenameTarget, saved: &str, above: bool) -> Value
 /// A row as the draft rules read it: its kind, key and depth, and for the shared rows (`item`, `text-item`, `ghost`, `filtered`) where it is listed.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct RowLine {
+pub(crate) struct RowLine {
     kind: String,
     #[serde(default)]
     key: String,
@@ -447,6 +448,27 @@ struct LineItem {
 }
 
 impl RowLine {
+    /// A row `ori-view` built, as the draft rules read it.
+    pub(crate) fn of(row: &crate::rows::Row) -> RowLine {
+        use crate::rows::Row;
+        let kind = match row {
+            Row::Item { .. } => "item",
+            Row::TextItem { .. } => "text-item",
+            Row::Ghost { .. } => "ghost",
+            Row::Filtered { .. } => "filtered",
+            Row::Draft { .. } => "draft",
+            _ => "other",
+        };
+        let (directory_path, entry_path, result_of, collection_path, path) = match row {
+            Row::Item { directory_path, entry_path, result_of, item, .. } => (directory_path.clone(), Some(entry_path.clone()), result_of.clone(), None, Some(item.path.clone())),
+            Row::TextItem { directory_path, entry_path, .. } => (Some(directory_path.clone()), Some(entry_path.clone()), None, None, None),
+            Row::Ghost { directory_path, .. } => (Some(directory_path.clone()), None, None, None, None),
+            Row::Filtered { collection_path, .. } => (None, None, None, Some(collection_path.clone()), None),
+            _ => (None, None, None, None, None),
+        };
+        RowLine { kind: kind.into(), key: row.key().to_owned(), depth: row.depth(), directory_path, entry_path, result_of, collection_path, path, item: None }
+    }
+
     fn shared(&self) -> bool {
         matches!(self.kind.as_str(), "item" | "text-item" | "ghost" | "filtered")
     }
@@ -467,7 +489,7 @@ impl RowLine {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Placed {
+pub(crate) struct Placed {
     id: String,
     anchor: Anchor,
     depth: usize,
@@ -479,13 +501,34 @@ struct Placed {
     created: Option<String>,
 }
 
+impl Placed {
+    pub(crate) fn of(draft: &Draft, created: Option<String>) -> Placed {
+        Placed { id: draft.id.clone(), anchor: draft.anchor.clone(), depth: draft.depth, replaces_text_item: draft.replaces_text_item.clone(), kind: draft.kind.clone(), created }
+    }
+}
+
 enum Slot {
+    Line(usize),
+    Draft(usize),
+}
+
+/// A row of a page with its drafts placed: an index into its lines, or into its drafts.
+pub(crate) enum Shown {
     Line(usize),
     Draft(usize),
 }
 
 /// Places submitted drafts, then the open one, among a page's rows: beside their anchor entry or the pending draft they follow, else at the end of their container, taking the place of its Add row (EDT-09, DIS-13). A staged replacement takes the place of its blank text item (NEW-05). Answers the rows in order: an index into `lines`, or a draft's id.
 fn place_drafts(lines: &[RowLine], drafts: &[Placed], page_path: &str, grouped: bool) -> Value {
+    let (order, _) = order(lines, drafts, page_path, grouped);
+    Value::Array(order.into_iter().map(|slot| match slot {
+        Shown::Line(index) => json!(index),
+        Shown::Draft(index) => Value::String(drafts[index].id.clone()),
+    }).collect())
+}
+
+/// `place_drafts` typed: the rows in order, and the drafts whose entry the rows already list, which are left out.
+pub(crate) fn order(lines: &[RowLine], drafts: &[Placed], page_path: &str, grouped: bool) -> (Vec<Shown>, Vec<usize>) {
     // A submitted draft whose entry the rows list is gone in the same build, and what followed it follows the entry, so
     // the draft and its entry are never shown together whatever order the client hears of them (EDT-09).
     let listed: HashSet<&str> = lines.iter().filter(|line| line.placed()).flat_map(|line| [line.entry_path.as_deref(), line.item_path()]).flatten().collect();
@@ -505,20 +548,21 @@ fn place_drafts(lines: &[RowLine], drafts: &[Placed], page_path: &str, grouped: 
     let shown = || drafts.iter().filter(|draft| !settled.contains_key(draft.id.as_str()));
     let drafting: HashSet<&str> = shown().map(|draft| draft.anchor.directory_path.as_str()).collect();
     let replaced: HashSet<&str> = shown().filter_map(|draft| draft.replaces_text_item.as_ref()?.get("path")?.as_str()).collect();
-    let order: Vec<Value> = slots
+    let order: Vec<Shown> = slots
         .iter()
         .filter_map(|slot| match slot {
-            Slot::Draft(index) => Some(Value::String(drafts[*index].id.clone())),
+            Slot::Draft(index) => Some(Shown::Draft(*index)),
             Slot::Line(index) => {
                 let line = &lines[*index];
                 let hidden = line.shared()
                     && ((line.kind == "ghost" && line.directory_path.as_deref().is_some_and(|path| drafting.contains(path)))
                         || (line.kind == "text-item" && line.entry_path.as_deref().is_some_and(|path| replaced.contains(path))));
-                (!hidden).then(|| json!(index))
+                (!hidden).then_some(Shown::Line(*index))
             }
         })
         .collect();
-    Value::Array(order)
+    let settled = drafts.iter().enumerate().filter(|(_, draft)| settled.contains_key(draft.id.as_str())).map(|(index, _)| index).collect();
+    (order, settled)
 }
 
 fn draft_index(slots: &[Slot], lines: &[RowLine], drafts: &[Placed], draft: &Placed, anchor: &Anchor, page_path: &str, grouped: bool) -> usize {

@@ -36,7 +36,8 @@ export type Part =
   | "comment-byline"
   | "comment-open"
   | "content"
-  | "tile-body";
+  | "tile-body"
+  | "failure";
 
 export type Action =
   | { kind: "complete-todo"; path: string; verb: "todo.toggle" }
@@ -58,15 +59,17 @@ export type Action =
   | { kind: "edit-text"; key: string; verb: "edit" }
   | { kind: "edit-field"; key: string; name: string; verb: "edit" }
   | { kind: "rename"; key: string; verb: "rename" }
-  | { kind: "open-chip"; key: string; index: number; verb: "open" };
+  | { kind: "open-chip"; key: string; index: number; verb: "open" }
+  | { kind: "retry-create"; id: string; verb: "retry" };
 
-/** One region or part of a page's screen (`View.screen`): `children` in the order a client draws them. An item or text row's node has an `fp`, and arrives as only its `key` and `fp` when the request's `known` listed it. */
+/** One region or part of a page's screen (`View.screen`): `children` in the order a client draws them. A row a draft became has the draft's `id`, which a client draws it under. An item or text row's node has an `fp`, and arrives as only its `key` and `fp` when the request's `known` listed it. */
 export type Node = {
   component?: Component;
   part?: Part;
   variants?: Record<string, string>;
   action?: Action;
   key?: string;
+  id?: string;
   fp?: number;
   reveal?: "hover";
   text?: string;

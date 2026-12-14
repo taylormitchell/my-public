@@ -147,7 +147,7 @@ fn press(part: &Part, at: &At) -> Option<Press> {
         Action::StatusMenu { .. } => Press::Field(true),
         Action::EditField { .. } => Press::Field(false),
         Action::OpenChip { .. } => Press::Chip(part.chip.clone()?),
-        Action::AddComment { .. } | Action::ShowMoreLines { .. } => return None,
+        Action::AddComment { .. } | Action::ShowMoreLines { .. } | Action::RetryCreate { .. } => return None,
     })
 }
 

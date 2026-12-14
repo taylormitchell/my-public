@@ -710,6 +710,11 @@ impl PageStore {
     pub fn creation(&self, options: String, request: String) -> Result<String, EngineError> {
         self.held().store.view().creation(&options, &request).map_err(invalid)
     }
+
+    /// One event of the pages' drafts, pending creations and edits (`ori-view`'s `compose`), which `rows` places among each page's rows.
+    pub fn compose(&self, event: String) -> Result<String, EngineError> {
+        self.held().store.view().compose(&event).map_err(invalid)
+    }
 }
 
 /// The display state of each item in a JSON array, as a JSON array.
