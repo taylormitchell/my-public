@@ -25,18 +25,21 @@ final class OriTextEditing: ObservableObject {
         await Self.write(target, text, store: store)
     }
 
-    /// Writes an item's edited source to its file against the version read, when it changed.
-    static func write(_ target: Target, _ text: String, store: OriStore) async {
+    /// Writes an item's edited source to its file against the version read, when it changed; false when the write failed.
+    @discardableResult
+    static func write(_ target: Target, _ text: String, store: OriStore) async -> Bool {
         let edited = text.trimmingCharacters(in: .newlines)
-        guard edited != target.original else { return }
+        guard edited != target.original else { return true }
         do {
             let source = try await store.api.readSource(target.path)
             let trailing = (source.content ?? "").hasSuffix("\n") ? "\n" : ""
             try await store.api.writeFile(target.path, content: edited + trailing, expectedHash: source.contentHash)
             await store.refresh()
+            return true
         } catch where !error.isCancellation {
             store.banner = "Could not save the text: \(error.localizedDescription)"
         } catch {}
+        return false
     }
 }
 
@@ -199,7 +202,7 @@ struct SlashMenu: View {
     }
 }
 
-/// A text item edited in place (EDT-04): a tap turns the row into a multi-line field holding the item's source; Return at its end, leaving the field or the keyboard bar's Done saves. On a blank text, `/` opens the type menu (NEW-05): Text or Heading edit the same text, another type stages a replacement that `/file/replace-blank` makes when it commits with a name, one Undo step; leaving it empty keeps the blank text.
+/// A text item edited in place (EDT-04): a tap turns the row into a multi-line field holding the item's source; Return at its end, leaving the field or the keyboard bar's Done saves, and the row shows the saved text from the frame the field closes (compose's edit, ORI-217); a failed save opens the field again. On a blank text, `/` opens the type menu (NEW-05): Text or Heading edit the same text, another type stages a replacement that `/file/replace-blank` makes when it commits with a name, one Undo step; leaving it empty keeps the blank text.
 struct InlineTextRow: View {
     let item: OriItem
     let node: ScreenNode
@@ -214,13 +217,16 @@ struct InlineTextRow: View {
     @State private var replacing: DraftKind?
     @FocusState private var focused: Bool
 
+    private var composer: OriComposer { .shared }
+    private var rowKey: String { node.key ?? item.path }
+
     var body: some View {
-        let shown = item.renderedText ?? ""
+        let shown = node.label(or: item.renderedText ?? "")
         if let target {
             let menu = target.original.trimmed == nil && replacing == nil ? SlashOption.menu(text, selection) : nil
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 12) {
-                    if let replacing { DraftGlyph(kind: replacing).frame(width: 28) }
+                    if let replacing { ItemKind(draftType: replacing.draftType).icon.frame(width: 28) }
                     TextField(replacing?.placeholder ?? "Text", text: $text, selection: $selection, axis: .vertical)
                         .focused($focused)
                         .onAppear { focused = true }
@@ -255,7 +261,7 @@ struct InlineTextRow: View {
                 Text(shown.isEmpty ? " " : shown)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
-                    .onTapGesture { RowPress(store: store, nav: nav).run(node.action, item: item, key: key, edit: begin) }
+                    .onTapGesture { RowPress(store: store, nav: nav).run(node.action, item: item, key: key, edit: { begin() }) }
                     .accessibilityLabel(shown.isEmpty ? "Blank text item" : shown)
                     .accessibilityHint("Edits the text")
                 if let disclosure = node.part(.disclosure) {
@@ -268,11 +274,12 @@ struct InlineTextRow: View {
         }
     }
 
-    private func begin() {
+    private func begin(_ text: String? = nil) {
         let source = item.rawText ?? item.renderedText ?? ""
         target = OriTextEditing.Target(path: item.path, original: source)
-        text = source
+        self.text = text ?? source
         replacing = nil
+        composer.edit(page: page, key: rowKey, path: item.path, text: source, textItem: true, store: store)
     }
 
     private func choose(_ option: SlashOption) {
@@ -301,16 +308,28 @@ struct InlineTextRow: View {
         let text = text
         if let kind = replacing {
             replacing = nil
+            composer.cancel(rowKey)
             guard let name = text.trimmed else { return }
             replace(kind.replacement(name), target: target)
             return
         }
-        Task { await OriTextEditing.write(target, text, store: store) }
+        let edited = text.trimmingCharacters(in: .newlines)
+        guard composer.commit(rowKey, text: edited) else { return }
+        let (key, page) = (rowKey, page)
+        Task {
+            if await OriTextEditing.write(target, edited, store: store) {
+                composer.saved(key, page: page)
+            } else {
+                composer.editFailed(key, error: store.banner ?? "Could not save the text")
+                begin(edited)
+            }
+        }
     }
 
     private func replace(_ choice: [String: String], target: OriTextEditing.Target? = nil) {
         guard let target = target ?? self.target else { return }
         self.target = nil
+        composer.cancel(rowKey)
         if typing.editing == page { typing.editing = nil }
         let directory = (target.path as NSString).deletingLastPathComponent
         let view = choice["type"] == "todo" ? store.source.creation(RowPage(path: page, zoom: nil), data: store.rowData(), ["kind": "view", "directoryPath": page, "relativeTo": target.path]) : nil

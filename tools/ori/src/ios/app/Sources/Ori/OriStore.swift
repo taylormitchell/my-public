@@ -56,10 +56,10 @@ final class OriStore: ObservableObject {
     let source = RowSource()
     private var core: PageStore { source.core }
 
-    /// The rows `ori-view` builds for a page (or the section under a heading), from what the store loaded and the device's layout and grouping; `composing` places the composer's draft and pending rows among them.
-    func rows(_ path: String, zoom: (heading: String, level: Int)? = nil, composing: Bool = false) -> [OriRow] {
-        let rows = source.page(path, data: rowData(), zoom: zoom, drafts: { composing ? OriComposer.shared.placed(on: path, shown: $0) : [] })
-        if composing { FrameLog.shared?.note(page: path, rows: rows) }
+    /// The rows `ori-view` builds for a page (or the section under a heading), from what the store loaded, compose's drafts and edits, and the device's layout and grouping; `logged` notes what a page draws in test mode's frame log.
+    func rows(_ path: String, zoom: (heading: String, level: Int)? = nil, logged: Bool = false) -> [OriRow] {
+        let rows = source.page(path, data: rowData(), zoom: zoom)
+        if logged { FrameLog.shared?.note(page: path, rows: rows) }
         return rows
     }
 

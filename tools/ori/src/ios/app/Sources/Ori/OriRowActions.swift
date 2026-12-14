@@ -46,7 +46,7 @@ private struct RowActionsModifier: ViewModifier {
                 .lifts(row, selection.active ? nil : lift)
                 .alert("Rename", isPresented: $renaming) {
                     TextField("Name", text: $draft)
-                    Button("Cancel", role: .cancel) {}
+                    Button("Cancel", role: .cancel) { OriComposer.shared.cancel(target.id) }
                     Button("Rename") { rename(target) }
                 }
         } else {
@@ -63,6 +63,7 @@ private struct RowActionsModifier: ViewModifier {
         case "item.edit", "item.rename-file":
             draft = renameText(target)
             renaming = true
+            if renamesTitle(target) { OriComposer.shared.edit(page: target.page.path, key: target.id, path: target.item.path, text: draft, textItem: false, store: store) }
         default: runner.run(id, [target])
         }
     }
@@ -71,14 +72,22 @@ private struct RowActionsModifier: ViewModifier {
     private func renameText(_ target: CommandTarget) -> String { renamesTitle(target) ? target.item.label : target.item.name }
     private func renamesTitle(_ target: CommandTarget) -> Bool { target.isTodo || target.kind == .folder }
 
+    /// A title shows the new text from the frame the prompt closes until the reload shows it (ORI-217); a failed rename opens the prompt again.
     private func rename(_ target: CommandTarget) {
+        let composer = OriComposer.shared
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, text != renameText(target) else { return }
-        let field = renamesTitle(target) ? "title" : "name"
+        let titled = renamesTitle(target)
+        guard !text.isEmpty, text != renameText(target), !titled || composer.commit(target.id, text: text) else { return composer.cancel(target.id) }
+        let field = titled ? "title" : "name"
         Task {
-            _ = await store.predicting(["kind": "rename", "path": target.entryPath, "title": text, "field": field], failure: "Could not rename") {
+            let renamed = await store.predicting(["kind": "rename", "path": target.entryPath, "title": text, "field": field], failure: "Could not rename") {
                 _ = try await store.api.rename(target.entryPath, to: text, field: field)
             }
+            guard titled else { return }
+            if renamed { return composer.saved(target.id, page: target.page.path) }
+            composer.editFailed(target.id, error: store.banner ?? "Could not rename")
+            perform("item.edit", target)
+            draft = text
         }
     }
 }

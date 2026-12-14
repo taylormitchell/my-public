@@ -17,7 +17,9 @@ final class ParityStories: XCTestCase {
             let ios = story["ios"] as? [String: Any] ?? [:]
             let steps = ios["steps"] as? [[String: Any]] ?? story["steps"] as? [[String: Any]] ?? []
             let app = XCUIApplication()
-            app.launchArguments = OriService.launchArguments + (page == "trash" ? [] : ["-oriOpen", page])
+            // A `hold` step is the app's `-oriHold`: that write never leaves, so the story ends while it is in flight.
+            let holds = steps.compactMap { $0["hold"] as? String }.flatMap { ["-oriHold", $0] }
+            app.launchArguments = OriService.launchArguments + (page == "trash" ? [] : ["-oriOpen", page]) + holds
             app.launch()
             // The first launch fills the empty replica through its first sync before the page has rows.
             _ = app.cells.firstMatch.waitForExistence(timeout: first ? 60 : 20)
@@ -32,8 +34,9 @@ final class ParityStories: XCTestCase {
     }
 
     /// One story step (`Step` in `scripts/parity-lib.ts`) with the phone's own input: a right click is a long press, a hover is
-    /// nothing, Add is the `+`, keys come from the simulator's hardware keyboard (Enter as Return), and `details`, `palette` and
-    /// `trash` are iOS's own steps.
+    /// nothing, Add is the `+`, Edit is Rename in the row's menu, text goes to the draft or the open prompt, keys come from the
+    /// simulator's hardware keyboard (Enter as Return), `hold` was given at launch, and `details`, `palette`, `trash` and `tap`
+    /// (a button by its label, the open prompt's first) are iOS's own steps.
     private func take(_ step: [String: Any], in app: XCUIApplication) {
         let row = { (title: String) in app.staticTexts[title].firstMatch }
         if step["trash"] != nil {
@@ -44,6 +47,15 @@ final class ParityStories: XCTestCase {
             if chevron.waitForExistence(timeout: 10) { chevron.tap() }
         } else if let title = step["rightClick"] as? String {
             if row(title).waitForExistence(timeout: 10) { row(title).press(forDuration: 1.2) }
+        } else if let title = step["edit"] as? String {
+            let item = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+            if item.waitForExistence(timeout: 10) { item.press(forDuration: 1.2) }
+            let rename = app.buttons["Rename"].firstMatch
+            if rename.waitForExistence(timeout: 10) { rename.tap() }
+            _ = app.alerts.textFields.firstMatch.waitForExistence(timeout: 10)
+        } else if let label = step["tap"] as? String {
+            let button = app.alerts.count > 0 ? app.alerts.buttons[label].firstMatch : app.buttons[label].firstMatch
+            if button.waitForExistence(timeout: 10) { button.tap() }
         } else if step["add"] != nil {
             let add = app.descendants(matching: .any)["new-item"].firstMatch
             if add.waitForExistence(timeout: 10) { add.tap() }
@@ -62,8 +74,10 @@ final class ParityStories: XCTestCase {
             if search.waitForExistence(timeout: 10) { search.tap() }
         } else if let text = step["type"] as? String {
             let draft = app.descendants(matching: .any)["draft-field"].firstMatch
-            let field = draft.exists ? draft : app.textFields.firstMatch
+            let field = draft.exists ? draft : app.alerts.count > 0 ? app.alerts.textFields.firstMatch : app.textFields.firstMatch
             if field.waitForExistence(timeout: 10) { field.typeText(text) }
+            // A typed prefix changes the draft's type, which rewrites its text; keys sent meanwhile are lost.
+            sleep(1)
         } else if let keys = step["keys"] as? [String] {
             for key in keys {
                 switch key {
@@ -73,7 +87,7 @@ final class ParityStories: XCTestCase {
                 }
                 sleep(1)
             }
-        } else if step["hover"] == nil {
+        } else if step["hover"] == nil, step["hold"] == nil {
             print("ParityStories: iOS cannot take \(step)")
         }
     }

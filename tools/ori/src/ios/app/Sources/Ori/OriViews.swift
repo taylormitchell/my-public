@@ -12,13 +12,14 @@ struct OriPageView: View {
     @ObservedObject private var composer = OriComposer.shared
 
     var body: some View {
-        let rows = store.listings[path] == nil ? nil : store.rows(path, composing: true)
+        let rows = store.listings[path] == nil ? nil : store.rows(path, logged: true)
         let directory = store.listings[path]?.directory
         List(selection: $selection.ids) {
             if let rows {
-                ForEach(rows) { row in
+                ForEach(rows, id: \.drawn) { row in
                     OriRowView(row: row, page: path)
                         .moveDisabled(row.target == nil)
+                        .tag(row.id)
                 }
                 .onMove(perform: selection.active ? { RowHandles.move($0, to: $1, in: rows, runner: CommandRunner(store: store, nav: nav, presenter: presenter), selection: selection) } : nil)
                 ForEach((store.listings[path]?.notices).flatMap { $0.isEmpty ? nil : $0 } ?? store.queries[path]?.notices ?? [], id: \.self) { notice in
@@ -132,7 +133,7 @@ struct OriRowView: View {
 
     var body: some View {
         if case .draft = row.kind {
-            ComposerRow(id: row.id)
+            if let node = row.node { DraftRowView(row: row, node: node).padding(.leading, CGFloat(row.depth) * RowLift.indent).pageRow() }
         } else {
             content
                 .padding(.leading, CGFloat(row.depth) * RowLift.indent)
@@ -145,7 +146,7 @@ struct OriRowView: View {
     private func press(_ action: ScreenNode.Action?) { RowPress(store: store, nav: nav).run(action, page: row.page.path) }
 
     private func headingRow(_ item: OriItem, _ node: ScreenNode, folded: Bool, key: DisclosureKey) -> some View {
-        let title = Text(item.headingText).font((node.arrangement.label?.level ?? 1) <= 1 ? .title2.bold() : .title3.bold())
+        let title = Text(node.label(or: item.headingText)).font((node.arrangement.label?.level ?? 1) <= 1 ? .title2.bold() : .title3.bold())
         return Group {
             if let fold = node.part(.fold) {
                 Button { RowPress(store: store, nav: nav).run(fold.action, item: item, key: key) } label: {
@@ -256,6 +257,7 @@ struct OriRowView: View {
         case .revealFiltered(let collection):
             if store.revealed.contains(collection) { store.revealed.remove(collection) } else { store.revealed.insert(collection) }
         case .toggleComments(let path): store.toggleExpanded(CommentsSection.key(path))
+        case .retryCreate(let id): OriComposer.shared.retry(id)
         case .toggleMetadata, .insertBelow, .addFieldBeside, .addInside, .addComment, .showMoreLines, .rowMenu, .fieldMenu, .statusMenu, .editField, .rename, nil: break
         }
     }
@@ -277,7 +279,7 @@ private struct ItemRowView: View {
             if let label = line.label {
                 Button { press.run(label.action, item: item, key: row.key) } label: {
                     HStack(spacing: 8) {
-                        Text(item.label)
+                        Text(node.label(or: item.label))
                             .lineLimit(2)
                             .foregroundStyle(dimmed ? .secondary : .primary)
                         // PRE-04: the chips sit in a column at the row's end, and the title truncates before them.
@@ -324,13 +326,7 @@ private struct ItemRowView: View {
         } else if part.variants["type"] == "decision" {
             DecisionGlyph(status: OriDecision.Status(rawValue: part.variants["state"] ?? "") ?? .open)
         } else {
-            switch item.kind {
-            case .folder: Image(systemName: "folder.fill").foregroundStyle(.tint)
-            case .markdown: Image(systemName: "doc.text").foregroundStyle(.secondary)
-            case .link: Image(systemName: "arrow.up.right.square").foregroundStyle(.tint)
-            case .database: Image(systemName: "cylinder.split.1x2").foregroundStyle(.tint)
-            default: Image(systemName: "doc").foregroundStyle(.secondary)
-            }
+            (item.kind == .todo ? .file : item.kind).icon
         }
     }
 }

@@ -141,10 +141,13 @@ struct HistoryTransport: OriTransport {
 
     /// `-oriWriteDelay <seconds>` holds every write that long before it is sent, to see what reloads during a slow write do.
     private static let writeDelay = UserDefaults.standard.double(forKey: "oriWriteDelay")
+    /// `-oriHold <operation>` never sends that operation, so a parity story can end while its write is in flight.
+    private static let hold = UserDefaults.standard.string(forKey: "oriHold")
 
     func call(_ operation: String, body: Data) async throws -> Data {
         let writes = !Self.reads.contains(operation) && !["/history/", "/opencode/", "/telemetry/", "/database/"].contains(where: operation.hasPrefix)
         if writes, Self.writeDelay > 0 { try await Task.sleep(for: .seconds(Self.writeDelay)) }
+        if operation == Self.hold { try await Task.sleep(for: .seconds(86_400)) }
         let answer = try await inner.call(operation, body: body)
         if writes { await history.changed() }
         return answer

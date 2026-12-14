@@ -63,7 +63,7 @@ enum DraftKind: String, CaseIterable, Identifiable {
     }
 }
 
-/// Where the first draft of a composing session goes: the top of the page, or inside a zoomed section directly under its heading.
+/// Where a draft starts: the top of the page, or under or over an entry, as inside a zoomed section directly under its heading.
 struct DraftPlacement: Equatable {
     var page: String
     var relativeTo: String?
@@ -71,245 +71,231 @@ struct DraftPlacement: Equatable {
     var above = false
 
     var position: String { relativeTo == nil ? "top" : above ? "above" : "below" }
+
+    /// The insertion `ori-view`'s compose starts a draft at.
+    var insertion: [String: Any] {
+        var insertion: [String: Any] = ["directoryPath": page, "position": position, "depth": 0]
+        insertion["relativeTo"] = relativeTo
+        return insertion
+    }
 }
 
-struct Draft: Identifiable, Equatable {
-    let id = UUID()
+/// The open draft as `ori-view`'s compose holds it, for the field and the keyboard bar.
+struct Draft: Equatable {
+    let id: String
+    let page: String
     var kind: DraftKind
     var text: String
-    /// A continuation Return started in which nothing has been typed: empty, it leaves nothing (EDT-06).
-    var untouched = false
 }
 
-/// A submitted draft waiting for its entry to exist (ASY-01, EDT-09). A failed one holds back the ones after it until Retry.
-struct PendingCreation: Identifiable {
-    enum State: Equatable { case waiting, saving, failed(String) }
-
-    let id = UUID()
-    let kind: DraftKind
-    let text: String
-    var state: State = .waiting
-    /// The entry its create made, once it answered: the row gives way to it in the build that first lists it (EDT-09).
-    var created: String?
-}
-
-/// The page's inline composition: the draft being typed, drafts already submitted, and the entry the next one goes under. Return submits and opens the next draft below it.
+/// The page's inline composition over `ori-view`'s compose (ORI-217), which holds the open draft, the submitted ones and edits of
+/// existing rows, and places them among the page's rows. This sends each event, mirrors the open draft for its field, and creates
+/// what compose's queue hands out, one at a time (EDT-09). Return submits and opens the next draft below it.
 @MainActor
 final class OriComposer: ObservableObject {
     static let shared = OriComposer()
 
     @Published private(set) var draft: Draft?
-    @Published private(set) var pending: [PendingCreation] = []
-    /// The last entry this session created: the block of pending rows and draft sits under it.
-    @Published private(set) var anchor: String?
-    @Published private(set) var placement = DraftPlacement(page: "")
+    /// Counts compose's events, so the pages it places rows on build again.
+    @Published private(set) var frame = 0
 
     private var store: OriStore?
     private var running = false
     private var allowBreak = false
+    private let policy: [String: Any] = ["flat": false]
 
-    var page: String? { draft != nil || !pending.isEmpty ? placement.page : nil }
+    var page: String? { draft?.page }
 
-    /// The pending rows and the draft as `ori-view`'s `place` takes them, on `page` whose top level shows the entries
-    /// `shown`: the first under the entry the session last created, else where it started (over the entry for Insert
-    /// above, under it for a section's heading or Insert below), else at the top; each after it under the one before.
-    func placed(on page: String, shown: Set<String>) -> [[String: Any]] {
-        guard self.page == page else { return [] }
-        let before = anchor == nil && placement.above
-        let at = anchor ?? placement.relativeTo
-        var next: [String: Any] = at.map { shown.contains($0) } == true ? ["directoryPath": page, "relativeTo": at!, "position": before ? "above" : "below"] : ["directoryPath": page, "position": "top"]
-        var placed: [[String: Any]] = []
-        for row in pending {
-            var entry: [String: Any] = ["id": row.id.uuidString, "anchor": next, "depth": 0, "type": row.kind.draftType]
-            entry["created"] = row.created
-            placed.append(entry)
-            next = ["directoryPath": page, "pending": row.id.uuidString, "position": "below"]
-        }
-        if let draft { placed.append(["id": draft.id.uuidString, "anchor": next, "depth": 0, "type": draft.kind.draftType]) }
-        return placed
+    /// Sends one event; every event but `state` may change what a page shows, so the pages build again.
+    @discardableResult
+    private func send(_ event: [String: Any]) -> Any? {
+        guard let store, let body = try? JSONSerialization.data(withJSONObject: event), let answer = try? store.source.core.compose(event: String(decoding: body, as: UTF8.self)) else { return nil }
+        if event["event"] as? String != "state" { frame += 1 }
+        return try? JSONSerialization.jsonObject(with: Data(answer.utf8), options: [.fragmentsAllowed])
+    }
+
+    private func mirror(_ draft: Any?, page: String) {
+        guard let draft = draft as? [String: Any], let id = draft["id"] as? String else { return self.draft = nil }
+        let text = draft["text"] as? String ?? ""
+        self.draft = Draft(id: id, page: page, kind: DraftKind(draftType: draft["type"] as? String ?? "text", text: text), text: text)
     }
 
     func start(_ kind: DraftKind, in placement: DraftPlacement, store: OriStore) {
-        finish()
-        if self.placement != placement || pending.isEmpty { anchor = nil }
+        start(kind, on: placement.page, at: placement.insertion, store: store)
+    }
+
+    /// Opens a draft on `page` at an insertion `ori-view` answered, leaving the open one first (EDT-04).
+    func start(_ kind: DraftKind, on page: String, at insertion: [String: Any], store: OriStore) {
         self.store = store
-        self.placement = placement
-        draft = Draft(kind: kind, text: kind.startText)
+        var insertion = insertion
+        insertion["type"] = kind.draftType
+        insertion["text"] = kind.startText
+        let started = send(["event": "start", "page": page, "insertion": insertion, "policy": policy]) as? [String: Any]
+        if (started?["left"] as? [String: Any])?["kind"] as? String == "submit" { run() }
+        mirror(started?["draft"], page: page)
     }
 
-    /// The draft as `ori-view`'s draft rules take it.
-    private func shared(_ draft: Draft) -> [String: Any] {
-        ["id": draft.id.uuidString, "anchor": ["directoryPath": placement.page, "position": "end"], "depth": 0, "type": draft.kind.draftType, "text": draft.text, "untouched": draft.untouched]
-    }
-
-    private let policy: [String: Any] = ["flat": false]
-
-    /// Takes what the field now holds and returns what it should hold: a typed `[] ` or `> ` turns a text draft into a todo or folder and is dropped from the text, a typed heading marker or bullet turns a todo, folder or query draft into text (NEW-06), and Return submits it.
+    /// Takes what the field now holds and returns what it should hold: compose's `type` turns a text draft into a todo or folder on a typed `[] ` or `> ` and drops it from the text, and a typed heading marker or bullet turns a todo, folder or query draft into text (NEW-06). Return submits it.
     @discardableResult
     func type(_ text: String) -> String {
-        guard var draft else { return text }
+        guard let draft else { return text }
         if text.contains("\n"), !allowBreak {
-            draft.text = text.replacingOccurrences(of: "\n", with: "")
-            self.draft = draft
+            // Return alone leaves an untouched continuation untouched, so it closes without a blank line (EDT-06).
+            let line = text.replacingOccurrences(of: "\n", with: "")
+            if line != draft.text { _ = self.type(line) }
             submit()
             return ""
         }
         allowBreak = false
-        draft.untouched = false
-        var before = draft
-        before.text = ""
-        if draft.kind != .heading, let typed = RowSource.draft(["event": "type", "draft": shared(before), "text": text]) as? [String: Any], let type = typed["type"] as? String, type != draft.kind.draftType {
-            draft.text = typed["text"] as? String ?? ""
-            draft.kind = DraftKind(draftType: type, text: draft.text)
-        } else {
-            draft.text = text
-        }
-        self.draft = draft
-        return draft.text
+        guard let typed = send(["event": "type", "text": text]) as? [String: Any] else { return text }
+        mirror(typed["draft"], page: draft.page)
+        return self.draft?.text ?? text
     }
 
     func retype(_ kind: DraftKind) {
-        guard var draft else { return }
+        guard let draft else { return }
         let turned = kind == .heading || draft.kind == .heading ? RowSource.draft(["event": "turn-into", "text": draft.text, "heading": kind == .heading]) as? String : nil
-        draft = Draft(kind: kind, text: turned ?? draft.text)
-        self.draft = draft
+        mirror((send(["event": "retype", "type": kind.draftType, "text": turned ?? draft.text]) as? [String: Any])?["draft"], page: draft.page)
     }
 
     /// A type menu entry (NEW-05): the draft becomes its type with its starting text, or a link to an item or session made where the draft is.
     func choose(_ option: SlashOption) {
-        guard var draft else { return }
+        guard let draft else { return }
         switch option.creates {
-        case "symlink", "session-link":
-            draft.text = ""
-            self.draft = draft
-            link(option.creates == "symlink" ? .item : .session)
-        default:
-            draft.kind = option.kind
-            draft.text = option.text
-            self.draft = draft
+        case "symlink", "session-link": link(option.creates == "symlink" ? .item : .session)
+        default: mirror((send(["event": "retype", "type": option.type, "text": option.text]) as? [String: Any])?["draft"], page: draft.page)
         }
     }
 
-    /// Link to item and Link to session (LNK-04): the chooser, then the link where the draft is; the draft itself ends.
+    /// Link to item and Link to session (LNK-04): the draft becomes a link and the chooser opens; what is picked is created where the draft is, and a dismissed chooser drops it.
     func link(_ choice: OriTyping.Choice) {
+        guard let draft else { return }
+        mirror((send(["event": "retype", "type": choice == .item ? "symlink" : "session-link", "text": ""]) as? [String: Any])?["draft"], page: draft.page)
         OriTyping.shared.choose(choice) { [self] pick in
-            finish()
             switch pick {
-            case .item(let item): Task { await link(to: item) }
-            case .session(let session): Task { await link(to: session) }
-            case nil: break
+            case .item(let item): send(["event": "choose", "choice": ["type": "symlink", "targetPath": item.resolved.path], "text": item.label])
+            case .session(let session): send(["event": "choose", "choice": ["type": "session-link", "title": session.title, "sessionUri": session.uri], "text": session.title])
+            case nil: send(["event": "drop"])
             }
+            finish()
         }
     }
 
     func insertLineBreak() {
-        guard var draft else { return }
+        guard draft != nil else { return }
         allowBreak = true
-        draft.text += "\n"
-        self.draft = draft
+        draft?.text += "\n"
     }
 
-    /// Return (BLK-03, NEW-04, EDT-06): queues the draft and opens its continuation below it, a list item's with its bullet. Return on an empty line ends composing, as leaving does (PA-08); one that still needs a name or title stays open.
+    /// Return (BLK-03, NEW-04, EDT-06): submits the draft and opens its continuation below it, a list item's with its bullet. Return on an empty line ends composing, as leaving does (PA-08); one that still needs a name or title stays open.
     func submit() {
         guard let draft else { return }
         guard draft.text.trimmed != nil else { return finish() }
-        guard let step = RowSource.draft(["event": "enter", "draft": shared(draft), "caret": draft.text.utf16.count, "policy": policy, "nextId": UUID().uuidString]) as? [String: Any] else { return }
-        guard step["kind"] as? String == "submit" else {
+        guard let step = send(["event": "enter", "caret": draft.text.utf16.count, "policy": policy]) as? [String: Any] else { return }
+        switch step["kind"] as? String {
+        case "submit":
+            mirror(step["next"], page: draft.page)
+            run()
+        case "close": self.draft = nil
+        default:
+            mirror(step["draft"], page: draft.page)
             if let message = step["message"] as? String { store?.banner = message }
-            return
         }
-        queue(draft, step)
-        let next = step["next"] as? [String: Any]
-        let text = next?["text"] as? String ?? ""
-        self.draft = Draft(kind: DraftKind(draftType: next?["type"] as? String ?? "text", text: text), text: text, untouched: next?["untouched"] as? Bool ?? false)
-        run()
     }
 
-    /// Leaving the field by any route (EDT-04) ends the draft as `ori-view`'s `exit` rule says (EDT-06): an empty one stays as a blank text.
+    /// Leaving the field by any route (EDT-04) ends the draft as compose's `exit` says (EDT-06): an empty one stays as a blank text.
     func finish() {
-        guard let draft else { return }
-        self.draft = nil
-        guard let step = RowSource.draft(["event": "exit", "draft": shared(draft), "how": "leave", "policy": policy]) as? [String: Any], step["kind"] as? String == "submit" else { return }
-        queue(draft, step)
+        guard draft != nil else { return }
+        draft = nil
+        switch (send(["event": "exit", "policy": policy]) as? [String: Any])?["kind"] as? String {
+        case "submit": run()
+        case "edit": send(["event": "drop"])
+        default: break
+        }
+    }
+
+    func retry(_ id: String) {
+        send(["event": "retry", "id": id])
         run()
     }
 
-    private func queue(_ draft: Draft, _ step: [String: Any]) {
-        let text = (step["submit"] as? [String: Any])?["text"] as? String ?? draft.text
-        pending.append(PendingCreation(kind: draft.kind, text: text.trimmingCharacters(in: .whitespacesAndNewlines)))
-    }
-
-    func retry(_ id: UUID) {
-        guard let index = pending.firstIndex(where: { $0.id == id }) else { return }
-        pending[index].state = .waiting
+    func discard(_ id: String) {
+        send(["event": "discard", "id": id])
         run()
     }
 
-    func discard(_ id: UUID) {
-        pending.removeAll { $0.id == id }
-        run()
-    }
-
-    /// Creates a link to an item the user picked, under the block.
-    func link(to item: OriItem) async {
-        guard let store else { return }
-        let place = createPlacement
-        do {
-            let created = try await store.api.createSymlink(parent: place.page, target: item.resolved.path, relativeTo: place.relativeTo, position: place.position)
-            await store.load(place.page)
-            anchor = created
-        } catch where !error.isCancellation {
-            store.banner = "Could not link \(item.label): \(error.localizedDescription)"
-        } catch {}
-    }
-
-    /// Creates a link to an agent session, a `.uri` file named for it, under the block.
-    func link(to session: OriSessionSummary) async {
-        guard let store else { return }
-        let place = createPlacement
-        do {
-            let created = try await store.api.createSessionLink(parent: place.page, title: session.title, uri: session.uri, relativeTo: place.relativeTo, position: place.position)
-            await store.load(place.page)
-            anchor = created
-        } catch where !error.isCancellation {
-            store.banner = "Could not link \(session.title): \(error.localizedDescription)"
-        } catch {}
-    }
-
-    private var createPlacement: (page: String, relativeTo: String?, position: String) {
-        if let anchor { return (placement.page, anchor, "below") }
-        return (placement.page, placement.relativeTo, placement.position)
-    }
-
+    /// Creates the submitted drafts compose hands out, one at a time in submission order; a failed one holds the rest back until Retry (EDT-09).
     private func run() {
         guard !running, let store else { return }
         running = true
         Task {
             defer { running = false }
-            while let index = pending.firstIndex(where: { $0.state == .waiting }) {
-                guard !pending[..<index].contains(where: { if case .failed = $0.state { true } else { false } }) else { return }
-                pending[index].state = .saving
-                let job = pending[index]
-                let place = createPlacement
+            while let job = send(["event": "next"]) as? [String: Any], let id = job["id"] as? String {
+                let page = job["page"] as? String ?? ""
                 do {
-                    // A todo made on a query page or in a group gets the view's fields, and lands in the Todos destination (QRY-13, QRY-14).
-                    let view = job.kind == .todo ? store.source.creation(RowPage(path: place.page, zoom: nil), data: store.rowData(), ["kind": "view", "directoryPath": place.page, "relativeTo": place.relativeTo ?? NSNull()]) : nil
-                    let created = try await store.api.create(job.kind, text: job.text, parent: place.page, relativeTo: place.relativeTo, position: place.position, view: view.flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) })
-                    if let saved = pending.firstIndex(where: { $0.id == job.id }) { pending[saved].created = created }
-                    await store.load(place.page)
-                    anchor = created
-                    pending.removeAll { $0.id == job.id }
-                    if draft == nil, pending.isEmpty { anchor = nil }
-                } catch where error.isCancellation {
-                    pending[index].state = .waiting
-                    return
+                    let path = try await create(job, store: store)
+                    send(["event": "created", "id": id, "path": path])
+                    await store.load(page)
+                    send(["event": "reloaded", "page": page])
                 } catch {
-                    if let failed = pending.firstIndex(where: { $0.id == job.id }) { pending[failed].state = .failed(error.localizedDescription) }
+                    send(["event": "failed", "id": id, "error": error.localizedDescription])
                     return
                 }
             }
         }
     }
+
+    private func create(_ job: [String: Any], store: OriStore) async throws -> String {
+        let placement = job["placement"] as? [String: Any] ?? [:]
+        let parent = placement["directoryPath"] as? String ?? ""
+        let relativeTo = placement["relativeTo"] as? String
+        let position = placement["position"] as? String ?? "top"
+        let choice = job["choice"] as? [String: Any] ?? [:]
+        let text = (job["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        switch job["type"] as? String ?? "text" {
+        case "symlink":
+            return try await store.api.createSymlink(parent: parent, target: choice["targetPath"] as? String ?? "", relativeTo: relativeTo, position: position)
+        case "session-link":
+            return try await store.api.createSessionLink(parent: parent, title: choice["title"] as? String ?? text, uri: choice["sessionUri"] as? String ?? "", relativeTo: relativeTo, position: position)
+        case "todo":
+            // A todo made on a query page or in a group gets the view's fields, and lands in the Todos destination (QRY-13, QRY-14).
+            let view = store.source.creation(RowPage(path: job["page"] as? String ?? parent, zoom: nil), data: store.rowData(), ["kind": "view", "directoryPath": parent, "relativeTo": relativeTo ?? NSNull()])
+            return try await store.api.create("todo", text: text, parent: parent, relativeTo: relativeTo, position: position, view: view.flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) })
+        case let type:
+            return try await store.api.create(type, text: text, parent: parent, relativeTo: relativeTo, position: position)
+        }
+    }
+
+    // MARK: Edits of existing rows
+
+    /// A text item's text (`textItem`) or an item's title starts being edited in the row with `key` on `page`.
+    func edit(page: String, key: String, path: String, text: String, textItem: Bool, store: OriStore) {
+        self.store = store
+        send(["event": "edit", "page": page, "key": key, "path": path, "text": text, "textItem": textItem])
+    }
+
+    /// The editor of `key` left with `text`: whether to save it (EDT-05). Every row of the item shows `text` from now until the reload after the save shows it.
+    func commit(_ key: String, text: String) -> Bool {
+        (send(["event": "commit", "key": key, "text": text]) as? [String: Any])?["save"] as? Bool ?? false
+    }
+
+    /// The save of `key` answered and `page` reloaded.
+    func saved(_ key: String, page: String) {
+        send(["event": "saved", "key": key])
+        send(["event": "reloaded", "page": page])
+    }
+
+    func editFailed(_ key: String, error: String) {
+        send(["event": "edit-failed", "key": key, "error": error])
+    }
+
+    /// The editor of `key` closed without saving.
+    func cancel(_ key: String) {
+        send(["event": "cancel", "key": key])
+    }
+
+    /// The open draft, the submitted ones and the edits, as compose answers `state`.
+    var state: [String: Any] { send(["event": "state"]) as? [String: Any] ?? [:] }
 }
 
 extension OriAPI {
@@ -330,37 +316,37 @@ extension OriAPI {
     private struct CreatedMany: Decodable { let items: [Created] }
     private struct DatabaseRequest: Encodable { let parentPath: String; let name: String }
 
-    /// Creates what a draft became and returns its path, at the placement the draft's session reached.
-    func create(_ kind: DraftKind, text: String, parent: String, relativeTo: String?, position: String, view: JSONValue? = nil) async throws -> String {
+    /// Creates what a draft of `type` became and returns its path, at the placement compose resolved.
+    func create(_ type: String, text: String, parent: String, relativeTo: String?, position: String, view: JSONValue? = nil) async throws -> String {
         var request = CreateRequest(parentPath: parent, relativeTo: relativeTo, position: position)
         let operation: String
-        switch kind {
-        case .text, .heading:
-            operation = "/file/create-many"
-            request.texts = [text]
-        case .todo:
+        switch type {
+        case "todo":
             operation = "/todo/create"
             request.title = text
             request.asOf = Self.today
             request.timeZone = Self.timeZone
             if let view, view != .null { request.view = view }
-        case .folder:
+        case "folder":
             operation = "/directory/create"
             request.title = text
-        case .markdown:
+        case "md":
             operation = "/file/create"
             request.name = text.lowercased().hasSuffix(".md") ? text : text + ".md"
             request.body = ""
-        case .file:
+        case "file":
             operation = "/file/create"
             request.name = text
             request.body = ""
-        case .query:
+        case "query":
             operation = "/query/create"
             request.title = text
+        default:
+            operation = "/file/create-many"
+            request.texts = [text]
         }
         let data = try await transport.call(operation, body: JSONEncoder().encode(request))
-        if kind == .text || kind == .heading {
+        if operation == "/file/create-many" {
             guard let first = try JSONDecoder().decode(CreatedMany.self, from: data).items.first else { throw OriError(message: "Nothing was created") }
             return first.path
         }
@@ -500,30 +486,70 @@ extension OriRow {
     }
 }
 
-/// A row `place` put among the page's rows: the draft being typed or one of the pending rows, by id.
-struct ComposerRow: View {
-    let id: String
+/// A draft row (`placement:draft`, ORI-217), drawn from its node as the row it becomes: its glyph or leading disclosure, and the
+/// field in its label's place while it is the open draft, else its label, saving or failed with Retry.
+struct DraftRowView: View {
+    let row: OriRow
+    let node: ScreenNode
     @ObservedObject private var composer = OriComposer.shared
 
     var body: some View {
-        if let draft = composer.draft, draft.id.uuidString == id {
-            DraftRow(draft: draft)
-        } else if let pending = composer.pending.first(where: { $0.id.uuidString == id }) {
-            PendingRow(pending: pending)
+        let line = node.arrangement
+        let heading = line.label?.level.map { $0 <= 1 ? Font.title2.bold() : Font.title3.bold() }
+        HStack(spacing: 12) {
+            ForEach(Array(line.leading.enumerated()), id: \.offset) { DraftPart(part: $1, row: row).frame(width: 28) }
+            if let draft = composer.draft, draft.id == row.id {
+                DraftField(draft: draft, font: heading)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(line.label?.text ?? "").font(heading).lineLimit(2)
+                    if let failure = node.children.first(where: { $0.part == "failure" }) {
+                        Text(failure.label ?? "").font(.footnote).foregroundStyle(.red).lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            ForEach(Array(line.trailing.enumerated()), id: \.offset) { DraftPart(part: $1, row: row) }
+            if node.variants["state"] == "failed" {
+                Button("Retry") { composer.retry(row.id) }.font(.subheadline)
+                Button("Discard", role: .destructive) { composer.discard(row.id) }.font(.subheadline)
+            }
+        }
+        .padding(.top, heading == nil ? 0 : 10)
+        .buttonStyle(.borderless)
+        .frame(minHeight: line.leading.isEmpty ? nil : 32)
+    }
+}
+
+/// A part of a draft's node: the glyph the entry will have, a leading disclosure, or a heading's fold, none of them pressable yet.
+private struct DraftPart: View {
+    let part: ScreenNode
+    let row: OriRow
+
+    var body: some View {
+        switch part.component {
+        case .glyph where part.variants["type"] == "todo":
+            let state = TodoState(rawValue: part.variants["state"] ?? "") ?? .ready
+            TodoGlyph(state: state).frame(height: 32).accessibilityLabel(state.label).accessibilityIdentifier("glyph-\(row.node?.part(.label)?.text ?? "")")
+        case .glyph: ItemKind(draftType: row.draftType).icon
+        case .disclosure, .fold: Disclosure(open: part.component == .fold)
+        default: EmptyView()
         }
     }
 }
 
-private struct DraftRow: View {
+private struct DraftField: View {
     let draft: Draft
+    let font: Font?
     @ObservedObject private var composer = OriComposer.shared
     @ObservedObject private var typing = OriTyping.shared
     @State private var text: String
     @State private var selection: TextSelection?
     @FocusState private var focused: Bool
 
-    init(draft: Draft) {
+    init(draft: Draft, font: Font?) {
         self.draft = draft
+        self.font = font
         _text = State(initialValue: draft.text)
     }
 
@@ -536,21 +562,17 @@ private struct DraftRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 12) {
-                DraftGlyph(kind: kind).frame(width: 28)
-                TextField(kind.placeholder, text: $text, selection: $selection, axis: .vertical)
-                    .focused($focused)
-                    .submitLabel(.next)
-                    // A hardware keyboard's Escape leaves the draft, as any exit does (EDT-04).
-                    .onKeyPress(.escape) { composer.finish(); return .handled }
-                    .accessibilityIdentifier("draft-field")
-            }
+            TextField(kind.placeholder, text: $text, selection: $selection, axis: .vertical)
+                .font(font)
+                .focused($focused)
+                .submitLabel(.next)
+                // A hardware keyboard's Escape leaves the draft, as any exit does (EDT-04).
+                .onKeyPress(.escape) { composer.finish(); return .handled }
+                .accessibilityIdentifier("draft-field")
             if let options = menu(text, selection), !options.isEmpty {
                 SlashMenu(options: options) { composer.choose($0) }
             }
         }
-        .frame(minHeight: 32)
-        .pageRow()
         .task { focused = true }
         .onChange(of: text) { old, now in
             if now.contains("\n"), let first = menu(old, nil)?.first {
@@ -584,45 +606,28 @@ private struct DraftRow: View {
     }
 }
 
-struct DraftGlyph: View {
-    let kind: DraftKind
-
-    var body: some View {
-        switch kind {
-        case .todo: TodoGlyph(state: .ready)
-        case .text, .heading: Color.clear
-        case .folder: Image(systemName: "folder.fill").foregroundStyle(.tint)
-        case .markdown: Image(systemName: "doc.text").foregroundStyle(.secondary)
-        case .file: Image(systemName: "doc").foregroundStyle(.secondary)
-        case .query: Image(systemName: "magnifyingglass").foregroundStyle(.tint)
+extension ItemKind {
+    /// What a draft of `type` becomes, as its row shows it; a text draft only has a glyph in a flat layout, where it is a Markdown file (LAY-10).
+    init(draftType: String) {
+        switch draftType {
+        case "todo": self = .todo
+        case "folder", "query": self = .folder
+        case "symlink", "session-link": self = .link
+        case "file": self = .file
+        default: self = .markdown
         }
     }
-}
 
-private struct PendingRow: View {
-    let pending: PendingCreation
-    @ObservedObject private var composer = OriComposer.shared
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Group {
-                if case .failed = pending.state { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) } else { DraftGlyph(kind: pending.kind) }
-            }
-            .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(pending.kind == .heading ? String(pending.text.drop { $0 == "#" || $0 == " " }) : pending.text).lineLimit(2)
-                if case .failed(let message) = pending.state { Text(message).font(.footnote).foregroundStyle(.red).lineLimit(2) }
-            }
-            Spacer()
-            if case .failed = pending.state {
-                Button("Retry") { composer.retry(pending.id) }.font(.subheadline)
-                Button("Discard", role: .destructive) { composer.discard(pending.id) }.font(.subheadline)
-            }
+    /// A row's type icon, for an entry without an emoji and a draft alike.
+    @ViewBuilder var icon: some View {
+        switch self {
+        case .todo: TodoGlyph(state: .ready)
+        case .folder: Image(systemName: "folder.fill").foregroundStyle(.tint)
+        case .markdown: Image(systemName: "doc.text").foregroundStyle(.secondary)
+        case .link: Image(systemName: "arrow.up.right.square").foregroundStyle(.tint)
+        case .database: Image(systemName: "cylinder.split.1x2").foregroundStyle(.tint)
+        case .file: Image(systemName: "doc").foregroundStyle(.secondary)
         }
-        .buttonStyle(.borderless)
-        .frame(minHeight: 32)
-        .pageRow()
-        .accessibilityIdentifier("pending-row")
     }
 }
 

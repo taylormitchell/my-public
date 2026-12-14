@@ -73,8 +73,8 @@ struct OriRow: Identifiable {
         case commentAdd(path: String)
         case comment(OriComment)
         case commentsOlder(path: String, count: Int)
-        /// The composer's draft or one of its pending rows, by id, where `ori-view`'s `place` puts it (EDT-09).
-        case draft
+        /// A creation draft of `type`, open or submitted, where compose places it (EDT-09, ORI-217).
+        case draft(type: String)
     }
 
     let id: String
@@ -93,6 +93,14 @@ struct OriRow: Identifiable {
     var isItem: Bool {
         if case .item = kind { return true }
         return false
+    }
+
+    /// What the row is drawn as: a row a draft became keeps the draft's id, so it stays the same row on screen (ORI-217).
+    var drawn: String { node?.id ?? id }
+
+    var draftType: String {
+        if case .draft(let type) = kind { return type }
+        return "text"
     }
 }
 
@@ -229,25 +237,15 @@ final class RowSource {
         return (try? JSONSerialization.data(withJSONObject: page)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
     }
 
-    /// The rows of `path`'s page; `zoom` cuts them to the section under a heading. `drafts` are the drafts to place among
-    /// them, as `ori-view`'s `place` takes them, given the entries the page's top level shows.
-    func page(_ path: String, data: RowData, zoom: (heading: String, level: Int)? = nil, drafts: (Set<String>) -> [[String: Any]] = { _ in [] }) -> [OriRow] {
+    /// The rows of `path`'s page, with the drafts compose places among them; `zoom` cuts them to the section under a heading.
+    func page(_ path: String, data: RowData, zoom: (heading: String, level: Int)? = nil) -> [OriRow] {
         let (raw, tree) = built(path, data: data, zoom: zoom)
         let page = RowPage(path: path, zoom: zoom)
-        func row(_ raw: [String: Any]) -> OriRow? {
+        return raw.compactMap { raw in
             guard var row = OriRow(raw: raw, data: data) else { return nil }
             row.page = page
             row.node = tree.rows[row.id]
             return row
-        }
-        let shown = Set(raw.filter { $0["depth"] as? Int == 0 && ["item", "text-item"].contains($0["kind"] as? String) }.compactMap { $0["entryPath"] as? String })
-        let drafts = drafts(shown)
-        guard !drafts.isEmpty else { return raw.compactMap(row) }
-        let grouped = raw.contains { $0["kind"] as? String == "group" }
-        let order = Self.draft(["event": "place", "lines": raw, "drafts": drafts, "pagePath": path, "grouped": grouped]) as? [Any] ?? []
-        return order.compactMap { slot in
-            if let index = slot as? Int { return raw.indices.contains(index) ? row(raw[index]) : nil }
-            return (slot as? String).map { OriRow(id: $0, depth: 0, kind: .draft, page: page) }
         }
     }
 
@@ -299,7 +297,7 @@ final class RowSource {
         answer(page, data: data, selected: [], request) { try self.core.creation(options: $0, request: $1) }
     }
 
-    /// One draft event or stateless creation rule of `ori-view` (`type`, `enter`, `exit`, `turn-into`, …), as JSON.
+    /// One stateless creation rule of `ori-view` (`turn-into`, `heading-level`, `slash`, …), as JSON.
     static func draft(_ request: [String: Any]) -> Any? {
         guard let body = try? JSONSerialization.data(withJSONObject: request), let text = try? viewDraft(request: String(decoding: body, as: UTF8.self)) else { return nil }
         return try? JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed])
@@ -403,6 +401,7 @@ extension OriRow {
         case "comments-heading": self = make(.commentsHeading)
         case "comment-add": self = make(.commentAdd(path: directory))
         case "comments-older": self = make(.commentsOlder(path: directory, count: raw["count"] as? Int ?? 0))
+        case "draft": self = make(.draft(type: text("type")))
         default: return nil
         }
     }

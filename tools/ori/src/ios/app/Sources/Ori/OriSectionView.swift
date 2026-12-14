@@ -20,12 +20,13 @@ struct OriSectionView: View {
         let listing = store.listings[page]
         let title = listing?.byPath[heading]?.headingText ?? (heading as NSString).lastPathComponent
         let level = listing?.byPath[heading]?.headingLevel
-        let rows = level.map { store.rows(page, zoom: (heading, $0), composing: true) }
+        let rows = level.map { store.rows(page, zoom: (heading, $0), logged: true) }
         List(selection: $selection.ids) {
             if let rows {
-                ForEach(rows) { row in
+                ForEach(rows, id: \.drawn) { row in
                     OriRowView(row: row, page: page)
                         .moveDisabled(row.target == nil)
+                        .tag(row.id)
                 }
                 .onMove(perform: selection.active ? { RowHandles.move($0, to: $1, in: rows, runner: CommandRunner(store: store, nav: nav, presenter: presenter), selection: selection) } : nil)
                 if rows.isEmpty, composer.page != page {

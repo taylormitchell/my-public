@@ -65,9 +65,11 @@ final class CreationFlows: XCTestCase {
         try shot("03-created")
     }
 
-    /// A todo typed on Today lands in the Todos destination and shows as one of Today's results (QRY-14). From Return to
-    /// the settled list, no row vanishes and comes back, and the pending row and the todo's row are never both drawn nor
-    /// both missing (EDT-09), frame by frame in the app's frame log (`FrameLog`). Writes wait 2 s to widen the window.
+    /// A todo typed on Today lands in the Todos destination and shows as one of Today's results (QRY-14). From the first key
+    /// through Return, Return on the empty continuation (which ends composing, PA-08) and the settled list, the todo is one row
+    /// in the app's frame log (`FrameLog`): the draft's id is drawn in every frame from its first, with its title, and the
+    /// created todo's row keeps it (ORI-217); no other row is added, and no row vanishes and comes back. Writes wait 2 s to
+    /// widen the window.
     func testCreateFromTodayDoesNotFlicker() throws {
         launch(open: "views/today", arguments: ["-oriWriteDelay", "2"])
         wait(app.buttons["glyph-Water the plants"], "Today's rows")
@@ -75,35 +77,76 @@ final class CreationFlows: XCTestCase {
         let field = app.textFields["draft-field"]
         wait(field, "draft field")
         field.typeText("Flicker check\n")
+        let continuation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [continuation], timeout: 20), .completed, "the continuation did not take focus")
+        field.typeText("\n")
         wait(app.buttons["glyph-Flicker check"], "the created todo's row", timeout: 30)
         sleep(2)
-        app.buttons["Done"].tap()
-        sleep(1)
 
+        let frames = try frameLog("views/today")
+        let report = frames.map { "\($0.frame): \(zip($0.keys, $0.labels).map { "\($0)=\($1)" }.joined(separator: ", "))" }.joined(separator: "\n")
+        let pending = Set(frames.flatMap(\.pending))
+        XCTAssertEqual(pending.count, 1, "one submitted draft\n\(report)")
+        guard let id = pending.first, let first = frames.first(where: { $0.keys.contains(id) }), let last = frames.last else { return XCTFail("no frames\n\(report)") }
+        XCTAssertEqual(last.keys, first.keys, "the created todo is drawn as its draft's row and nothing else is added\n\(report)")
+        assertSteady(frames, report)
+        for frame in frames.drop(while: { !$0.pending.contains(id) }) {
+            XCTAssertEqual(frame.label(id), "Flicker check", "the todo's row at frame \(frame.frame)\n\(report)")
+        }
+    }
+
+    /// Leaving a text item's editor shows the new text from the frame the editor closes; the old text never comes back while
+    /// the write and reload run (EDT-04, ORI-217). Writes wait 2 s to widen the window.
+    func testEditExitDoesNotFlicker() throws {
+        let folder = OriService.post("/directory/create", ["title": "Edit exit", "parentPath": "ios-test"]).json["path"] as? String ?? ""
+        OriService.post("/file/create-many", ["parentPath": folder, "texts": ["Edited text"], "position": "top"])
+        launch(open: folder, arguments: ["-oriWriteDelay", "2"])
+        let text = app.staticTexts["Edited text"].firstMatch
+        wait(text, "the folder's text")
+        text.tap()
+        let editor = app.textFields["text-editor"]
+        wait(editor, "the text editor")
+        editor.typeText(" again")
+        app.buttons["Done"].tap()
+        wait(app.staticTexts["Edited text again"], "the edited text", timeout: 30)
+        sleep(4)
+
+        let frames = try frameLog(folder)
+        let report = frames.map { "\($0.frame): \($0.labels.joined(separator: ", "))" }.joined(separator: "\n")
+        guard let edited = frames.firstIndex(where: { $0.labels.contains("Edited text again") }) else { return XCTFail("the edit never showed\n\(report)") }
+        for frame in frames[edited...] {
+            XCTAssertTrue(frame.labels.contains("Edited text again") && !frame.labels.contains("Edited text"), "frame \(frame.frame) after the editor closed\n\(report)")
+        }
+        assertSteady(frames, report)
+    }
+
+    private struct Frame {
+        let frame: Int
+        let keys: [String]
+        let pending: [String]
+        let labels: [String]
+
+        func label(_ key: String) -> String? { keys.firstIndex(of: key).map { labels[$0] } }
+    }
+
+    /// The frames `FrameLog` recorded for `page`: the last line of each frame, which is what it drew.
+    private func frameLog(_ page: String) throws -> [Frame] {
         let log = try String(contentsOfFile: ProcessInfo.processInfo.environment["ORI_TEST_DIR"]! + "/frames.log", encoding: .utf8)
-        var frames: [(frame: Int, keys: [String], pending: [String])] = []
+        var frames: [Frame] = []
         for line in log.split(separator: "\n") {
             let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-            guard fields.count == 5, fields[1] == "views/today", let frame = Int(fields[0]) else { continue }
-            let entry = (frame, fields[2].split(separator: ",").map(String.init), fields[3].split(separator: ",").map { String($0.split(separator: "=")[0]) })
-            if frames.last?.frame == frame { frames[frames.count - 1] = entry } else { frames.append(entry) }
+            guard fields.count == 6, fields[1] == page, let number = Int(fields[0]) else { continue }
+            let frame = Frame(frame: number, keys: fields[2].split(separator: ",").map(String.init), pending: fields[3].split(separator: ",").map(String.init), labels: fields[5].split(separator: "\u{1F}", omittingEmptySubsequences: false).map(String.init))
+            if frames.last?.frame == number { frames[frames.count - 1] = frame } else { frames.append(frame) }
         }
-        let report = frames.map { "\($0.frame): \($0.keys.joined(separator: ", "))" }.joined(separator: "\n")
-        let pending = Set(frames.flatMap(\.pending))
-        XCTAssertEqual(pending.count, 1, "one pending row\n\(report)")
-        guard let submitted = frames.first(where: { !$0.pending.isEmpty }), let last = frames.last else { return XCTFail("no frames\n\(report)") }
-        let created = last.keys.filter { !submitted.keys.contains($0) }
-        XCTAssertEqual(created.count, 1, "the created todo's row\n\(report)")
+        return frames
+    }
+
+    /// No row vanishes and comes back.
+    private func assertSteady(_ frames: [Frame], _ report: String, line: UInt = #line) {
         for key in Set(frames.flatMap(\.keys)) {
             let at = frames.indices.filter { frames[$0].keys.contains(key) }
-            XCTAssertTrue(zip(at, at.dropFirst()).allSatisfy { $1 == $0 + 1 }, "\(key) vanished and came back\n\(report)")
-        }
-        for (stand, real) in pending.flatMap({ id in created.map { (id, $0) } }) {
-            for index in frames.indices {
-                let (shows, had) = (frames[index].keys, index > 0 ? frames[index - 1].keys : [])
-                XCTAssertFalse(shows.contains(stand) && shows.contains(real), "the pending row and \(real) both drawn at frame \(frames[index].frame)\n\(report)")
-                XCTAssertFalse(had.contains(stand) && !shows.contains(stand) && !shows.contains(real), "the pending row left before \(real) arrived at frame \(frames[index].frame)\n\(report)")
-            }
+            XCTAssertTrue(zip(at, at.dropFirst()).allSatisfy { $1 == $0 + 1 }, "\(key) vanished and came back\n\(report)", line: line)
         }
     }
 

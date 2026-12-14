@@ -44,10 +44,8 @@ extension CommandRunner {
     /// Insert above and Insert below: the draft starts where `ori-view`'s insertion puts it (PLC-02).
     func insert(_ command: String, _ targets: [CommandTarget], _ finish: () -> Void) {
         defer { finish() }
-        guard let insertion = creation(["kind": "insertion", "command": command], targets) as? [String: Any], let page = insertion["directoryPath"] as? String else { return }
-        let relativeTo = insertion["relativeTo"] as? String
-        let kind = DraftKind(draftType: insertion["type"] as? String ?? "text", text: "")
-        OriComposer.shared.start(kind, in: DraftPlacement(page: page, relativeTo: relativeTo, above: insertion["position"] as? String == "above"), store: store)
+        guard let insertion = creation(["kind": "insertion", "command": command], targets) as? [String: Any], let page = targets.first?.page.path else { return }
+        OriComposer.shared.start(DraftKind(draftType: insertion["type"] as? String ?? "text", text: ""), on: page, at: insertion, store: store)
     }
 
     func cut(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {

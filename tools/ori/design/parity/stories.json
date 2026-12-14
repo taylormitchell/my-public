@@ -450,7 +450,25 @@
         }
       ],
       "ios": {
-        "skip": "the iOS harness cannot hold a write yet"
+        "steps": [
+          {
+            "hold": "/todo/create"
+          },
+          {
+            "add": "Call the plumber"
+          },
+          {
+            "type": "[] "
+          },
+          {
+            "type": "Buy tape"
+          },
+          {
+            "keys": [
+              "Enter"
+            ]
+          }
+        ]
       }
     },
     {
@@ -479,7 +497,20 @@
         }
       ],
       "ios": {
-        "skip": "the iOS harness cannot hold a write yet"
+        "steps": [
+          {
+            "hold": "/rename"
+          },
+          {
+            "edit": "Call the plumber"
+          },
+          {
+            "type": " today"
+          },
+          {
+            "tap": "Rename"
+          }
+        ]
       }
     },
     {

@@ -21,8 +21,9 @@ struct ScreenNode: Decodable {
         case insertBelow(key: String), addFieldBeside(key: String), addInside(key: String), addComment(path: String), showMoreLines(key: String)
         case rowMenu(key: String), fieldMenu(key: String), statusMenu(key: String)
         case editText(key: String), editField(key: String, name: String), rename(key: String), openChip(key: String, index: Int)
+        case retryCreate(id: String)
 
-        private enum Keys: String, CodingKey { case kind, path, key, collection, place, name, index }
+        private enum Keys: String, CodingKey { case kind, path, key, collection, place, name, index, id }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
@@ -50,6 +51,7 @@ struct ScreenNode: Decodable {
             case "edit-field": self = .editField(key: try key(), name: try c.decode(String.self, forKey: .name))
             case "rename": self = .rename(key: try key())
             case "open-chip": self = .openChip(key: try key(), index: try c.decode(Int.self, forKey: .index))
+            case "retry-create": self = .retryCreate(id: try c.decode(String.self, forKey: .id))
             default: throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "unknown screen action \(kind)")
             }
         }
@@ -64,9 +66,13 @@ struct ScreenNode: Decodable {
     }
 
     let component: Component?
+    /// A part that is no component of its own, such as a failed draft's or edit's `failure`.
+    let part: String?
     let variants: [String: String]
     let action: Action?
     let key: String?
+    /// What the row is drawn as when that differs from `key`: the id of the draft it was (`compose.rs`).
+    let id: String?
     let text: String?
     let level: Int?
     let chip: Chip?
@@ -77,14 +83,16 @@ struct ScreenNode: Decodable {
     let line: String?
     let children: [ScreenNode]
 
-    private enum Keys: String, CodingKey { case component, variants, action, key, text, level, chip, label, count, collapsed, revealed, line, children }
+    private enum Keys: String, CodingKey { case component, part, variants, action, key, id, text, level, chip, label, count, collapsed, revealed, line, children }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         component = try c.decodeIfPresent(Component.self, forKey: .component)
+        part = try c.decodeIfPresent(String.self, forKey: .part)
         variants = try c.decodeIfPresent([String: String].self, forKey: .variants) ?? [:]
         action = try c.decodeIfPresent(Action.self, forKey: .action)
         key = try c.decodeIfPresent(String.self, forKey: .key)
+        id = try c.decodeIfPresent(String.self, forKey: .id)
         text = try c.decodeIfPresent(String.self, forKey: .text)
         level = try c.decodeIfPresent(Int.self, forKey: .level)
         chip = try c.decodeIfPresent(Chip.self, forKey: .chip)
@@ -97,6 +105,11 @@ struct ScreenNode: Decodable {
     }
 
     func part(_ component: Component) -> ScreenNode? { children.first { $0.component == component } }
+
+    /// The text a row's label draws: `settled`, or the committed text while an edit of it saves or failed (ORI-217).
+    func label(or settled: String) -> String {
+        ["saving", "failed"].contains(variants["state"]) ? part(.label)?.text ?? settled : settled
+    }
 
     /// The parts before the label, the label, and the parts after it, which is how a row's line is arranged.
     var arrangement: (leading: [ScreenNode], label: ScreenNode?, trailing: [ScreenNode]) {
