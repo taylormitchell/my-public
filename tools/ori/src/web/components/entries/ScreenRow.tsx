@@ -98,7 +98,12 @@ function ItemScreenRow({ row, node }: { row: ItemRow; node: Node }) {
     >
       <Parts nodes={of("gutter")} row={row} owner={node} />
       <Parts nodes={before} row={row} owner={node} />
-      {caret !== null ? (
+      {caret !== null ? desktop ? (
+        <div className="item-main item-line desktop-main">
+          <RenameField item={item} path={row.symlink && !todo ? row.entryPath : item.path} editKey={row.key} caret={caret} className="rename-field" point={continues?.point} firstChild={continues?.firstChild} />
+          <KeptRowEnd />
+        </div>
+      ) : (
         <RenameField item={item} path={row.symlink && !todo ? row.entryPath : item.path} editKey={row.key} caret={caret} className="rename-field" point={continues?.point} firstChild={continues?.firstChild} />
       ) : desktop ? (
         <div className="item-main item-line desktop-main">
@@ -126,6 +131,11 @@ function ItemScreenRow({ row, node }: { row: ItemRow; node: Node }) {
       <Parts nodes={trailing} row={row} owner={node} />
     </div>
   );
+}
+
+/** A desktop item row's end while it is not drawn (a draft, a title's editor): its Open control keeps its place, hidden, so the row keeps its height (INT-15). */
+export function KeptRowEnd() {
+  return <span className="row-end" aria-hidden="true"><button type="button" className="open-pill" tabIndex={-1} disabled style={{ visibility: "hidden" }}><Icon name="open" size={14} />Open</button></span>;
 }
 
 function TextScreenRow({ row, node }: { row: TextItemRow; node: Node }) {

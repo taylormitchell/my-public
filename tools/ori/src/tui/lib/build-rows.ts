@@ -452,6 +452,9 @@ function presentRows(state: BuildRowsState, shared: Row[], width: number): OriRo
       case "text-item":
         rows.push({ ...row, inlineItemsByPath: inlineItemsByPath(state, row.rawText), railScopes });
         break;
+      case "draft":
+        rows.push({ ...row, kind: "pending", railScopes });
+        break;
       default:
         rows.push({ ...row, railScopes });
     }

@@ -4030,6 +4030,12 @@ body.linking .drop-indicator {
     position: relative;
   }
 
+  /* A title's or a draft's field takes the title's place in the line, which pads the row. */
+  .desktop-main > .rename-field,
+  .desktop-main > .text-item-field {
+    padding: 0;
+  }
+
   .desktop-main > .item-title,
   .desktop-main > .item-title > span {
     overflow: hidden;

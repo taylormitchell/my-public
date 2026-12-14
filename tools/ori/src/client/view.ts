@@ -503,6 +503,11 @@ export function draftRule<T>(request: { event: string } & Record<string, unknown
   return JSON.parse(wasmDraft(JSON.stringify(request))) as T;
 }
 
+/** One event of the pages' in-between rows (`compose.rs`): drafts, the creation queue and edits of existing rows, which the next build places among the rows. */
+export function compose<T>(event: { event: string } & Record<string, unknown>): T {
+  return JSON.parse(ready().compose(JSON.stringify(event))) as T;
+}
+
 export type QuickScheduleAction = "today" | "tomorrow" | "this-weekend" | "next-week" | "later";
 
 /** The schedule a quick schedule action writes over `schedule` (SCH-04), the one rule the web, TUI, service, iOS and desktop share. */

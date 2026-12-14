@@ -1595,6 +1595,97 @@
       "Item search": {},
       "Placement intent": {}
     },
+    "draft-saving": {
+      "Main area": {},
+      "Page": {
+        "kind": [
+          "folder"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Item": {
+        "placement": [
+          "placed"
+        ],
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Label": {
+        "type": [
+          "file",
+          "folder",
+          "heading",
+          "text",
+          "todo"
+        ]
+      },
+      "Fold": {},
+      "Glyph": {
+        "state": [
+          "active",
+          "ready"
+        ],
+        "type": [
+          "todo"
+        ]
+      },
+      "Chip": {
+        "kind": [
+          "overdue"
+        ],
+        "presence": [
+          "standing"
+        ]
+      },
+      "Disclosure": {},
+      "Filtered row": {},
+      "Item search": {},
+      "Placement intent": {}
+    },
+    "title-edit-saving": {
+      "Main area": {},
+      "Glyph": {
+        "type": [
+          "todo"
+        ],
+        "state": [
+          "ready"
+        ]
+      },
+      "Page": {
+        "kind": [
+          "todo"
+        ],
+        "state": [
+          "ideal"
+        ]
+      },
+      "Contents": {
+        "kind": [
+          "entries"
+        ],
+        "state": [
+          "empty"
+        ]
+      },
+      "Item search": {},
+      "Placement intent": {}
+    },
     "query-enter": {
       "Main area": {},
       "Glyph": {

@@ -1,5 +1,4 @@
 import { TextAttributes } from "@opentui/core";
-import { parseDirectoryText } from "../../../shared/directory";
 import { draftGlyph, type IconTheme } from "../../lib/icons";
 import { leftClick } from "../../lib/mouse";
 import { rowPrefix } from "../../lib/row-prefix";
@@ -15,14 +14,12 @@ export function PendingRow({ row, selected, focused, iconTheme, onSelect }: {
   iconTheme: IconTheme;
   onSelect?: () => void;
 }) {
-  const { draft } = row;
-  const failure = draft.status === "failed" ? ` · failed: ${draft.error ?? "Creation failed"} · Enter to retry` : null;
+  const failure = row.state === "failed" ? ` · failed: ${row.error ?? "Creation failed"} · Enter to retry` : null;
   const failureText = failure ? <text content={failure} style={{ fg: selected ? COLORS.selectedText : COLORS.red, flexShrink: 1 }} /> : null;
-  if (draft.type === "text") {
-    const presentation = parseDirectoryText(draft.text);
+  if (row.type === "text") {
     return (
       <DirectoryTextItemRow
-        row={{ kind: "text-item", key: row.key, directoryPath: draft.anchor.directoryPath, entryPath: "", rawText: draft.text, headingLevel: presentation.kind === "heading" ? presentation.level : null, collapsed: false, depth: row.depth, rails: row.rails }}
+        row={{ kind: "text-item", key: row.key, directoryPath: row.directoryPath, entryPath: "", rawText: row.text, headingLevel: row.headingLevel ?? null, collapsed: false, depth: row.depth, rails: row.rails }}
         selected={selected}
         focused={focused}
         onSelect={onSelect}
@@ -31,9 +28,9 @@ export function PendingRow({ row, selected, focused, iconTheme, onSelect }: {
       />
     );
   }
-  const { glyph, color } = draftGlyph(draft.type, iconTheme);
-  const name = draft.type === "md" && !/\.md$/i.test(draft.text) ? `${draft.text}.md` : draft.text;
-  const title = draft.type === "folder" || draft.type === "query" ? `${name}/` : name;
+  const { glyph, color } = draftGlyph(row.type, iconTheme);
+  const name = row.type === "md" && !/\.md$/i.test(row.text) ? `${row.text}.md` : row.text;
+  const title = row.type === "folder" || row.type === "query" ? `${name}/` : name;
   return (
     <box
       onMouseUp={onSelect ? leftClick(onSelect) : undefined}

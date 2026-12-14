@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { OriOpenCodeSessionSummary } from "../../../client/types";
-import { awaitPendingCreates, protectDraftAnchor, useCompose } from "../../lib/compose";
-import { slashOptions, slashQuery, type Draft, type DraftRow, type DraftType, type PendingDraft, type SlashOption } from "../../../client/drafts";
-import { useOriStore } from "../../../client/store";
-import { pageGroup } from "../../../client/view";
-import { parseDirectoryText } from "../../../shared/directory";
-import { isFlatLayout } from "../../../shared/layout";
+import type { DraftRow } from "../../../client/rows";
+import type { Node } from "../../../client/screen-types";
+import type { TodoDisplayState } from "../../../client/todo-state";
+import { awaitPendingCreates, useCompose } from "../../lib/compose";
+import { slashOptions, slashQuery, type Draft, type DraftType, type SlashOption } from "../../../client/drafts";
 import { useDesktop } from "../../lib/desktop";
 import { registerEditorLeaveGuard } from "../../lib/editor-recovery";
 import { store } from "../../lib/api";
@@ -22,6 +21,7 @@ import { autosize, editPreviousRow, indentStyle, useListRows } from "./list";
 import { InlineText } from "./InlineText";
 import { SlashMenu } from "./SlashMenu";
 import { useInlineLinkPicker } from "./InlineLinkPicker";
+import { KeptRowEnd, stamp } from "./ScreenRow";
 
 const PLACEHOLDERS: Record<DraftType, string> = {
   text: "Type '/' for commands",
@@ -34,62 +34,66 @@ const PLACEHOLDERS: Record<DraftType, string> = {
   "session-link": "Choose an agent session",
 };
 
-export function DraftRowView({ row }: { row: DraftRow }) {
+/**
+ * A creation draft's row, drawn from its node as the row it becomes (ORI-215): its glyph or leading disclosure,
+ * its label and a heading's fold, with the editor in the label's place while it is open, and Retry when its
+ * create failed. Its entry's row is drawn under the draft's id, so the two are one row on screen (ORI-217).
+ */
+export function DraftRowView({ row, node }: { row: DraftRow; node: Node }) {
   const recovery = useCompose((state) => state.recovery);
-  useEffect(() => { protectDraftAnchor(row.draft); }, [row.draft.id]);
-  if (row.pending) return <PendingRowView draft={row.draft} depth={row.depth} />;
-  if (recovery) return <div className="row draft recover" data-row-key={row.draft.id} style={indentStyle(row.depth)} role="status">Unsaved draft: {row.draft.text}<button type="button" onClick={() => useCompose.getState().recoverDraft()}>Recover draft</button></div>;
-  return <DraftEditor draft={row.draft} />;
-}
-
-/** A submitted creation looks like the row its entry will be, so the swap for that row changes nothing on screen (EDT-09). */
-function PendingRowView({ draft, depth }: { draft: PendingDraft; depth: number }) {
+  const draft = useCompose((state) => (row.state === "editing" && state.draft?.id === row.key ? state.draft : null));
   const desktop = useDesktop();
-  const flat = useOriStore((state) => isFlatLayout(state.layout));
-  const grouped = useOriStore((state) => pageGroup(state, draft.anchor.directoryPath) !== null);
-  const failure = draft.status === "failed" ? (
-    <>
-      {draft.error ? <span role="status">{draft.error}</span> : null}
-      <button type="button" onClick={() => useCompose.getState().retryPending(draft.id)}>Retry</button>
-    </>
-  ) : null;
-  if (draft.type === "text") {
-    const presentation = parseDirectoryText(draft.text);
-    const heading = presentation.kind === "heading" ? ` heading h${Math.min(presentation.level, 3)}` : "";
-    return (
-      <div data-component="draft" className={`row draft pending text-item${heading}`} data-row-key={draft.id} style={indentStyle(depth)}>
-        {presentation.kind === "heading" ? <span className="glyph heading-marker" aria-hidden="true">{"#".repeat(presentation.level)}</span> : null}
-        <div className="text-item-text">
-          {presentation.text ? <InlineText text={presentation.text} rawStart={presentation.kind === "heading" ? draft.text.indexOf(presentation.text) : 0} /> : <span role="img" aria-label="Blank text item">{" "}</span>}
-        </div>
-        {presentation.kind === "heading" && !flat && !grouped ? <span className="glyph disclosure trailing-disclosure open"><Icon name="chevron" size={16} /></span> : null}
-        {failure}
-      </div>
-    );
-  }
-  const todo = draft.type === "todo";
-  const name = draft.type === "md" && !/\.md$/i.test(draft.text) ? `${draft.text}.md` : draft.text;
-  const title = <span className={`item-title${todo ? " todo-title" : desktop ? " row-title" : ""}`}>{name}</span>;
+  const parts = node.children ?? [];
+  const labelAt = parts.findIndex((part) => part.component === "label");
+  const before = parts.filter((part, index) => index < labelAt && (part.component === "glyph" || part.component === "disclosure")).map((part, index) => <DraftPart key={index} node={part} />);
+  if (draft && recovery) return <div className="row draft recover" data-row-key={row.key} style={indentStyle(row.depth)} role="status">Unsaved draft: {draft.text}<button type="button" onClick={() => useCompose.getState().recoverDraft()}>Recover draft</button></div>;
+  if (draft?.type === "symlink") return <SymlinkReplacementChooser draft={draft} />;
+  if (draft?.type === "session-link") return <SessionLinkReplacementChooser draft={draft} />;
+  const label = parts[labelAt];
+  const failure = parts.find((part) => part.part === "failure");
+  const text = node.variants?.type === "text" || node.variants?.type === "heading";
+  const level = draft ? undefined : label?.level;
+  const todo = node.variants?.type === "todo";
+  const className = `row draft ${text ? `text-item${level === undefined ? "" : ` heading h${Math.min(level, 3)}`}` : `item type-${node.variants?.type}`}`;
+  const folds = parts.filter((part) => part.component === "fold").map((part, index) => <span key={index} className="glyph disclosure trailing-disclosure open" {...stamp(part)}><Icon name="chevron" size={16} /></span>);
+  if (draft) return <DraftEditor draft={draft} className={className} node={node} label={label} before={before} after={folds} line={desktop && !text} />;
   return (
-    <div data-component="draft" className={`row draft pending item type-${draft.type === "session-link" ? "link" : draft.type === "query" ? "folder" : draft.type}${desktop ? " editable" : ""}`} data-row-key={draft.id} style={indentStyle(depth)}>
-      <DraftGlyph type={draft.type} />
-      {desktop ? <div className="item-main desktop-main">{title}</div> : todo ? <div className="item-main todo-main">{title}</div> : <div className="item-main">{title}</div>}
-      {failure}
+    <div className={className} data-row-key={row.key} {...stamp(node)} style={indentStyle(row.depth)}>
+      {before}
+      {text ? (
+        <>
+          {level === undefined ? null : <span className="glyph heading-marker" aria-hidden="true">{"#".repeat(level)}</span>}
+          <div className="text-item-text" {...(label ? stamp(label) : {})}>
+            {label?.text ? <InlineText text={label.text} rawStart={level === undefined ? 0 : row.text.indexOf(label.text)} /> : <span role="img" aria-label="Blank text item">{" "}</span>}
+          </div>
+        </>
+      ) : (
+        <div className={desktop ? "item-main item-line desktop-main" : todo ? "item-main item-line todo-main" : "item-main item-line"}>
+          <span className={`item-title${todo ? " todo-title" : desktop ? " row-title" : ""}`} {...(label ? stamp(label) : {})}>{label?.text}</span>
+          {desktop ? <KeptRowEnd /> : null}
+        </div>
+      )}
+      {folds}
+      {failure ? (
+        <>
+          {failure.label ? <span role="status">{failure.label}</span> : null}
+          <button type="button" data-no-gesture data-no-select onClick={() => useCompose.getState().retryPending(row.key)}>Retry</button>
+        </>
+      ) : null}
     </div>
   );
 }
 
-function DraftGlyph({ type }: { type: DraftType }) {
-  const desktop = useDesktop();
-  const flat = useOriStore((state) => isFlatLayout(state.layout));
-  if (type === "todo") return <span className="glyph todo-box state-ready"><TodoStateShape state="ready" /></span>;
-  if (type === "text") return null;
-  if (!desktop && !flat && type !== "symlink") return <span className="glyph disclosure"><Icon name="chevron" size={16} /></span>;
-  const icon = type === "folder" || type === "query" ? "folder" : type === "file" || type === "md" ? "file" : "link";
-  return <span className="glyph type-icon"><Icon name={icon} size={17} /></span>;
+/** A draft's glyph or leading disclosure, as the row it becomes draws it, with no press until it exists. */
+function DraftPart({ node }: { node: Node }) {
+  const type = node.variants?.type;
+  if (node.component === "disclosure") return <span className="glyph disclosure" {...stamp(node)}><Icon name="chevron" size={16} /></span>;
+  if (type === "todo") return <span className={`glyph todo-box state-${node.variants?.state ?? "ready"}`} {...stamp(node)}><TodoStateShape state={(node.variants?.state ?? "ready") as TodoDisplayState} /></span>;
+  return <span className="glyph type-icon" {...stamp(node)} aria-hidden="true"><Icon name={type === "folder" || type === "query" ? "folder" : type === "link" || type === "symlink" ? "link" : "file"} size={17} /></span>;
 }
 
-function DraftEditor({ draft }: { draft: Draft }) {
+/** The open draft's field in its label's place; `line` puts it in a desktop item's line, beside the row end it will have. */
+function DraftEditor({ draft, className, node, label, before, after, line }: { draft: Draft; className: string; node: Node; label?: Node; before: ReactNode; after: ReactNode; line: boolean }) {
   const caret = useCompose((state) => (state.editing?.key === draft.id ? state.editing.caret : null));
   const field = useRef<HTMLTextAreaElement>(null);
   const listRows = useListRows();
@@ -131,73 +135,78 @@ function DraftEditor({ draft }: { draft: Draft }) {
     return awaitPendingCreates();
   }), [draft.id]);
 
-  if (draft.type === "symlink") return <SymlinkReplacementChooser draft={draft} />;
-  if (draft.type === "session-link") return <SessionLinkReplacementChooser draft={draft} />;
+  const input = (
+    <>
+      <textarea
+        ref={field}
+        className="text-item-field"
+        {...(label ? stamp(label) : {})}
+        value={draft.text}
+        rows={1}
+        placeholder={PLACEHOLDERS[draft.type]}
+        enterKeyHint={draft.type === "text" ? "enter" : "next"}
+        onSelect={(event) => { links.onSelect(event.currentTarget); setTextCaret(event.currentTarget.selectionStart); }}
+        onChange={(event) => {
+          links.onChange(event.target);
+          setTextCaret(event.target.selectionStart);
+          if (!event.target.value.trim()) setSlashClosed(false);
+          setSlashIndex(0);
+          useCompose.getState().setDraftText(event.target.value);
+        }}
+        onPaste={(event) => {
+          const text = event.clipboardData.getData("text/plain");
+          if ((draft.type === "text" || (draft.type === "todo" && !draft.prefix)) && draft.text === "" && /[\r\n]/.test(text)) {
+            event.preventDefault();
+            useCompose.getState().pasteDraft(text);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if ((draft.type === "text" || draft.type === "todo") && links.onKeyDown(event)) return;
+          const compose = useCompose.getState();
+          if (event.key === "Tab" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            event.preventDefault();
+            const shift = draftShift(listRows(), draft.id, event.shiftKey ? "outdent" : "indent");
+            if (shift) compose.moveDraft(shift.placement, shift.depth);
+            return;
+          }
+          if (options.length > 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            setSlashIndex((activeOption + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
+          } else if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            if (options[activeOption]) {
+              choose(options[activeOption]);
+              return;
+            }
+            // The editor stays when Enter keeps the draft open, so only a submit hands focus on.
+            if (compose.enterDraft(event.currentTarget.selectionStart)) keepKeyboardOpen();
+          } else if (event.key === "Backspace" && draft.text === "") {
+            event.preventDefault();
+            const rowsBefore = listRows();
+            if (compose.backspaceDraft()) editPreviousRow(rowsBefore, draft.id);
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            if (slashActive) { setSlashClosed(true); return; }
+            compose.exitDraft();
+          }
+        }}
+        onBlur={() => {
+          if (useCompose.getState().draft?.id === draft.id) {
+            useCompose.getState().exitDraft();
+          }
+        }}
+      />
+      {draft.type === "text" || draft.type === "todo" ? links.element : null}
+    </>
+  );
 
   return (
     <>
-      <div className={`row draft type-${draft.type}`} data-row-key={draft.id} style={indentStyle(draft.depth)}>
-        <DraftGlyph type={draft.type} />
-        <textarea
-          ref={field}
-          className="text-item-field"
-          value={draft.text}
-          rows={1}
-          placeholder={PLACEHOLDERS[draft.type]}
-          enterKeyHint={draft.type === "text" ? "enter" : "next"}
-          onSelect={(event) => { links.onSelect(event.currentTarget); setTextCaret(event.currentTarget.selectionStart); }}
-          onChange={(event) => {
-            links.onChange(event.target);
-            setTextCaret(event.target.selectionStart);
-            if (!event.target.value.trim()) setSlashClosed(false);
-            setSlashIndex(0);
-            useCompose.getState().setDraftText(event.target.value);
-          }}
-          onPaste={(event) => {
-            const text = event.clipboardData.getData("text/plain");
-            if ((draft.type === "text" || (draft.type === "todo" && !draft.prefix)) && draft.text === "" && /[\r\n]/.test(text)) {
-              event.preventDefault();
-              useCompose.getState().pasteDraft(text);
-            }
-          }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if ((draft.type === "text" || draft.type === "todo") && links.onKeyDown(event)) return;
-            const compose = useCompose.getState();
-            if (event.key === "Tab" && !event.metaKey && !event.ctrlKey && !event.altKey) {
-              event.preventDefault();
-              const shift = draftShift(listRows(), draft.id, event.shiftKey ? "outdent" : "indent");
-              if (shift) compose.moveDraft(shift.placement, shift.depth);
-              return;
-            }
-            if (options.length > 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-              event.preventDefault();
-              setSlashIndex((activeOption + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
-            } else if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              if (options[activeOption]) {
-                choose(options[activeOption]);
-                return;
-              }
-              // The editor stays when Enter keeps the draft open, so only a submit hands focus on.
-              if (compose.enterDraft(event.currentTarget.selectionStart)) keepKeyboardOpen();
-            } else if (event.key === "Backspace" && draft.text === "") {
-              event.preventDefault();
-              const rowsBefore = listRows();
-              if (compose.backspaceDraft()) editPreviousRow(rowsBefore, draft.id);
-             } else if (event.key === "Escape") {
-               event.preventDefault();
-               if (slashActive) { setSlashClosed(true); return; }
-               compose.exitDraft();
-            }
-          }}
-          onBlur={() => {
-            if (useCompose.getState().draft?.id === draft.id) {
-              useCompose.getState().exitDraft();
-            }
-          }}
-        />
-        {draft.type === "text" || draft.type === "todo" ? links.element : null}
+      <div className={className} data-row-key={draft.id} {...stamp(node)} style={indentStyle(draft.depth)}>
+        {before}
+        {line ? <div className="item-main item-line desktop-main">{input}<KeptRowEnd /></div> : input}
+        {after}
       </div>
       <SlashMenu options={options} active={activeOption} depth={draft.depth} choose={choose} />
     </>

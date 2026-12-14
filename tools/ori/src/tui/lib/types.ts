@@ -6,12 +6,12 @@ import {
   type TodoDetailField,
 } from "../../client/types";
 import { isTodoTerminalStatus } from "../../shared/todo";
-import type { PendingDraft } from "../../client/drafts";
 import type {
   CommentAddRow as SharedCommentAddRow,
   CommentsHeadingRow as SharedCommentsHeadingRow,
   CommentsOlderRow as SharedCommentsOlderRow,
   DetailRow as SharedDetailRow,
+  DraftRow as SharedDraftRow,
   ExpansionErrorRow as SharedExpansionErrorRow,
   FilteredRow as SharedFilteredRow,
   GhostRow as SharedGhostRow,
@@ -157,13 +157,8 @@ export type DraftRow = {
   depth: number;
 } & RowDecoration;
 
-/** A submitted creation shown in place until its entry exists (EDT-09); Enter on a failed one retries it. */
-export type PendingRow = {
-  kind: "pending";
-  key: string;
-  draft: PendingDraft;
-  depth: number;
-} & RowDecoration;
+/** A creation draft `ori-view` places among the rows (`compose.rs`): a submitted one is shown in place until its entry exists (EDT-09), and Enter on a failed one retries it; the open one is replaced by its editor's row. */
+export type PendingRow = Omit<SharedDraftRow, "kind"> & { kind: "pending" } & RowDecoration;
 
 /** One line of an opened comment's page below its title: Author, When, About, Tag, or a line of its body (COM-07). */
 export type CommentFieldRow = {

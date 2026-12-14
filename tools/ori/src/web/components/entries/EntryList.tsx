@@ -7,9 +7,8 @@ import { useOriStore } from "../../../client/store";
 import { isGridLayout } from "../../../shared/layout";
 import { store } from "../../lib/api";
 import { useCompose } from "../../lib/compose";
-import { withDrafts, type DraftRow } from "../../../client/drafts";
 import { isDesktop, useDesktop } from "../../lib/desktop";
-import { dragCandidates, pageGroup, screenOf } from "../../../client/view";
+import { dragCandidates, screenOf } from "../../../client/view";
 import type { Node as ScreenNode } from "../../../client/screen-types";
 import { RowGestures, RubberBand } from "../../lib/gestures";
 import { PaneMirror } from "../../lib/pane-mirror";
@@ -18,7 +17,6 @@ import { runRowAction, sheetActions } from "../../lib/actions";
 import { canLinkRow, draggedRowKeys, linkRowsAt, moveEntry, openRowActions, queryOrderDrag } from "../../lib/row-actions";
 import { SelectionToolbar, type ToolbarAction } from "../ui/SelectionToolbar";
 import { isCommentSectionRow, reuseRows, selectionRowFor, type Row, type RowState } from "../../../client/rows";
-import { DraftRowView } from "./DraftRowView";
 import { nodesByKey } from "./ScreenRow";
 import { ScreenRowView } from "./ScreenRows";
 import { ListRowsContext } from "./list";
@@ -90,19 +88,15 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
   const selectionRowKeys = useOriStore((state) => state.selectionRowKeys);
   const pointerAnchor = useRef<SelectionRow | null>(null);
 
-  const draft = useCompose((state) => state.draft);
-  const pending = useCompose((state) => state.pending);
-  const rowsByKey = useRef(new Map<string, Row | DraftRow>());
-  const grouped = pageGroup(rowState, pagePath) !== null;
+  const rowsByKey = useRef(new Map<string, Row>());
   const rows = useMemo(() => {
-    // Drafts go among the entries, never into the Comments section after them.
-    const entryRows = scopedRows.filter((row) => !isCommentSectionRow(row));
-    const commentRows = scopedRows.filter(isCommentSectionRow);
-    const next = reuseRows(rowsByKey.current, [...withDrafts(entryRows, pending, draft, pagePath, grouped, (row) => row), ...commentRows]);
+    const next = reuseRows(rowsByKey.current, scopedRows);
     rowsByKey.current = new Map(next.map((row) => [row.key, row]));
     return next;
-  }, [scopedRows, pending, draft, pagePath, grouped]);
+  }, [scopedRows]);
   const nodes = useMemo(() => nodesByKey(screenOf(scopedRows)), [scopedRows]);
+  // A created entry's row is drawn under the id of the draft it was, so the draft and its entry are one element (ORI-217).
+  const drawnKey = useCallback((row: Row) => nodes.get(row.key)?.id ?? row.key, [nodes]);
   const latestRows = useRef(rows);
   latestRows.current = rows;
   const listRows = useCallback(() => latestRows.current, []);
@@ -211,7 +205,7 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
   const latestEntryRows = useRef(entryRows);
   latestEntryRows.current = entryRows;
   const assigned = useRef({ ids: new Map<string, number>(), next: 0 });
-  const chunks = useMemo(() => chunkRows(entryRows, assigned.current.ids, ROWS_PER_CHUNK, () => assigned.current.next++), [entryRows]);
+  const chunks = useMemo(() => chunkRows(entryRows, drawnKey, assigned.current.ids, ROWS_PER_CHUNK, () => assigned.current.next++), [entryRows, drawnKey]);
   const chunkIds = useMemo(() => chunks.map((chunk) => chunk.id), [chunks]);
   const [filled, setFilled] = useState(NO_CHUNKS);
   const mountedChunks = useMemo(() => new Set([...chunkIds.slice(0, mirror ? undefined : 1), ...filled]), [chunkIds, filled, mirror]);
@@ -221,9 +215,11 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
     center.current = chunk;
     setFilled((state) => new Set([...state, chunk]));
   }, []);
-  const mountRowAt = useCallback((match: (row: Row | DraftRow) => boolean) => {
+  const latestDrawnKey = useRef(drawnKey);
+  latestDrawnKey.current = drawnKey;
+  const mountRowAt = useCallback((match: (row: Row) => boolean) => {
     const row = latestEntryRows.current.find(match);
-    const chunk = row && assigned.current.ids.get(row.key);
+    const chunk = row && assigned.current.ids.get(latestDrawnKey.current(row));
     if (chunk !== undefined) mountChunk(chunk);
   }, [mountChunk]);
   useEffect(() => {
@@ -231,12 +227,12 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
     const timer = setTimeout(() => {
       const path = rowAtViewportY(window.innerHeight / 2)?.dataset.entryPath;
       const row = path === undefined ? undefined : latestEntryRows.current.find((candidate) => "entryPath" in candidate && candidate.entryPath === path);
-      center.current = (row && assigned.current.ids.get(row.key)) ?? center.current;
+      center.current = (row && assigned.current.ids.get(drawnKey(row))) ?? center.current;
       const chunk = nextChunk(mountedChunks, chunkIds, center.current);
       if (chunk !== null) mountChunk(chunk);
     }, 0);
     return () => clearTimeout(timer);
-  }, [mountedChunks, chunkIds, filling, mountChunk]);
+  }, [mountedChunks, chunkIds, filling, mountChunk, drawnKey]);
   useEffect(() => {
     const element = list.current;
     if (!element) return;
@@ -253,10 +249,9 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
     if (!element || mirror) return;
     return attachRowKeys(element.closest<HTMLElement>(".item-page") ?? element, {
       rows: () => latestRows.current,
-      scoped: () => rowsOf(store.getState()),
       mount: (key) => mountRowAt((row) => row.key === key),
     });
-  }, [rowsOf, mountRowAt, mirror]);
+  }, [mountRowAt, mirror]);
 
   const zoom = zoomStack.at(-1);
   const activate = useCallback((event: MouseEvent<HTMLDivElement>, selection: SelectionRow | null) => {
@@ -300,20 +295,20 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
     }
   }, []);
   useEffect(() => {
-    if (!mirror) (window as { __oriScreen?: unknown }).__oriScreen = { screen: screenOf(scopedRows), drawn: rows.filter((row) => row.kind !== "draft" && nodes.has(row.key)).map((row) => row.key) };
+    if (!mirror) (window as { __oriScreen?: unknown }).__oriScreen = { screen: screenOf(scopedRows), drawn: rows.filter((row) => nodes.has(row.key)).map((row) => row.key) };
   }, [rows, nodes, scopedRows, mirror]);
-  const renderRow = (row: Row | DraftRow, mounted: boolean) => {
-    if (row.kind !== "text-item" && row.kind !== "item") return <RowView key={row.key} row={row} node={nodes.get(row.key)} />;
-    const selection = selectionHost ? selectionRowFor(row, zoom) : null;
+  const renderRow = (row: Row, mounted: boolean) => {
+    if (row.kind !== "text-item" && row.kind !== "item" && row.kind !== "draft") return <RowView key={drawnKey(row)} row={row} node={nodes.get(row.key)} />;
+    const selection = selectionHost && row.kind !== "draft" ? selectionRowFor(row, zoom) : null;
     const hosted = selection !== null && selectionHost !== null && sameSelectionHost(selection.host, selectionHost);
     return (
       <EntryRow
-        key={row.key}
+        key={drawnKey(row)}
         row={row}
         mounted={mounted}
         selected={hosted && selectionRowKeys.includes(selection.key)}
         checkbox={!desktop && hosted}
-        cell={grid && isCell(row, editingKey)}
+        cell={grid && row.kind !== "draft" && isCell(row, editingKey)}
         zoom={zoom}
         activate={activate}
         node={nodes.get(row.key)}
@@ -338,9 +333,9 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
   );
 }
 
-/** One entry row in its wrapper. Memoized, so mounting a chunk of rows costs only the new rows. */
+/** One entry row, or the draft it becomes, in its wrapper. Memoized, so mounting a chunk of rows costs only the new rows. */
 const EntryRow = memo(function EntryRow({ row, mounted, selected, checkbox, cell, zoom, activate, node }: {
-  row: Extract<Row, { kind: "text-item" | "item" }>;
+  row: Extract<Row, { kind: "text-item" | "item" | "draft" }>;
   mounted: boolean;
   selected: boolean;
   checkbox: boolean;
@@ -349,17 +344,18 @@ const EntryRow = memo(function EntryRow({ row, mounted, selected, checkbox, cell
   activate: (event: MouseEvent<HTMLDivElement>, selection: SelectionRow | null) => void;
   node: ScreenNode | undefined;
 }) {
-  if (!mounted) return <div className={`row-with-actions row-unmounted${cell ? " grid-cell" : ""}`} data-entry-path={row.entryPath} data-placeholder-key={row.key} />;
-  const selection = selectionRowFor(row, zoom);
+  const entryPath = row.kind === "draft" ? undefined : row.entryPath;
+  if (!mounted) return <div className={`row-with-actions row-unmounted${cell ? " grid-cell" : ""}`} data-entry-path={entryPath} data-placeholder-key={row.key} />;
+  const selection = row.kind === "draft" ? null : selectionRowFor(row, zoom);
   return (
-    <div className={`row-with-actions${selected ? " selected" : ""}${cell ? " grid-cell" : ""}`} data-entry-path={row.entryPath} onClickCapture={(event) => activate(event, selection)}>
+    <div className={`row-with-actions${selected ? " selected" : ""}${cell ? " grid-cell" : ""}`} data-entry-path={entryPath} onClickCapture={(event) => activate(event, selection)}>
       <div className="row-with-actions-main"><RowView row={row} node={node} /></div>
       {checkbox && selection ? (
         <label className="selection-checkbox" data-no-gesture data-no-select>
           <input
             type="checkbox"
             checked={selected}
-            aria-label={`Select ${rowLabel(row)}`}
+            aria-label={`Select ${row.kind === "draft" ? row.text : rowLabel(row)}`}
             onChange={() => store.getState().toggleSelectionRow(selection)}
           />
         </label>
@@ -417,7 +413,6 @@ function SelectionBar({ rows, pickedRows, visibleRows }: { rows: SelectionRow[];
   return <SelectionToolbar count={active.length || keys.length} label="Selection actions" onDone={() => void runRowAction("selection.clear", [], {}, origin)} actions={actions} />;
 }
 
-const RowView = memo(function RowView({ row, node }: { row: Row | DraftRow; node?: ScreenNode }) {
-  if (row.kind === "draft") return <DraftRowView row={row} />;
+const RowView = memo(function RowView({ row, node }: { row: Row; node?: ScreenNode }) {
   return node ? <ScreenRowView row={row} node={node} /> : null;
 });

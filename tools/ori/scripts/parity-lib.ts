@@ -26,7 +26,9 @@ export type Component = {
 /** One step of a story, the same for every client, each of which carries it out with its own input (`runWebSteps`, `desktopScript`, `ParityStories.swift`). A title names a row. */
 export type Step =
   | { hover: string } | { edit: string } | { expand: string } | { fold: string } | { add: string } | { rightClick: string } | { select: string } | { shiftClick: string }
-  | { keys: string[] } | { type: string } | { openComments: true } | { expandLinks: true } | { closeMetadata: true } | { toast: true };
+  | { keys: string[] } | { type: string } | { openComments: true } | { expandLinks: true } | { closeMetadata: true } | { toast: true }
+  /** Writes to API routes ending in this path never answer from here on, so the story ends while they are in flight. */
+  | { hold: string };
 export type Story = {
   id: string;
   title: string;
@@ -80,7 +82,9 @@ export function glyphStates(): Map<string, string> {
 export async function runWebSteps(page: Page, steps: Step[], phone = false): Promise<void> {
   const row = (title: string) => page.locator(".row-with-actions", { hasText: title }).first();
   for (const step of steps) {
-    if ("toast" in step) {
+    if ("hold" in step) {
+      await page.route(`**/api${step.hold}`, () => {});
+    } else if ("toast" in step) {
       await page.route("**/api/**", (route) => route.request().method() === "POST" && !route.request().url().includes("/list") ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "The disk is full" }) }) : route.continue());
       await row("Call the plumber").locator("[data-component~='glyph']").first().click().catch(() => {});
       await page.waitForTimeout(600);

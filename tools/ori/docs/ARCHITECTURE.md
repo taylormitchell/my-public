@@ -367,21 +367,22 @@ only it lists (comments-section rows, the index warning, filtered rows, more
 lines, drawer fields, an opened comment's fields) and Enter editing a text
 item as its own input. The creation commands decide where a new item
 goes (host, anchor, position, indent, and type) and ask the client to start its
-draft there. [`src/client/drafts.ts`](../src/client/drafts.ts) is the creation
-draft's state machine for both clients: what typing, Enter at a caret, Escape or
-leaving, Backspace on empty, and a type change do to a draft, the continuation
-after Enter, and `createDraftEntry`, the one store call a submitted draft makes.
-Its `pendingQueue` creates submitted drafts for both clients, one request at a
-time in submission order, keeps each as a pending row until its entry exists,
-holds later drafts behind a failed one until Retry (or the TUI's Discard), and
-moves a continuation anchored on a pending draft to the created entry (EDT-09).
-Each client passes a `DraftPolicy` for the empty-line exits its profile in
-editing.md decides. The same file decides what Enter does in an existing text
+draft there. `ori-view`'s compose keeps the open draft and the submitted ones
+for both clients (ORI-217): [`src/client/compose.ts`](../src/client/compose.ts)
+sends what typing, Enter at a caret, Escape or leaving, Backspace on empty, and a
+type change do to the open draft, and creates submitted drafts one request at a
+time in submission order through `createDraftEntry` in
+[`src/client/drafts.ts`](../src/client/drafts.ts), the one store call a
+submitted draft makes. A submitted draft is a row of the page until its entry
+exists; a failed one holds later drafts back until Retry (or the TUI's Discard),
+and a continuation anchored on a pending draft follows its entry (EDT-09). Each
+client passes a `DraftPolicy` for the empty-line exits its profile in editing.md
+decides. The same file decides what Enter does in an existing text
 item's editor (`enterTextItem`: the text it keeps and the draft that continues
 it) and after a rename (`renameContinuation`: a same-type draft below, above, or
 as an expanded todo's first child); each client keeps its text widgets, saves,
 conflict and recovery handling, and the TUI its file-line and drawer field
-editors. `withDrafts` places drafts among either client's rows. An empty line's
+editors. A page's rows include its drafts, placed by `ori-view`. An empty line's
 slash menu lists the registry's commands that have a slash label, while what
 choosing one does to the open editor stays with the client. The TUI keeps
 Rename on file lines, drawer fields, and an opened comment's fields, which only
@@ -556,7 +557,7 @@ chose and receives rows that name their items by where the client holds them;
 identity for `reuseRows`. The web passes whether a todo shows its properties
 row, and the result is the one list that both rendering and drag targeting
 read. The client store keeps fetching and caching; only the rules moved.
-`withDrafts` in `src/client/drafts.ts` places drafts among those rows. [`src/web/lib/gestures.ts`](../src/web/lib/gestures.ts) owns
+Those rows include the page's drafts (`compose.rs`). [`src/web/lib/gestures.ts`](../src/web/lib/gestures.ts) owns
 press-and-hold and drag on that list, and
 `ori-view`'s `resolveDrop` (through `src/client/view.ts`) resolves a drop to a listing
 and position. [`src/web/lib/compose.ts`](../src/web/lib/compose.ts) holds the

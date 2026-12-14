@@ -744,7 +744,7 @@ function activatesInPlace(row: SelectableRow | null): boolean {
     case "comment-field":
       return row.field === "body" || Boolean(row.aboutPath);
     case "pending":
-      return row.draft.status === "failed";
+      return row.state === "failed";
     default:
       return false;
   }
@@ -1738,7 +1738,7 @@ function rowTitle(row: SelectableRow): string {
   if (row.kind === "detail-field") return `${row.field}: ${row.value}`;
   if (row.kind === "todo-metadata") return `${row.field}: ${row.value}`;
   if (row.kind === "draft") return row.value || `new ${row.itemType}`;
-  if (row.kind === "pending") return row.draft.text;
+  if (row.kind === "pending") return row.text;
   if (row.kind === "file-lines-more") return `${row.count} more lines`;
   return row.text;
 }

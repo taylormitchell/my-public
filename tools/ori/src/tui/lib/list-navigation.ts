@@ -186,7 +186,7 @@ export function rowSearchText(row: OriRow, iconTheme: IconTheme = "unicode"): st
     case "draft":
       return `${row.fieldLabel ? `${row.fieldLabel}: ` : ""}${row.value}`;
     case "pending":
-      return row.draft.text;
+      return row.text;
     case "content":
     case "text-item": {
       const text = row.kind === "text-item"

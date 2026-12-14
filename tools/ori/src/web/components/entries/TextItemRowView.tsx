@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { enterTextItem, slashOptions, slashQuery, typedShortcut, type SlashOption } from "../../../client/drafts";
 import { store } from "../../lib/api";
 import { useCompose } from "../../lib/compose";
+import { cancelEdit, commitEdit, editFailed, editSaved, startEdit } from "../../../client/compose";
 import { keepKeyboardOpen } from "../../lib/keyboard";
 import { type TextItemRow } from "../../../client/rows";
 import { autosize, editPreviousRow, indentStyle, useListRows } from "./list";
@@ -13,16 +14,15 @@ import { useInlineLinkPicker } from "./InlineLinkPicker";
 export function TextItemRowView({ row }: { row: TextItemRow }) {
   const editing = useCompose((state) => (state.editing?.key === row.key ? state.editing : null));
   if (!editing) return null;
-  return <TextItemEditor row={row} caret={editing.caret} initialText={editing.recoveredText ?? editing.baseText ?? row.rawText} baseText={editing.baseText ?? row.rawText} baseVersion={editing.baseVersion} recovered={editing.recoveredText !== undefined} />;
+  return <TextItemEditor row={row} caret={editing.caret} initialText={editing.recoveredText ?? editing.baseText ?? row.rawText} baseText={editing.baseText ?? row.rawText} baseVersion={editing.baseVersion} recovered={editing.recoveredText !== undefined} failed={editing.error} />;
 }
 
-function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recovered }: { row: TextItemRow; caret: number; initialText: string; baseText: string; baseVersion?: string; recovered: boolean }) {
+function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recovered, failed }: { row: TextItemRow; caret: number; initialText: string; baseText: string; baseVersion?: string; recovered: boolean; failed?: string }) {
   const [value, setValue] = useState(initialText);
   const [base, setBase] = useState(() => ({ text: baseText, version: baseVersion ?? null }));
   const [recovery, setRecovery] = useState(() => recovered ? null : readRecovery(`text-item:${row.entryPath}`));
   const stagedSlashType = useRef(readRecovery(`text-item:${row.entryPath}`)?.stagedType ?? null);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(failed ?? null);
   const field = useRef<HTMLTextAreaElement>(null);
   const hadRecovery = useRef(!!recovery);
   const committed = useRef<Promise<boolean> | null>(null);
@@ -39,7 +39,11 @@ function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recove
   useEffect(() => {
     const owner = `text-item-editor:${row.key}`;
     store.getState().protectInteraction(owner, [row.key]);
-    return () => store.getState().releaseInteraction(owner);
+    startEdit({ page: store.getState().currentPath, key: row.key, path: row.entryPath, text: base.text, textItem: true });
+    return () => {
+      store.getState().releaseInteraction(owner);
+      cancelEdit(row.key);
+    };
   }, [row.key]);
 
   const chooseType = (option: SlashOption) => {
@@ -116,24 +120,29 @@ function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recove
     hadRecovery.current = !!recovery;
   }, [recovery]);
 
+  /** Leaves the editor with `text`: the row shows it at once while it saves (ORI-217), and the editor opens again with the error when the save fails. */
   const commit = async (text: string, replace = false, version = base.version): Promise<boolean> => {
     if (recovery) return false;
     if (committed.current) return committed.current;
+    const close = () => useCompose.getState().stopEditing(row.key);
     const pending = (async () => {
-      if (stagedSlashType.current === text) { clearRecovery(`text-item:${row.entryPath}`); return true; }
-      if (text === base.text && !replace) { clearRecovery(`text-item:${row.entryPath}`); return true; }
+      if (stagedSlashType.current === text || (text === base.text && !replace)) { clearRecovery(`text-item:${row.entryPath}`); close(); return true; }
       let expectedHash = version;
       if (replace) {
         const latest = await store.getState().readTextVersion(row.entryPath);
         expectedHash = latest?.contentHash ?? null;
       }
       if (!expectedHash) { setError("The text item version is unavailable. Your draft is kept."); return false; }
-      setSaving(true);
+      commitEdit(row.key, text);
+      close();
       const outcome = await store.getState().saveText({ path: row.entryPath, body: text, expectedHash, kind: "text-item" });
-      if (!outcome.ok) { setError(outcome.message); field.current?.focus(); return false; }
+      if (!outcome.ok) {
+        editFailed(row.key, outcome.message);
+        useCompose.getState().reopen(row.key, { text, baseText: base.text, baseVersion: base.version ?? undefined, error: outcome.message });
+        return false;
+      }
       clearRecovery(`text-item:${row.entryPath}`);
-      const savedContent = await store.getState().readTextVersion(row.entryPath);
-      setBase({ text, version: savedContent?.contentHash ?? store.getState().contentByPath[row.entryPath]?.contentHash ?? expectedHash });
+      editSaved(store.getState().currentPath, row.key);
       return true;
     })();
     committed.current = pending;
@@ -141,11 +150,10 @@ function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recove
       return await pending;
     } finally {
       committed.current = null;
-      setSaving(false);
     }
   };
 
-  const finish = async () => { const ok = await commit(value); if (ok) useCompose.getState().stopEditing(row.key); return ok; };
+  const finish = () => commit(value);
   useEffect(() => registerEditorLeaveGuard(row.key, () => useCompose.getState().editing?.key === row.key ? finish() : Promise.resolve(true)), [value, base, recovery, row.rawText]);
 
   return (
@@ -156,7 +164,7 @@ function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recove
         ref={field}
         className="text-item-field"
         value={value}
-        disabled={saving || !!recovery}
+        disabled={!!recovery}
         rows={1}
         enterKeyHint="enter"
         onChange={(event) => {
@@ -198,7 +206,6 @@ function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recove
             }
             if (!await commit(step.text)) return;
             const { point, type, text, caret } = step.next;
-            useCompose.getState().stopEditing(row.key);
             useCompose.getState().startDraft({ ...point, type, text, caret });
             keepKeyboardOpen();
           } else if (event.key === "Backspace" && value === "") {
@@ -225,8 +232,8 @@ function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recove
         if (text !== base.text) { setError("This text item changed elsewhere. Reload, replace with mine, or copy your text."); return; }
         setBase({ text, version: latest.contentHash });
         setError(null);
-        if (await commit(value, false, latest.contentHash)) useCompose.getState().stopEditing(row.key);
-      }}>Retry</button><button type="button" onPointerDown={(event) => event.preventDefault()} onClick={async () => { const latest = await store.getState().readTextVersion(row.entryPath); if (!latest?.contentHash) return; const text = latest.body?.replace(/\n$/, "") ?? ""; setValue(text); setBase({ text, version: latest.contentHash }); setError(null); clearRecovery(`text-item:${row.entryPath}`); }}>Reload</button><button type="button" onPointerDown={(event) => event.preventDefault()} onClick={async () => { if (await commit(value, true)) useCompose.getState().stopEditing(row.key); }}>Replace with mine</button><button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => void navigator.clipboard.writeText(value)}>Copy my text</button></span> : null}
+        await commit(value, false, latest.contentHash);
+      }}>Retry</button><button type="button" onPointerDown={(event) => event.preventDefault()} onClick={async () => { const latest = await store.getState().readTextVersion(row.entryPath); if (!latest?.contentHash) return; const text = latest.body?.replace(/\n$/, "") ?? ""; setValue(text); setBase({ text, version: latest.contentHash }); setError(null); clearRecovery(`text-item:${row.entryPath}`); }}>Reload</button><button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => void commit(value, true)}>Replace with mine</button><button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => void navigator.clipboard.writeText(value)}>Copy my text</button></span> : null}
       </div>
       <SlashMenu options={options} active={activeOption} depth={row.depth} choose={chooseType} />
     </div>

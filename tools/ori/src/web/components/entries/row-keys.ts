@@ -5,7 +5,6 @@ import { isFlatLayout, isGridLayout } from "../../../shared/layout";
 import { store } from "../../lib/api";
 import { isDesktop } from "../../lib/desktop";
 import { isSwitchingEditors, useCompose } from "../../lib/compose";
-import type { DraftRow } from "../../../client/drafts";
 import { commitEditorsBeforeLeave } from "../../lib/editor-recovery";
 import { fieldAction, fieldRowByKey } from "../../lib/field-rows";
 import { isActionId, isItemCommand, type ActionId, type ClientUi } from "../../../client/actions";
@@ -18,7 +17,6 @@ import { LAYER_COUNTS } from "../../../client/disclosure";
 import { isFieldRow, type FieldBlockRow } from "../../../client/fields";
 import { caretFromPoint } from "./InlineText";
 
-type ListRow = Row | DraftRow;
 type CursorRow = TextItemRow | ItemRow;
 /** A row the cursor stops on that only moves and activates: Show N filtered, Add an item, and the Comments section's heading, Add a comment, and Show N older. */
 type ButtonRow = FilteredRow | GhostRow | CommentSectionRow;
@@ -27,9 +25,7 @@ type Stop = StopRow | HTMLElement;
 type FieldHandler = (field: HTMLElement, stops: Stop[], event: KeyboardEvent) => boolean | void;
 export type RowKeySource = {
   /** Every row on screen, drafts included. */
-  rows(): ListRow[];
-  /** The page's rows without drafts, as gestures and menus see them. */
-  scoped(): Row[];
+  rows(): Row[];
   /** Asks the list to mount the row with this key, if it is still a placeholder. */
   mount(key: string): void;
 };
@@ -94,15 +90,15 @@ function stopKey(stop: Stop): string {
   return stop instanceof HTMLElement ? stop.dataset.rowKey! : stop.key;
 }
 
-function isCursorRow(row: ListRow): row is CursorRow {
+function isCursorRow(row: Row): row is CursorRow {
   return row.kind === "text-item" || row.kind === "item";
 }
 
-function isButtonRow(row: ListRow): row is ButtonRow {
+function isButtonRow(row: Row): row is ButtonRow {
   return row.kind === "filtered" || row.kind === "ghost" || row.kind === "comments-heading" || row.kind === "comment-add" || row.kind === "comments-older";
 }
 
-function isStopRow(row: ListRow): row is StopRow {
+function isStopRow(row: Row): row is StopRow {
   return isCursorRow(row) || isButtonRow(row) || isFieldRow(row);
 }
 
@@ -346,7 +342,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
   const unregisterCursor = registerRowCursor(focusCursor, arrive, (key) => {
     restoring = { known: new Set(cursorRows().map((row) => row.key)), ...(key === undefined ? {} : { key }), until: Date.now() + 3000 };
     if (key !== undefined) tryRestored();
-  }, { rows: () => source.scoped(), cursorKey: () => cursor?.key ?? null });
+  }, { rows: () => source.rows(), cursorKey: () => cursor?.key ?? null });
   arrive();
 
   const unsubscribeSheet = useSheet.subscribe((state, previous) => {
@@ -355,14 +351,14 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
 
   const selectionRows = (): SelectionRow[] => {
     const section = store.getState().zoomStack.at(-1);
-    return selectionRowsOf(source.scoped(), section);
+    return selectionRowsOf(source.rows(), section);
   };
 
   /** The selected rows when `row` is one of them, else just `row`. */
   const targetsOf = (row: CursorRow): Row[] => {
     const state = store.getState();
     if (!state.selectionRowKeys.includes(row.key)) return [row];
-    return actionTargetRows(source.scoped(), state.selectedRows(selectionRows()), row);
+    return actionTargetRows(source.rows(), state.selectedRows(selectionRows()), row);
   };
 
   const move = (to: Stop | undefined) => {
@@ -449,7 +445,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
   const runStructure = async (kind: StructureKey, targets: Row[], editCaret: number | null) => {
     if (!commandFor(kind, targets)) return void runRowAction(STRUCTURE[kind], targets);
     if (editCaret !== null && !await commitEditorsBeforeLeave()) return;
-    const rows = source.scoped();
+    const rows = source.rows();
     const fresh = targets.flatMap((target) => rows.find((candidate) => candidate.key === target.key) ?? []);
     const first = fresh[0];
     if (!first || fresh.length !== targets.length) return;
@@ -591,7 +587,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
 
     if (key === "ContextMenu" || (key === "F10" && event.shiftKey)) {
       claim(event);
-      openRowActions(row, source.scoped());
+      openRowActions(row, source.rows());
     } else if ((key === "ArrowDown" || key === "ArrowUp") && event.shiftKey && !mod && !event.altKey) {
       claim(event);
       extendSelection(row, selectableNeighbor(row, key === "ArrowDown" ? 1 : -1));
@@ -647,7 +643,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
   const toggleOf = (field: HTMLElement) => fieldAction(field, "toggle");
   const isDrawerField = (field: HTMLElement) => field.closest(".page-header") !== null;
 
-  const fieldRow = (field: HTMLElement) => fieldRowByKey(field.dataset.rowKey!, source.scoped());
+  const fieldRow = (field: HTMLElement) => fieldRowByKey(field.dataset.rowKey!, source.rows());
 
   /** Puts the cursor on the stop that takes a cleared field's place: the next one that is not nested in it, else the one before. */
   const leaveField = (target: FieldBlockRow) => {
@@ -735,7 +731,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
     if (key === "ContextMenu" || (key === "F10" && event.shiftKey)) {
       if (!own || !row) return;
       claim(event);
-      openRowActions(row, source.scoped());
+      openRowActions(row, source.rows());
     } else if (typed && !event.shiftKey && (key === "ArrowDown" || key === "ArrowUp")) {
       claim(event);
       move(stops[index + (key === "ArrowDown" ? 1 : -1)]);

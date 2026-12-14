@@ -39,6 +39,9 @@
             - drag-handle (menu)
           - label [type:text]
           - open-control (item.open)
+        - item [placement:draft state:editing type:heading]
+          - label [type:heading]
+          - fold
         - item [path:views/Today/maybe.md placement:placed type:heading] (edit)
           - gutter
             - add-control (create)

@@ -76,7 +76,7 @@ test("edits that collide with outside changes keep the user's text until they ch
   expect((await api.fs.read({ path: local!.path }, options)).content).toBe("Remote\n");
   await page.getByRole("button", { name: "Replace with mine" }).tap();
   await expect(editor(page)).toHaveCount(0);
-  expect((await api.fs.read({ path: local!.path }, options)).content).toBe("Mine\n");
+  await poll(async () => (await api.fs.read({ path: local!.path }, options)).content).toBe("Mine\n");
 
   await textItemRow(page, dir.path, blank!.path).tap();
   await editor(page).pressSequentially("/fol");
@@ -84,7 +84,7 @@ test("edits that collide with outside changes keep the user's text until they ch
   await editor(page).fill("Trip Ideas");
   await api.fs.write({ path: blank!.path, content: " \n" }, options);
   await page.keyboard.press("Escape");
-  const pending = page.locator(".row.draft.pending");
+  const pending = page.locator(".row.draft", { hasText: "Trip Ideas" });
   await expect(pending).toContainText("Trip Ideas");
   await expect(pending.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
   expect(await paths(dir.path)).toEqual([local!.path, blank!.path]);

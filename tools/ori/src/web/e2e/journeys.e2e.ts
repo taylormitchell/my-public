@@ -1973,3 +1973,100 @@ test.describe("layouts", () => {
     await page.getByRole("button", { name: "View as Document" }).click();
   });
 });
+
+test.describe("frames", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });
+
+  /** Each frame's contents rows, recorded on every animation frame in which they changed: a row is its wrapper element, which a draft and the entry it becomes share (ORI-217). */
+  type Shown = { id: number; text: string; glyph: string; top: number; editing: boolean };
+  const record = () => {
+    const ids = new WeakMap<Element, number>();
+    let next = 0;
+    const frames: Shown[][] = [];
+    let last = "";
+    const state = window as unknown as { frames: Shown[][]; recording: boolean };
+    state.frames = frames;
+    state.recording = true;
+    const sample = () => {
+      if (!state.recording) return;
+      const rows = [...document.querySelectorAll(".entry-list .row-with-actions")].map((row) => {
+        if (!ids.has(row)) ids.set(row, next++);
+        const field = row.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input.rename-field");
+        const label = row.querySelector(".item-title, .text-item-text");
+        return { id: ids.get(row)!, text: field?.value ?? label?.textContent?.trim() ?? "", glyph: row.querySelector(".glyph")?.className ?? "", top: Math.round(row.getBoundingClientRect().top), editing: field !== null };
+      });
+      const key = JSON.stringify(rows);
+      if (key !== last) frames.push(rows);
+      last = key;
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  };
+
+  test("a todo keeps one row from its first key to its saved entry, and edited rows show their new text from the frame their editor closes: no row vanishes, changes glyph or moves", async ({ page }) => {
+    const folder = await newFolder("frames", ["Groceries"]);
+    await api.todo.create({ parentPath: folder.path, title: "Call the bank", position: "end" }, options);
+    await api.todo.create({ parentPath: folder.path, title: "Pay rent", position: "end" }, options);
+    await page.goto(addressUrl(folder.path));
+    const bank = page.locator(".row-with-actions", { hasText: "Call the bank" });
+    await expect(bank).toBeVisible();
+    await settled(page);
+    // Slow writes, so the frames between leaving an editor and the reload that shows its save are drawn.
+    for (const write of ["todo/create", "file/create-many", "rename", "fs/write"]) await page.route(`**/api/${write}`, async (route) => { await page.waitForTimeout(300); await route.continue(); });
+    await page.evaluate(record);
+
+    await bank.hover();
+    await bank.locator("[data-component~='add-control']").click();
+    await page.keyboard.type("Buy milk");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await poll(() => texts(folder.path)).toEqual(["Groceries", "Call the bank", "Buy milk", "", "Pay rent"]);
+    await settled(page);
+    await page.locator(".row-with-actions", { hasText: "Buy milk" }).locator(".item-title").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" now");
+    await page.keyboard.press("Escape");
+    await poll(() => texts(folder.path)).toContain("Buy milk now");
+    await settled(page);
+    await page.locator(".row-with-actions", { hasText: "Groceries" }).locator(".text-item-text").click();
+    await expect(editor(page)).toBeFocused();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" list");
+    await page.keyboard.press("Escape");
+    await poll(() => texts(folder.path)).toContain("Groceries list");
+    await settled(page);
+    await page.waitForTimeout(100);
+    const frames = await page.evaluate(() => {
+      const state = window as unknown as { frames: Shown[][]; recording: boolean };
+      state.recording = false;
+      return state.frames;
+    });
+
+    const at = (frame: Shown[], id: number) => frame.find((row) => row.id === id);
+    const ids = [...new Set(frames.flat().map((row) => row.id))];
+    for (const id of ids) {
+      const shown = frames.map((frame) => at(frame, id) !== undefined);
+      const first = shown.indexOf(true);
+      const last = shown.lastIndexOf(true);
+      expect(shown.slice(first, last + 1), `row ${frames[first]!.find((row) => row.id === id)!.text} vanished and came back`).not.toContain(false);
+    }
+    const milk = frames.flat().find((row) => row.text === "Buy milk" && !row.editing)!.id;
+    const since = frames.findIndex((frame) => at(frame, milk)?.text === "Buy milk" && !at(frame, milk)!.editing);
+    const kept = frames.slice(since).map((frame) => at(frame, milk));
+    expect(kept, "the todo's row stays from its submission on").not.toContain(undefined);
+    expect(new Set(kept.map((row) => row!.glyph)).size, "the todo's glyph never changes").toBe(1);
+    expect(new Set(kept.map((row) => row!.top)).size, "the todo's row never moves").toBe(1);
+    /** What a row shows in every frame after its editor's last one. */
+    const afterEditor = (rows: Shown[]) => [...new Set(rows.slice(rows.findLastIndex((row) => row.editing) + 1).map((row) => row.text))];
+    expect(afterEditor(kept.map((row) => row!)), "after its editor closes the todo shows only its new title").toEqual(["Buy milk now"]);
+    const groceries = frames.map((frame) => at(frame, frames[0]![0]!.id)!);
+    expect(afterEditor(groceries), "after its editor closes the text shows only its new text").toEqual(["Groceries list"]);
+    for (let index = 1; index < frames.length; index++) {
+      const [before, after] = [frames[index - 1]!, frames[index]!];
+      // Rows move only when one is added or taken away, or retyped, as Enter in an empty todo makes it a text (EDT-06).
+      if (before.map((row) => row.id).join() !== after.map((row) => row.id).join() || after.some((row) => row.glyph !== at(before, row.id)!.glyph)) continue;
+      for (const row of after) expect(row.top, `row ${row.text} jumped in frame ${index}`).toBe(at(before, row.id)!.top);
+    }
+  });
+});

@@ -39,11 +39,13 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 - `draft-escape` (`home`): Add below a todo, then Escape: the empty draft stays as a blank text
 - `draft-enter` (`home`): Add below a todo, type, Enter, type, Escape: two todos, the second from Enter's continuation
 - `draft-enter-enter-escape` (`home`): Add below a todo, type its title, then Enter, Enter, Escape: the todo and one blank line after it (EDT-06)
+- `draft-saving` (`home`): Add below a todo, type, Enter while its create is held: the todo stays in its place as saving, with Enter's continuation open below it (EDT-09, ORI-217)
+- `title-edit-saving` (`home`): Edit a todo's title and leave it while the rename is held: the row shows the new title as saving from the frame the editor closes (EDT-04, ORI-217)
 - `query-enter` (`views/Today`): A Today-like view: edit a result's title, End, Enter, type, Escape: the new todo stays on the page below that result (NEW-04, QRY-14)
 - `query-draft-heading-typing` (`views/Today`): A Today-like view: Add below a text, type `## test`: while drafting, the draft is a heading (NEW-06)
 - `query-draft-heading` (`views/Today`): A Today-like view: Add below a text, type `## test`, Escape: the draft's heading is what is created, an own entry (NEW-06, EDT-04)
 - `query-draft-todo` (`views/Today`): A Today-like view: Add below a text, type a title, Escape: a todo that stays on the page (QRY-13, QRY-14)
-- `query-dd-result` (`views/Today`): A Today-like view: dd on a query result from another folder (Water the plants) cuts that todo itself, to trash with Undo (QRY-07, CLP-08)
+- `query-dd-result` (`views/Today`): A Today-like view: dd on a query result from another folder (Water the plants) takes it off the page by Later and leaves the todo in its folder, with a link on the clipboard (QRY-07, CLP-08, ORI-212)
 - `query-dd-text` (`views/Today`): A Today-like view: dd on the view's own text cuts it (CLP-08)
 - `query-dd-heading` (`views/Today`): A Today-like view: dd on the view's own heading cuts it (CLP-08)
 - `today-remove` (`views/Today`): A Today-like view after Backspace on its first row, an overdue result: Remove (Later) moves the todo past today, so it leaves the page (ORG-04)
@@ -125,6 +127,10 @@ Cells: **yes**, drawn in at least one story; a PA id or a gap link, an exception
 | Item / placement:placed | yes | yes | yes | no variants | out |
 | Item / placement:result | yes | yes | yes | no variants | out |
 | Item / placement:trash | yes | yes | yes | no variants | out |
+| Item / placement:draft | yes | **missing** | **missing** | no variants | out |
+| Item / state:editing | yes | no variants | no variants | no variants | out |
+| Item / state:saving | yes | no variants | no variants | no variants | out |
+| Item / state:failed | unseeded | unseeded | unseeded | unseeded | out |
 | Chip / kind:error | unseeded | unseeded | unseeded | unseeded | out |
 | Chip / kind:reply | unseeded | unseeded | unseeded | unseeded | out |
 | Chip / kind:review | yes | PA-53 | yes | PA-53 | out |

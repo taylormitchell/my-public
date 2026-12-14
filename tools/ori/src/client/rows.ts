@@ -4,6 +4,7 @@ import { isDirectoryItem, type OriDirectory, type OriItem } from "./types";
 import type { DisplayKind } from "../shared/item-display";
 import type { FieldRow, FieldValueRow } from "./fields";
 import type { AgentGlyphState, SessionSignal, TodoDisplayState } from "./todo-state";
+import type { DraftType } from "./drafts";
 
 export type { FieldRow, FieldValueRow };
 
@@ -97,7 +98,10 @@ export type CommentAddRow = { kind: "comment-add"; key: string; directoryPath: s
 export type CommentsOlderRow = { kind: "comments-older"; key: string; directoryPath: string; count: number; depth: number };
 export type CommentSectionRow = CommentsHeadingRow | CommentAddRow | CommentsOlderRow;
 
-export type Row = TextItemRow | ItemRow | FilteredRow | GroupRow | DetailRow | PropertiesRow | FieldRow | FieldValueRow | GhostRow | PreviewRow | DecisionPreviewRow | ShowMoreRow | LoadingRow | ExpansionErrorRow | CommentSectionRow;
+/** A creation draft among the page's rows (`compose.rs`): `editing` while open, `saving` until its entry is listed, or `failed`; its key is the draft's id. */
+export type DraftRow = { kind: "draft"; key: string; directoryPath: string; depth: number; type: DraftType; text: string; headingLevel?: number; state: "editing" | "saving" | "failed"; error?: string; replaces?: string };
+
+export type Row = TextItemRow | ItemRow | FilteredRow | GroupRow | DetailRow | PropertiesRow | FieldRow | FieldValueRow | GhostRow | PreviewRow | DecisionPreviewRow | ShowMoreRow | LoadingRow | ExpansionErrorRow | CommentSectionRow | DraftRow;
 
 const sameValue = (a: unknown, b: unknown): boolean =>
   Object.is(a, b) || (typeof a === "object" && a !== null && typeof b === "object" && b !== null && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([field, value]) => sameValue(value, Reflect.get(b, field))));

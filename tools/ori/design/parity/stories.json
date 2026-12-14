@@ -430,6 +430,59 @@
       ]
     },
     {
+      "id": "draft-saving",
+      "title": "Add below a todo, type, Enter while its create is held: the todo stays in its place as saving, with Enter's continuation open below it (EDT-09, ORI-217)",
+      "page": "home",
+      "steps": [
+        {
+          "hold": "/todo/create"
+        },
+        {
+          "add": "Call the plumber"
+        },
+        {
+          "type": "Buy tape"
+        },
+        {
+          "keys": [
+            "Enter"
+          ]
+        }
+      ],
+      "ios": {
+        "skip": "the iOS harness cannot hold a write yet"
+      }
+    },
+    {
+      "id": "title-edit-saving",
+      "title": "Edit a todo's title and leave it while the rename is held: the row shows the new title as saving from the frame the editor closes (EDT-04, ORI-217)",
+      "page": "home",
+      "steps": [
+        {
+          "hold": "/rename"
+        },
+        {
+          "edit": "Call the plumber"
+        },
+        {
+          "keys": [
+            "End"
+          ]
+        },
+        {
+          "type": " today"
+        },
+        {
+          "keys": [
+            "Escape"
+          ]
+        }
+      ],
+      "ios": {
+        "skip": "the iOS harness cannot hold a write yet"
+      }
+    },
+    {
       "id": "query-enter",
       "title": "A Today-like view: edit a result's title, End, Enter, type, Escape: the new todo stays on the page below that result (NEW-04, QRY-14)",
       "page": "views/Today",

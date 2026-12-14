@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { OriItem } from "../../../client/types";
 import { store } from "../../lib/api";
 import { useCompose } from "../../lib/compose";
+import { cancelEdit, commitEdit, editFailed, editSaved, startEdit } from "../../../client/compose";
 import { NAME_REQUIRED, renameContinuation, type InsertionPoint, type Placement } from "../../../client/drafts";
 import { openPath } from "../../lib/location";
 import { renameValue } from "../../lib/item";
@@ -26,11 +27,11 @@ export function RenameField({
   point?: InsertionPoint | null;
   firstChild?: Placement;
 }) {
-  const [value, setValue] = useState(() => renameValue(item));
+  const [reopened] = useState(() => { const editing = useCompose.getState().editing; return editing?.key === editKey ? editing : null; });
+  const [value, setValue] = useState(() => reopened?.recoveredText ?? renameValue(item));
   const [base] = useState(() => renameValue(item));
-  const [recovery, setRecovery] = useState(() => readRecovery(`rename:${path}`));
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [recovery, setRecovery] = useState(() => reopened?.recoveredText === undefined ? readRecovery(`rename:${path}`) : null);
+  const [error, setError] = useState<string | null>(reopened?.error ?? null);
   const field = useRef<HTMLInputElement>(null);
   const done = useRef(false);
   const ongoing = useRef<Promise<boolean> | null>(null);
@@ -59,16 +60,22 @@ export function RenameField({
     if (ongoing.current) return ongoing.current;
     if (done.current || recovery) return false;
     if (save && !value.trim()) { setError(NAME_REQUIRED); field.current?.focus(); return false; }
+    // The row shows the new name from the frame the editor closes while it saves (ORI-217); a failed save opens the editor again with the error.
     const saving = (async () => {
       let savedPath = path;
-      if (save && value !== base) {
-        setSaving(true);
+      done.current = true;
+      if (save && commitEdit(editKey, value)) {
+        useCompose.getState().stopEditing(editKey);
         const result = await store.getState().renameItem(path, value);
-        setSaving(false);
-        if (!result) { setError(store.getState().error ?? "Rename failed."); field.current?.focus(); return false; }
+        if (!result) {
+          const error = store.getState().error ?? "Rename failed.";
+          editFailed(editKey, error);
+          useCompose.getState().reopen(editKey, { text: value, error });
+          return false;
+        }
+        editSaved(store.getState().currentPath, editKey);
         savedPath = result.path;
       }
-      done.current = true;
       clearRecovery(`rename:${path}`);
       useCompose.getState().stopEditing(editKey);
       if (next) {
@@ -91,7 +98,11 @@ export function RenameField({
   useEffect(() => registerEditorLeaveGuard(editKey, () => useCompose.getState().editing?.key === editKey ? finish(true) : Promise.resolve(true)), [value, recovery]);
   useEffect(() => {
     store.getState().protectInteraction(editKey, [editKey]);
-    return () => store.getState().releaseInteraction(editKey);
+    startEdit({ page: store.getState().currentPath, key: editKey, path, text: base, textItem: false });
+    return () => {
+      store.getState().releaseInteraction(editKey);
+      cancelEdit(editKey);
+    };
   }, [editKey]);
 
   return (
@@ -101,7 +112,7 @@ export function RenameField({
       ref={field}
       className={className}
       value={value}
-      disabled={saving || !!recovery}
+      disabled={!!recovery}
       enterKeyHint="next"
       onSelect={(event) => { if (titled) links.onSelect(event.currentTarget); }}
       onChange={(event) => {

@@ -23,6 +23,7 @@ import { RenameField } from "./RenameField";
 import { Parts, ScreenRow, stamp } from "./ScreenRow";
 import { draftInsertion } from "../../lib/row-actions";
 import { ContentRowView } from "./ContentRowView";
+import { DraftRowView } from "./DraftRowView";
 import { canOpenRow } from "../../lib/item";
 import { indentStyle } from "./list";
 import { useAction } from "./useAction";
@@ -36,6 +37,7 @@ export function ScreenRowView({ row, node }: { row: Row; node: Node }) {
   const grid = useOriStore((state) => isGridLayout(state.layout));
   switch (node.component ?? node.part) {
     case "item":
+      if (row.kind === "draft") return <DraftRowView row={row} node={node} />;
       if (row.kind === "text-item") return <ScreenRow row={row} node={node} />;
       if (row.kind !== "item") return null;
       if (partOf(node, "content")) return <ContentRowView row={row} node={node} />;

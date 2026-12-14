@@ -104,9 +104,17 @@
           "values": [
             "placed",
             "result",
-            "trash"
+            "trash",
+            "draft"
           ],
           "skin": "data-placement"
+        },
+        "state": {
+          "values": [
+            "editing",
+            "saving",
+            "failed"
+          ]
         }
       },
       "clients": {

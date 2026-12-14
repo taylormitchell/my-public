@@ -5,7 +5,7 @@ import { headingLinkTarget, heldLinkTargets, planDropInto, type DroppedRow } fro
 import { parseDirectoryText } from "../../shared/directory";
 import { store } from "./api";
 import { useCompose } from "./compose";
-import type { DraftRow, DraftType, InsertionPoint, Placement } from "../../client/drafts";
+import type { DraftType, InsertionPoint, Placement } from "../../client/drafts";
 import type { FlatDrag, FlatInto } from "./gestures";
 import { keepKeyboardOpen } from "./keyboard";
 import { isContainer, isEntryRow, isQueryResultRow, selectionRowFor, selectionRowsOf, type EntryRow, type ItemRow, type PlacedRow, type Row } from "../../client/rows";
@@ -117,7 +117,7 @@ export function addInsideDraft(directoryPath: string, depth: number): void {
 }
 
 /** Where Tab or Shift+Tab takes the active draft: into the container above it, or out beside its parent. */
-export function draftShift(rows: Array<Row | DraftRow>, draftKey: string, direction: "indent" | "outdent"): { placement: Placement; depth: number } | null {
+export function draftShift(rows: Row[], draftKey: string, direction: "indent" | "outdent"): { placement: Placement; depth: number } | null {
   const index = rows.findIndex((row) => row.key === draftKey);
   const draft = rows[index];
   if (!draft) return null;

@@ -46,7 +46,8 @@ function ListedPage({ path, item }: { path: string; item: OriItem }) {
     pageScreen({ ...state, todoProperties: isDesktop() }, path, { client: { platform: "web", input: isDesktop() ? "pointer" : "touch" }, ui: { metadataFlipped: Boolean(state.collapsedMetadata?.[path]) } }, { scoped: true, crossedSymlink: away })
   ), [path, away]);
   const rowState = useRowState();
-  const scopedRows = useMemo(() => rowsOf(rowState), [rowsOf, rowState]);
+  const frame = useCompose((state) => state.frame);
+  const scopedRows = useMemo(() => rowsOf(rowState), [rowsOf, rowState, frame]);
   const page = screenOf(scopedRows);
   const section = zoomStack.at(-1) ?? null;
   const queryError = useOriStore((state) => state.queryErrorsByPath[path]);

@@ -93,29 +93,18 @@ import {
   splitTextAtCaret,
 } from "../client/text-item-text";
 import {
-  backspaceDraft,
-  enterDraft,
   enterTextItem,
-  exitDraft,
-  newDraft,
-  newDraftId,
-  discardAnchor,
   NAME_REQUIRED,
-  pendingQueue,
   renameContinuation,
-  retypeDraft,
-  settleAnchor,
   slashOptions,
-  typeDraft,
-  withDrafts,
   type Draft,
   type DraftPolicy,
   type DraftStep,
   type InsertionPoint,
-  type PendingDraft,
   type RenameTarget,
 } from "../client/drafts";
-import { defaultDraftType, draftRule, pageGroup, renameTarget, type MovePlanRow } from "../client/view";
+import * as composer from "../client/compose";
+import { defaultDraftType, draftRule, renameTarget, type MovePlanRow } from "../client/view";
 import {
   directoryTextItemDraftValue,
 } from "./lib/directory-text-item-text";
@@ -168,6 +157,7 @@ import {
   physicalEntryPath,
   showsContentLines,
   type DraftRow,
+  type PendingRow,
   type ItemRow,
   type OpenedItemRow,
   type OpenCodeSessionTarget,
@@ -577,21 +567,22 @@ function OriSurface({
   };
   const [draft, setDraftState] = useState<DraftState | null>(null);
   const draftRef = useRef<DraftState | null>(null);
-  const settleCreation = useRef<(draft: Draft, path: string) => void>(() => {});
-  const creations = useMemo(() => pendingQueue({
+  const settleCreation = useRef<(id: string, path: string) => void>(() => {});
+  const creating = useMemo((): composer.Creating => ({
     state: store.getState,
-    onSettled: (draft, path) => settleCreation.current(draft, path),
-    onFailed: (draft) => store.getState().setStatus(draft.error ?? "Creation failed"),
+    created: (id, path) => settleCreation.current(id, path),
+    failed: (error) => store.getState().setStatus(error),
   }), [store]);
-  const pending = useSyncExternalStore(creations.subscribe, creations.drafts);
+  // ori-view places the page's drafts among its rows (`compose.rs`); a compose event builds them again.
+  const composed = useSyncExternalStore(composer.subscribeCompose, composer.composeFrame);
   const [pendingPathSelection, setPendingPathSelection] = useState<string | null>(null);
   const baseRows = useMemo(
     () => buildRows(rowState, terminal.width),
-    [rowState, terminal.width],
+    [rowState, terminal.width, composed],
   );
   const rows = useMemo(
-    () => decorateRowsWithRails(withDraftRow(baseRows, draft, pending, rowState)),
-    [baseRows, draft, pending, rowState],
+    () => decorateRowsWithRails(withDraftRow(baseRows, draft)),
+    [baseRows, draft],
   );
   const navigation = useMemo(() => buildRowNavigation(rows), [rows]);
   const contentPaths = rows.flatMap((row) => row.kind === "item" && showsContentLines(row) ? [row.item.path] : []).join("\n");
@@ -612,7 +603,7 @@ function OriSurface({
   const selectPathNow = (target: string) => {
     const current = store.getState();
     const liveRows = decorateRowsWithRails(
-      withDraftRow(buildRows(current, terminal.width), draftRef.current, creations.drafts(), current),
+      withDraftRow(buildRows(current, terminal.width), draftRef.current),
     );
     if (overlayRef.current?.kind === "trash" || !selectPathInRows(liveRows, target)) {
       setPendingPathSelection(target);
@@ -901,7 +892,7 @@ function OriSurface({
   const makeContext = (): ActionContext => {
     const current = store.getState();
     const currentRows = decorateRowsWithRails(
-      withDraftRow(buildRows(current, terminal.width), draftRef.current, creations.drafts(), current),
+      withDraftRow(buildRows(current, terminal.width), draftRef.current),
     );
     const currentNavigation = buildRowNavigation(currentRows);
     const effectiveSelectedRowKey =
@@ -1188,9 +1179,9 @@ function OriSurface({
         setOverlay({ kind: "todo-input", mode: field === "title" ? "comment-title" : "comment-body", path, query: value, selectedIndex: 0 });
         current.setStatus(`Edit comment ${field}`);
       },
-      retryCreation: (id) => creations.retry(id),
+      retryCreation: (id) => composer.retryCreation(id, creating),
       startDraft: ({ relativeRowKey, ...point }, type, text = "") => {
-        const draft = newDraft(point, type ?? defaultDraftType(store.getState(), point.placement.directoryPath, text), text);
+        const draft = openDraft(point, type ?? defaultDraftType(store.getState(), point.placement.directoryPath, text), text);
         setDraft(newDraftState(draft, relativeRowKey), text.length);
         current.selectRow(draft.id);
         current.setStatus(draft.type === "text" ? "New text item" : `New ${draft.type}`);
@@ -1305,6 +1296,15 @@ function OriSurface({
     };
   };
 
+  /** Opens a creation draft in ori-view's compose, which places it among the page's rows. */
+  const openDraft = (point: InsertionPoint, type: Draft["type"], text = "", extra: { replacesTextItem?: Draft["replacesTextItem"] } = {}): Draft =>
+    composer.startDraft(store.getState().currentPath, { ...point.placement, depth: point.depth, type, text }, draftPolicy(store.getState()), creating, extra).draft;
+
+  /** Brings compose's open draft up to the input's text, which other routes than typing can change. */
+  const syncDraftText = () => {
+    if (composer.composeState().open?.draft.text !== draftValueRef.current) composer.typeDraft(draftValueRef.current);
+  };
+
   /** Shows a creation draft an event changed, with the input's text and caret following it. */
   const showNewDraft = (next: Draft, relativeRowKey: string | undefined, caret: number) => {
     setDraft(newDraftState(next, relativeRowKey), caret);
@@ -1317,7 +1317,8 @@ function OriSurface({
   const changeDraftTypeValue = (type: DraftType, value: string) => {
     if (draft?.kind !== "new") return;
     const text = type === "text" ? value : value.replace(/^#{1,6}\s+/, "");
-    showNewDraft(retypeDraft(draft.draft, type, text), draft.relativeRowKey, text.length);
+    const retyped = composer.retypeDraft(type, text);
+    if (retyped) showNewDraft(retyped, draft.relativeRowKey, text.length);
     store.getState().setStatus(`Draft changed to ${draftTypeLabel(type)}`);
   };
 
@@ -1327,7 +1328,8 @@ function OriSurface({
   const changeDraftHeading = (value = draftValueRef.current) => {
     const heading = draftRule<string>({ event: "turn-into", text: value, heading: true });
     if (draft?.kind === "new") {
-      showNewDraft(retypeDraft(draft.draft, "text", heading), draft.relativeRowKey, heading.length);
+      const retyped = composer.retypeDraft("text", heading);
+      if (retyped) showNewDraft(retyped, draft.relativeRowKey, heading.length);
       store.getState().setStatus("Draft changed to heading");
       return;
     }
@@ -1365,14 +1367,7 @@ function OriSurface({
     const current = draftRef.current;
     if (current?.kind !== "directory-text-item") return;
     const rowKey = current.relativeRowKey ?? directoryEntryRowKey(current.directoryPath, current.editEntryPath);
-    showNewDraft({
-      id: newDraftId(),
-      anchor: { directoryPath: current.directoryPath, relativeTo: current.editEntryPath, position: "above" },
-      depth: current.depth,
-      type,
-      text: "",
-      replacesTextItem: { path: current.editEntryPath, expectedHash: current.baseHash, rowKey },
-    }, rowKey, 0);
+    showNewDraft(openDraft({ placement: { directoryPath: current.directoryPath, relativeTo: current.editEntryPath, position: "above" }, depth: current.depth }, type, "", { replacesTextItem: { path: current.editEntryPath, expectedHash: current.baseHash, rowKey } }), rowKey, 0);
     store.getState().setStatus(
       `Replacing blank text item with ${blankReplacementLabel(type)}; enter a ${
         type === "folder" || type === "file" || type === "md" ? "name" : "title"
@@ -1422,6 +1417,7 @@ function OriSurface({
           : current.kind === "rename"
             ? current.replacedRowKey
             : detailFieldRowKey(current.itemPath, current.field);
+    if (current.kind === "new") composer.dropDraft();
     setDraft(null);
     store.getState().selectRow(rowKey);
     store.getState().setStatus(
@@ -1432,19 +1428,10 @@ function OriSurface({
   };
 
   /** Drops a failed creation's pending row; a replacement leaves its blank text item (EDT-09, NEW-05). */
-  const discardCreation = (failed: PendingDraft) => {
-    const active = draftRef.current;
-    if (active?.kind === "new") {
-      const anchor = discardAnchor(active.draft.anchor, failed);
-      if (anchor !== active.draft.anchor) {
-        draftRef.current = { ...active, draft: { ...active.draft, anchor } };
-        setDraftState((current) => current?.kind === "new" && current.key === active.key ? { ...current, draft: { ...current.draft, anchor } } : current);
-      }
-    }
-    void trackTask(creations.discard(failed.id));
-    const replaced = failed.replacesTextItem;
-    if (store.getState().selectedRowKey === failed.id) store.getState().selectRow(replaced ? replaced.rowKey ?? directoryEntryRowKey(failed.anchor.directoryPath, replaced.path) : null);
-    store.getState().setStatus(replaced ? "Replacement discarded; original text item kept" : "Creation discarded");
+  const discardCreation = (failed: PendingRow) => {
+    void trackTask(composer.discardCreation(failed.key, creating));
+    if (store.getState().selectedRowKey === failed.key) store.getState().selectRow(failed.replaces ? directoryEntryRowKey(failed.directoryPath, failed.replaces) : null);
+    store.getState().setStatus(failed.replaces ? "Replacement discarded; original text item kept" : "Creation discarded");
   };
 
   const overlayOptions =
@@ -1452,7 +1439,7 @@ function OriSurface({
       ? buildCommandOptions(
           overlay.query,
           makeContext(),
-          [...buildDraftTypeOptions(draft, changeDraftType, discardDraft), ...conflictOptions(), ...failedCreationOptions(pending, store.getState().selectedRowKey, discardCreation)],
+          [...buildDraftTypeOptions(draft, changeDraftType, discardDraft), ...conflictOptions(), ...failedCreationOptions(rows, store.getState().selectedRowKey, discardCreation)],
         )
       : overlay?.kind === "jump"
         ? buildJumpOptions(makeContext())
@@ -1472,8 +1459,10 @@ function OriSurface({
                (item) => {
                  const current = draftRef.current;
                  if (overlay.mode !== "symlink" || current?.kind !== "new") return;
-                 const symlink: Draft = { ...current.draft, type: "symlink", text: item.path, replacementChoice: { type: "symlink", targetPath: item.path } };
-                 runDraftStep(current, exitDraft(symlink, draftPolicy(store.getState())));
+                 composer.retypeDraft("symlink", item.path);
+                 composer.chooseDraft({ type: "symlink", targetPath: item.path }, item.path);
+                 const step = composer.exitDraft(draftPolicy(store.getState()), creating);
+                 if (step) runDraftStep(current, step);
                 },
                async (replacement: OriBlankTextItemReplacementInput) => {
                  const item = await store
@@ -1564,17 +1553,18 @@ function OriSurface({
                   }))
                 : [];
   const startSlashSymlink = () => {
-    if (draft?.kind !== "new" || "pending" in draft.draft.anchor) return;
+    const anchor = composer.composeState().open?.draft.anchor;
+    if (draft?.kind !== "new" || !anchor || "pending" in anchor) return;
     requestSearch("");
     setOverlay({
       kind: "item-picker",
       mode: "symlink",
       query: "",
       selectedIndex: 0,
-      parentPath: draft.draft.anchor.directoryPath,
+      parentPath: anchor.directoryPath,
       relativeRowKey: draft.relativeRowKey,
-      relativeTo: draft.draft.anchor.relativeTo,
-      position: draft.draft.anchor.position,
+      relativeTo: anchor.relativeTo,
+      position: anchor.position,
       depth: draft.depth,
     });
     store.getState().setStatus("Pick an item to symlink");
@@ -1652,7 +1642,7 @@ function OriSurface({
       if (draftRef.current) return;
     }
     // Undo and Redo act on the history once the creations before them have their entries (EDT-09).
-    if ((id === "history.undo" || id === "history.redo") && !await creations.idle()) return;
+    if ((id === "history.undo" || id === "history.redo") && !await composer.pendingCreations()) return;
     await dispatchAction(id, makeContext(), surface);
   };
   // An action starts inside its key's event, so the next key sees what it did.
@@ -1729,7 +1719,8 @@ function OriSurface({
 
   const handleEmptyDraftBackspace = () => {
     if (!draft || draftValueRef.current !== "") return;
-    const step = draft.kind === "new" ? backspaceDraft({ ...draft.draft, text: "" }) : null;
+    if (draft.kind === "new") syncDraftText();
+    const step = draft.kind === "new" ? composer.backspaceDraft(creating) : null;
     if (draft.kind === "new" && step?.kind === "edit") {
       showNewDraft(step.draft, draft.relativeRowKey, step.caret);
       return;
@@ -1737,7 +1728,7 @@ function OriSurface({
     const restores = draft.kind === "new" && step?.kind === "close" && step.restore ? draft.draft.replacesTextItem : undefined;
     if (draft.kind === "new" && restores) {
       discardDraft();
-      const location = { directoryPath: draft.draft.anchor.directoryPath, entryPath: restores.path };
+      const location = { directoryPath: parentItemPath(restores.path), entryPath: restores.path };
       runTracked(() => editDirectoryTextItem({ ...location, value: "", rowKey: restores.rowKey ?? directoryEntryRowKey(location.directoryPath, location.entryPath), depth: draft.depth }));
       return;
     }
@@ -1795,10 +1786,10 @@ function OriSurface({
   };
 
   const handleDraftInput = (value: string) => {
-    const typed = draft?.kind === "new" ? typeDraft(draft.draft, value) : null;
-    if (draft?.kind === "new" && typed && typed.type !== draft.draft.type) {
-      showNewDraft(typed, draft.relativeRowKey, typed.text.length);
-      store.getState().setStatus(`Draft changed to ${draftTypeLabel(typed.type)}`);
+    const typed = draft?.kind === "new" ? composer.typeDraft(value) : null;
+    if (draft?.kind === "new" && typed?.retyped) {
+      showNewDraft(typed.draft, draft.relativeRowKey, typed.caret);
+      store.getState().setStatus(`Draft changed to ${draftTypeLabel(typed.draft.type)}`);
       return;
     }
     setDraftValue(value);
@@ -1820,8 +1811,9 @@ function OriSurface({
     if (!multilineTextItems(text)) return;
     event.preventDefault();
     store.getState().setStatus("Pasting text items");
-    const pasted: Draft = { ...draft.draft, type: "text", text, pasteLines: true };
-    runDraftStep(draft, exitDraft(pasted, draftPolicy(store.getState())));
+    composer.pasteDraft(text);
+    const step = composer.exitDraft(draftPolicy(store.getState()), creating);
+    if (step) runDraftStep(draft, step);
   });
 
   const setCommandQuery = (query: string) => {
@@ -2227,26 +2219,15 @@ function OriSurface({
       store.getState().setStatus("Draft cancelled");
       return;
     }
-    const { submit, next } = step;
+    const { next } = step;
     if (next) setDraft(newDraftState(next), step.caret);
     else setDraft(null);
-    store.getState().selectRow(next?.id ?? submit.id);
-    void trackTask(creations.submit(submit));
+    store.getState().selectRow(next?.id ?? step.id);
   };
 
-  // A settled creation moves the continuation that waited on it, and the cursor from its pending row to its entry.
-  settleCreation.current = (submit, path) => {
-    const active = draftRef.current;
-    if (active?.kind === "new") {
-      const anchor = settleAnchor(active.draft.anchor, submit.id, path);
-      if (anchor !== active.draft.anchor) {
-        draftRef.current = { ...active, draft: { ...active.draft, anchor } };
-        setDraftState((current) => current?.kind === "new" && current.key === active.key ? { ...current, draft: { ...current.draft, anchor } } : current);
-      }
-    }
-    if (store.getState().selectedRowKey !== submit.id) return;
-    if (submit.type === "text") store.getState().selectRow(directoryEntryRowKey(submit.anchor.directoryPath, path));
-    else selectPathNow(path);
+  // A created entry takes the cursor from the row of the draft it was.
+  settleCreation.current = (id, path) => {
+    if (store.getState().selectedRowKey === id) selectPathNow(path);
   };
 
   const commitDraft = async (continueCreating: boolean) => {
@@ -2254,12 +2235,12 @@ function OriSurface({
     const activeDraft = draftRef.current;
     if (!activeDraft) return;
     if (activeDraft.kind === "new") {
-      const live = { ...activeDraft.draft, text: draftValueRef.current };
+      syncDraftText();
       const policy = draftPolicy(store.getState());
       const step = continueCreating
-        ? enterDraft(live, draftInputRef.current?.cursorOffset ?? live.text.length, policy)
-        : exitDraft(live, policy);
-      runDraftStep(activeDraft, step);
+        ? composer.enterDraft(draftInputRef.current?.cursorOffset ?? draftValueRef.current.length, policy, creating)
+        : composer.exitDraft(policy, creating);
+      if (step) runDraftStep(activeDraft, step);
       return;
     }
     // The <input> holds the authoritative text. React state can lag it by a
@@ -2297,7 +2278,7 @@ function OriSurface({
         if (continuation && "next" in continuation) {
           const { point, type } = continuation.next;
           if (continuation.reveal) await store.getState().open(point.placement.directoryPath);
-          const next = newDraft(point, type);
+          const next = openDraft(point, type);
           setDraft(newDraftState(next, item.path === currentDraft.path ? currentDraft.replacedRowKey : undefined));
           store.getState().selectRow(next.id);
           return;
@@ -2410,7 +2391,7 @@ function OriSurface({
           store.getState().selectRow(directoryEntryRowKey(currentDraft.directoryPath, currentDraft.editEntryPath));
           return;
         }
-        const next = newDraft(step.next.point, step.next.type, step.next.text);
+        const next = openDraft(step.next.point, step.next.type, step.next.text);
         setDraft(newDraftState(next), step.next.caret);
         store.getState().selectRow(next.id);
       }
@@ -2424,10 +2405,12 @@ function OriSurface({
     draftCommitInFlight.current = true;
     try {
       // A continuation moves once the line it follows has its entry.
-      if ("pending" in draftRef.current.draft.anchor && !await creations.idle()) return;
+      const anchor = () => composer.composeState().open?.draft.anchor;
+      const waits = anchor();
+      if (waits && "pending" in waits && !await composer.pendingCreations()) return;
       const draft = draftRef.current;
-      if (draft?.kind !== "new" || "pending" in draft.draft.anchor) return;
-      const placement = draft.draft.anchor;
+      const placement = anchor();
+      if (draft?.kind !== "new" || !placement || "pending" in placement) return;
       const currentDraft = { key: draft.key, depth: draft.depth, directoryPath: placement.directoryPath, value: draftValueRef.current };
       const target = draftHierarchyMoveTarget(rowsRef.current, currentDraft, direction);
       if (!target) return;
@@ -3600,22 +3583,11 @@ function isContentsSelectionRow(row: OriRow): boolean {
   );
 }
 
-/** Places the open editor's row: a creation draft as the shared rows place it, any other editor in place of the row it edits. */
-function withDraftRow(rows: OriRow[], draft: DraftState | null, pending: PendingDraft[], state: Parameters<typeof pageGroup>[0] & { currentPath: string }): OriRow[] {
-  const creating = draft?.kind === "new" ? draft : null;
-  const pagePath = state.currentPath;
-  if (pending.length || creating) {
-    // A draft or pending row sits inside the expansions that enclose the row it follows.
-    const railScopes = (previous: OriRow | undefined, depth: number) =>
-      previous && "railScopes" in previous ? previous.railScopes?.filter((scope) => scope.depth < depth) : undefined;
-    rows = withDrafts(rows, pending, creating?.draft ?? null, pagePath, pageGroup(state, pagePath) !== null, (row, previous): OriRow =>
-      row.pending
-        ? { kind: "pending", key: row.key, draft: row.draft, depth: row.depth, railScopes: railScopes(previous, row.depth) }
-        : { ...draftRow(creating!), railScopes: railScopes(previous, row.depth) },
-    );
-  }
-  if (!draft || draft.kind === "new") return rows;
+/** Places the open editor's row: a creation draft's editor in place of the row ori-view placed it as, any other editor in place of the row it edits. */
+function withDraftRow(rows: OriRow[], draft: DraftState | null): OriRow[] {
+  if (!draft) return rows;
   const row = draftRow(draft);
+  if (draft.kind === "new") return rows.map((candidate) => candidate.key === draft.key ? { ...row, railScopes: candidate.railScopes } : candidate);
   const replace = (index: number, replacement: DraftRow) =>
     index === -1 ? [...rows, row] : [...rows.slice(0, index), replacement, ...rows.slice(index + 1)];
   if (draft.kind === "rename" || draft.kind === "detail-field") {
@@ -3814,11 +3786,11 @@ function renameValue(item: OriItem): string {
 }
 
 /** Where a rename's continuation goes beside its row (NEW-04); the opened item's has none, so its parent is revealed. */
-function failedCreationOptions(pending: PendingDraft[], selectedRowKey: string | null, discard: (draft: PendingDraft) => void): CommandOption[] {
-  const failed = pending.find((draft) => draft.id === selectedRowKey && draft.status === "failed");
+function failedCreationOptions(rows: OriRow[], selectedRowKey: string | null, discard: (row: PendingRow) => void): CommandOption[] {
+  const failed = rows.find((row): row is PendingRow => row.kind === "pending" && row.key === selectedRowKey && row.state === "failed");
   return failed ? [{
     key: "creation:discard",
-    label: failed.replacesTextItem ? "Discard replacement" : "Discard creation",
+    label: failed.replaces ? "Discard replacement" : "Discard creation",
     description: "Drop this failed creation without saving it",
     run: () => discard(failed),
   }] : [];

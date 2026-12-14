@@ -354,7 +354,7 @@ const pageOf = (nodes: Node[]): Node | undefined => {
 /** The realisation check's verdict: the `page` of what `ori-view`'s tree says (`--screen`) against the `page` the macOS app drew. */
 let realisation = "";
 
-/** The same check for web desktop and phone: what web drew of the page (the header, the contents rows and the Comments section; drafts are web's own) against the tree's nodes for them. */
+/** The same check for web desktop and phone: what web drew of the page (the header, the contents rows, drafts included, and the Comments section) against the tree's nodes for them. */
 let webRealisation = "";
 
 const contentsOf = (nodes: Node[]): Node | undefined => {
