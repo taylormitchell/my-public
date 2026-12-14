@@ -99,13 +99,13 @@ final class OriTyping: ObservableObject {
     static let shared = OriTyping()
 
     enum Choice: String, Identifiable {
-        case item, session
+        case item, linked
         var id: String { rawValue }
     }
 
     enum Pick {
         case item(OriItem)
-        case session(OriSessionSummary)
+        case linked(OriLinkResult)
     }
 
     /// The page whose text item is edited in place.
@@ -143,7 +143,7 @@ private struct LinkChooserModifier: ViewModifier {
         content.sheet(item: Binding(get: { typing.choosing }, set: { if $0 == nil { typing.chosen(nil) } })) { choice in
             switch choice {
             case .item: OriItemChooser(title: "Link to Item") { typing.chosen(.item($0)) }
-            case .session: NavigationStack { SessionChooser { typing.chosen(.session($0)) } }
+            case .linked: NavigationStack { LinkChooser { typing.chosen(.linked($0)) } }
             }
         }
     }

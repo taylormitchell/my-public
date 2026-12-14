@@ -45,7 +45,7 @@ final class RowActionFlows: XCTestCase {
 
     private func dismissMenu() {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.45)).tap()
-        XCTAssertTrue(app.buttons["Message agent…"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Message assignee…"].waitForNonExistence(timeout: 10))
     }
 
     private func glyph(_ title: String) -> XCUIElement {

@@ -36,7 +36,7 @@ struct OriDecision: Decodable {
     var status: Status { Status(rawValue: frontmatter["status"]?.string ?? "") ?? .open }
     var label: String { title?.trimmed ?? name }
     var author: String? { frontmatter["author"]?.string }
-    var asker: String? { authorTitle?.trimmed ?? (author?.hasPrefix("opencode://session/") == true ? "agent" : author) }
+    var asker: String? { authorTitle?.trimmed ?? (author?.contains("://") == true ? "agent" : author) }
     var links: [String] { if case .array(let values)? = frontmatter["links"] { return values.compactMap(\.string) } else { return [] } }
     var questions: [Question] { decision?.questions ?? [] }
 }
@@ -191,7 +191,7 @@ struct DecisionView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("✓ Answered \(DecisionTime.clock(frontmatter["answeredAt"]?.string))" + (delivered != nil ? " · delivered to \(asker) \(DecisionTime.clock(delivered))" : decision.author != nil && frontmatter["deliveryError"]?.string == nil ? " · sending to \(asker)…" : ""))
                 if let error = frontmatter["deliveryError"]?.string { Text("Not delivered: \(error)").foregroundStyle(.red) }
-                if let author = decision.author { Button("Open session") { openLink(author) } }
+                if let author = decision.author { Button("Open author") { openLink(author) } }
             }
             .font(.subheadline).foregroundStyle(.green)
             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
@@ -423,7 +423,7 @@ private struct FlowLinks: View {
     }
 
     static func label(_ link: String) -> String {
-        if link.hasPrefix("opencode://session/") { return "Session" }
+        if !link.hasPrefix("http"), link.contains("://") { return "Link" }
         if let url = URL(string: link), let host = url.host, url.scheme?.hasPrefix("http") == true {
             let last = url.pathComponents.dropFirst().last.map { "/\($0)" } ?? ""
             return host.replacingOccurrences(of: "www.", with: "") + last

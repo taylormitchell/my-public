@@ -60,7 +60,7 @@ impl Form {
         let status = match front["status"].as_str() { Some("answered") => "answered", Some("withdrawn") => "withdrawn", _ => "open" };
         let path = item["path"].as_str().unwrap_or_default();
         let author = string(&front["author"]);
-        let asker = string(&item["authorTitle"]).or_else(|| author.as_ref().map(|author| if author.starts_with("opencode://session/") { "agent".to_owned() } else { author.clone() }));
+        let asker = string(&item["authorTitle"]).or_else(|| author.as_ref().map(|author| if author.contains("://") { "agent".to_owned() } else { author.clone() }));
         Some(Form {
             status,
             title: string(&item["title"]).unwrap_or_else(|| path.rsplit('/').next().unwrap_or_default().to_owned()),
@@ -130,7 +130,7 @@ impl Tab {
 }
 
 fn link_label(link: &str) -> String {
-    if link.starts_with("opencode://session/") { return "Session".into(); }
+    if !link.starts_with("http") && link.contains("://") { return "Link".into(); }
     if let Some(rest) = link.strip_prefix("https://").or_else(|| link.strip_prefix("http://")) {
         let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
         let last = path.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
@@ -262,7 +262,7 @@ fn banner(form: &Form, id: Option<crate::panes::TabId>, t: &Look) -> El {
                 .child(text(said).font(look::BODY).color(t.todo));
             if let Some(error) = &form.error { line = line.child(text(format!("Not delivered: {error}")).font(look::BODY).color(t.danger)); }
             if let (Some(author), Some(id)) = (form.author.clone(), id) {
-                line = line.child(el().grow(1.0)).child(text("Open session").font(look::BODY).color(t.accent).on_press_tx(move |s: &mut State, tx: &mut Tx| { s.act(id, |tab| tab.open_link(&author)); s.follow_commands(tx); }));
+                line = line.child(el().grow(1.0)).child(text("Open author").font(look::BODY).color(t.accent).on_press_tx(move |s: &mut State, tx: &mut Tx| { s.act(id, |tab| tab.open_link(&author)); s.follow_commands(tx); }));
             }
             col().w_full().py(8.0).child(line)
         }

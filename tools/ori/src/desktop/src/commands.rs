@@ -24,7 +24,7 @@ pub const HANDLES: &[&str] = &[
     "item.move-to", "item.move-and-leave-links", "item.symlink-in", "todo.schedule.set", "todo.schedule.clear",
     "item.turn-into-heading", "item.convert-text-to-todo", "item.insert-below", "item.insert-above",
     "todo.description", "todo.next.set", "todo.url.set", "todo.links.set", "todo.review.set", "todo.open-url", "todo.copy-url", "todo.reminder.set", "todo.block",
-    "todo.assign", "todo.start-agent", "item.message-agent", "todo.calendar.block", "todo.calendar.link",
+    "todo.assign", "item.message-assignee", "link.mark-read", "link.open", "todo.calendar.block", "todo.calendar.link",
     "view.zoom-in", "item.fold-section", "view.hidden-toggle", "view.filter", "view.filter-clear", "settings.hidden",
     "view.expand-layer", "view.collapse-layer", "view.expand-all", "view.collapse-all", "view.expand-to-layers.1", "view.expand-to-layers.2", "view.expand-to-layers.3",
     "view.expand-to-layers.4", "view.expand-to-layers.5", "view.expand-to-layers.6", "view.expand-to-layers.7", "view.expand-to-layers.8", "view.expand-to-layers.9",
@@ -35,8 +35,7 @@ pub const HANDLES: &[&str] = &[
     "item.rename-file", "comment.copy-link", "selection.row", "selection.through", "selection.section",
     "nav.todos", "nav.views", "nav.notes", "index.refresh", "workspace.migrate", "item.quick-note",
     "item.create-text", "item.create-heading", "item.create-todo", "item.create-folder", "item.create-file", "item.create-note", "query.create",
-    "directory.item-picker", "opencode.link-session",
-    "todo.session-details", "session.open", "session.open-opencode", "session.copy-link",
+    "directory.item-picker", "directory.link-from",
 ];
 
 /// Commands a key runs without `ori-view` offering them (`run_key`, `outline::tab_keys`, `app::window_keys`), so they are not in `HANDLES`.
@@ -47,7 +46,7 @@ pub const KEY_ONLY: &[&str] = &[
 ];
 
 /// The forms and choosers this window shows (`ActionForm` kinds), which commands that open one need.
-pub const FORMS: &[&str] = &["todo-text", "help", "settings", "assign-agent", "start-agent", "agent-message", "query", "facets", "trash", "comment", "session-details"];
+pub const FORMS: &[&str] = &["todo-text", "help", "settings", "assign-agent", "query", "facets", "trash", "comment"];
 
 /// What a command acts on: the rows' keys in display order (`header:<path>` for the opened item, none for the page), the
 /// window's lines for them, whether they are the selection, and the selection's keys when there is one (`picked`), which
@@ -57,7 +56,7 @@ pub struct Targets { pub keys: Vec<String>, pub uids: Vec<u64>, pub selection: b
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
-pub struct Listed { pub label: String, pub hint: Option<String>, pub available: bool, pub current: bool, pub reason: Option<String>, pub icon: Option<String> }
+pub struct Listed { pub label: String, pub hint: Option<String>, pub available: bool, pub current: bool, pub reason: Option<String>, pub icon: Option<String>, pub plugin: Option<String> }
 
 /// `ori-view`'s answer for some targets: every command's evaluation, and the menu it composes for them.
 #[derive(Clone, Debug, Default)]
@@ -85,6 +84,13 @@ impl Answer {
     /// The available ones of `ids`, as menu rows.
     fn rows(&self, ids: &[&str]) -> Vec<Entry> {
         ids.iter().filter(|id| self.available(id)).map(|id| self.entry(id)).collect()
+    }
+
+    /// The plugin commands that apply, in a stable order.
+    fn plugin_rows(&self) -> Vec<Entry> {
+        let mut ids: Vec<&String> = self.commands.iter().filter(|(_, command)| command.available && command.plugin.is_some()).map(|(id, _)| id).collect();
+        ids.sort();
+        ids.into_iter().map(|id| self.entry(id)).collect()
     }
 
     fn entry(&self, id: &str) -> Entry {
@@ -261,10 +267,10 @@ fn header_menu(tab: &Tab, own: &Answer, page: &Answer) -> Vec<Entry> {
     let (agent, fields) = if todo {
         let dates = groups(vec![own.rows(&["todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.later", "todo.schedule.this-weekend", "todo.schedule.next-week"]), own.rows(&["todo.schedule.set", "todo.schedule.clear"]), own.rows(&["todo.reminder.set", "todo.calendar.block", "todo.calendar.link"])]);
         let schedule = if dates.is_empty() { Vec::new() } else { vec![Entry::Submenu { label: "Schedule".into(), children: dates }] };
-        (own.rows(&["item.message-agent", "opencode.mark-read"]), [schedule, own.rows(&["todo.block", "todo.unblock"])].concat())
+        ([own.rows(&["todo.assign", "item.message-assignee", "link.mark-read", "link.open"]), own.plugin_rows()].concat(), [schedule, own.rows(&["todo.block", "todo.unblock"])].concat())
     } else { (Vec::new(), Vec::new()) };
     let extra = if todo { own.rows(&["item.complete", "todo.status"]) } else { Vec::new() };
-    let shared_rows = if todo { own.rows(&["item.add-inside", "item.copy", "item.cut"]) } else { own.rows(&["item.add-inside", "item.copy", "item.cut", "item.message-agent", "opencode.mark-read"]) };
+    let shared_rows = if todo { own.rows(&["item.add-inside", "item.copy", "item.cut"]) } else { [own.rows(&["item.add-inside", "item.copy", "item.cut", "item.message-assignee", "link.mark-read", "link.open"]), own.plugin_rows()].concat() };
     let item_rows = groups(vec![
         [agent, fields].concat(),
         [page.rows(&["query.expression", "query.edit", "view.sort.add", "view.group.add", "query.order.clear"]), own.rows(&["item.edit"]), extra].concat(),
@@ -514,12 +520,11 @@ impl Tab {
                 let name = match id { "todo.block" => "blocked", "todo.reminder.set" => "reminder", "todo.description" => "description", "todo.next.set" => "next", "todo.url.set" => "url", "todo.links.set" => "links", _ => "review" };
                 self.edit_todo_field(header, first, name);
             }
-            "todo.assign" | "todo.start-agent" => if let Some(path) = paths.first().cloned() {
-                let (caption, placeholder, action) = if id == "todo.assign" { ("Assign agent", "Search sessions", crate::palette::Choice::Assign { path }) } else { ("Start agent", "Filter agents", crate::palette::Choice::StartAgent { path }) };
-                self.effects.push(Effect::Choose(crate::palette::Chooser { caption: caption.into(), placeholder: placeholder.into(), action }));
+            "todo.assign" => if let Some(path) = paths.first().cloned() {
+                self.effects.push(Effect::Choose(crate::palette::Chooser { caption: "Assign".into(), placeholder: "Search".into(), action: crate::palette::Choice::Assign { path } }));
             },
             "todo.calendar.block" | "todo.calendar.link" => if let Some(path) = paths.first().cloned() { self.effects.push(Effect::Calendar { path, block: id == "todo.calendar.block" }) },
-            "item.message-agent" => if let Some(item) = if header { Some(self.header.item.clone()) } else { first.and_then(|i| self.lines[i].row.item().cloned()) } { self.effects.push(Effect::Message(item)) },
+            "item.message-assignee" => if let Some(item) = if header { Some(self.header.item.clone()) } else { first.and_then(|i| self.lines[i].row.item().cloned()) } { self.effects.push(Effect::Message(item)) },
             "item.copy" | "item.copy-links" | "item.copy-rendered" => self.copy_rows(targets, id),
             "item.cut" => self.cut_rows(answer.delete["rows"].clone()),
             "item.paste" | "item.paste-below" | "item.paste-above" | "item.paste-inside" | "item.paste-symlink-below" | "item.paste-symlink-above" | "item.paste-symlink-inside" => self.paste(targets, id),
@@ -556,7 +561,7 @@ impl Tab {
                 self.create_with(id, targets);
             }
             "item.add-to-section" => self.create_with(id, targets),
-            "item.create-text" | "item.create-heading" | "item.create-todo" | "item.create-folder" | "item.create-file" | "item.create-note" | "query.create" | "directory.item-picker" | "opencode.link-session" =>
+            "item.create-text" | "item.create-heading" | "item.create-todo" | "item.create-folder" | "item.create-file" | "item.create-note" | "query.create" | "directory.item-picker" | "directory.link-from" =>
                 self.create_with(id, targets),
             "item.quick-note" => self.quick_note(),
             "item.rename-file" => if let Some(i) = first { let path = self.lines[i].row.path.clone(); self.open(&path); self.focus_title = true; },
@@ -565,9 +570,17 @@ impl Tab {
             "selection.section" => if let Some(i) = first { self.select_section(i) },
             "index.refresh" => self.write("refresh", |worker| worker.client.call("/index/refresh", json!({}))),
             "workspace.migrate" => self.effects.push(Effect::Migrations),
-            "todo.session-details" => self.edit_todo_field(header, first, "assignee"),
-            "comment.copy-link" | "session.open" | "session.open-opencode" | "session.copy-link" => self.run_subject(targets, id),
-            _ => { let _ = answer; }
+            "comment.copy-link" => self.run_subject(targets, id),
+            "link.open" => if let Some(url) = self.linked_item(header, first).and_then(|item| ["link", "assignee"].iter().find_map(|key| item[*key]["details"]["open"].as_str().map(str::to_owned))) { self.effects.push(Effect::OpenUrl(url)) },
+            "link.mark-read" => {
+                let reads: Vec<(String, Value)> = if header { vec![self.header.item.clone()] } else { lines.iter().filter_map(|i| self.lines[*i].row.item().cloned()).collect() }.iter()
+                    .filter_map(|item| ["assignee", "link"].iter().map(|key| &item[*key]["details"]).find(|details| details["unread"].is_object()).map(|details| (details["uri"].as_str().unwrap_or_default().to_owned(), details["unread"]["at"].clone()))).collect();
+                self.write("write", move |worker| {
+                    for (uri, at) in &reads { worker.client.call("/link/mark-read", json!({ "uri": uri, "at": at }))?; }
+                    Ok(json!({}))
+                });
+            }
+            other => if answer.commands.get(other).is_some_and(|command| command.plugin.is_some()) { self.effects.push(Effect::Plugin { command: other.to_owned(), paths }) },
         }
     }
 
@@ -624,6 +637,11 @@ impl Tab {
     }
 
     /// The todo a command on the header or a row acts on.
+    fn linked_item(&self, header: bool, first: Option<usize>) -> Option<Value> {
+        if header { return Some(self.header.item.clone()); }
+        first.and_then(|i| self.lines[i].row.item().cloned())
+    }
+
     fn todo_of(&self, header: bool, first: Option<usize>) -> Option<Value> {
         if header { return (self.header.item["type"] == "todo").then(|| self.header.item.clone()); }
         first.and_then(|i| self.lines[i].row.todo().and(self.lines[i].row.item()).cloned())
@@ -695,4 +713,4 @@ impl Tab {
 }
 
 /// What a command asks of the window, which a tab cannot do itself: the clipboard, the browser, a sheet or a menu.
-pub enum Effect { Comment { path: String, about: Option<String> }, CommentChoices(Vec<(String, String)>), TrashPreview(crate::trash::Preview), DeleteFailed { error: String, ids: Vec<String> }, CloseSheet, SheetError(String), AddFiles(String), Copy(String), OpenUrl(String), Help, Settings, Palette, Choose(crate::palette::Chooser), Status { paths: Vec<String>, current: String }, Schedule { paths: Vec<String>, items: Vec<Value> }, Message(Value), Calendar { path: String, block: bool }, Query { path: String, field: &'static str, item: Value }, Facets(crate::queries::Facets), AddField { names: Vec<String>, row: Option<u64> }, Migrations, MigrationStatus(Result<Value>) }
+pub enum Effect { Comment { path: String, about: Option<String> }, CommentChoices(Vec<(String, String)>), TrashPreview(crate::trash::Preview), DeleteFailed { error: String, ids: Vec<String> }, CloseSheet, SheetError(String), AddFiles(String), Copy(String), OpenUrl(String), Help, Settings, Palette, Choose(crate::palette::Chooser), Status { paths: Vec<String>, current: String }, Schedule { paths: Vec<String>, items: Vec<Value> }, Message(Value), Plugin { command: String, paths: Vec<String> }, Calendar { path: String, block: bool }, Query { path: String, field: &'static str, item: Value }, Facets(crate::queries::Facets), AddField { names: Vec<String>, row: Option<u64> }, Migrations, MigrationStatus(Result<Value>) }

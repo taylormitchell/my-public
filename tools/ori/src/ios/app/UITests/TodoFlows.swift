@@ -1,6 +1,6 @@
 import XCTest
 
-/// Drives the todo page, Details and its editors, Message Agent and comments, writing a screenshot after each step to $MOCKUP_OUT. It uses `ios-test/step3/` (`Step3 todo` with a description, a child and five comments, and `Step3 blocker`) and `areas/dev/try-claude-max`, a todo with an assignee. It never sends a message to an agent.
+/// Drives the todo page, Details and its editors, Message assignee and comments, writing a screenshot after each step to $MOCKUP_OUT. It uses `ios-test/step3/` (`Step3 todo` with a description, a child and five comments, and `Step3 blocker`) and `areas/dev/try-claude-max`, a todo with an assignee. It never sends a message to an agent.
 /// Run: `bun run ios:test TodoFlows` from `tools/ori` (several suites, `--backend rust|both`: docs/IOS.md). Its scratch workspace comes from `src/ios/test/fixture.ts`.
 final class TodoFlows: XCTestCase {
     private let out = ProcessInfo.processInfo.environment["MOCKUP_OUT"] ?? "/tmp/m"
@@ -125,9 +125,9 @@ final class TodoFlows: XCTestCase {
         openDetails()
         clearField("details-blocked")
 
-        tap("Message Agent…")
-        XCTAssertTrue(any("agent-message").waitForExistence(timeout: 20))
-        try shot("11-message-agent")
+        tap("Assign…")
+        XCTAssertTrue(app.navigationBars["Assign"].waitForExistence(timeout: 20))
+        try shot("11-assign")
         tap("Cancel")
         tap("Done")
     }
@@ -173,18 +173,40 @@ final class TodoFlows: XCTestCase {
         tap("Done")
     }
 
-    /// Reads a todo that has an assignee, and opens Message Agent on it without sending.
-    func testAssigneeAndMessageAgent() throws {
+    /// Reads a todo that has an assignee, and opens Message assignee on it without sending.
+    func testAssigneeAndMessageAssignee() throws {
         launch("areas/dev/try-claude-max")
         openDetails()
         let assignee = any("details-assignee")
         XCTAssertTrue(assignee.waitForExistence(timeout: 20), "no assignee row")
         try shot("30-details-assignee")
-        tap("Message Agent…")
+        tap("Message assignee…")
         XCTAssertTrue(any("agent-message").waitForExistence(timeout: 20))
-        try shot("31-message-agent")
-        any("agent-recipient").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        try shot("32-recipient-menu")
+        try shot("31-message-assignee")
+    }
+
+    /// A plugin's command with input opens the generic form (Start agent… on a todo with no assignee), and a linked item's details open as a sheet.
+    func testPluginFormAndLinkDetails() throws {
+        launch()
+        openDetails()
+        tap("Start agent…")
+        XCTAssertTrue(any("plugin-field-prompt").waitForExistence(timeout: 20), "the Start agent form did not open")
+        try shot("50-start-agent-form")
+        tap("Cancel")
+        tap("Done")
+
+        launch("areas/dev")
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND elementType == %d", "Try Claude Max", XCUIElement.ElementType.button.rawValue)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        try shot("51-agent-row")
+        row.press(forDuration: 1.2)
+        tap("More…")
+        try shot("52-more-agent")
+        app.searchFields["Search Commands"].tap()
+        app.typeText("Link details")
+        tap("Link details…")
+        XCTAssertTrue(any("link-details").waitForExistence(timeout: 20), "the link details did not open")
+        try shot("53-link-details")
     }
 
     func testComments() throws {

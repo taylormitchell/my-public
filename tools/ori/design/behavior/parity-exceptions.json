@@ -3,6 +3,8 @@
   "exceptions": [
     { "subject": "surface:keys", "client": "ios", "todo": "tools/ori/todos/ios-parity-gaps-with-the-web-phone-app" },
     { "subject": ["item.reorder-up", "item.reorder-down", "item.indent", "item.outdent", "text.shift-right", "text.shift-left"], "client": "ios", "pa": "PA-07" },
+    { "subject": ["item.message-agent", "session.open", "session.open-opencode", "session.copy-link"], "client": "ios", "todo": "tools/ori/todos/plugin-system/link-provider-plugins-with-delta-prs-as-the-first" },
+    { "subject": ["item.message-agent", "session.open", "session.open-opencode", "session.copy-link", "todo.start-agent", "todo.session-details", "opencode.link-session"], "client": "desktop", "todo": "tools/ori/todos/plugin-system/link-provider-plugins-with-delta-prs-as-the-first" },
     { "subject": ["directory.open-inline-link", "selection.through", "comment.copy-link", "todo.calendar.block", "todo.calendar.link", "todo.assign", "todo.start-agent", "todo.link-session", "todo.session-details", "opencode.mark-read", "opencode.link-session", "workspace.migrate", "settings.hidden", "view.markdown-display", "view.sort.add", "view.group.add"], "client": "ios", "todo": "tools/ori/todos/ios-parity-gaps-with-the-web-phone-app" },
     { "subject": ["component:chip/kind:review", "component:chip/kind:schedule", "component:chip/kind:blocked", "component:chip/kind:url", "component:chip/kind:agent", "component:chip/kind:symlink", "object:symlink.targetPath"], "client": "web-phone", "pa": "PA-53" },
     { "subject": ["component:tab", "component:pane", "component:pane-divider", "component:sidebar-toggle", "component:selection-pill", "component:location"], "client": "web-phone", "pa": "PA-54" },
@@ -20,7 +22,6 @@
     { "subject": ["item.expand-subtree", "item.collapse-subtree"], "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
     { "subject": ["text.shift-right", "text.shift-left"], "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
     { "subject": ["todo.link-session", "todo.clear-assignee", "todo.copy-agent-title", "opencode.mark-read"], "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
-    { "subject": "session.open", "client": "desktop", "surface": "glyph", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web" },
     { "subject": "view.filter-save", "client": "desktop", "todo": "tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web/view-editing-leftovers-shared-disclosure-state-save-view-as-query-sheet-errors" }
   ]
 }

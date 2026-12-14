@@ -215,7 +215,7 @@ enum TodoField: String, CaseIterable, Hashable {
         }
     }
 
-    /// The fields Add Field offers when the todo has no value for them; an agent comes from Message Agent.
+    /// The fields Add Field offers when the todo has no value for them; an agent comes from Assign.
     static let addable: [TodoField] = [.description, .schedule, .reminder, .blocked, .review, .next, .url, .links]
 
     /// What the field holds, or nil when it is not set.
@@ -271,11 +271,11 @@ enum TodoField: String, CaseIterable, Hashable {
     static var settable: [TodoState] { TodoState.settable }
 }
 
-/// The session state's colour in a dot (AGT-02).
+/// A link's state in a dot's colour (AGT-02).
 func sessionColor(_ state: String) -> Color {
     switch state {
-    case "working": .green
-    case "permission", "question", "blocked": .orange
+    case "working", "done": .green
+    case "attention", "question", "permission", "blocked": .orange
     case "failed": .red
     case "watching": .yellow
     default: .blue

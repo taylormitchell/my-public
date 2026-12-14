@@ -9,6 +9,7 @@ struct OriCommandSheet: View {
     @State private var query = ""
     @State private var target: CommandTarget?
     @State private var sheet: PhoneCommands?
+    @State private var unlisted: [CommandEntry] = []
 
     private var runner: CommandRunner { CommandRunner(store: store, nav: nav, presenter: presenter) }
 
@@ -24,6 +25,10 @@ struct OriCommandSheet: View {
                                 ForEach(entries, id: \.key) { entry in row(entry, targets) }
                             }
                         }
+                    }
+                    let found = unlisted.filter { !query.isEmpty && matches($0) }
+                    if !found.isEmpty {
+                        Section { ForEach(found, id: \.key) { entry in row(entry, targets) } }
                     }
                     let last = (sheet.rows + sheet.pinned).filter { $0.destructive == true && matches($0) }
                     if !last.isEmpty {
@@ -43,7 +48,11 @@ struct OriCommandSheet: View {
             }
             .task {
                 target = findTarget()
-                sheet = target.flatMap { runner.commands([$0])?.phone }
+                let answer = target.flatMap { runner.commands([$0]) }
+                sheet = answer?.phone
+                unlisted = (answer?.unlisted ?? []).compactMap { id in
+                    answer?.info(id).flatMap { $0.available ? CommandEntry(id: id, label: $0.label, hint: $0.hint, current: nil, destructive: nil, slot: nil, icon: $0.icon) : nil }
+                }
             }
         }
     }

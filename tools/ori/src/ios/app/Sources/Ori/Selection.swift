@@ -149,7 +149,7 @@ private struct SelectionChrome: ViewModifier {
             runner.run(id, targets) {}
             selection.end()
         } label: {
-            Label((info?.label ?? "").replacingOccurrences(of: "…", with: ""), systemImage: CommandSymbol.name(CommandEntry(id: id, label: info?.label ?? "", hint: nil, current: nil, destructive: nil, slot: nil)))
+            Label((info?.label ?? "").replacingOccurrences(of: "…", with: ""), systemImage: CommandSymbol.name(CommandEntry(id: id, label: info?.label ?? "", hint: nil, current: nil, destructive: nil, slot: nil, icon: info?.icon)))
         }
         .disabled(targets.isEmpty || !(info?.available ?? false))
     }

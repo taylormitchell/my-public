@@ -309,27 +309,30 @@ final class OriStore: ObservableObject {
         } while pollAgain
     }
 
-    /// Asks for live session details every 5 seconds while a shown item names a session, as the web does (ASY-04), and reloads what is shown when a session's state moved. With nothing to ask about it asks nothing.
+    /// Asks for live link details every 5 seconds while a shown item has an assignee or a recognised link, as the web does (ASY-04), and reloads what is shown when a session's state moved. With nothing to ask about it asks nothing.
     func watchLive() async {
         while !Task.isCancelled {
+            await loadPlugins()
             await refreshLive()
             try? await Task.sleep(for: .seconds(5))
         }
     }
 
-    @Published private(set) var liveRevision = 0
+    @Published var liveRevision = 0
+    /// The commands plugins add, by id, once my-pc has answered (`loadPlugins`).
+    var pluginCommands: [String: PluginCommandSpec] = [:]
 
     private func refreshLive() async {
-        var shown: [String: LiveSessions] = [:]
+        var shown: [String: LiveDetails] = [:]
         let data = rowData()
         let hosts = shownPages.flatMap { [$0] + data.expandedPaths($0).values }
         for host in hosts {
             let items = (listings[host].map { [$0.directory] + $0.entries.map(\.resolved) } ?? []) + (queries[host]?.items ?? [])
             for item in items {
-                if let sessions = item.liveSessions { shown[item.path] = sessions }
+                if let details = item.liveDetails { shown[item.path] = details }
             }
         }
-        guard !shown.isEmpty, let items = try? await api.live(Array(shown.keys)), items.contains(where: { $0.liveSessions != shown[$0.path] }) else { return }
+        guard !shown.isEmpty, let items = try? await api.live(Array(shown.keys)), items.contains(where: { $0.liveDetails != shown[$0.path] }) else { return }
         liveRevision += 1
         await refresh()
     }

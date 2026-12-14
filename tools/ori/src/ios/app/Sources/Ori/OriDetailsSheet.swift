@@ -10,11 +10,14 @@ struct OriDetailsSheet: View {
     let path: String
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var presenter: OriPresenter
+    @EnvironmentObject private var nav: OriNav
     @State private var detail: TodoDetail?
     @State private var route: [DetailsRoute] = []
     @State private var pending: [DetailsRoute]
     @State private var failure: String?
     @State private var messaging = false
+    @State private var assigning = false
+    @State private var starting: PluginCommandSpec?
     @State private var linksOpen = false
 
     /// `field` is a field name, or two joined by `/` (`schedule/reminder`) to push both, once the form has loaded.
@@ -48,7 +51,9 @@ struct OriDetailsSheet: View {
         .onChange(of: store.liveRevision) { Task { await load() } }
         .onAppear { store.show(path) }
         .onDisappear { store.hide(path) }
-        .sheet(isPresented: $messaging) { OriMessageAgentSheet(paths: [path]).environmentObject(store) }
+        .sheet(isPresented: $messaging) { OriMessageAssigneeSheet(paths: [path]).environmentObject(store) }
+        .sheet(item: $starting) { command in OriPluginCommandSheet(id: command.id, paths: [path]).environmentObject(store).environmentObject(nav) }
+        .sheet(isPresented: $assigning) { OriAssignSheet(paths: [path]).environmentObject(store) }
     }
 
     private func load() async {
@@ -106,7 +111,11 @@ struct OriDetailsSheet: View {
                     .accessibilityIdentifier("add-field")
                 }
                 if todo.assignee == nil {
-                    Button { messaging = true } label: { Label("Message Agent…", systemImage: "bubble.left.and.text.bubble.right") }
+                    Button { assigning = true } label: { Label("Assign…", systemImage: "person.crop.circle.badge.plus") }
+                        .accessibilityIdentifier("details-assign")
+                    ForEach(store.pluginCommands.values.filter(\.startsFromTodo).sorted { $0.id < $1.id }) { command in
+                        Button { starting = command } label: { Label(command.name, systemImage: "sparkles") }
+                    }
                 }
             }
         }
@@ -200,21 +209,21 @@ struct OriDetailsSheet: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("details-assignee")
             .contextMenu {
-                Button { open(assignee) } label: { Label("Open in OpenCode", systemImage: "arrow.up.forward.app") }
-                Button { messaging = true } label: { Label("Message Agent…", systemImage: "bubble.left.and.text.bubble.right") }
+                Button { open(assignee) } label: { Label("Open", systemImage: "arrow.up.forward.app") }
+                Button { messaging = true } label: { Label("Message assignee…", systemImage: "bubble.left.and.text.bubble.right") }
                 Button { UIPasteboard.general.string = assignee.uri } label: { Label("Copy Link", systemImage: "link") }
                 Button(role: .destructive) { clear(["assignee": .null]) } label: { Label("Clear Assignee", systemImage: "xmark") }
             }
             .swipeActions {
                 Button(role: .destructive) { clear(["assignee": .null]) } label: { Label("Clear", systemImage: "xmark") }
             }
-            Button { messaging = true } label: { Label("Message Agent…", systemImage: "bubble.left.and.text.bubble.right") }
+            Button { messaging = true } label: { Label("Message assignee…", systemImage: "bubble.left.and.text.bubble.right") }
                 .accessibilityIdentifier("details-message-agent")
         }
     }
 
     private func open(_ assignee: OriAssigneeDetail) {
-        if let url = URL(string: assignee.uri) { UIApplication.shared.open(url) }
+        if let url = URL(string: assignee.details?.open ?? assignee.uri) { UIApplication.shared.open(url) }
     }
 
     // MARK: Editors

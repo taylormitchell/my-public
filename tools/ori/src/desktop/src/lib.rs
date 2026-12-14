@@ -24,6 +24,7 @@ pub mod page;
 pub mod palette;
 pub mod panes;
 pub mod placement;
+pub mod plugins;
 pub mod queries;
 pub mod service;
 pub mod schedule;

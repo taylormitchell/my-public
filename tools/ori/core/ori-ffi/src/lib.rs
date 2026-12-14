@@ -699,6 +699,11 @@ impl PageStore {
         self.held().store.rows(&page, parsed(&options)?).map_err(invalid)
     }
 
+    /// What `/plugins/commands` answered: the plugin commands `commands` then offers, and the providers' abilities.
+    pub fn set_plugins(&self, answer: String) -> Result<(), EngineError> {
+        self.held().store.set_plugins(&answer).map_err(invalid)
+    }
+
     /// `OriView.placement` over what the store holds.
     pub fn placement(&self, options: String, request: String) -> Result<String, EngineError> {
         self.held().store.view().placement(&options, &request).map_err(invalid)

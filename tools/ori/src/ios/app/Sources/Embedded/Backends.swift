@@ -102,7 +102,7 @@ final class Backends: ObservableObject {
     }
 }
 
-/// Decides, for each request, which engine answers it: the Rust engine for what the shared route table serves, and my-pc for what needs it. OpenCode and database calls go to my-pc; the engine has no OpenCode, so the items it returns show their sessions as unavailable, and the live details come from my-pc after the page has loaded.
+/// Decides, for each request, which engine answers it: the Rust engine for what the shared route table serves, and my-pc for what needs it. Plugin and link-provider calls, OpenCode's legacy ones and database calls go to my-pc; the engine has no plugins, so the items it returns show their linked things as unavailable, and the live details come from my-pc after the page has loaded.
 struct RoutingTransport: OriTransport {
     let rust: Lazy<RustEngine?>
     let remote: HTTPTransport
@@ -114,8 +114,8 @@ struct RoutingTransport: OriTransport {
         hydration = SessionHydration(remote: HTTPTransport(base: remote.base.absoluteString, timeout: 3))
     }
 
-    /// OpenCode, and databases, which Ori reaches over ssh.
-    private static let remotePrefixes = ["/opencode/", "/database/"]
+    /// Plugins and what they reach (OpenCode, GitHub), and databases, which Ori reaches over ssh.
+    private static let remotePrefixes = ["/opencode/", "/database/", "/plugins/", "/link/search", "/link/send", "/link/mark-read"]
 
     var host: String { "this iPhone" }
 
@@ -124,6 +124,7 @@ struct RoutingTransport: OriTransport {
     }
 
     func call(_ operation: String, body: Data) async throws -> Data {
+        if operation == "/plugins/commands" { return try await hydration.quick(operation, body) }
         if Self.remotePrefixes.contains(where: operation.hasPrefix) { return try await remote.call(operation, body: body) }
         if operation == "/live" { return try await hydration.live(body) }
         guard let data = try await engine().route(operation, body: body) else { throw Self.unserved(operation) }
@@ -140,7 +141,7 @@ struct RoutingTransport: OriTransport {
     }
 }
 
-/// Session details for items whose link or assignee is an OpenCode session. Reads answer at once with what my-pc last said, as the server does with `backgroundLiveDetails`, and ask my-pc in the background; while my-pc cannot be reached, nothing is asked and the sessions stay unavailable.
+/// Link details for items whose link or assignee a plugin on my-pc knows. Reads answer at once with what my-pc last said, as the server does with `backgroundLiveDetails`, and ask my-pc in the background; while my-pc cannot be reached, nothing is asked and the links stay unavailable.
 actor SessionHydration {
     private let remote: HTTPTransport
     private var known: [String: (at: Date, fields: [String: Any])] = [:]
@@ -150,7 +151,7 @@ actor SessionHydration {
     init(remote: HTTPTransport) { self.remote = remote }
 
     func apply(_ data: Data) -> Data {
-        guard data.range(of: Data("\"availability\":\"unavailable\"".utf8)) != nil,
+        guard data.range(of: Data("\"unavailable\":\"unreachable\"".utf8)) != nil,
               let tree = try? JSONSerialization.jsonObject(with: data) else { return data }
         var stale: Set<String> = []
         let patched = patch(tree, &stale)
@@ -175,7 +176,7 @@ actor SessionHydration {
     }
 
     private func hasSession(_ item: [String: Any]) -> Bool {
-        ["link", "assignee"].contains { (item[$0] as? [String: Any])?["session"] is [String: Any] }
+        ["link", "assignee"].contains { (item[$0] as? [String: Any])?["details"] is [String: Any] }
     }
 
     private func ask(_ paths: Set<String>) {
@@ -189,33 +190,38 @@ actor SessionHydration {
         }
     }
 
-    /// `/live` from my-pc, remembering what it says so the next read of the same items answers with it.
-    func live(_ body: Data) async throws -> Data {
+    /// A call to my-pc that gives up quickly and then asks nothing for 30 seconds while my-pc cannot be reached.
+    func quick(_ operation: String, _ body: Data) async throws -> Data {
         guard Date() >= silentUntil else { throw OriError(message: "my-pc is not reachable") }
         do {
-            let data = try await remote.call("/live", body: body)
-            let items = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["items"] as? [[String: Any]] ?? []
-            for item in items {
-                guard let path = item["path"] as? String else { continue }
-                var fields = known[path]?.fields ?? [:]
-                for key in ["link", "assignee"] {
-                    guard let fresh = item[key] as? [String: Any] else { continue }
-                    if var held = fields[key] as? [String: Any], let session = fresh["session"] {
-                        held["session"] = session
-                        fields[key] = held
-                    } else {
-                        fields[key] = fresh
-                    }
-                }
-                known[path] = (Date(), fields)
-            }
-            return data
+            return try await remote.call(operation, body: body)
         } catch let error as OriError where error.status != nil {
             throw error
         } catch {
             silentUntil = Date().addingTimeInterval(30)
             throw error
         }
+    }
+
+    /// `/live` from my-pc, remembering what it says so the next read of the same items answers with it.
+    func live(_ body: Data) async throws -> Data {
+        let data = try await quick("/live", body)
+        let items = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["items"] as? [[String: Any]] ?? []
+        for item in items {
+            guard let path = item["path"] as? String else { continue }
+            var fields = known[path]?.fields ?? [:]
+            for key in ["link", "assignee"] {
+                guard let fresh = item[key] as? [String: Any] else { continue }
+                if var held = fields[key] as? [String: Any], let details = fresh["details"] {
+                    held["details"] = details
+                    fields[key] = held
+                } else {
+                    fields[key] = fresh
+                }
+            }
+            known[path] = (Date(), fields)
+        }
+        return data
     }
 
     private func fetch(_ path: String) async {

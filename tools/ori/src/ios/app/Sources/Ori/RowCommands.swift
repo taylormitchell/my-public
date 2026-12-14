@@ -14,6 +14,7 @@ struct CommandEntry: Decodable {
     let current: Bool?
     let destructive: Bool?
     let slot: String?
+    let icon: String?
 
     var key: String { id ?? "~\(label)" }
 }
@@ -40,6 +41,7 @@ struct CommandInfo: Decodable {
     let available: Bool
     let reason: String?
     let destructive: Bool?
+    let icon: String?
 }
 
 /// What Remove does to the targets (ORG-04): the rows `/view/remove` takes, and whether it does anything but delete.
@@ -74,6 +76,8 @@ struct RowCommands: Decodable {
     /// What Delete and Cut do: Remove's plan, except that a link placed here loses only the link.
     let delete: RemovePlan?
     let move: [MoveRow]?
+    /// Commands the sheets do not list, which a search of More… still finds.
+    let unlisted: [String]?
 
     func info(_ id: String) -> CommandInfo? { commands.first { $0.id == id } }
     func isAvailable(_ id: String) -> Bool { info(id)?.available ?? false }
@@ -161,7 +165,7 @@ struct CommandRunner {
     private var client: [String: Any] {
         var record: [String: Any] = [
             "platform": "ios", "input": "touch", "picksRows": true, "opensSessions": "app",
-            "forms": ["schedule", "reminder", "blocked", "comment", "agent-message", "move", "status", "query", "facets", "settings", "help", "trash"],
+            "forms": ["schedule", "reminder", "blocked", "comment", "move", "status", "query", "facets", "settings", "help", "trash"],
             "handles": Array(handlers.keys),
             "clipboard": OriClipboard.shared.entries,
         ]
@@ -186,7 +190,16 @@ struct CommandRunner {
             "todo.reminder.set": { targets, _ in presenter.sheet = .details(path: targets[0].item.path, field: "reminder") },
             "todo.block": { targets, _ in presenter.sheet = .details(path: targets[0].item.path, field: "blocked") },
             "comment.add": { targets, _ in presenter.sheet = .addComment(path: targets[0].item.path) },
-            "item.message-agent": { targets, _ in presenter.sheet = .messageAgent(paths: targets.map(\.item.path)) },
+            "item.message-assignee": { targets, _ in presenter.sheet = .messageAssignee(paths: targets.map(\.item.path)) },
+            "todo.assign": { targets, _ in presenter.sheet = .assign(paths: targets.map(\.item.path)) },
+            "link.details": { targets, _ in presenter.sheet = .linkDetails(paths: targets.map(\.item.path)) },
+            "link.open": { targets, finish in open(targets[0].item.openAddress, finish) },
+            "link.mark-read": { targets, finish in markRead(targets, finish) },
+            "directory.link-from": { targets, _ in
+                let page = targets[0].hostPath
+                OriComposer.shared.start(.text, in: DraftPlacement(page: page), store: store)
+                OriComposer.shared.link(.linked)
+            },
             "item.move-to": { targets, _ in
                 let rows = commands(targets)?.move
                 presenter.sheet = .move(paths: rows?.compactMap { $0.move ?? $0.link } ?? targets.map(\.entryPath), rows: rows?.contains { $0.move == nil } == true ? rows : nil)
@@ -273,9 +286,6 @@ struct CommandRunner {
             "todo.unblock": { targets, finish in setTodo(targets, ["blocked": .null], failure: "Could not unblock", finish) },
             "todo.open-url": { targets, finish in open(targets[0].item.url, finish) },
             "todo.copy-url": { targets, finish in copy(targets[0].item.url, "URL", finish) },
-            "session.open": { targets, finish in open(targets[0].item.sessionURI, finish) },
-            "session.open-opencode": { targets, finish in open(targets[0].item.sessionURI, finish) },
-            "session.copy-link": { targets, finish in copy(targets[0].item.sessionURI, "link", finish) },
             "todo.copy-agent-title": { targets, finish in copy(targets[0].item.assignee?.title, "agent title", finish) },
             "todo.clear-assignee": { targets, finish in setTodo(targets, ["assignee": .null], failure: "Could not clear the assignee", finish) },
             "query.add": { targets, _ in QueryEditing.shared.begin(targets[0].item.path, current: nil) },
@@ -293,7 +303,19 @@ struct CommandRunner {
     /// Runs a command that needs no further input; Select and Rename are the row's own (`RowActions`).
     func run(_ id: String, _ targets: [CommandTarget], then finish: @escaping () -> Void = {}) {
         guard !targets.isEmpty else { return }
-        handlers[id]?(targets, finish)
+        if let handler = handlers[id] {
+            handler(targets, finish)
+        } else if let command = store.pluginCommands[id] {
+            runPlugin(command, targets.map(\.item.path), finish)
+        }
+    }
+
+    /// Mark read: each item's unread update, as its provider keeps it, is seen.
+    private func markRead(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {
+        let unread = targets.compactMap { [$0.item.assignee?.details, $0.item.linkDetails].compactMap { $0 }.first { $0.unread != nil } }
+        call("Could not mark read", finish) {
+            for details in unread { if let at = details.unread?.at { try await store.api.markLinkRead(details.uri, at: at) } }
+        }
     }
 
     func setStatus(_ status: TodoState, _ targets: [CommandTarget], then finish: @escaping () -> Void = {}) {
@@ -450,7 +472,6 @@ enum CommandSymbol {
         case "item.complete": entry.label == "Reopen" ? "arrow.uturn.backward.square" : "checkmark.square"
         case "todo.status": "square.righthalf.filled"
         case "comment.add": "text.bubble"
-        case "item.message-agent": "bubble.left.and.text.bubble.right"
         case "selection.row": "checkmark.circle"
         case "item.edit", "item.rename-file": "pencil.line"
         case "item.copy": "doc.on.doc"
@@ -478,13 +499,31 @@ enum CommandSymbol {
         case "item.turn-into-heading": "number"
         case "selection.section": "checkmark.circle"
         case "todo.unblock": "checkmark.circle.badge.xmark"
-        case "todo.open-url", "session.open", "session.open-opencode": "arrow.up.forward.app"
-        case "todo.copy-url", "session.copy-link": "link"
+        case "todo.open-url", "link.open": "arrow.up.forward.app"
+        case "todo.copy-url": "link"
+        case "item.message-assignee": "bubble.left.and.text.bubble.right"
+        case "link.mark-read": "envelope.open"
+        case "link.details": "info.circle"
+        case "todo.assign": "person.crop.circle.badge.plus"
+        case "directory.link-from": "link.badge.plus"
         case "todo.copy-agent-title": "doc.on.doc"
         case "todo.clear-assignee": "person.crop.circle.badge.xmark"
         case "query.add", "query.expression", "query.edit": "line.3.horizontal.decrease.circle"
         case "query.remove": "xmark.circle"
         case "query.order.clear": "arrow.up.arrow.down"
+        default: pluginSymbol(entry.icon)
+        }
+    }
+
+    /// A plugin command's symbol from the icon name it registered, which the web draws from its own set.
+    private static func pluginSymbol(_ icon: String?) -> String {
+        switch icon {
+        case "bot": "sparkles"
+        case "link": "link"
+        case "reply": "arrowshape.turn.up.left"
+        case "terminal": "terminal"
+        case "external-link": "arrow.up.forward.app"
+        case "play": "play"
         default: "circle"
         }
     }

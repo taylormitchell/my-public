@@ -178,19 +178,19 @@ final class OriComposer: ObservableObject {
     func choose(_ option: SlashOption) {
         guard let draft else { return }
         switch option.creates {
-        case "symlink", "session-link": link(option.creates == "symlink" ? .item : .session)
+        case "symlink", "session-link": link(option.creates == "symlink" ? .item : .linked)
         default: mirror((send(["event": "retype", "type": option.type, "text": option.text]) as? [String: Any])?["draft"], page: draft.page)
         }
     }
 
-    /// Link to item and Link to session (LNK-04): the draft becomes a link and the chooser opens; what is picked is created where the draft is, and a dismissed chooser drops it.
+    /// Link to item and Link from… (LNK-04): the draft becomes a link and the chooser opens; what is picked is created where the draft is, and a dismissed chooser drops it.
     func link(_ choice: OriTyping.Choice) {
         guard let draft else { return }
         mirror((send(["event": "retype", "type": choice == .item ? "symlink" : "session-link", "text": ""]) as? [String: Any])?["draft"], page: draft.page)
         OriTyping.shared.choose(choice) { [self] pick in
             switch pick {
             case .item(let item): send(["event": "choose", "choice": ["type": "symlink", "targetPath": item.resolved.path], "text": item.label])
-            case .session(let session): send(["event": "choose", "choice": ["type": "session-link", "title": session.title, "sessionUri": session.uri], "text": session.title])
+            case .linked(let found): send(["event": "choose", "choice": ["type": "session-link", "title": found.title, "sessionUri": found.uri], "text": found.title])
             case nil:
                 send(["event": "drop"])
                 resume = self.draft?.replaces
@@ -218,7 +218,7 @@ final class OriComposer: ObservableObject {
     /// A type menu entry chosen on the blank text item `item` edited in place (NEW-05): the item gives way to a draft of that type, which replaces it when it commits, and a link opens its chooser first.
     func replace(_ item: OriItem, row key: String, depth: Int, with option: SlashOption, page: String, store: OriStore) {
         let insertion: [String: Any] = ["directoryPath": (item.path as NSString).deletingLastPathComponent, "relativeTo": item.path, "position": "above", "depth": depth]
-        let link = option.creates == "symlink" ? OriTyping.Choice.item : option.creates == "session-link" ? .session : nil
+        let link = option.creates == "symlink" ? OriTyping.Choice.item : option.creates == "session-link" ? .linked : nil
         start(link == nil ? option.kind : .text, on: page, at: insertion, replacing: ["path": item.path, "rowKey": key], store: store)
         if let link { self.link(link) }
     }
@@ -461,7 +461,7 @@ struct NewItemButton: View {
             }
             Section {
                 Button { start(.text, linking: .item) } label: { Label("Link to Item…", systemImage: "link") }
-                Button { start(.text, linking: .session) } label: { Label("Link to Session…", systemImage: "terminal") }
+                Button { start(.text, linking: .linked) } label: { Label("Link from…", systemImage: "link.badge.plus") }
                 Button { name = ""; naming = true } label: { Label("New Database…", systemImage: "cylinder.split.1x2") }
             }
         } label: {
@@ -716,7 +716,7 @@ private struct ComposerBarModifier: ViewModifier {
                     }
                     Section {
                         Button { composer.link(.item) } label: { Label("Link to Item…", systemImage: "link") }
-                        Button { composer.link(.session) } label: { Label("Link to Session…", systemImage: "terminal") }
+                        Button { composer.link(.linked) } label: { Label("Link from…", systemImage: "link.badge.plus") }
                     }
                 } label: {
                     HStack(spacing: 6) {

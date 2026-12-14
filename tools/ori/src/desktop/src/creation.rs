@@ -107,7 +107,7 @@ impl Tab {
     /// A link type's insertion: its target is chosen in the palette, then linked where the draft would have gone.
     fn choose_link_target(&mut self, insertion: &Value) {
         let (directory, session) = (insertion["directoryPath"].as_str().unwrap_or_default(), insertion["type"] == "session-link");
-        let (caption, placeholder) = if session { (format!("Place a session link in /{directory}"), "Search sessions") } else { (format!("Place a link in /{directory}"), "Search items") };
+        let (caption, placeholder) = if session { (format!("Place a link from a provider in /{directory}"), "Search") } else { (format!("Place a link in /{directory}"), "Search items") };
         self.effects.push(crate::commands::Effect::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at: placement(insertion), replaces: None, session } }));
     }
 

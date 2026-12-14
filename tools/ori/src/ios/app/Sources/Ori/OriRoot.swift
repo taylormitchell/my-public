@@ -22,7 +22,7 @@ final class OriNav: ObservableObject {
 
     /// A web link opens in the browser and a session link opens its session (AGT-13), as tapping its glyph does on the web; anything else opens as a page.
     func open(_ item: OriItem) {
-        if let uri = item.resolved.link?["uri"]?.string, let url = URL(string: uri), url.scheme?.hasPrefix("http") == true || item.resolved.opensSession {
+        if let uri = item.resolved.linkDetails?.open ?? item.resolved.link?["uri"]?.string, let url = URL(string: uri), url.scheme?.hasPrefix("http") == true || item.resolved.opensLink {
             UIApplication.shared.open(url)
         } else {
             path.append(OriRoute(item))

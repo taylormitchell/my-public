@@ -27,36 +27,27 @@ struct OriBlocker: Decodable, Hashable {
     var label: String { title?.trimmed ?? (path as NSString).lastPathComponent }
 }
 
-/// The assignee as `/get` returns it: the session's address and title, and its live state.
+/// A link's thing as `/get` returns it: its address and title, and the provider's live details.
 struct OriAssigneeDetail: Decodable, Hashable {
-    struct Session: Decodable, Hashable {
-        struct Reply: Decodable, Hashable { let state: String }
-        let availability: String
-        let state: String
-        let activity: String?
-        let serverId: String?
-        let reply: Reply?
-    }
-
     let uri: String
     let title: String?
-    let session: Session?
+    let details: OriLinkDetails?
 
-    var label: String { title?.trimmed ?? uri }
-    var sessionId: String? { uri.components(separatedBy: "/").last.flatMap { $0.hasPrefix("ses_") ? $0 : nil } }
-    /// The state the session shows: an unread reply shows as the state it returns to.
-    var state: String { session.map { $0.state == "replied" ? $0.reply?.state ?? "idle" : $0.state } ?? "unknown" }
-    var stateLabel: String { session?.availability == "available" ? session?.activity?.trimmed ?? state.capitalized : "Unavailable" }
+    var label: String { title?.trimmed ?? details?.title?.trimmed ?? uri }
+    var state: String { details?.state ?? "unknown" }
+    var stateLabel: String { details?.display ?? "Unavailable" }
 }
 
 /// A todo as the Details sheet and the page header read it: the listed item plus what only `/get` carries about its blocker and assignee.
 struct TodoDetail: Decodable, Hashable {
-    private enum Keys: String, CodingKey { case blocker, assignee, sessionLinks }
+    private enum Keys: String, CodingKey { case blocker, assignee, sessionLinks, linkDetails }
 
     let item: OriItem
     let blocker: OriBlocker?
     let assignee: OriAssigneeDetail?
     let sessionLinks: [OriAssigneeDetail]
+    /// What a provider says of the todo's `url` or first recognised link.
+    let linkDetails: OriLinkDetails?
 
     init(from decoder: Decoder) throws {
         item = try OriItem(from: decoder)
@@ -64,6 +55,13 @@ struct TodoDetail: Decodable, Hashable {
         blocker = try c.decodeIfPresent(OriBlocker.self, forKey: .blocker)
         assignee = try c.decodeIfPresent(OriAssigneeDetail.self, forKey: .assignee)
         sessionLinks = try c.decodeIfPresent([OriAssigneeDetail].self, forKey: .sessionLinks) ?? []
+        linkDetails = try c.decodeIfPresent(OriLinkDetails.self, forKey: .linkDetails)
+    }
+
+    /// Every provider's details the item carries, each thing once: its own link, its assignee, its URL's, then its other links'.
+    var allDetails: [OriLinkDetails] {
+        var seen = Set<String>()
+        return ([item.linkDetails, assignee?.details, linkDetails] + sessionLinks.map(\.details)).compactMap { $0 }.filter { seen.insert($0.uri).inserted }
     }
 
     /// The Links field's links as the field shows and opens them: sessions by their live title (`ori-view`'s `field_links`).
@@ -77,13 +75,14 @@ struct TodoDetail: Decodable, Hashable {
     var id: String? { item.frontmatter["id"]?.string }
 }
 
-struct OriSessionSummary: Decodable, Hashable, Identifiable {
-    let serverId: String
-    let sessionId: String
+/// A thing a provider's search found, which Link from and Assign can pick.
+struct OriLinkResult: Decodable, Hashable, Identifiable {
+    let provider: String
     let uri: String
     let title: String
-    let directory: String
-    let state: String
+    let subtitle: String?
+    let state: String?
+    let stateLabel: String?
 
     var id: String { uri }
 }
@@ -104,23 +103,13 @@ struct OriComment: Decodable, Hashable, Identifiable {
     var id: String { path }
     var label: String { title?.trimmed ?? name }
     var authorLabel: String? { author == nil ? nil : authorTitle?.trimmed ?? author }
-    var authorIsSession: Bool { author?.hasPrefix("opencode://") == true }
+    /// An author that is a link to a thing a provider knows, such as an agent session, opens there.
+    var authorIsSession: Bool { author?.contains("://") == true }
 }
 
 struct OriCommentPage: Decodable {
     let total: Int
     let entries: [OriComment]
-}
-
-enum MessageTarget {
-    case session(serverId: String, sessionId: String)
-    case new(serverId: String)
-}
-
-struct OriMessageResult: Decodable {
-    let sessionId: String
-    let uri: String
-    let assigned: Bool
 }
 
 extension OriAPI {
@@ -131,13 +120,11 @@ extension OriAPI {
     private struct AddCommentRequest: Encodable { let path: String; let body: String; let summary: String?; let tag: String?; let about: String? }
     private struct UpdateCommentRequest: Encodable { let path: String; let summary: PatchValue?; let body: String? }
     private struct RemoveRequest: Encodable { let paths: [String] }
-    private struct MessageRequest: Encodable {
-        struct Target: Encodable { let kind: String; let serverId: String; let sessionId: String? }
-        let path: String; let text: String; let target: Target
-    }
     private struct Items<Item: Decodable>: Decodable { let items: [Item] }
-    private struct Sessions: Decodable { let sessions: [OriSessionSummary] }
-    private struct Servers: Decodable { let opencodeServers: [String] }
+    private struct LinkSearch: Encodable { let provider: String?; let query: String; let limit: Int }
+    private struct LinkResults: Decodable { let results: [OriLinkResult] }
+    private struct LinkSend: Encodable { let uri: String; let text: String }
+    private struct LinkRead: Encodable { let uri: String; let at: Double }
 
     private func post<Request: Encodable, Response: Decodable>(_ operation: String, _ request: Request) async throws -> Response {
         try JSONDecoder().decode(Response.self, from: try await transport.call(operation, body: JSONEncoder().encode(request)))
@@ -166,24 +153,19 @@ extension OriAPI {
         return found.items.filter { $0.isTodo }
     }
 
-    // MARK: Agents
+    // MARK: Links
 
-    func opencodeServers() async throws -> [String] {
-        try JSONDecoder().decode(Servers.self, from: try await transport.get("/config")).opencodeServers
+    func searchLinks(_ query: String, provider: String? = nil) async throws -> [OriLinkResult] {
+        let found: LinkResults = try await post("/link/search", LinkSearch(provider: provider, query: query, limit: 30))
+        return found.results
     }
 
-    func searchSessions(_ query: String) async throws -> [OriSessionSummary] {
-        let found: Sessions = try await post("/opencode/sessions/search", SearchRequest(query: query, limit: 30))
-        return found.sessions
+    func sendToLink(_ uri: String, text: String) async throws {
+        try await send("/link/send", LinkSend(uri: uri, text: text))
     }
 
-    func messageAgent(_ path: String, text: String, to target: MessageTarget) async throws -> OriMessageResult {
-        let wire: MessageRequest.Target
-        switch target {
-        case .session(let serverId, let sessionId): wire = .init(kind: "session", serverId: serverId, sessionId: sessionId)
-        case .new(let serverId): wire = .init(kind: "new", serverId: serverId, sessionId: nil)
-        }
-        return try await post("/opencode/message-agent", MessageRequest(path: path, text: text, target: wire))
+    func markLinkRead(_ uri: String, at: Double) async throws {
+        try await send("/link/mark-read", LinkRead(uri: uri, at: at))
     }
 
     // MARK: Comments

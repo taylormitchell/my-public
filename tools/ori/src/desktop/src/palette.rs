@@ -44,7 +44,7 @@ impl Chooser {
         let (operation, paths) = match &self.action {
             Choice::Blocker { path, .. } => return found.item["type"] == "todo" && found.item["frontmatter"]["id"].is_string() && found.path != *path,
             Choice::Place { operation, paths } => (operation, paths),
-            Choice::Assign { .. } | Choice::StartAgent { .. } | Choice::SendTo { .. } => return true,
+            Choice::Assign { .. } => return true,
             Choice::MoveRows { .. } => return found.directory,
             Choice::Link { session, .. } => return *session || found.item["type"] != "error",
         };
@@ -64,20 +64,16 @@ pub enum Choice {
     MoveRows { rows: serde_json::Value },
     /// The todo at `path` waits on the chosen one (`blocked.by`, its id); `current` is the blocker it has, if any.
     Blocker { path: String, current: Option<String> },
-    /// Assign agent: the chosen OpenCode session becomes the todo's assignee (web's `AgentChooserSheet`).
+    /// Assign: the thing a provider's search found becomes the todo's assignee (web's `AgentChooserSheet`).
     Assign { path: String },
-    /// Start agent: a new session of the chosen agent on the todo.
-    StartAgent { path: String },
-    /// Where Message agent sends: the assigned session and a new session on each server first, then sessions.
-    SendTo { first: Vec<Found> },
-    /// The type menu's Link to item or Link to session: a link to the chosen item, or a `.uri` file holding the chosen
-    /// session, where the draft was (web's `SymlinkReplacementChooser` and `SessionLinkReplacementChooser`).
+    /// The type menu's Link to item or Link from…: a link to the chosen item, or a `.uri` file holding the thing a
+    /// provider found, where the draft was (web's `SymlinkReplacementChooser` and `SessionLinkReplacementChooser`).
     Link { at: crate::client::Placement, replaces: Option<String>, session: bool },
 }
 
 impl Choice {
     fn source(&self) -> crate::app::Source {
-        match self { Choice::Assign { .. } | Choice::SendTo { .. } | Choice::Link { session: true, .. } => crate::app::Source::Sessions, Choice::StartAgent { .. } => crate::app::Source::Agents, _ => crate::app::Source::Items }
+        match self { Choice::Assign { .. } | Choice::Link { session: true, .. } => crate::app::Source::Sessions, _ => crate::app::Source::Items }
     }
 }
 
@@ -225,7 +221,6 @@ impl State {
         if let Mode::Choose(chooser) = &mode && chooser.action.source() != crate::app::Source::Items { search = Search::sourced(chooser.action.source()); search.edit.focused = true; if let Some(waker) = self.waker.lock().unwrap().clone() { search.results.set_waker(waker); } }
         let recent = match &mode {
             Mode::Choose(Chooser { action: Choice::Blocker { .. }, .. }) => self.page_todos(id),
-            Mode::Choose(Chooser { action: Choice::SendTo { first }, .. }) => first.clone(),
             Mode::Choose(chooser) if chooser.action.source() != crate::app::Source::Items => Vec::new(),
             Mode::Choose(_) => self.nearby(id),
             _ => self.recent(),
@@ -328,12 +323,7 @@ impl State {
                     Choice::Place { operation, paths } => { let destination = found.path.clone(); self.act(id, |tab| tab.place_into(operation, paths, destination)); }
                     Choice::MoveRows { rows } => { let destination = found.path.clone(); self.act(id, |tab| tab.move_rows_into(rows, destination)); }
                     Choice::Blocker { path, .. } => { let blocker = found.item["frontmatter"]["id"].as_str().map(str::to_owned); self.act(id, |tab| tab.set_blocker(path, blocker)); }
-                    Choice::Assign { path } => { let uri = found.path.clone(); self.act(id, |tab| tab.write("write", move |worker| { let path = worker.resolve(&path); worker.client.call("/todo/assign", json!({ "path": path, "assignee": uri })) })); }
-                    Choice::StartAgent { path } => {
-                        let (server, agent) = (found.item["serverId"].clone(), found.item["agent"].clone());
-                        self.act(id, |tab| tab.write("write", move |worker| { let path = worker.resolve(&path); worker.client.call("/todo/start-agent", json!({ "path": path, "serverId": server, "agent": agent })) }));
-                    }
-                    Choice::SendTo { .. } => self.send_to(found),
+                    Choice::Assign { path } => { let uri = found.path.clone(); self.act(id, |tab| tab.write("write", move |worker| { let path = worker.resolve(&path); worker.client.call("/todo/update", json!({ "path": path, "patch": { "assignee": uri } })) })); }
                     Choice::Link { at, replaces, session } => { let found = found.clone(); self.act(id, |tab| tab.create_link(at, replaces, session, &found)); }
                 }
             },
@@ -425,7 +415,7 @@ pub fn view(s: &State, t: &Look, size: [f32; 2]) -> El {
     }
     let typed = !palette.search.edit.text.trim().is_empty();
     if hits.is_empty() && (typed || !matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Blocker { .. }, .. }))) {
-        let label = if palette.loading || palette.search.results.is_pending() { "Searching…" } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::StartAgent { .. }, .. })) { "No agents. Unavailable servers are omitted." } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Assign { .. } | Choice::SendTo { .. } | Choice::Link { session: true, .. }, .. })) { "No sessions found. Unavailable servers are omitted." } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Link { .. }, .. })) { "No matching items" } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Blocker { .. }, .. })) { "No matching todos" } else if matches!(palette.mode, Mode::Choose(_)) { "No matching folders" } else if typed { "No matches" } else { "Type to find items and commands" };
+        let label = if palette.loading || palette.search.results.is_pending() { "Searching…" } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Assign { .. } | Choice::Link { session: true, .. }, .. })) { "Nothing found. Unavailable providers are omitted." } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Link { .. }, .. })) { "No matching items" } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Blocker { .. }, .. })) { "No matching todos" } else if matches!(palette.mode, Mode::Choose(_)) { "No matching folders" } else if typed { "No matches" } else { "Type to find items and commands" };
         list = list.child(text(label).font(RESULT).color(t.text_secondary).px(10.0).py(12.0));
         height += 44.0;
     }

@@ -164,7 +164,7 @@ pub fn percent_encode(text: &str) -> String {
 /// The routes that only read, which `Elsewhere` lets through without counting a change.
 fn reads(route: &str) -> bool {
     const READS: &[&str] = &["/get", "/list", "/search", "/config", "/query/get", "/query/evaluate", "/fs/read", "/comments/list", "/comments/get", "/view-state", "/live", "/changes/poll", "/health", "/history/latest", "/todo/get"];
-    READS.contains(&route) || route.starts_with("/opencode/") || route.starts_with("/fs/raw/")
+    READS.contains(&route) || route.starts_with("/opencode/") || route.starts_with("/link/") || route == "/plugins/commands" || route == "/plugins/command/options" || route.starts_with("/fs/raw/")
 }
 
 /// The workspace's client as the window uses it outside its worker (an HTML page's requests, searches, tests): a write made

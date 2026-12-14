@@ -18,7 +18,7 @@ pub struct Settings {
     started: Value,
 }
 
-pub enum Sheet { Settings(Settings), Help, Schedule(Box<crate::schedule::ScheduleForm>), Message(Box<crate::agents::MessageForm>), Calendar(Box<crate::calendar::CalendarForm>), Query(Box<crate::queries::QueryForm>), Facets(Box<crate::queries::FacetForm>), Comment(Box<crate::comments::CommentForm>), Confirm(crate::trash::Confirm), Preview(crate::trash::Preview), Migrations(Migrations) }
+pub enum Sheet { Settings(Settings), Help, Schedule(Box<crate::schedule::ScheduleForm>), Message(Box<crate::agents::MessageForm>), Plugin(Box<crate::plugins::PluginForm>), Calendar(Box<crate::calendar::CalendarForm>), Query(Box<crate::queries::QueryForm>), Facets(Box<crate::queries::FacetForm>), Comment(Box<crate::comments::CommentForm>), Confirm(crate::trash::Confirm), Preview(crate::trash::Preview), Migrations(Migrations) }
 
 /// Run migrations (web's migrations sheet in `App.tsx`): what `/migrations/preview` says is pending, and Run.
 pub struct Migrations { pub tab: crate::panes::TabId, pub status: Option<Value>, pub running: bool, pub error: Option<String> }
@@ -80,6 +80,7 @@ impl State {
             Some(Sheet::Settings(settings)) if i < settings.edits.len() => &mut settings.edits[i],
             Some(Sheet::Schedule(form)) if i < form.edits.len() => &mut form.edits[i],
             Some(Sheet::Message(form)) => &mut form.edit,
+            Some(Sheet::Plugin(form)) if i < form.fields.len() => &mut form.fields[i].edit,
             Some(Sheet::Calendar(form)) if i < form.edits.len() => &mut form.edits[i],
             Some(Sheet::Query(form)) => &mut form.edit,
             Some(Sheet::Facets(form)) => &mut form.search,
@@ -96,6 +97,7 @@ pub fn sheet(s: &State, t: &Look) -> El {
         Sheet::Settings(settings) => ("Workspace settings".to_owned(), settings_body(s, settings, t)),
         Sheet::Help => ("Ori help".to_owned(), help_body(t)),
         Sheet::Message(form) => (form.title.clone(), crate::agents::body(form, t)),
+        Sheet::Plugin(form) => (form.title.clone(), crate::plugins::body(form, t)),
         Sheet::Calendar(form) => ((if form.block { "Block time" } else { "Link event" }).to_owned(), crate::calendar::body(form, t)),
         Sheet::Schedule(form) => (if form.paths.len() > 1 { format!("Schedule {} todos", form.paths.len()) } else { "Schedule".to_owned() }, crate::schedule::body(form, t)),
         Sheet::Query(form) => (form.title(), crate::queries::query_body(form, t)),
@@ -113,7 +115,7 @@ pub fn sheet(s: &State, t: &Look) -> El {
         .child(if facets { body.px(13.0).pb(12.0).shrink().min_h(0.0) } else { body.px(13.0).pb(12.0).scroll(rune::ScrollSpec::default()).shrink().min_h(0.0) })
         .on_background_press(|_: &mut State| {});
     let layer = col().key("sheet-scrim").absolute(0.0, 0.0).w_full().h_full();
-    let layer = if facets { layer.items_center().py(36.0) } else if settings { layer.justify_end().items_start().pl(8.0).pb(36.0) } else if matches!(s.sheet, Some(Sheet::Schedule(_) | Sheet::Message(_) | Sheet::Calendar(_) | Sheet::Query(_) | Sheet::Facets(_) | Sheet::Comment(_) | Sheet::Confirm(_) | Sheet::Migrations(_))) { layer.items_center().pt(72.0) } else { layer.items_center().py(8.0) };
+    let layer = if facets { layer.items_center().py(36.0) } else if settings { layer.justify_end().items_start().pl(8.0).pb(36.0) } else if matches!(s.sheet, Some(Sheet::Schedule(_) | Sheet::Message(_) | Sheet::Plugin(_) | Sheet::Calendar(_) | Sheet::Query(_) | Sheet::Facets(_) | Sheet::Comment(_) | Sheet::Confirm(_) | Sheet::Migrations(_))) { layer.items_center().pt(72.0) } else { layer.items_center().py(8.0) };
     layer.child(panel).on_background_press(|s: &mut State| s.sheet = None)
 }
 

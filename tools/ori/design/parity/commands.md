@@ -12,8 +12,8 @@ A command is expected on a surface when a table places it there: its keys in `co
 | --- | --- | --- | --- | --- | --- |
 | web-desktop | 389 | 0 | 0 | 0 | 0 |
 | web-phone | 301 | 0 | 0 | 0 | 0 |
-| desktop | 355 | 0 | 0 | 34 | 0 |
-| ios | 253 | 0 | 14 | 126 | 0 |
+| desktop | 333 | 0 | 0 | 56 | 0 |
+| ios | 242 | 0 | 14 | 137 | 0 |
 | tui | 352 | 0 | 17 | 21 | 0 |
 
 ## Checks
@@ -49,20 +49,29 @@ None.
 
 - `tools/ori/todos/ios-parity-gaps-with-the-web-phone-app`:
   - ios keys (88): `item.open-physical`, `item.open`, `view.zoom-in`, `nav.parent`, `nav.back`, `nav.forward`, `nav.reveal`, `directory.open-inline-link`, `help.open`, `item.expand`, `item.collapse`, `item.toggle-contents`, `item.expand-subtree`, `item.collapse-subtree`, `view.expand-layer`, `view.collapse-layer`, `view.expand-all`, `view.collapse-all`, `view.expand-to-layers.1`, `view.expand-to-layers.2`, `view.expand-to-layers.3`, `view.expand-to-layers.4`, `view.expand-to-layers.5`, `view.expand-to-layers.6`, `view.expand-to-layers.7`, `view.expand-to-layers.8`, `view.expand-to-layers.9`, `view.layout-toggle`, `selection.next`, `selection.previous`, `selection.first`, `selection.last`, `selection.half-page-down`, `selection.half-page-up`, `selection.extend-next`, `selection.extend-previous`, `selection.all`, `selection.clear`, `command.open`, `row.menu`, `item.create`, `item.insert-below`, `item.insert-above`, `item.edit`, `file.toggle-preview`, `text.shift-right`, `text.shift-left`, `item.reorder-up`, `item.reorder-down`, `item.indent`, `item.outdent`, `item.move-to`, `item.symlink-in`, `item.remove`, `item.delete`, `history.undo`, `history.redo`, `item.copy`, `item.copy-rendered`, `item.copy-links`, `item.cut`, `item.paste`, `item.paste-above`, `item.paste-symlink-below`, `item.paste-symlink-above`, `item.complete`, `todo.status`, `todo.schedule.today`, `todo.schedule.tomorrow`, `todo.schedule.this-weekend`, `todo.schedule.next-week`, `todo.schedule.later`, `todo.schedule.set`, `todo.schedule.clear`, `todo.reminder.set`, `todo.calendar.block`, `todo.calendar.link`, `todo.copy-url`, `item.message-agent`, `session.open`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`, `view.hidden-toggle`, `view.filter`
-  - ios row-menu (10): `directory.open-inline-link`, `selection.through`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`
-  - ios header-menu (13): `workspace.migrate`, `view.markdown-display`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
-  - ios palette (15): `directory.open-inline-link`, `workspace.migrate`, `view.markdown-display`, `selection.through`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.assign`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
+  - ios row-menu (9): `directory.open-inline-link`, `selection.through`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`
+  - ios header-menu (12): `workspace.migrate`, `view.markdown-display`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
+  - ios palette (15): `directory.open-inline-link`, `workspace.migrate`, `view.markdown-display`, `selection.through`, `opencode.link-session`, `todo.calendar.block`, `todo.calendar.link`, `comment.copy-link`, `todo.start-agent`, `todo.link-session`, `todo.session-details`, `opencode.mark-read`, `view.sort.add`, `view.group.add`, `settings.hidden`
 - `tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web`:
   - desktop keys (9): `directory.open-inline-link`, `item.expand-subtree`, `item.collapse-subtree`, `text.shift-right`, `text.shift-left`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`
   - desktop row-menu (9): `directory.open-inline-link`, `item.expand-subtree`, `item.collapse-subtree`, `text.shift-right`, `text.shift-left`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`
   - desktop header-menu (4): `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`
   - desktop palette (9): `directory.open-inline-link`, `item.expand-subtree`, `item.collapse-subtree`, `text.shift-right`, `text.shift-left`, `todo.link-session`, `todo.clear-assignee`, `todo.copy-agent-title`, `opencode.mark-read`
-  - desktop glyph (1): `session.open`
 - `tools/ori/todos/tui-command-gaps-from-the-parity-report`:
   - tui keys (3): `search.next`, `search.previous`, `todo.link-session`
   - tui row-menu (6): `item.fold-section`, `item.edit-text`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
   - tui header-menu (5): `settings.workspace`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
   - tui palette (7): `settings.workspace`, `item.fold-section`, `item.edit-text`, `todo.link-session`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
+- `tools/ori/todos/plugin-system/link-provider-plugins-with-delta-prs-as-the-first`:
+  - desktop keys (3): `item.message-agent`, `session.open`, `todo.start-agent`
+  - desktop row-menu (6): `item.message-agent`, `session.open`, `todo.start-agent`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
+  - ios row-menu (4): `item.message-agent`, `session.open`, `session.open-opencode`, `session.copy-link`
+  - desktop header-menu (6): `item.message-agent`, `session.open`, `todo.start-agent`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
+  - ios header-menu (4): `item.message-agent`, `session.open`, `session.open-opencode`, `session.copy-link`
+  - desktop palette (7): `opencode.link-session`, `item.message-agent`, `session.open`, `todo.start-agent`, `todo.session-details`, `session.open-opencode`, `session.copy-link`
+  - ios palette (4): `item.message-agent`, `session.open`, `session.open-opencode`, `session.copy-link`
+  - desktop glyph (1): `session.open`
+  - ios glyph (1): `session.open`
 - `tools/ori/todos/end-state-for-ori-and-tide-separate-systems-a-change-feed-a-rust-ori-core/ori-desktop-app-in-rune/bring-the-desktop-app-to-feature-and-design-parity-with-ori-web/view-editing-leftovers-shared-disclosure-state-save-view-as-query-sheet-errors`:
   - desktop header-menu (1): `view.filter-save`
   - desktop palette (1): `view.filter-save`
@@ -179,10 +188,10 @@ None.
 | `todo.calendar.block` Block time… | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.calendar.link` Link event… | Todos | ✓ | – | ✓ | G | ✓ |
 | `todo.copy-url` Copy URL | Todos | ✓ | – | ✓ | G | ✓ |
-| `item.message-agent` Message agent… | Todos | ✓ | – | ✓ | G | ✓ |
-| `session.open` Open agent | Todos | ✓ | – | ✓ | G | ✓ |
+| `item.message-agent` Message agent… | Todos | ✓ | – | G | G | ✓ |
+| `session.open` Open agent | Todos | ✓ | – | G | G | ✓ |
 | `todo.assign` Assign agent… | Todos | ✓ | – | ✓ | G | ✓ |
-| `todo.start-agent` Start agent… | Todos | ✓ | – | ✓ | G | ✓ |
+| `todo.start-agent` Start agent… | Todos | ✓ | – | G | G | ✓ |
 | `todo.link-session` Link agent session… | Todos | ✓ | – | G | G | G |
 | `todo.clear-assignee` Clear assignee | Todos | ✓ | – | G | G | ✓ |
 | `todo.copy-agent-title` Copy agent title | Todos | ✓ | – | G | G | ✓ |
@@ -258,17 +267,17 @@ None.
 | `todo.copy-url` Copy URL | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `comment.add` Add comment… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `comment.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `item.message-agent` Message agent… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `session.open` Open agent | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `todo.start-agent` Start agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
+| `item.message-agent` Message agent… | Todos | ✓ | ✓ | G | G | ✓ |
+| `session.open` Open agent | Todos | ✓ | ✓ | G | G | ✓ |
+| `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `todo.start-agent` Start agent… | Todos | ✓ | ✓ | G | G | ✓ |
 | `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | G |
-| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | G |
+| `todo.session-details` Session details… | Todos | ✓ | ✓ | G | G | G |
 | `todo.clear-assignee` Clear assignee | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `todo.copy-agent-title` Copy agent title | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `opencode.mark-read` Mark reply read | Todos | ✓ | ✓ | G | G | ✓ |
-| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | G |
-| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | G |
+| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | G | G | G |
+| `session.copy-link` Copy link | Todos | ✓ | ✓ | G | G | G |
 | `query.add` Add query… | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.remove` Remove query | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 
@@ -330,17 +339,17 @@ None.
 | `todo.copy-url` Copy URL | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `comment.add` Add comment… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `comment.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `item.message-agent` Message agent… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `session.open` Open agent | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `todo.start-agent` Start agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
+| `item.message-agent` Message agent… | Todos | ✓ | ✓ | G | G | ✓ |
+| `session.open` Open agent | Todos | ✓ | ✓ | G | G | ✓ |
+| `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `todo.start-agent` Start agent… | Todos | ✓ | ✓ | G | G | ✓ |
 | `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | G |
-| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | G |
+| `todo.session-details` Session details… | Todos | ✓ | ✓ | G | G | G |
 | `todo.clear-assignee` Clear assignee | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `todo.copy-agent-title` Copy agent title | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `opencode.mark-read` Mark reply read | Todos | ✓ | ✓ | G | G | ✓ |
-| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | G |
-| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | G |
+| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | G | G | G |
+| `session.copy-link` Copy link | Todos | ✓ | ✓ | G | G | G |
 | `query.add` Add query… | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.remove` Remove query | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.expression` Edit expression | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -412,7 +421,7 @@ None.
 | `item.create-note` New Markdown note | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.create` New query | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `directory.item-picker` Link to item… | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `opencode.link-session` Link to session… | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `opencode.link-session` Link to session… | Creation | ✓ | ✓ | G | G | ✓ |
 | `item.quick-note` Quick note | Creation | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.edit` Rename | Editing | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `item.edit-text` Edit text | Editing | ✓ | ✓ | ✓ | ✓ | G |
@@ -460,17 +469,17 @@ None.
 | `todo.copy-url` Copy URL | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `comment.add` Add comment… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `comment.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `item.message-agent` Message agent… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `session.open` Open agent | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
-| `todo.start-agent` Start agent… | Todos | ✓ | ✓ | ✓ | G | ✓ |
+| `item.message-agent` Message agent… | Todos | ✓ | ✓ | G | G | ✓ |
+| `session.open` Open agent | Todos | ✓ | ✓ | G | G | ✓ |
+| `todo.assign` Assign agent… | Todos | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `todo.start-agent` Start agent… | Todos | ✓ | ✓ | G | G | ✓ |
 | `todo.link-session` Link agent session… | Todos | ✓ | ✓ | G | G | G |
-| `todo.session-details` Session details… | Todos | ✓ | ✓ | ✓ | G | G |
+| `todo.session-details` Session details… | Todos | ✓ | ✓ | G | G | G |
 | `todo.clear-assignee` Clear assignee | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `todo.copy-agent-title` Copy agent title | Todos | ✓ | ✓ | G | ✓ | ✓ |
 | `opencode.mark-read` Mark reply read | Todos | ✓ | ✓ | G | G | ✓ |
-| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | ✓ | ✓ | G |
-| `session.copy-link` Copy link | Todos | ✓ | ✓ | ✓ | ✓ | G |
+| `session.open-opencode` Open in OpenCode | Todos | ✓ | ✓ | G | G | G |
+| `session.copy-link` Copy link | Todos | ✓ | ✓ | G | G | G |
 | `query.add` Add query… | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.remove` Remove query | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `query.expression` Edit expression | Queries and view | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -533,4 +542,4 @@ None.
 | --- | --- | --- | --- | --- | --- | --- |
 | `item.toggle-contents` Toggle | Disclosure | ✓ | ✓ | ✓ | ✓ | A PA-05 |
 | `item.complete` Complete | Todos | ✓ | ✓ | ✓ | ✓ | A PA-05 |
-| `session.open` Open agent | Todos | ✓ | ✓ | G | ✓ | A PA-05 |
+| `session.open` Open agent | Todos | ✓ | ✓ | G | G | A PA-05 |

@@ -186,6 +186,11 @@ impl Store {
         &self.view
     }
 
+    /// Holds what `/plugins/commands` answered, which `ori-view` merges into its commands.
+    pub fn set_plugins(&mut self, answer: &str) -> Result<()> {
+        self.view.put("plugins", "", answer)
+    }
+
     fn answer(&self, resource: &Resource) -> Option<&Value> {
         self.held.get(resource)?.answer.as_ref().ok()
     }

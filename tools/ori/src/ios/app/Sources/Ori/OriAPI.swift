@@ -36,32 +36,60 @@ enum JSONValue: Codable, Hashable {
     }
 }
 
-struct OriSession: Codable, Hashable {
-    struct Reply: Codable, Hashable { let state: String; let activity: String? }
-    let availability: String
+/// A provider's live account of the thing a link names, as the server puts it on every link object (`details`); the clients draw it the same whichever plugin made it.
+struct OriLinkDetails: Codable, Hashable {
+    struct Badge: Codable, Hashable { let label: String; let tone: String? }
+    struct Action: Codable, Hashable { let label: String; let url: String }
+    struct Unread: Codable, Hashable { let at: Double; let label: String }
+
+    let provider: String
+    let uri: String
+    let title: String?
     let state: String
-    let activity: String?
-    let reply: Reply?
+    let stateLabel: String?
+    let subtitle: String?
+    let badges: [Badge]?
+    let open: String?
+    let actions: [Action]?
+    let unread: Unread?
+    let source: String?
+    let unavailable: String?
+    let updatedAt: String?
+    let error: String?
+
+    /// What the chip says: the provider's label, or the state's name; "Unavailable" when the provider cannot reach it.
+    var display: String { unavailable != nil ? "Unavailable" : stateLabel?.trimmed ?? state.capitalized }
+    /// What a refresh watches for a change in.
+    var signal: [String?] { [state, stateLabel, title, unavailable, unread.map { "\($0.at)" }] }
 }
 
-extension OriItem {
-    /// The session state a refresh watches: the assignee's and the item's own link's.
-    var liveSessions: LiveSessions? {
-        let link = link?["session"]?["state"]?.string
-        return assignee?.session == nil && link == nil ? nil : LiveSessions(assignee: assignee?.session, link: link)
+extension JSONValue {
+    func decoded<Value: Decodable>(_ type: Value.Type = Value.self) -> Value? {
+        (try? JSONEncoder().encode(self)).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
     }
 }
 
-struct LiveSessions: Equatable {
-    let assignee: OriSession?
-    let link: String?
+extension OriItem {
+    /// The details of the item's own link, when a provider recognises it.
+    var linkDetails: OriLinkDetails? { link?["details"]?.decoded() }
+
+    /// What a refresh watches: the assignee's and the item's own link's details.
+    var liveDetails: LiveDetails? {
+        let own = linkDetails
+        return assignee?.details == nil && own == nil ? nil : LiveDetails(assignee: assignee?.details?.signal, link: own?.signal)
+    }
+}
+
+struct LiveDetails: Equatable {
+    let assignee: [String?]?
+    let link: [String?]?
 }
 
 struct OriAssignee: Codable, Hashable {
     let uri: String?
     let target: JSONValue?
     let title: String?
-    let session: OriSession?
+    let details: OriLinkDetails?
 }
 
 struct OriTarget: Codable, Hashable {

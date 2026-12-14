@@ -26,7 +26,7 @@ struct CommentPage: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         if comment.authorIsSession, let url = comment.author.flatMap(URL.init(string:)) {
-                            Button { UIApplication.shared.open(url) } label: { Label("Open Author Session", systemImage: "arrow.up.forward.app") }
+                            Button { UIApplication.shared.open(url) } label: { Label("Open Author", systemImage: "arrow.up.forward.app") }
                         }
                         Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
                         CommentMenuItems(comment: comment) { if !nav.path.isEmpty { nav.path.removeLast() } }

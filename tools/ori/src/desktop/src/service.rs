@@ -25,6 +25,8 @@ pub struct Worker {
     pub outside: Arc<AtomicUsize>,
     pub(crate) seen_outside: usize,
     pub(crate) seen_live: usize,
+    /// Whether the plugins' commands were asked for, once, so `ori-view` offers them.
+    pub(crate) plugins_asked: bool,
     aliases: HashMap<String, String>,
     /// The options the view's rows were last built with, which placement asks against.
     pub options: Option<String>,
@@ -37,7 +39,7 @@ pub struct Worker {
 
 impl Worker {
     pub fn new(client: Arc<dyn OriClient>, live: Arc<Live>, outside: Arc<AtomicUsize>) -> Worker {
-        Worker { client, live, store: ori_store::Store::new(), write: None, outside, seen_outside: 0, seen_live: 0, aliases: HashMap::new(), options: None, built: None, contents: Default::default(), early: None }
+        Worker { client, live, store: ori_store::Store::new(), write: None, outside, seen_outside: 0, seen_live: 0, plugins_asked: false, aliases: HashMap::new(), options: None, built: None, contents: Default::default(), early: None }
     }
 
     /// Hands the window an answer before the job ends, such as a predicted build ahead of the write it predicts.

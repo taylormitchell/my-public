@@ -149,10 +149,10 @@ extension CommandRunner {
 extension OriItem {
     /// The todo's URL field (TDO-08), as Open URL and Copy URL read it.
     var url: String? { frontmatter["url"]?.string }
-    /// The session the item's agent works in, or that a session link names (AGT-13).
-    var sessionURI: String? { assignee?.uri ?? link?["uri"]?.string }
-    /// A link to an agent session, which opens the session rather than a page.
-    var opensSession: Bool { link?["session"] != nil }
+    /// Where Open link goes: where the provider says the item's link or assignee opens, else the link's own address (AGT-13).
+    var openAddress: String? { (linkDetails ?? assignee?.details)?.open ?? link?["uri"]?.string }
+    /// A link a provider describes, which opens in the provider's own place rather than as a page.
+    var opensLink: Bool { linkDetails?.open != nil }
 }
 
 extension OriStore {

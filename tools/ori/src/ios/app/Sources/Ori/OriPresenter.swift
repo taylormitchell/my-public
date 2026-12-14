@@ -4,7 +4,10 @@ import SwiftUI
 enum OriSheet: Identifiable {
     case details(path: String, field: String? = nil)
     case schedule(paths: [String])
-    case messageAgent(paths: [String])
+    case messageAssignee(paths: [String])
+    case assign(paths: [String])
+    case linkDetails(paths: [String])
+    case pluginCommand(id: String, paths: [String])
     case addComment(path: String)
     case commands(paths: [String])
     case move(paths: [String], operation: MoveOperation = .move, rows: [MoveRow]? = nil)
@@ -33,7 +36,10 @@ struct OriSheetView: View {
         switch sheet {
         case .details(let path, let field): OriDetailsSheet(path: path, field: field)
         case .schedule(let paths): OriScheduleSheet(paths: paths)
-        case .messageAgent(let paths): OriMessageAgentSheet(paths: paths)
+        case .messageAssignee(let paths): OriMessageAssigneeSheet(paths: paths)
+        case .assign(let paths): OriAssignSheet(paths: paths)
+        case .linkDetails(let paths): OriLinkDetailsSheet(paths: paths)
+        case .pluginCommand(let id, let paths): OriPluginCommandSheet(id: id, paths: paths)
         case .addComment(let path): OriAddCommentSheet(path: path)
         case .commands(let paths): OriCommandSheet(paths: paths)
         case .move(let paths, let operation, let rows): OriMoveSheet(paths: paths, operation: operation, rows: rows)

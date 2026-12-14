@@ -24,7 +24,7 @@ pub struct Hit { pub path: String, pub text: String, pub place: String, pub dire
 /// A search field and its `/search` answers, newest ask wins: the sidebar's and the quick switcher's.
 pub struct Search {
     pub edit: TextEdit,
-    /// What the text searches: items, or for the agent choosers the OpenCode sessions or agents.
+    /// What the text searches: items, or for the link choosers what the link providers find.
     pub source: Source,
     asked: Option<String>,
     pub results: Latest<Result<Vec<Hit>, String>>,
@@ -37,33 +37,22 @@ impl Search {
         Search { edit: TextEdit::new(""), source: Source::Items, asked: Some(String::new()), results: Latest::default().debounce(std::time::Duration::from_millis(80)), hits: Vec::new(), selected: 0 }
     }
 
-    /// A search of OpenCode sessions or agents, which lists what it finds before anything is typed.
+    /// A search of what the link providers find, which lists what it finds before anything is typed.
     pub fn sourced(source: Source) -> Search { Search { source, asked: None, ..Search::new() } }
 
     /// Asks for the text's results when it changed since the last ask.
     pub fn ask_if_changed(&mut self, client: Option<Arc<dyn OriClient>>) {
         let text = self.edit.text.trim().to_owned();
-        if self.source == Source::Agents && self.asked.is_some() { return; }
         if self.asked.as_deref() == Some(text.as_str()) { return; }
         self.asked = Some(text.clone());
         self.selected = 0;
         let Some(client) = client else { return };
         match self.source {
             Source::Sessions => return self.results.request(text, move |text| {
-                let answer = client.call("/opencode/sessions/search", json!({ "query": text, "limit": 50 }))?;
-                Ok(answer["sessions"].as_array().into_iter().flatten().map(|session| Hit {
-                    path: session["uri"].as_str().unwrap_or_default().to_owned(), text: session["title"].as_str().unwrap_or_default().to_owned(),
-                    place: session["directory"].as_str().unwrap_or_default().to_owned(), directory: false, item: session.clone(),
-                }).collect())
-            }),
-            Source::Agents => return self.results.request(text, move |_| {
-                let config = client.call("/config", json!({}))?;
-                let servers: Vec<String> = config["opencodeServers"].as_array().into_iter().flatten().filter_map(|server| server.as_str().map(str::to_owned)).collect();
-                Ok(servers.iter().flat_map(|server| {
-                    let agents = client.call("/opencode/agents", json!({ "serverId": server })).unwrap_or_default();
-                    agents["agents"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|agent| agent.as_str().map(str::to_owned)).map(|agent| Hit {
-                        path: format!("{server}:{agent}"), text: agent.clone(), place: server.clone(), directory: false, item: json!({ "serverId": server, "agent": agent }),
-                    }).collect::<Vec<_>>()
+                let answer = client.call("/link/search", json!({ "query": text, "limit": 50 }))?;
+                Ok(answer["results"].as_array().into_iter().flatten().map(|found| Hit {
+                    path: found["uri"].as_str().unwrap_or_default().to_owned(), text: found["title"].as_str().unwrap_or_default().to_owned(),
+                    place: found["subtitle"].as_str().or(found["stateLabel"].as_str()).unwrap_or_default().to_owned(), directory: false, item: found.clone(),
                 }).collect())
             }),
             Source::Items => {}
@@ -91,7 +80,7 @@ impl Search {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Source { Items, Sessions, Agents }
+pub enum Source { Items, Sessions }
 
 /// The item link picker (BLK-12): `[[`, or `@` at the start or after a space, typed in a Markdown editor (a file, a text
 /// item, a todo title) searches items with the text after it; Up and Down pick, Enter or Tab or a click puts `[[path]]`
@@ -169,8 +158,8 @@ impl State {
             };
             let Some((at, replaces)) = chosen else { return };
             let session = kind == "session-link";
-            let caption = if session { format!("Place a session link in /{}", at.parent) } else { format!("Place a link in /{}", at.parent) };
-            let placeholder = if session { "Search sessions" } else { "Search items" };
+            let caption = if session { format!("Place a link from a provider in /{}", at.parent) } else { format!("Place a link in /{}", at.parent) };
+            let placeholder = if session { "Search" } else { "Search items" };
             self.open_palette(crate::palette::Mode::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at, replaces, session } }));
             return;
         }
@@ -911,6 +900,7 @@ impl State {
                     crate::commands::Effect::Choose(chooser) => self.open_palette(crate::palette::Mode::Choose(chooser)),
                     crate::commands::Effect::Schedule { paths, items } => self.open_schedule(id, paths, &items),
                     crate::commands::Effect::Message(item) => self.open_message(id, &item),
+                    crate::commands::Effect::Plugin { command, paths } => self.open_plugin(id, &command, paths),
                     crate::commands::Effect::Calendar { path, block } => self.open_calendar(id, path, block),
                     crate::commands::Effect::Query { path, field, item } => self.open_query(id, path, field, &item),
                     crate::commands::Effect::Facets(target) => self.open_facets(id, target),
@@ -969,6 +959,7 @@ impl State {
                 crate::commands::Effect::Choose(chooser) => self.open_palette(crate::palette::Mode::Choose(chooser)),
                 crate::commands::Effect::Schedule { paths, items } => self.open_schedule(id, paths, &items),
                 crate::commands::Effect::Message(item) => self.open_message(id, &item),
+                    crate::commands::Effect::Plugin { command, paths } => self.open_plugin(id, &command, paths),
                 crate::commands::Effect::Calendar { path, block } => self.open_calendar(id, path, block),
                 crate::commands::Effect::Query { path, field, item } => self.open_query(id, path, field, &item),
                 crate::commands::Effect::Facets(target) => self.open_facets(id, target),

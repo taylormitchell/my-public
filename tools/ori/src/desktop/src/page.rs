@@ -266,30 +266,29 @@ pub struct Built {
 
 const SESSION_FIELDS: [&str; 4] = ["link", "assignee", "reviewLink", "sessionLinks"];
 
-fn is_session(link: &Value) -> bool {
-    matches!(link["target"]["kind"].as_str(), Some("opencode-session"))
+/// What a provider's details say that a viewer sees: its state, labels and unread update, not when it was fetched.
+fn signal(details: &Value) -> Value {
+    json!([details["state"], details["stateLabel"], details["title"], details["unavailable"], details["unread"]["at"]])
 }
 
-/// Whether an item names a session whose live state is worth asking `/live` for (web's `hasLiveSession`).
+/// Whether an item has a link a provider describes, whose live details are worth asking `/live` for (web's `hasLiveSession`).
 pub fn has_live_session(item: &Value) -> bool {
-    ["link", "assignee", "reviewLink"].iter().any(|key| is_session(&item[*key])) || item["sessionLinks"].as_array().is_some_and(|links| !links.is_empty())
+    ["link", "assignee", "reviewLink"].iter().any(|key| item[*key]["details"].is_object()) || item["sessionLinks"].as_array().is_some_and(|links| !links.is_empty())
 }
 
-/// The sessions an item shows, which a `/live` answer may change.
+/// The details an item shows, which a `/live` answer may change.
 pub fn live_sessions(item: &Value) -> Value {
-    Value::Array(SESSION_FIELDS.iter().map(|key| if *key == "sessionLinks" { item[*key].clone() } else { json!([item[*key]["session"], item[*key]["details"]]) }).collect())
+    Value::Array(SESSION_FIELDS.iter().map(|key| if *key == "sessionLinks" { Value::Array(item[*key].as_array().into_iter().flatten().map(|link| signal(&link["details"])).collect()) } else { signal(&item[*key]["details"]) }).collect())
 }
 
-/// Puts a `/live` answer's sessions into an item: the session and details of each link, and the session links whole; true when it changed.
+/// Puts a `/live` answer's details into an item: those of each link, and the session links whole; true when it changed.
 fn merge_live(item: &mut Value, fresh: &Value) -> bool {
     let mut changed = false;
     for key in SESSION_FIELDS {
         if fresh[key].is_null() { continue; }
         if key != "sessionLinks" && item[key].is_object() {
-            for field in ["session", "details"] {
-                let from = fresh[key][field].clone();
-                if item[key][field] != from { item[key][field] = from; changed = true; }
-            }
+            let from = fresh[key]["details"].clone();
+            if item[key]["details"] != from { item[key]["details"] = from; changed = true; }
         } else if item[key] != fresh[key] {
             item[key] = fresh[key].clone();
             changed = true;
@@ -334,6 +333,10 @@ pub fn load(worker: &mut Worker, spec: &Spec) -> Result<Built> {
     if outside != worker.seen_outside {
         worker.seen_outside = outside;
         worker.store.changed();
+    }
+    if !worker.plugins_asked {
+        worker.plugins_asked = true;
+        if let Ok(answer) = worker.client.call("/plugins/commands", json!({})) { let _ = worker.store.set_plugins(&answer.to_string()); }
     }
     let live = worker.live.revision();
     if live != worker.seen_live {
