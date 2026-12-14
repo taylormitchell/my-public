@@ -1,12 +1,32 @@
 import { execFile } from "node:child_process";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
-import { LinkDetailsSchema, type Cleanup, type LinkProvider, type LinkRef, type Plugin, type PluginContext } from "../plugin";
-import type { OriItem, OriLinkDetails } from "./contracts";
+import {
+  LinkDetailsSchema,
+  type Cleanup,
+  type CommandEffect,
+  type CommandOption,
+  type LinkProvider,
+  type LinkRef,
+  type LinkState,
+  type Plugin,
+  type PluginCommand,
+  type PluginContext,
+  type PluginEvents,
+  type Registration,
+} from "../plugin";
+import { createOriClient, type OriClient } from "../sdk/client";
+import { ORI_CLIENT_HEADER } from "../shared/changes";
+import { isTodoTerminalStatus } from "../shared/todo";
+import { OriCommandEffectSchema, type OriItem, type OriLinkDetails } from "./contracts";
 import { parseLinkFile } from "./link";
+import { AGENT_ACTIVITY_INTERVAL_MS, DECISION_DELIVERY_INTERVAL_MS, deliverDecisions, recordAgentActivity } from "./plugin-jobs";
 import { OriRepositoryError } from "./repository-error";
+import type { RustOutcome } from "./rust/engine";
+import { readWorkspaceSettings } from "./settings";
 
 export interface PluginSpec {
   path: string;
@@ -17,6 +37,46 @@ const FRESH_MS = 60_000;
 const FETCH_TIMEOUT_MS = 30_000;
 /** How long a read that waits for live details (`ori.live`, or a client without background details) waits before answering with what it has. */
 const WAIT_MS = 10_000;
+/** A background job's first run comes this long after load. */
+export const BACKGROUND_FIRST_RUN_MS = 500;
+/** An event caused by this many plugin writes in a row is dropped. */
+const MAX_EVENT_DEPTH = 5;
+const SEARCH_TIMEOUT_MS = 10_000;
+/** The client that ori's own jobs write as. */
+const CORE_CLIENT = "core";
+
+export interface OriPluginsOptions {
+  root: string;
+  specs: () => Promise<PluginSpec[]>;
+  /** `service` for the long-lived server, which runs background jobs; `embedded` for everything else. */
+  runtime?: "service" | "embedded";
+  /** Whether ordinary reads answer without waiting for providers; as `backgroundLiveDetails`. */
+  background?: boolean;
+  /** Plugins the host always has, loaded before the configured ones. */
+  builtins?: Plugin[];
+  /** The ids of bundled plugins this machine turns off. */
+  disabled?: () => Promise<string[]>;
+  /** The item at a path, for events whose mutation does not carry it. */
+  read: (path: string) => Promise<OriItem | null>;
+}
+
+export interface CommandSummary {
+  id: string;
+  plugin: string;
+  name: string;
+  group?: string;
+  icon?: string;
+  when: { selection: "none" | "todo" | "item" | "items"; provider?: string; field?: { name: string; present: boolean } };
+  input: Array<{ name: string; label: string; required: boolean; kind: "text" | "multiline" | "choice" | "link"; options?: CommandOption[]; dynamic: boolean; provider?: string }>;
+}
+
+interface Owned<Value> {
+  plugin: string;
+  value: Value;
+}
+
+type EventListener = Owned<{ name: keyof PluginEvents; handler: (event: never) => void | Promise<void> }>;
+type ItemEvent = "item.created" | "item.updated" | "todo.completed" | "comment.added" | "decision.answered";
 
 const PluginModuleSchema = z.object({
   default: z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/), setup: z.function() }),
@@ -52,16 +112,30 @@ interface Provided {
 export class OriPlugins {
   private loading: Promise<void> | null = null;
   private providers: Provided[] = [];
+  private commands: Array<Owned<PluginCommand>> = [];
+  private listeners: EventListener[] = [];
   private readonly cleanups: Cleanup[] = [];
+  private readonly timers = new Set<Registration>();
+  private readonly chain = new AsyncLocalStorage<number>();
+  private app: ((request: Request) => Response | Promise<Response>) | null = null;
+  private disposed = false;
+  private readonly root: string;
+  private readonly runtime: "service" | "embedded";
 
-  constructor(
-    private readonly root: string,
-    private readonly specs: () => Promise<PluginSpec[]>,
-    /** Whether ordinary reads answer without waiting for providers; as `backgroundLiveDetails`. */
-    private readonly background = false,
-    /** Plugins the host always has, loaded before the configured ones. */
-    private readonly builtins: Plugin[] = [],
-  ) {}
+  constructor(private readonly options: OriPluginsOptions) {
+    this.root = options.root;
+    this.runtime = options.runtime ?? "embedded";
+  }
+
+  /** Gives the plugins the server's own request handler, which their `ori` clients call without a network. */
+  bind(app: (request: Request) => Response | Promise<Response>): void {
+    this.app = app;
+  }
+
+  /** Loads the plugins now, which starts their background jobs in the service runtime. */
+  start(): void {
+    void this.load();
+  }
 
   /**
    * Adds `details` to every link of every item that a provider recognises (the item's own link, its assignee, review link and session
@@ -120,9 +194,174 @@ export class OriPlugins {
     await this.refresh(match.provided, [match.ref]);
   }
 
+  /** Details for each of `uris` a provider recognises; `fresh` asks the providers again and waits for them. */
+  async details(uris: string[], fresh = false): Promise<Map<string, OriLinkDetails>> {
+    const matched = await this.resolve(uris, fresh, fresh);
+    return new Map([...matched].map(([uri, match]) => [uri, this.describe(match)]));
+  }
+
+  /** The link providers, with what each can do. */
+  async providerList(): Promise<Array<{ id: string; plugin: string; search: boolean; send: boolean; markRead: boolean }>> {
+    await this.load();
+    return this.providers.map(({ plugin, provider }) => ({ id: provider.id, plugin, search: !!provider.search, send: !!provider.send, markRead: !!provider.markRead }));
+  }
+
+  /** The `canonicalize` of the provider that recognises `uri`, or `uri` as it is. */
+  async canonicalize(uri: string): Promise<string> {
+    await this.load();
+    return this.matchUri(uri)?.provided.provider.canonicalize?.(uri.trim()) ?? uri;
+  }
+
+  /** Whether the provider that recognises `uri` can send to it. Only a loaded host knows, so a caller loads first with `details`. */
+  canSend(uri: string): boolean {
+    return !!this.matchUri(uri)?.provided.provider.send;
+  }
+
+  /** Whether this machine is the one that acts on `uri`'s thing; see `LinkProvider.owns`. */
+  async owns(uri: string): Promise<boolean> {
+    const match = this.matchUri(uri);
+    return match ? (await match.provided.provider.owns?.(match.ref)) ?? true : false;
+  }
+
+  async send(uri: string, text: string, delivery?: { id: string; at: string }): Promise<void> {
+    await this.load();
+    const match = this.matchUri(uri);
+    if (!match?.provided.provider.send) throw new OriRepositoryError(`No link provider can send to this link: ${uri}`);
+    await match.provided.provider.send(match.ref, text, delivery);
+    const known = match.provided.known.get(match.ref.key);
+    if (known) known.fetchedAt = 0;
+  }
+
+  async search(query: string, providerId?: string): Promise<Array<{ provider: string; uri: string; title: string; subtitle?: string; state?: LinkState }>> {
+    await this.load();
+    const searchable = this.providers.filter(({ provider }) => provider.search && (!providerId || provider.id === providerId));
+    if (providerId && searchable.length === 0) throw new OriRepositoryError(`No link provider can search: ${providerId}`);
+    const answers = await Promise.allSettled(searchable.map(async ({ plugin, provider }) => {
+      const results = await provider.search!(query, AbortSignal.timeout(SEARCH_TIMEOUT_MS));
+      return results.map((result) => ({ ...result, provider: provider.id }));
+    }));
+    return answers.flatMap((answer, index) => {
+      if (answer.status === "fulfilled") return answer.value;
+      console.error(`ori: plugin ${searchable[index]!.plugin}: ${searchable[index]!.provider.id} search failed`, answer.reason);
+      return [];
+    });
+  }
+
+  /** The commands plugins added, as clients need them to offer and draw each. */
+  async commandList(): Promise<CommandSummary[]> {
+    await this.load();
+    return this.commands.map(({ plugin, value }) => ({
+      id: value.id,
+      plugin,
+      name: value.name,
+      ...(value.group ? { group: value.group } : {}),
+      ...(value.icon ? { icon: value.icon } : {}),
+      when: {
+        selection: value.when.selection,
+        ...(value.when.provider ? { provider: value.when.provider } : {}),
+        ...(value.when.field ? { field: { name: value.when.field.name, present: value.when.field.present ?? true } } : {}),
+      },
+      input: (value.input ?? []).map((field) => ({
+        name: field.name,
+        label: field.label,
+        required: field.required ?? false,
+        kind: field.kind,
+        ...(field.kind === "choice" && typeof field.options !== "function" ? { options: field.options } : {}),
+        dynamic: field.kind === "choice" && typeof field.options === "function",
+        ...(field.kind === "link" && field.provider ? { provider: field.provider } : {}),
+      })),
+    }));
+  }
+
+  async commandOptions(id: string, fieldName: string, selection: OriItem[]): Promise<CommandOption[]> {
+    const command = await this.command(id);
+    const field = command.input?.find((candidate) => candidate.name === fieldName);
+    if (field?.kind !== "choice") throw new OriRepositoryError(`${id} has no choice field ${fieldName}`);
+    return typeof field.options === "function" ? field.options(selection) : field.options;
+  }
+
+  /** Runs a command on the selection with the form's input; its effects are for the client to carry out. */
+  async runCommand(id: string, selection: OriItem[], input: Record<string, string>): Promise<CommandEffect[]> {
+    const command = await this.command(id);
+    const { selection: kind } = command.when;
+    if (kind === "none" ? selection.length > 0 : kind === "items" ? selection.length === 0 : selection.length !== 1) {
+      throw new OriRepositoryError(`${command.name} does not apply to ${selection.length} selected items`);
+    }
+    if (kind === "todo" && selection[0]!.type !== "todo") throw new OriRepositoryError(`${command.name} applies to a todo`);
+    for (const field of command.input ?? []) {
+      if (field.required && !input[field.name]?.trim()) throw new OriRepositoryError(`${field.label} is required`);
+    }
+    return OriCommandEffectSchema.array().parse((await command.run({ selection, input })) ?? []);
+  }
+
+  /**
+   * The mutation-event hook: called before the engine applies `mutation`, from the request that makes it, so it records who writes and
+   * how deep a chain of plugin writes it is; the function it returns is called with the outcome.
+   */
+  observe(mutation: { op: string } & Record<string, unknown>, client: string | null): (outcome: RustOutcome) => void {
+    const depth = this.chain.getStore() ?? 0;
+    const source = client ?? "";
+    return (outcome) => {
+      for (const [name, found] of mutationEvents(mutation, outcome)) {
+        if (typeof found !== "string") this.emit(name, { item: found, source }, depth);
+        else void this.options.read(found).then((item) => item && this.emit(name, { item, source }, depth), () => undefined);
+      }
+    };
+  }
+
   async dispose(): Promise<void> {
+    this.disposed = true;
+    for (const timer of this.timers) timer.dispose();
+    this.timers.clear();
+    await this.loading?.catch(() => undefined);
     await Promise.allSettled(this.cleanups.splice(0).map((cleanup) => cleanup()));
     this.providers = [];
+    this.commands = [];
+    this.listeners = [];
+  }
+
+  private async command(id: string): Promise<PluginCommand> {
+    await this.load();
+    const found = this.commands.find(({ value }) => value.id === id);
+    if (!found) throw new OriRepositoryError(`Unknown command: ${id}`, 404);
+    return found.value;
+  }
+
+  /** Calls the handlers of `name` after the current request, one level deeper in the chain; an event past the limit is dropped. */
+  private emit<Name extends keyof PluginEvents>(name: Name, payload: PluginEvents[Name], depth: number): void {
+    if (this.disposed || depth > MAX_EVENT_DEPTH) return;
+    setTimeout(() => {
+      void this.load().then(() => Promise.all(this.listeners.filter((listener) => listener.value.name === name).map(async ({ plugin, value }) => {
+        try {
+          await this.chain.run(depth + 1, async () => (value.handler as (event: PluginEvents[Name]) => void | Promise<void>)(payload));
+        } catch (error) {
+          console.error(`ori: plugin ${plugin}: ${name} handler failed`, error);
+        }
+      })));
+    }, 0);
+  }
+
+  private every(owner: string, ms: number, run: () => void | Promise<void>): Registration {
+    if (this.runtime !== "service" || this.disposed) return { dispose: () => undefined };
+    let running = false;
+    const tick = async () => {
+      if (running || this.disposed) return;
+      running = true;
+      try {
+        await run();
+      } catch (error) {
+        console.error(`ori: ${owner} background job failed`, error);
+      } finally {
+        running = false;
+      }
+    };
+    const first = setTimeout(tick, BACKGROUND_FIRST_RUN_MS);
+    const interval = setInterval(tick, ms);
+    first.unref?.();
+    interval.unref?.();
+    const registration = { dispose: () => { clearTimeout(first); clearInterval(interval); this.timers.delete(registration); } };
+    this.timers.add(registration);
+    return registration;
   }
 
   private load(): Promise<void> {
@@ -131,7 +370,8 @@ export class OriPlugins {
   }
 
   private async loadAll(): Promise<void> {
-    for (const plugin of this.builtins) {
+    const disabled = new Set(await this.options.disabled?.().catch(() => []) ?? []);
+    for (const plugin of (this.options.builtins ?? []).filter((builtin) => !disabled.has(builtin.id))) {
       try {
         const cleanup = await plugin.setup(this.context(plugin.id, {}, true));
         if (typeof cleanup === "function") this.cleanups.push(cleanup);
@@ -139,7 +379,7 @@ export class OriPlugins {
         console.error(`ori: built-in plugin ${plugin.id} failed to load`, error);
       }
     }
-    const specs = await this.specs().catch((error) => {
+    const specs = await this.options.specs().catch((error) => {
       console.error("ori: reading the plugin list failed", error);
       return [];
     });
@@ -152,15 +392,51 @@ export class OriPlugins {
         console.error(`ori: plugin ${spec.path} failed to load`, error);
       }
     }
+    this.startJobs();
+  }
+
+  /** The jobs that need no plugin's help but its providers: delivering answered decisions and recording agents' activity. */
+  private startJobs(): void {
+    const ori = this.client(CORE_CLIENT);
+    const links = {
+      details: (uris: string[], fresh: boolean) => this.details(uris, fresh),
+      canSend: (uri: string) => this.canSend(uri),
+      owns: (uri: string) => this.owns(uri),
+      send: (uri: string, text: string, delivery?: { id: string; at: string }) => this.send(uri, text, delivery),
+    };
+    this.every("decision delivery", DECISION_DELIVERY_INTERVAL_MS, () => deliverDecisions({ ori, links }));
+    this.every("agent activity", AGENT_ACTIVITY_INTERVAL_MS, () => recordAgentActivity({ root: this.root, ori, links }));
+  }
+
+  /** Ori's own client for `id`, calling the server in-process; the server sees every request as that client. */
+  private client(id: string): OriClient {
+    const call = (request: Request) => {
+      if (!this.app) throw new Error("The server has not started");
+      return this.app(request);
+    };
+    return createOriClient({
+      baseUrl: "http://ori.local",
+      fetch: Object.assign((input: RequestInfo | URL, init?: RequestInit) => Promise.resolve(call(new Request(input, init))), { preconnect: fetch.preconnect }),
+      headers: { [ORI_CLIENT_HEADER]: id },
+    });
   }
 
   private context(id: string, options: Record<string, unknown>, builtin = false): PluginContext {
     const cacheDirectory = join(this.root, ".ori/cache/plugins", id);
+    const owned = <Value>(list: Array<Owned<Value>>, value: Value): Registration => {
+      const entry = { plugin: id, value };
+      list.push(entry);
+      return { dispose: () => { const index = list.indexOf(entry); if (index >= 0) list.splice(index, 1); } };
+    };
+    const ori = this.client(`plugin:${id}`);
     return {
       id,
       workspaceRoot: this.root,
       options,
       cacheDirectory,
+      runtime: this.runtime,
+      ori,
+      settings: async () => (Reflect.get((await readWorkspaceSettings(this.root)).integrations, id) ?? {}) as Record<string, unknown>,
       log: (message) => console.error(`ori: plugin ${id}: ${message}`),
       spawn: (command, spawnOptions = {}) => new Promise((resolve, reject) => {
         execFile(command[0]!, command.slice(1), { cwd: spawnOptions.cwd, timeout: spawnOptions.timeoutMs ?? 30_000, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
@@ -180,12 +456,26 @@ export class OriPlugins {
           this.providers.push(provided);
           return { dispose: () => { this.providers = this.providers.filter((other) => other !== provided); } };
         },
+        details: (uris, detailsOptions) => this.details(uris, detailsOptions?.fresh ?? false),
+      },
+      events: {
+        on: (name, handler) => owned(this.listeners, { name, handler }),
+      },
+      background: {
+        every: (ms, run) => this.every(`plugin ${id}`, ms, run),
+      },
+      commands: {
+        add: (command) => {
+          if (!command.id.startsWith(`${id}.`)) throw new Error(`Command ${command.id} must be named ${id}.<name>`);
+          if (this.commands.some((existing) => existing.value.id === command.id)) throw new Error(`Command ${command.id} is already added`);
+          return owned(this.commands, command);
+        },
       },
     };
   }
 
   /** The provider that recognises each of `uris`, after asking for the details that are stale; waits for them when the read does. */
-  private async resolve(uris: string[], live: boolean): Promise<Map<string, Matched>> {
+  private async resolve(uris: string[], live: boolean, force = false): Promise<Map<string, Matched>> {
     await this.load();
     await Promise.all(this.providers.map((provided) => provided.ready));
     const matched = new Map<string, Matched>();
@@ -197,11 +487,11 @@ export class OriPlugins {
     const stale = new Map<Provided, LinkRef[]>();
     for (const { provided, ref } of matched.values()) {
       const known = provided.known.get(ref.key);
-      if (known && now - known.fetchedAt < (provided.provider.freshMs ?? FRESH_MS)) continue;
+      if (!force && known && now - known.fetchedAt < (provided.provider.freshMs ?? FRESH_MS)) continue;
       stale.set(provided, [...(stale.get(provided) ?? []), ref]);
     }
     const asking = Promise.all([...stale].map(([provided, refs]) => this.refresh(provided, refs)));
-    if (live || !this.background) await Promise.race([asking, new Promise((resolve) => setTimeout(resolve, WAIT_MS).unref?.())]);
+    if (live || !this.options.background) await Promise.race([asking, new Promise((resolve) => setTimeout(resolve, WAIT_MS).unref?.())]);
     return matched;
   }
 
@@ -266,6 +556,9 @@ export class OriPlugins {
     for (const ref of refs) {
       const previous = provided.known.get(ref.key);
       const parsed = results.has(ref.key) ? LinkDetailsSchema.safeParse(results.get(ref.key)) : null;
+      if (previous?.details && parsed?.success && (previous.details.state !== parsed.data.state || previous.details.unread?.at !== parsed.data.unread?.at)) {
+        this.emit("link.changed", { uri: ref.uri, previous: previous.details, details: parsed.data }, 0);
+      }
       provided.known.set(ref.key, {
         details: parsed?.success ? parsed.data : previous?.details ?? null,
         updatedAt: parsed?.success ? at : previous?.updatedAt ?? null,
@@ -278,6 +571,24 @@ export class OriPlugins {
       .then(() => writeFile(file, JSON.stringify(Object.fromEntries(provided.known))))
       .catch((error) => console.error(`ori: plugin ${provided.plugin}: saving link details failed`, error));
   }
+}
+
+const CREATING = new Set(["create", "create-many", "create-in-view", "create-decision", "copy", "paste"]);
+
+const fieldOf = (value: unknown, key: string): unknown => (typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined);
+
+/** The events a mutation causes, each with the item it concerns, or the path to read the item at. */
+function mutationEvents(mutation: { op: string } & Record<string, unknown>, outcome: RustOutcome): Array<[ItemEvent, OriItem | string]> {
+  const items = outcome.items ?? (outcome.item ? [outcome.item] : []);
+  if (mutation.op === "add-comment") return outcome.oldPath ? [["comment.added", outcome.oldPath]] : [];
+  if (CREATING.has(mutation.op)) return items.map((item) => ["item.created", item]);
+  const events: Array<[ItemEvent, OriItem | string]> = items.map((item) => ["item.updated", item]);
+  const status = fieldOf(mutation.patch, "status");
+  const completes = mutation.op === "complete" ? mutation.completed === true : mutation.op === "update-todo" && typeof status === "string" && isTodoTerminalStatus(status);
+  const answers = mutation.op === "decide" && ["send", "accept-recommendations"].includes(String(fieldOf(mutation.change, "action")));
+  if (items[0] && completes) events.push(["todo.completed", items[0]]);
+  if (items[0] && answers) events.push(["decision.answered", items[0]]);
+  return events;
 }
 
 type Link = NonNullable<OriItem["link"]>;

@@ -154,6 +154,13 @@ export async function configuredPlugins(): Promise<Array<{ path: string; options
   return [...fromEnvironment, ...fromConfig];
 }
 
+/** The ids of bundled plugins this machine turns off: the global config's `disabledPlugins`. */
+export async function disabledPlugins(): Promise<string[]> {
+  const disabled = (await readGlobalConfig()).disabledPlugins ?? [];
+  if (!Array.isArray(disabled) || disabled.some((id) => typeof id !== "string")) throw new Error(`Invalid disabledPlugins in ${globalConfigPath()}: expected a list of plugin ids`);
+  return disabled;
+}
+
 async function readGlobalConfig(): Promise<Record<string, unknown>> {
   const path = globalConfigPath();
   const text = await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {

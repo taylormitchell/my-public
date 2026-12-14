@@ -242,6 +242,16 @@ export const ORI_OPERATIONS = [
     "summary": "Mark a link's unread update read"
   },
   {
+    "path": "link.search",
+    "operationId": "ori.link.search",
+    "summary": "Search the things link providers can find"
+  },
+  {
+    "path": "link.send",
+    "operationId": "ori.link.send",
+    "summary": "Send text to a link's thing"
+  },
+  {
     "path": "list",
     "operationId": "ori.list",
     "summary": "List a directory's children in order; for a saved query, also its results, marked isResult"
@@ -315,6 +325,21 @@ export const ORI_OPERATIONS = [
     "path": "paste",
     "operationId": "ori.paste",
     "summary": "Paste multiple entries into a directory"
+  },
+  {
+    "path": "plugins.command.options",
+    "operationId": "ori.plugins.command.options",
+    "summary": "Resolve a plugin command's choice field"
+  },
+  {
+    "path": "plugins.command.run",
+    "operationId": "ori.plugins.command.run",
+    "summary": "Run a plugin command"
+  },
+  {
+    "path": "plugins.commands",
+    "operationId": "ori.plugins.commands",
+    "summary": "List the commands plugins add, and the link providers"
   },
   {
     "path": "query.clearOrder",

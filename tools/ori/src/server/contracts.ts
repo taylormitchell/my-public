@@ -3,7 +3,7 @@ import { CapturedTargetSchema } from "../shared/captured-target";
 import { isTimezoneAwareIsoDatetime } from "../shared/reminder";
 import { OriHistoryReceiptSchema, OriHistoryUncapturedEffectSchema, type OriHistoryReceipt, type OriHistoryResult } from "../shared/history";
 import { OriSettingsPatchSchema } from "./settings-schema";
-import { LinkDetailsSchema } from "../plugin";
+import { LinkDetailsSchema, LinkStateSchema } from "../plugin";
 export { OriViewStateSchema, OriViewStateUpdateSchema } from "./view-state";
 
 const OriClientAsOfSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
@@ -259,6 +259,89 @@ export const OriLinkMarkReadInputSchema = z.object({
   /** The `unread.at` of the details the owner has seen. */
   at: z.number(),
 });
+
+export const OriLinkSearchInputSchema = z.object({
+  /** One provider's id; every provider that can search when absent. */
+  provider: z.string().min(1).optional(),
+  query: z.string(),
+});
+
+export const OriLinkSearchResultSchema = z.object({
+  provider: z.string(),
+  uri: z.string(),
+  title: z.string(),
+  subtitle: z.string().optional(),
+  state: LinkStateSchema.optional(),
+});
+
+export const OriLinkSendInputSchema = z.object({
+  uri: z.string().min(1),
+  text: z.string().min(1),
+});
+
+const OriCommandOptionSchema = z.object({ value: z.string(), label: z.string(), description: z.string().optional() });
+
+export const OriCommandFieldSchema = z.object({
+  name: z.string(),
+  label: z.string(),
+  required: z.boolean(),
+  kind: z.enum(["text", "multiline", "choice", "link"]),
+  /** A choice's options when the plugin gave them statically; `command/options` answers for a dynamic one. */
+  options: z.array(OriCommandOptionSchema).optional(),
+  dynamic: z.boolean(),
+  /** The provider a `link` field searches; every provider that can search when absent. */
+  provider: z.string().optional(),
+});
+
+export const OriPluginCommandSchema = z.object({
+  id: z.string(),
+  plugin: z.string(),
+  name: z.string(),
+  group: z.string().optional(),
+  icon: z.string().optional(),
+  when: z.object({
+    selection: z.enum(["none", "todo", "item", "items"]),
+    provider: z.string().optional(),
+    field: z.object({ name: z.string(), present: z.boolean() }).optional(),
+  }),
+  input: z.array(OriCommandFieldSchema),
+});
+
+export const OriLinkProviderSchema = z.object({
+  id: z.string(),
+  plugin: z.string(),
+  search: z.boolean(),
+  send: z.boolean(),
+  markRead: z.boolean(),
+});
+
+export const OriPluginCommandsResultSchema = z.object({
+  commands: z.array(OriPluginCommandSchema),
+  providers: z.array(OriLinkProviderSchema),
+});
+
+export const OriCommandOptionsInputSchema = z.object({
+  id: z.string().min(1),
+  field: z.string().min(1),
+  paths: z.array(z.string()).default([]),
+});
+
+export const OriCommandOptionsResultSchema = z.object({ options: z.array(OriCommandOptionSchema) });
+
+export const OriCommandRunInputSchema = z.object({
+  id: z.string().min(1),
+  paths: z.array(z.string()).default([]),
+  input: z.record(z.string()).default({}),
+});
+
+export const OriCommandEffectSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("open"), url: z.string() }),
+  z.object({ kind: z.literal("toast"), message: z.string(), tone: z.enum(["neutral", "good", "bad"]).optional() }),
+  z.object({ kind: z.literal("navigate"), path: z.string() }),
+  z.object({ kind: z.literal("terminal"), argv: z.array(z.string()), fallbackUrl: z.string().optional() }),
+]);
+
+export const OriCommandRunResultSchema = z.object({ effects: z.array(OriCommandEffectSchema) });
 
 export const OriOpenCodeSessionSummarySchema = z.object({
   serverId: z.string(),

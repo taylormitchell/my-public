@@ -94,14 +94,28 @@ Items carry the result as `linkDetails` (`OriLinkDetailsSchema` in `src/server/c
 
 Details also carry `state` `watching` (waiting on something external, not stuck) and `question` (someone asked you something), `unread` (something new since you last looked, such as an agent's reply; the provider's optional `markRead(ref, at)` clears it, through `POST /link/mark-read`), `source` (where it lives), `unavailable` (`unreachable` or `missing`) and `data` (opaque facts for the provider's own commands). Every link object of an item (`link`, `assignee`, `reviewLink`, each of `sessionLinks`, except links to Ori headings) carries `details` when a provider recognises its URI, and a comment's `authorTitle` comes from its author URI's details title.
 
-OpenCode sessions are the built-in provider `opencode` (`src/plugins/opencode.ts`), always loaded before the configured plugins. It answers from the session service's own request cache, so a session is never asked for twice per read, and it keeps nothing on disk. `freshMs` is 3 seconds. The legacy `session` object on those links is still emitted beside `details` until the clients read `details`.
+OpenCode sessions are the built-in provider `opencode` (`src/plugins/opencode/index.ts`), a bundled plugin that loads before the configured ones unless the global config lists `opencode` in `disabledPlugins`. It answers from the session service's own request cache, so a session is never asked for twice per read, and it keeps nothing on disk. `freshMs` is 3 seconds. The legacy `session` object on those links is still emitted beside `details` until the clients read `details`.
+
+## Writes, events, background jobs and commands
+
+`setup(ctx)` also gets:
+
+- `ctx.ori`: Ori's own typed client (`client.ori.todo.complete(...)`, as scripts use), bound in-process to this server with no network. Its requests are client `plugin:<id>`, and a comment it adds is authored `plugin:<id>` unless it passes an author. Its writes are ordinary mutations, so every client sees them.
+- `ctx.runtime`: `service` in the long-lived server (`src/server/standalone.ts`), `embedded` in the TUI, the CLI, OpenCode and tests.
+- `ctx.settings()`: the workspace settings' `integrations.<id>`; `ctx.options` stays the machine's own entry.
+- `ctx.events.on(name, handler)`: `item.created`, `item.updated`, `todo.completed`, `comment.added` and `decision.answered` carry `{ item, source }`, where `source` is the client that wrote (`plugin:<id>` for a plugin's own writes); `link.changed` carries `{ uri, previous, details }` when a fetch changes a link's `state` or `unread`. The server emits them after each engine mutation (`RustHost.mutate`, through `OriPlugins.observe`), and handlers run after the request, never failing it; errors are logged. Events that plugins' writes cause, more than five links deep, are dropped.
+- `ctx.background.every(ms, run)`: runs only when `runtime` is `service`, first about half a second after load, never overlapping itself; errors are logged and it stops when the server does.
+- `ctx.commands.add(command)`: an `id` named `<plugin>.<name>`, `name`, `group`, `icon`, `when` (`selection` of `none`, `todo`, `item` or `items`, optionally the `provider` the item's link or assignee belongs to and a `field` it must have or lack), `input` fields (`text`, `multiline`, `choice` with static options or an async function of the selection, `link` that searches a provider) and `run({ selection, input })`, which may return the effects `open`, `toast`, `navigate` and `terminal` for the client to carry out. Routes: `POST /plugins/commands` (commands with their `when` and form, and the link providers with `search`, `send` and `markRead`), `POST /plugins/command/options` and `POST /plugins/command/run`.
+- `ctx.links.details(uris, { fresh })`: the details for the URIs a provider recognises, asking again for stale ones, or for all of them when `fresh`.
+
+A link provider may also give `send(ref, text)` (`POST /link/send`), `search(query, signal)` (`POST /link/search`), `canonicalize(uri)`, `owns(ref)` (whether this machine acts on the thing, true when absent), and its details may carry `activityAt`, epoch milliseconds.
+
+The service runs two jobs of its own through the providers. Decision delivery sends each answered decision to its `author` URI with the provider's `send` (and, when that thing is gone, to the todo's assignee), from the host that `owns` it, and records `deliveredAt`. Agent activity writes each open todo's assignee `activityAt` to `.ori/agent-activity/<host>.json` for the assignees this host owns, which becomes `touchedAt` (docs/QUERIES.md).
 
 ## Where this goes
 
 The shape follows OpenCode's plugin API (`packages/plugin` in OpenCode): a module exporting `define({ id, setup })`, a context with one namespace per area of the app, registrations that can be disposed, a cleanup from `setup`, options from the list entry, and each plugin's failures kept to itself. Ori starts with one area, `links`, and adds others as real plugins need them, each its own namespace on the context:
 
-- `items`: hooks on an item's lifecycle (created, completed, moved, commented), for automations.
-- `commands`: commands in the command bar and row menu that run in the server, with the selection as input.
 - `fields` and `queries`: typed fields a plugin owns, and query predicates over them (`link.provider:`, `link.state:` would be the first).
 - `views`: kinds of folder or file whose page a plugin describes in the same declarative way.
 

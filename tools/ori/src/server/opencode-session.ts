@@ -103,9 +103,9 @@ export class OriOpenCodeSessionService {
   }
 
   /** Admits `text` to an existing session; the reply runs on the server. */
-  async send(input: { serverId: string; sessionId: string; text: string }): Promise<{ uri: string }> {
+  async send(input: { serverId: string; sessionId: string; text: string; messageId?: string }): Promise<{ uri: string }> {
     const openCode = await this.connect(input.serverId);
-    await openCode.send(input.sessionId, input.text, AbortSignal.timeout(START_TIMEOUT_MS));
+    await openCode.send(input.sessionId, input.text, AbortSignal.timeout(START_TIMEOUT_MS), input.messageId);
     this.answers.delete(input.serverId);
     return { uri: openCodeSessionUri(input.sessionId) };
   }

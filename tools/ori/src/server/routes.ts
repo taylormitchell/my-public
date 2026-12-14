@@ -73,6 +73,14 @@ import {
   OriOpenCodeSessionSearchInputSchema,
   OriOpenCodeSessionViewInputSchema,
   OriLinkMarkReadInputSchema,
+  OriLinkSearchInputSchema,
+  OriLinkSearchResultSchema,
+  OriLinkSendInputSchema,
+  OriPluginCommandsResultSchema,
+  OriCommandOptionsInputSchema,
+  OriCommandOptionsResultSchema,
+  OriCommandRunInputSchema,
+  OriCommandRunResultSchema,
   OriOpenCodeSessionSearchResultSchema,
   OriDirectoryDisplayInputSchema,
   OriDirectorySchema,
@@ -216,6 +224,11 @@ const READ_ONLY_POST_ROUTES = new Set([
   "/changes/poll",
   "/opencode/sessions/search",
   "/opencode/agents",
+  "/link/search",
+  "/link/send",
+  "/plugins/commands",
+  "/plugins/command/options",
+  "/plugins/command/run",
   "/todo/get",
   "/todo/statuses",
   "/todo/logs/list",
@@ -246,6 +259,10 @@ const READ_ONLY_POST_ROUTES = new Set([
  * up itself first.
  */
 const PATH_LOCAL_ROUTES = new Set([
+  "/link/search",
+  "/link/send",
+  "/plugins/commands",
+  "/plugins/command/options",
   "/clients/report",
   "/clients/list",
   "/clients/open",
@@ -322,6 +339,12 @@ function historyClientId(context: Context): string {
   const clientId = context.req.header(ORI_CLIENT_HEADER)?.trim();
   if (!clientId) throw new OriRepositoryError(`The ${ORI_CLIENT_HEADER} header is required for undo history`);
   return clientId;
+}
+
+/** A comment a plugin adds without an author is authored as the plugin, the client the request came from. */
+function withPluginAuthor<Input extends { author?: string | null }>(context: Context, input: Input): Input {
+  const client = context.req.header(ORI_CLIENT_HEADER)?.trim();
+  return input.author === undefined && client?.startsWith("plugin:") ? { ...input, author: client } : input;
 }
 
 function historyErrorMessage(error: unknown): string {
@@ -470,6 +493,11 @@ export function createOriRoutes({
     const titles = await plugins.titles(comments.map((comment) => comment.author));
     return comments.map((comment) => comment.author && titles.has(comment.author) ? { ...comment, authorTitle: titles.get(comment.author) } : comment);
   };
+  const selectedItems = async (paths: string[]) => hydrateItems(await Promise.all(paths.map(async (path) => {
+    const item = await repository.getItem(path);
+    if (!item) throw new OriRepositoryError(`Not found: ${path}`, 404);
+    return item;
+  })));
   const requireConfiguredServer = async (serverId: string) => {
     const servers = (await readSettings()).integrations.opencode.servers;
     if (!servers.includes(serverId)) {
@@ -916,6 +944,119 @@ export function createOriRoutes({
       },
     )
     .post(
+      "/link/search",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.link.search",
+        summary: "Search the things link providers can find",
+        description: "Asks one link provider, or every provider that can search, for things matching `query` that can be linked or assigned, best matches first. Nothing in the workspace changes.",
+        responses: {
+          200: {
+            description: "Matches, each with the provider that found it",
+            content: jsonContent(z.object({ results: z.array(OriLinkSearchResultSchema) })),
+          },
+          400: {
+            description: "The provider cannot search",
+            content: jsonContent(ErrorStringSchema),
+          },
+        },
+      }),
+      validator("json", OriLinkSearchInputSchema),
+      async (c) => {
+        const { provider, query } = c.req.valid("json");
+        return c.json({ results: await plugins.search(query, provider) });
+      },
+    )
+    .post(
+      "/link/send",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.link.send",
+        summary: "Send text to a link's thing",
+        description: "Sends `text` through the link's provider, such as a message to an agent. Nothing in the workspace changes.",
+        responses: {
+          200: {
+            description: "Sent",
+            content: jsonContent(z.object({ ok: z.literal(true) })),
+          },
+          400: {
+            description: "No provider can send to this link",
+            content: jsonContent(ErrorStringSchema),
+          },
+        },
+      }),
+      validator("json", OriLinkSendInputSchema),
+      async (c) => {
+        const { uri, text } = c.req.valid("json");
+        await plugins.send(uri, text);
+        return c.json({ ok: true as const });
+      },
+    )
+    .post(
+      "/plugins/commands",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.plugins.commands",
+        summary: "List the commands plugins add, and the link providers",
+        description: "Each command has the `when` that says where it is offered and the `input` form it asks for; each provider says whether it can search, send and mark read.",
+        responses: {
+          200: {
+            description: "Plugin commands and link providers",
+            content: jsonContent(OriPluginCommandsResultSchema),
+          },
+        },
+      }),
+      async (c) => c.json({ commands: await plugins.commandList(), providers: await plugins.providerList() }),
+    )
+    .post(
+      "/plugins/command/options",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.plugins.command.options",
+        summary: "Resolve a plugin command's choice field",
+        description: "The options a `choice` field offers for the selection `paths`; needed for a field whose options the plugin works out (`dynamic`).",
+        responses: {
+          200: {
+            description: "The field's options",
+            content: jsonContent(OriCommandOptionsResultSchema),
+          },
+          404: {
+            description: "Unknown command",
+            content: jsonContent(ErrorStringSchema),
+          },
+        },
+      }),
+      validator("json", OriCommandOptionsInputSchema),
+      async (c) => {
+        const { id, field, paths } = c.req.valid("json");
+        return c.json({ options: await plugins.commandOptions(id, field, await selectedItems(paths)) });
+      },
+    )
+    .post(
+      "/plugins/command/run",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.plugins.command.run",
+        summary: "Run a plugin command",
+        description: "Runs the command on the items at `paths` with the form's `input`. Any writes it makes are ordinary mutations made as client `plugin:<id>`; the effects it returns (open, toast, navigate, terminal) are for the client to carry out.",
+        responses: {
+          200: {
+            description: "The command's effects",
+            content: jsonContent(OriCommandRunResultSchema),
+          },
+          404: {
+            description: "Unknown command",
+            content: jsonContent(ErrorStringSchema),
+          },
+        },
+      }),
+      validator("json", OriCommandRunInputSchema),
+      async (c) => {
+        const { id, paths, input } = c.req.valid("json");
+        return c.json({ effects: await plugins.runCommand(id, await selectedItems(paths), input) });
+      },
+    )
+    .post(
       "/opencode/agents",
       describeRoute({
         tags: ["ori"],
@@ -1204,7 +1345,7 @@ export function createOriRoutes({
       validator("json", OriCommentAddInputSchema),
       async (c) => {
         const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", "Add comment", () =>
-          mutations.addComment(c.req.valid("json"))
+          mutations.addComment(withPluginAuthor(c, c.req.valid("json")))
         );
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;
@@ -1327,7 +1468,7 @@ export function createOriRoutes({
       validator("json", OriTodoLogAppendInputSchema),
       async (c) => {
         const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", "Add todo log", async () => {
-          return mutations.appendTodoLog(c.req.valid("json"));
+          return mutations.appendTodoLog(withPluginAuthor(c, c.req.valid("json")));
         });
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;

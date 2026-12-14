@@ -2612,6 +2612,808 @@
         }
       }
     },
+    "/link/search": {
+      "post": {
+        "operationId": "ori.link.search",
+        "tags": [
+          "ori"
+        ],
+        "summary": "Search the things link providers can find",
+        "description": "Asks one link provider, or every provider that can search, for things matching `query` that can be linked or assigned, best matches first. Nothing in the workspace changes.",
+        "responses": {
+          "200": {
+            "description": "Matches, each with the provider that found it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string"
+                          },
+                          "uri": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "subtitle": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "working",
+                              "watching",
+                              "attention",
+                              "question",
+                              "failed",
+                              "done",
+                              "closed",
+                              "idle",
+                              "unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "uri",
+                          "title"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The provider cannot search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/link/send": {
+      "post": {
+        "operationId": "ori.link.send",
+        "tags": [
+          "ori"
+        ],
+        "summary": "Send text to a link's thing",
+        "description": "Sends `text` through the link's provider, such as a message to an agent. Nothing in the workspace changes.",
+        "responses": {
+          "200": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No provider can send to this link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "uri",
+                  "text"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plugins/commands": {
+      "post": {
+        "operationId": "ori.plugins.commands",
+        "tags": [
+          "ori"
+        ],
+        "summary": "List the commands plugins add, and the link providers",
+        "description": "Each command has the `when` that says where it is offered and the `input` form it asks for; each provider says whether it can search, send and mark read.",
+        "responses": {
+          "200": {
+            "description": "Plugin commands and link providers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "plugin": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "group": {
+                            "type": "string"
+                          },
+                          "icon": {
+                            "type": "string"
+                          },
+                          "when": {
+                            "type": "object",
+                            "properties": {
+                              "selection": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "todo",
+                                  "item",
+                                  "items"
+                                ]
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "field": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "present": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "present"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "selection"
+                            ]
+                          },
+                          "input": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "required": {
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "text",
+                                    "multiline",
+                                    "choice",
+                                    "link"
+                                  ]
+                                },
+                                "options": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "description": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "label"
+                                    ]
+                                  }
+                                },
+                                "dynamic": {
+                                  "type": "boolean"
+                                },
+                                "provider": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "label",
+                                "required",
+                                "kind",
+                                "dynamic"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "plugin",
+                          "name",
+                          "when",
+                          "input"
+                        ]
+                      }
+                    },
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "plugin": {
+                            "type": "string"
+                          },
+                          "search": {
+                            "type": "boolean"
+                          },
+                          "send": {
+                            "type": "boolean"
+                          },
+                          "markRead": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "plugin",
+                          "search",
+                          "send",
+                          "markRead"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "commands",
+                    "providers"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plugins/command/options": {
+      "post": {
+        "operationId": "ori.plugins.command.options",
+        "tags": [
+          "ori"
+        ],
+        "summary": "Resolve a plugin command's choice field",
+        "description": "The options a `choice` field offers for the selection `paths`; needed for a field whose options the plugin works out (`dynamic`).",
+        "responses": {
+          "200": {
+            "description": "The field's options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown command",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "field": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": []
+                  }
+                },
+                "required": [
+                  "id",
+                  "field"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plugins/command/run": {
+      "post": {
+        "operationId": "ori.plugins.command.run",
+        "tags": [
+          "ori"
+        ],
+        "summary": "Run a plugin command",
+        "description": "Runs the command on the items at `paths` with the form's `input`. Any writes it makes are ordinary mutations made as client `plugin:<id>`; the effects it returns (open, toast, navigate, terminal) are for the client to carry out.",
+        "responses": {
+          "200": {
+            "description": "The command's effects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "effects": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "open"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "url"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "toast"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "bad"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "message"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "navigate"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "path"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "terminal"
+                              },
+                              "argv": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "fallbackUrl": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "argv"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "effects"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown command",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": []
+                  },
+                  "input": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "default": {}
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/opencode/agents": {
       "post": {
         "operationId": "ori.opencode.agents",
@@ -5862,6 +6664,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -6176,6 +6981,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -6499,6 +7307,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -6820,6 +7631,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -6970,6 +7784,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -7629,6 +8446,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -7943,6 +8763,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -8266,6 +9089,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -8587,6 +9413,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -8737,6 +9566,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -9511,6 +10343,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -9825,6 +10660,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -10148,6 +10986,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -10469,6 +11310,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -10619,6 +11463,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -11193,6 +12040,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -11507,6 +12357,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -11830,6 +12683,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -12151,6 +13007,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -12301,6 +13160,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -13624,6 +14486,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -13938,6 +14803,9 @@
                                   "additionalProperties": {
                                     "type": "string"
                                   }
+                                },
+                                "activityAt": {
+                                  "type": "number"
                                 },
                                 "provider": {
                                   "type": "string"
@@ -14261,6 +15129,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -14582,6 +15453,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -14732,6 +15606,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -15964,6 +16841,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -16278,6 +17158,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -16601,6 +17484,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -16922,6 +17808,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -17072,6 +17961,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -17653,6 +18545,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -17967,6 +18862,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -18290,6 +19188,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -18611,6 +19512,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -18761,6 +19665,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -19396,6 +20303,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -19710,6 +20620,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -20033,6 +20946,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -20354,6 +21270,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -20504,6 +21423,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -21196,6 +22118,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -21510,6 +22435,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -21833,6 +22761,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -22154,6 +23085,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -22304,6 +23238,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -23001,6 +23938,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -23315,6 +24255,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -23638,6 +24581,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -23959,6 +24905,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -24109,6 +25058,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -25463,6 +26415,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -25777,6 +26732,9 @@
                                   "additionalProperties": {
                                     "type": "string"
                                   }
+                                },
+                                "activityAt": {
+                                  "type": "number"
                                 },
                                 "provider": {
                                   "type": "string"
@@ -26100,6 +27058,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -26421,6 +27382,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -26571,6 +27535,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -27120,6 +28087,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -27434,6 +28404,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -27757,6 +28730,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -28078,6 +29054,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -28228,6 +29207,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -28764,6 +29746,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -29078,6 +30063,9 @@
                                         "additionalProperties": {
                                           "type": "string"
                                         }
+                                      },
+                                      "activityAt": {
+                                        "type": "number"
                                       },
                                       "provider": {
                                         "type": "string"
@@ -29401,6 +30389,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -29722,6 +30713,9 @@
                                             "type": "string"
                                           }
                                         },
+                                        "activityAt": {
+                                          "type": "number"
+                                        },
                                         "provider": {
                                           "type": "string"
                                         },
@@ -29872,6 +30866,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -30447,6 +31444,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -30761,6 +31761,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -31084,6 +32087,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -31405,6 +32411,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -31555,6 +32564,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -32293,6 +33305,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -32607,6 +33622,9 @@
                                   "additionalProperties": {
                                     "type": "string"
                                   }
+                                },
+                                "activityAt": {
+                                  "type": "number"
                                 },
                                 "provider": {
                                   "type": "string"
@@ -32930,6 +33948,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -33251,6 +34272,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -33401,6 +34425,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -33931,6 +34958,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -34245,6 +35275,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -34568,6 +35601,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -34889,6 +35925,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -35039,6 +36078,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -35575,6 +36617,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -35889,6 +36934,9 @@
                                         "additionalProperties": {
                                           "type": "string"
                                         }
+                                      },
+                                      "activityAt": {
+                                        "type": "number"
                                       },
                                       "provider": {
                                         "type": "string"
@@ -36212,6 +37260,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -36533,6 +37584,9 @@
                                             "type": "string"
                                           }
                                         },
+                                        "activityAt": {
+                                          "type": "number"
+                                        },
                                         "provider": {
                                           "type": "string"
                                         },
@@ -36683,6 +37737,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -38217,6 +39274,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -38531,6 +39591,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -38854,6 +39917,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -39175,6 +40241,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -39325,6 +40394,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -40004,6 +41076,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -40318,6 +41393,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -40641,6 +41719,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -40962,6 +42043,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -41112,6 +42196,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -41736,6 +42823,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -42050,6 +43140,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -42373,6 +43466,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -42694,6 +43790,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -42844,6 +43943,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -45160,6 +46262,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -45474,6 +46579,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -45797,6 +46905,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -46118,6 +47229,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -46268,6 +47382,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -46925,6 +48042,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -47239,6 +48359,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -47562,6 +48685,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -47883,6 +49009,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -48033,6 +49162,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -48684,6 +49816,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -48998,6 +50133,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -49321,6 +50459,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -49642,6 +50783,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -49792,6 +50936,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -50447,6 +51594,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -50761,6 +51911,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -51084,6 +52237,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -51405,6 +52561,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -51555,6 +52714,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -52217,6 +53379,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -52531,6 +53696,9 @@
                                   "additionalProperties": {
                                     "type": "string"
                                   }
+                                },
+                                "activityAt": {
+                                  "type": "number"
                                 },
                                 "provider": {
                                   "type": "string"
@@ -52854,6 +54022,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -53175,6 +54346,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -53325,6 +54499,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -54042,6 +55219,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -54356,6 +55536,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -54679,6 +55862,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -55000,6 +56186,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -55150,6 +56339,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -55866,6 +57058,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -56180,6 +57375,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -56503,6 +57701,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -56824,6 +58025,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -56974,6 +58178,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -57777,6 +58984,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -58091,6 +59301,9 @@
                                         "additionalProperties": {
                                           "type": "string"
                                         }
+                                      },
+                                      "activityAt": {
+                                        "type": "number"
                                       },
                                       "provider": {
                                         "type": "string"
@@ -58414,6 +59627,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -58735,6 +59951,9 @@
                                             "type": "string"
                                           }
                                         },
+                                        "activityAt": {
+                                          "type": "number"
+                                        },
                                         "provider": {
                                           "type": "string"
                                         },
@@ -58885,6 +60104,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -59497,6 +60719,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -59811,6 +61036,9 @@
                                         "additionalProperties": {
                                           "type": "string"
                                         }
+                                      },
+                                      "activityAt": {
+                                        "type": "number"
                                       },
                                       "provider": {
                                         "type": "string"
@@ -60134,6 +61362,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -60455,6 +61686,9 @@
                                             "type": "string"
                                           }
                                         },
+                                        "activityAt": {
+                                          "type": "number"
+                                        },
                                         "provider": {
                                           "type": "string"
                                         },
@@ -60605,6 +61839,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -61343,6 +62580,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -61657,6 +62897,9 @@
                                         "additionalProperties": {
                                           "type": "string"
                                         }
+                                      },
+                                      "activityAt": {
+                                        "type": "number"
                                       },
                                       "provider": {
                                         "type": "string"
@@ -61980,6 +63223,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -62301,6 +63547,9 @@
                                             "type": "string"
                                           }
                                         },
+                                        "activityAt": {
+                                          "type": "number"
+                                        },
                                         "provider": {
                                           "type": "string"
                                         },
@@ -62451,6 +63700,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -62988,6 +64240,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -63302,6 +64557,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -63625,6 +64883,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -63946,6 +65207,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -64096,6 +65360,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -65127,6 +66394,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -65441,6 +66711,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -65764,6 +67037,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -66085,6 +67361,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -66235,6 +67514,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -66961,6 +68243,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -67275,6 +68560,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -67598,6 +68886,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -67919,6 +69210,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -68069,6 +69363,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -68681,6 +69978,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -68995,6 +70295,9 @@
                                   "additionalProperties": {
                                     "type": "string"
                                   }
+                                },
+                                "activityAt": {
+                                  "type": "number"
                                 },
                                 "provider": {
                                   "type": "string"
@@ -69318,6 +70621,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -69639,6 +70945,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -69789,6 +71098,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -70712,6 +72024,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -71026,6 +72341,9 @@
                                   "additionalProperties": {
                                     "type": "string"
                                   }
+                                },
+                                "activityAt": {
+                                  "type": "number"
                                 },
                                 "provider": {
                                   "type": "string"
@@ -71349,6 +72667,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -71670,6 +72991,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -71820,6 +73144,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -72539,6 +73866,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -72853,6 +74183,9 @@
                                         "additionalProperties": {
                                           "type": "string"
                                         }
+                                      },
+                                      "activityAt": {
+                                        "type": "number"
                                       },
                                       "provider": {
                                         "type": "string"
@@ -73176,6 +74509,9 @@
                                           "type": "string"
                                         }
                                       },
+                                      "activityAt": {
+                                        "type": "number"
+                                      },
                                       "provider": {
                                         "type": "string"
                                       },
@@ -73497,6 +74833,9 @@
                                             "type": "string"
                                           }
                                         },
+                                        "activityAt": {
+                                          "type": "number"
+                                        },
                                         "provider": {
                                           "type": "string"
                                         },
@@ -73647,6 +74986,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -75521,6 +76863,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -75835,6 +77180,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -76158,6 +77506,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -76479,6 +77830,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -76629,6 +77983,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -77322,6 +78679,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -77636,6 +78996,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -77959,6 +79322,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -78280,6 +79646,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -78430,6 +79799,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"
@@ -79093,6 +80465,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -79407,6 +80782,9 @@
                                   "additionalProperties": {
                                     "type": "string"
                                   }
+                                },
+                                "activityAt": {
+                                  "type": "number"
                                 },
                                 "provider": {
                                   "type": "string"
@@ -79730,6 +81108,9 @@
                                     "type": "string"
                                   }
                                 },
+                                "activityAt": {
+                                  "type": "number"
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -80051,6 +81432,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -80201,6 +81585,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -80921,6 +82308,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -81235,6 +82625,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -81558,6 +82951,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -81879,6 +83275,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -82029,6 +83428,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -82672,6 +84074,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -82986,6 +84391,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -83309,6 +84717,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -83630,6 +85041,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -83780,6 +85194,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -84905,6 +86322,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -85219,6 +86639,9 @@
                               "additionalProperties": {
                                 "type": "string"
                               }
+                            },
+                            "activityAt": {
+                              "type": "number"
                             },
                             "provider": {
                               "type": "string"
@@ -85542,6 +86965,9 @@
                                 "type": "string"
                               }
                             },
+                            "activityAt": {
+                              "type": "number"
+                            },
                             "provider": {
                               "type": "string"
                             },
@@ -85863,6 +87289,9 @@
                                   "type": "string"
                                 }
                               },
+                              "activityAt": {
+                                "type": "number"
+                              },
                               "provider": {
                                 "type": "string"
                               },
@@ -86013,6 +87442,9 @@
                           "additionalProperties": {
                             "type": "string"
                           }
+                        },
+                        "activityAt": {
+                          "type": "number"
                         },
                         "provider": {
                           "type": "string"
@@ -86713,6 +88145,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -87027,6 +88462,9 @@
                                     "additionalProperties": {
                                       "type": "string"
                                     }
+                                  },
+                                  "activityAt": {
+                                    "type": "number"
                                   },
                                   "provider": {
                                     "type": "string"
@@ -87350,6 +88788,9 @@
                                       "type": "string"
                                     }
                                   },
+                                  "activityAt": {
+                                    "type": "number"
+                                  },
                                   "provider": {
                                     "type": "string"
                                   },
@@ -87671,6 +89112,9 @@
                                         "type": "string"
                                       }
                                     },
+                                    "activityAt": {
+                                      "type": "number"
+                                    },
                                     "provider": {
                                       "type": "string"
                                     },
@@ -87821,6 +89265,9 @@
                                 "additionalProperties": {
                                   "type": "string"
                                 }
+                              },
+                              "activityAt": {
+                                "type": "number"
                               },
                               "provider": {
                                 "type": "string"

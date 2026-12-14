@@ -43,6 +43,8 @@ export interface RustHostOptions {
   hasHistorySession(clientId: string): boolean;
   currentClient(): string | null;
   publishChange(clientId: string | null): Promise<void>;
+  /** Called with each mutation before the engine applies it, from the request that makes it; the function it returns is called with the outcome. */
+  observeMutation?(mutation: { op: string } & Record<string, unknown>): (outcome: RustOutcome) => void;
 }
 
 /** The Rust engine as the server uses it: the engine, its index coordinator and the undo history of each client. */
@@ -61,6 +63,7 @@ export class RustHost {
     const action = this.action.getStore();
     const clientId = this.options.currentClient();
     const session = action && this.options.hasHistorySession(action.clientId) ? action.clientId : null;
+    const observed = this.options.observeMutation?.(mutation);
     let outcome: RustOutcome & { step?: number | null };
     try {
       outcome = await this.engine.mutate(mutation, session);
@@ -71,6 +74,7 @@ export class RustHost {
     }
     if (action && typeof outcome.step === "number") action.steps.push(outcome.step);
     await this.changed(outcome.changedPaths, clientId);
+    observed?.(outcome);
     return outcome;
   }
 

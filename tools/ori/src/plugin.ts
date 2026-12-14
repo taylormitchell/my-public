@@ -6,6 +6,8 @@
  * See docs/PLUGINS.md.
  */
 import { z } from "zod";
+import type { OriClient } from "./sdk/client";
+import type { OriItem, OriLinkDetails } from "./server/contracts";
 
 /**
  * The shared live-state vocabulary every client knows how to draw: working spins, attention (needs your approval or action) shows `!`,
@@ -36,6 +38,8 @@ export const LinkDetailsSchema = z.object({
   unavailable: z.enum(["unreachable", "missing"]).optional(),
   /** Facts the provider's own commands need; the core treats them as opaque. */
   data: z.record(z.string()).optional(),
+  /** When the thing last had activity, in epoch milliseconds; for an assignee it moves a todo's `touchedAt`. */
+  activityAt: z.number().optional(),
 });
 export type LinkDetails = z.input<typeof LinkDetailsSchema>;
 
@@ -55,10 +59,79 @@ export interface LinkProvider {
   freshMs?: number;
   /** Called when the user opens the link or marks it read, with the `unread.at` they have seen; the host then drops the ref's freshness. */
   markRead?(ref: LinkRef, at: number): Promise<void>;
+  /**
+   * Sends text to the linked thing, such as a message to an agent. Decision delivery calls it with `delivery` so a retry repeats the
+   * same `id`, the time `at` the answer was given, and a provider that can recognise a repeat does.
+   */
+  send?(ref: LinkRef, text: string, delivery?: { id: string; at: string }): Promise<void>;
+  /** Finds things to link or assign, for the pickers; best matches first. */
+  search?(query: string, signal: AbortSignal): Promise<LinkSearchResult[]>;
+  /** The URI to store for a pasted or clipped one. */
+  canonicalize?(uri: string): string;
+  /** Whether this machine is the one that acts on the linked thing (sends to it, records its activity), for things that live on one machine; true when absent. */
+  owns?(ref: LinkRef): boolean | Promise<boolean>;
+}
+
+export interface LinkSearchResult {
+  uri: string;
+  title: string;
+  subtitle?: string;
+  state?: LinkState;
 }
 
 export interface Registration {
   dispose(): void;
+}
+
+/** What the host tells a plugin about a mutation it performed; `source` is the client that wrote, `plugin:<id>` for a plugin's own writes. */
+export interface PluginEvents {
+  "item.created": { item: OriItem; source: string };
+  "item.updated": { item: OriItem; source: string };
+  "todo.completed": { item: OriItem; source: string };
+  "comment.added": { item: OriItem; source: string };
+  "decision.answered": { item: OriItem; source: string };
+  /** A fetch changed a link's `state` or `unread`. */
+  "link.changed": { uri: string; previous: LinkDetails; details: LinkDetails };
+}
+
+export interface CommandOption {
+  value: string;
+  label: string;
+  description?: string;
+}
+
+export type CommandField = { name: string; label: string; required?: boolean } & (
+  | { kind: "text" | "multiline" }
+  | { kind: "choice"; options: CommandOption[] | ((selection: OriItem[]) => Promise<CommandOption[]>) }
+  /** The user picks a link by searching a provider's `search`; the value is the chosen URI. */
+  | { kind: "link"; provider?: string }
+);
+
+/** Where a command is available; the Rust core decides, so a command that does not fit is never offered. */
+export interface CommandWhen {
+  selection: "none" | "todo" | "item" | "items";
+  /** The selected item's link or assignee must belong to this link provider. */
+  provider?: string;
+  /** The selected item must have (`present`, the default) or lack this field. */
+  field?: { name: string; present?: boolean };
+}
+
+export type CommandEffect =
+  | { kind: "open"; url: string }
+  | { kind: "toast"; message: string; tone?: "neutral" | "good" | "bad" }
+  | { kind: "navigate"; path: string }
+  /** Runs `argv` in a terminal where the client has one (the TUI); other clients open `fallbackUrl`. */
+  | { kind: "terminal"; argv: string[]; fallbackUrl?: string };
+
+export interface PluginCommand {
+  /** `<plugin>.<id>`. */
+  id: string;
+  name: string;
+  group?: string;
+  icon?: string;
+  when: CommandWhen;
+  input?: CommandField[];
+  run(request: { selection: OriItem[]; input: Record<string, string> }): Promise<CommandEffect[] | void>;
 }
 
 export interface PluginContext {
@@ -68,12 +141,39 @@ export interface PluginContext {
   readonly options: Readonly<Record<string, unknown>>;
   /** A directory of the plugin's own under `.ori/cache/plugins/<id>/`, kept across restarts. */
   readonly cacheDirectory: string;
+  /** `service` in the long-lived server, which runs background jobs once per host; `embedded` in the TUI, the CLI, OpenCode and tests. */
+  readonly runtime: "service" | "embedded";
+  /**
+   * Ori's own client, bound in-process to this server: full read and write, and writes are ordinary mutations. Its requests are
+   * client `plugin:<id>`, and a comment it adds is authored `plugin:<id>` unless it passes an author.
+   */
+  readonly ori: OriClient;
+  /** The workspace settings' `integrations.<id>` (`{}` when absent); `options` is this machine's entry instead. */
+  settings(): Promise<Record<string, unknown>>;
   log(message: string): void;
   /** Runs a command and collects its output; it is killed after `timeoutMs` (30 s by default). */
   spawn(command: string[], options?: { cwd?: string; timeoutMs?: number }): Promise<{ exitCode: number; stdout: string; stderr: string }>;
   /** Live details for links whose URI a provider recognises: link files, a todo's `url` and `links`, and its assignee and session links. */
   readonly links: {
     provide(provider: LinkProvider): Registration;
+    /** Details for the URIs a provider recognises, asking the provider again for stale ones, or for all of them when `fresh`. */
+    details(uris: string[], options?: { fresh?: boolean }): Promise<Map<string, OriLinkDetails>>;
+  };
+  /**
+   * Runs after a mutation the server performed, once its response is sent, so a handler never slows or fails a request; errors are logged.
+   * A plugin's own writes are delivered too, so it can ignore `plugin:<id>` sources; a chain of events that plugins' writes cause
+   * more than five deep is dropped.
+   */
+  readonly events: {
+    on<Name extends keyof PluginEvents>(name: Name, handler: (event: PluginEvents[Name]) => void | Promise<void>): Registration;
+  };
+  /** Does nothing unless `runtime` is `service`. The first run comes shortly after load; a run that is still going when the next is due is skipped. */
+  readonly background: {
+    every(ms: number, run: () => void | Promise<void>): Registration;
+  };
+  /** Commands the command bar and row menu offer; clients draw their form and effects generically. */
+  readonly commands: {
+    add(command: PluginCommand): Registration;
   };
 }
 
