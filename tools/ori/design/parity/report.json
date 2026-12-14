@@ -1,10 +1,10 @@
 {
   "native": {
-    "ranAt": "2026-12-13T13:30:53.788Z",
+    "ranAt": "2026-12-14T01:38:23.938Z",
     "host": "my-macbook",
-    "changeset": 21903,
-    "commit": "790d6e7504",
-    "inputs": "30ab4d451bb3cef6",
+    "changeset": 26210,
+    "commit": "4f8eac5245",
+    "inputs": "3a55aeb3f574e568",
     "results": [
       {
         "client": "desktop",
@@ -220,7 +220,7 @@
         "client": "desktop",
         "subject": "tree:query-draft-heading-typing",
         "status": "diff",
-        "diff": "--- expected design/parity/trees/desktop/query-draft-heading-typing.txt\n+++ actual desktop\n@@ -39,6 +39,10 @@\n             - drag-handle (menu)\n           - label [type:text]\n           - open-control (item.open)\n+        - item [placement:placed type:text] (edit)\n+          - gutter\n+            - drag-handle (menu)\n+          - label [type:text]\n         - item [path:views/Today/maybe.md placement:placed type:heading] (edit)\n           - gutter\n             - add-control (create)\n"
+        "diff": "--- expected design/parity/trees/desktop/query-draft-heading-typing.txt\n+++ actual desktop\n@@ -39,6 +39,10 @@\n             - drag-handle (menu)\n           - label [type:text]\n           - open-control (item.open)\n+        - item [placement:placed type:heading] (edit)\n+          - gutter\n+            - drag-handle (menu)\n+          - label [type:heading]\n         - item [path:views/Today/maybe.md placement:placed type:heading] (edit)\n           - gutter\n             - add-control (create)\n"
       },
       {
         "client": "web-desktop",
