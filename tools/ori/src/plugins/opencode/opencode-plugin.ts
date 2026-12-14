@@ -18,8 +18,8 @@ import type { OpenCodeToolCatalog } from "./tools";
  * restarting OpenCode; only edits to this file need a restart.
  */
 
-const ORI_MAIN = fileURLToPath(new URL("../tui/main.tsx", import.meta.url));
-const WATCHED = ["../sdk/", "../agent/guide/", "./"].map((path) => fileURLToPath(new URL(path, import.meta.url)));
+const ORI_MAIN = fileURLToPath(new URL("../../tui/main.tsx", import.meta.url));
+const WATCHED = ["../../sdk/", "../../agent/guide/", "./"].map((path) => fileURLToPath(new URL(path, import.meta.url)));
 const BUN = Bun.which("bun") ?? join(homedir(), ".bun", "bin", "bun");
 
 const NAMESPACE_DESCRIPTION =

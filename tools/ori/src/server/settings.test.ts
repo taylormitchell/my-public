@@ -30,7 +30,7 @@ test("deduplicates configured OpenCode service IDs", async () => {
       }),
     );
 
-    expect((await readWorkspaceSettings(root)).integrations.opencode.servers).toEqual([
+    expect((await readWorkspaceSettings(root)).opencodeServers).toEqual([
       "my-pc",
       "my-server",
     ]);
@@ -68,7 +68,7 @@ test("shared settings and disclosure preserve independent edits and follow a ren
     const settings = await readWorkspaceSettings(root);
     expect(settings.notesParent).toBe("archive/journal");
     expect(settings.todoParent).toBe("todo");
-    expect(settings.integrations.opencode.servers).toEqual(["my-pc"]);
+    expect(settings.opencodeServers).toEqual(["my-pc"]);
     const stored: unknown = JSON.parse(await readFile(join(root, ".ori/settings.json"), "utf8"));
     expect(stored).toMatchObject({ custom: { keep: true }, integrations: { custom: true, opencode: { custom: "keep" } } });
     expect((await readViewState(root)).entries).toEqual(expect.arrayContaining([

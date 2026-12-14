@@ -2,14 +2,25 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createOriApplication } from "./app";
-import { OriOpenCodeSessionService, shortCommand, toolActivity, type OpenCodeConnection } from "./opencode-session";
-import { connectOpenCodeServer } from "../opencode/connection";
-import type { OriItem } from "./contracts";
-import { parseLinkFile } from "./link";
+import { createOriApplication } from "../../server/app";
+import type { OriItem } from "../../server/contracts";
+import { createOpenCodePlugin } from "./index";
+import { connectOpenCodeServer } from "./connection";
+import { OriOpenCodeSessionService, shortCommand, toolActivity, type OpenCodeConnection } from "./session";
 
 const originalFetch = globalThis.fetch;
 const serverUrl = "https://my-pc.example.ts.net:4098";
+type Session = NonNullable<NonNullable<OriItem["link"]>["session"]>;
+
+/** What each session's server answered, as the legacy `session` object. */
+async function sessionsOf(service: OriOpenCodeSessionService, ids: string[]): Promise<Map<string, Session | null>> {
+  const answers = await service.lookup(ids, ["my-pc"]);
+  return new Map(ids.map((id) => {
+    const answer = answers.get(id);
+    return [id, answer && typeof answer === "object" ? answer.session : null];
+  }));
+}
+
 const servers = async () => ({
   "my-pc": { url: serverUrl, directory: "/home/taylormitchell/my", runtime: "v2" as const },
   stub: { url: "http://stub", directory: "/tmp", runtime: "v2" as const },
@@ -64,7 +75,7 @@ describe("OriOpenCodeSessionService", () => {
       throw new Error(`Unexpected fetch: ${request.method} ${url}`);
     }) as typeof fetch;
 
-    const service = new OriOpenCodeSessionService(connectOpenCodeServer, servers, true);
+    const service = new OriOpenCodeSessionService(connectOpenCodeServer, servers);
     const sessions = await service.search(
       "migration",
       ["my-pc"],
@@ -86,57 +97,19 @@ describe("OriOpenCodeSessionService", () => {
     ]);
     expect(sessions[0]?.uri).toBe("opencode://session/ses_v2");
 
-    const link: OriItem = {
-      path: "sessions/v2.uri",
-      name: "v2.uri",
-      type: "link",
-      entryKind: "file",
-      targetPath: null,
-      title: null,
-      frontmatter: {},
-      link: parseLinkFile("opencode-session://my-pc/ses_v2"),
-      assignee: null,
-      hasChildren: false,
-      editableSource: false,
-    };
-    // An ordinary read never waits for OpenCode: until a server has answered, the session has no details.
-    expect((await service.hydrate([link], ["my-pc"]))[0]?.link?.session).toBeNull();
-    const [hydrated] = await service.hydrate([link], ["my-pc"], true);
-    expect((await service.hydrate([link], ["my-pc"]))[0]).toEqual(hydrated!);
-    expect(hydrated?.link?.session).toMatchObject({
-      availability: "available",
-      state: "question",
-      activity: "Question waiting",
-      directory: "/home/taylormitchell/my",
-      serverId: "my-pc",
-      serverUrl,
-      updatedAt: 4,
-    });
-  });
-
-  test("looks up each authoring session's title once, by any URI form, and remembers sessions no server has", async () => {
-    const requests: string[] = [];
-    const connection = {
-      id: "stub",
-      url: "http://stub",
-      async get(sessionId: string) {
-        requests.push(sessionId);
-        if (sessionId !== "ses_author") throw new Error("OpenCode GET failed (404)");
-        return { id: sessionId, title: "Fix login", directory: "/home/taylormitchell/my", time: { created: 1, updated: 2 } };
+    const answer = (await service.lookup(["ses_v2"], ["my-pc"])).get("ses_v2");
+    expect(answer).toMatchObject({
+      title: "V2 session",
+      session: {
+        availability: "available",
+        state: "question",
+        activity: "Question waiting",
+        directory: "/home/taylormitchell/my",
+        serverId: "my-pc",
+        serverUrl,
+        updatedAt: 4,
       },
-    } as unknown as OpenCodeConnection;
-    const service = new OriOpenCodeSessionService(async () => connection, servers);
-    const uris = ["opencode://session/ses_author", "opencode://my-pc/session/ses_author", "opencode://session/ses_gone", "someone@example.com", null];
-
-    const titles = await service.titles(uris, ["stub"]);
-    expect(Object.fromEntries(titles)).toEqual({
-      "opencode://session/ses_author": "Fix login",
-      "opencode://my-pc/session/ses_author": "Fix login",
     });
-    expect(requests.sort()).toEqual(["ses_author", "ses_gone"]);
-
-    await service.titles(uris, ["stub"]);
-    expect(requests).toHaveLength(2);
   });
 
   test("a session is working while one of its subagents runs", async () => {
@@ -157,13 +130,8 @@ describe("OriOpenCodeSessionService", () => {
       return Response.json({ data: match?.[2] ? [] : sessions[id] });
     }, { preconnect: originalFetch.preconnect });
     const service = new OriOpenCodeSessionService(connectOpenCodeServer, servers);
-    const items: OriItem[] = ["ses_primary", "ses_idle"].map((id) => ({
-      path: id, name: id, type: "todo", entryKind: "directory", targetPath: null, title: "Task", frontmatter: {}, link: null,
-      assignee: { uri: `opencode://session/${id}`, title: null, target: { kind: "opencode-session", sessionId: id }, session: null },
-      hasChildren: false, editableSource: true,
-    }));
-    const hydrated = await service.hydrate(items, ["my-pc"]);
-    expect(hydrated.map((item) => item.assignee?.session?.state)).toEqual(["working", "idle"]);
+    const found = await sessionsOf(service, ["ses_primary", "ses_idle"]);
+    expect([...found.values()].map((session) => session?.state)).toEqual(["working", "idle"]);
   });
 
   test("describes what a session is doing: its running tool, or the command it is watching", async () => {
@@ -198,13 +166,8 @@ describe("OriOpenCodeSessionService", () => {
       return Response.json({ data: match?.[2] ? [] : sessions[id] });
     }, { preconnect: originalFetch.preconnect });
     const service = new OriOpenCodeSessionService(connectOpenCodeServer, servers);
-    const items: OriItem[] = Object.keys(sessions).map((id) => ({
-      path: id, name: id, type: "todo", entryKind: "directory", targetPath: null, title: "Task", frontmatter: {}, link: null,
-      assignee: { uri: `opencode://session/${id}`, title: null, target: { kind: "opencode-session", sessionId: id }, session: null },
-      hasChildren: false, editableSource: true,
-    }));
-    const hydrated = await service.hydrate(items, ["my-pc"]);
-    expect(hydrated.map((item) => [item.assignee?.session?.state, item.assignee?.session?.activity])).toEqual([["watching", "Watching gh pr checks --watch"], ["working", "Running bun test src/server"], ["idle", "Idle"]]);
+    const hydrated = await sessionsOf(service, Object.keys(sessions));
+    expect([...hydrated.values()].map((session) => [session?.state, session?.activity])).toEqual([["watching", "Watching gh pr checks --watch"], ["working", "Running bun test src/server"], ["idle", "Idle"]]);
     expect(shellDirectories.sort()).toEqual(["/repo/a", "/repo/b"]);
     const searched = await service.search("", ["my-pc"], 10);
     expect(Object.fromEntries(searched.map((entry) => [entry.sessionId, entry.state]))).toEqual({ ses_watching: "watching", ses_running: "working", ses_idle: "idle" });
@@ -237,11 +200,6 @@ describe("OriOpenCodeSessionService", () => {
       return Response.json({ data: match?.[2] ? [] : sessions[id] });
     }, { preconnect: originalFetch.preconnect });
     const service = new OriOpenCodeSessionService(connectOpenCodeServer, servers);
-    const items: OriItem[] = Object.keys(sessions).map((id) => ({
-      path: id, name: id, type: "todo", entryKind: "directory", targetPath: null, title: "Task", frontmatter: {}, link: null,
-      assignee: { uri: `opencode://session/${id}`, title: null, target: { kind: "opencode-session", sessionId: id }, session: null },
-      hasChildren: false, editableSource: true,
-    }));
     const expected = {
       ses_unread: ["replied", "Replied"],
       ses_never_viewed: ["replied", "Replied"],
@@ -253,9 +211,9 @@ describe("OriOpenCodeSessionService", () => {
       ses_failed: ["failed", "Failed"],
       ses_subagent: ["idle", "Idle"],
     };
-    const hydrated = await service.hydrate(items, ["my-pc"]);
-    expect(Object.fromEntries(hydrated.map((item) => [item.path, [item.assignee?.session?.state, item.assignee?.session?.activity]]))).toEqual(expected);
-    expect(Object.fromEntries(hydrated.flatMap((item) => item.assignee?.session?.reply ? [[item.path, item.assignee.session.reply]] : []))).toEqual({
+    const hydrated = await sessionsOf(service, Object.keys(sessions));
+    expect(Object.fromEntries([...hydrated].map(([id, session]) => [id, [session?.state, session?.activity]]))).toEqual(expected);
+    expect(Object.fromEntries([...hydrated].flatMap(([id, session]) => session?.reply ? [[id, session.reply]] : []))).toEqual({
       ses_unread: { at: 20, state: "idle", activity: "Idle" },
       ses_never_viewed: { at: 20, state: "idle", activity: "Idle" },
       ses_watching: { at: 20, state: "watching", activity: "Watching gh pr checks --watch" },
@@ -284,7 +242,7 @@ describe("OriOpenCodeSessionService", () => {
       if (!match) throw new Error(`Unexpected fetch: ${request.method} ${url.pathname}`);
       return Response.json({ data: match[2] ? [] : { id: "ses_reply", title: "Fix login", location: { directory: "/repo/a" }, time: { ...time } } });
     }, { preconnect: originalFetch.preconnect });
-    const application = createOriApplication({ root, openCode: connectOpenCodeServer });
+    const application = createOriApplication({ root });
     const post = (route: string, body: unknown) => application.app.request(route, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     try {
       await mkdir(join(root, ".ori"), { recursive: true });
@@ -343,29 +301,79 @@ describe("OriOpenCodeSessionService", () => {
     }, { preconnect: originalFetch.preconnect });
     const service = new OriOpenCodeSessionService(connectOpenCodeServer, servers);
     const searched = await service.search("", ["my-pc"], 10);
-    const items: OriItem[] = ids.map((id) => ({
-      path: id, name: id, type: "todo", entryKind: "directory", targetPath: null, title: "Task", frontmatter: {}, link: null,
-      assignee: { uri: `opencode://session/${id}`, title: null, target: { kind: "opencode-session", sessionId: id }, session: null },
-      hasChildren: false, editableSource: true,
-    }));
-    const hydrated = await service.hydrate(items, ["my-pc"]);
+    const hydrated = await sessionsOf(service, ids);
     for (const id of ids.slice(0, 4)) {
       expect(searched.find((entry) => entry.sessionId === id)).toMatchObject({ state: "unknown", activity: "Input state unavailable" });
-      expect(hydrated.find((entry) => entry.path === id)?.assignee?.session).toMatchObject({ availability: "available", state: "unknown", activity: "Input state unavailable" });
+      expect(hydrated.get(id)).toMatchObject({ availability: "available", state: "unknown", activity: "Input state unavailable" });
     }
     for (const [id, state] of [["ses_empty", "working"], ["ses_known_permission", "permission"], ["ses_known_question", "question"]] as const) {
       expect(searched.find((entry) => entry.sessionId === id)?.state).toBe(state);
-      expect(hydrated.find((entry) => entry.path === id)?.assignee?.session?.state).toBe(state);
+      expect(hydrated.get(id)?.state).toBe(state);
     }
 
-    const reviewed: OriItem = {
-      path: "reviewed", name: "reviewed", type: "todo", entryKind: "directory", targetPath: null, title: "Reviewed", frontmatter: {}, link: null, assignee: null,
-      reviewLink: { uri: "opencode://session/ses_empty", title: null, target: { kind: "opencode-session", sessionId: "ses_empty" }, session: null },
-      hasChildren: false, editableSource: true,
+    expect((await sessionsOf(service, ["ses_empty"])).get("ses_empty")?.webUrl).toContain("/session/ses_empty");
+  });
+
+  test("the plugin lists its commands, starts an agent on a todo, searches sessions and opens one in a terminal", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ori-opencode-commands-"));
+    const prompts: unknown[] = [];
+    const session = (id: string) => ({ id, title: `Session ${id}`, location: { directory: "/repo/a" }, time: { created: 1, updated: 5 } });
+    globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const url = new URL(request.url);
+      if (url.origin !== serverUrl) throw new Error(`Unexpected fetch: ${url}`);
+      if (url.pathname === "/api/agent") return Response.json({ data: [{ id: "build" }, { id: "plan" }] });
+      if (url.pathname === "/api/session" && request.method === "POST") return Response.json({ data: session("ses_new") });
+      if (url.pathname === "/api/session") return Response.json({ data: [session("ses_old")], cursor: {} });
+      if (url.pathname === "/api/session/active") return Response.json({ data: {} });
+      if (url.pathname === "/api/shell") return Response.json({ data: [] });
+      const match = /^\/api\/session\/(ses_\w+)(\/prompt|\/permission|\/form)?$/.exec(url.pathname);
+      if (!match) throw new Error(`Unexpected fetch: ${request.method} ${url.pathname}`);
+      if (match[2] === "/prompt") {
+        prompts.push(await request.json());
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ data: match[2] ? [] : session(match[1]!) });
+    }, { preconnect: originalFetch.preconnect });
+    const application = createOriApplication({ root });
+    const post = async (route: string, body: unknown) => {
+      const response = await application.app.request(route, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return { status: response.status, body: await response.json() as any };
     };
-    const [reviewedHydrated] = await service.hydrate([reviewed], ["my-pc"]);
-    expect(reviewedHydrated?.reviewLink?.session?.webUrl).toContain("/session/ses_empty");
-    expect(reviewedHydrated?.assignee).toBeNull();
+    try {
+      await mkdir(join(root, ".ori"), { recursive: true });
+      await writeFile(join(root, ".ori", "settings.json"), JSON.stringify({ integrations: { opencode: { servers: ["my-pc"], connections: { "my-pc": { url: serverUrl, directory: "/repo/a" } } } } }));
+      const todo = await application.dependencies.mutations.create({ parentPath: "", title: "Fix login", type: "todo" });
+
+      const listed = (await post("/plugins/commands", {})).body;
+      expect(listed.providers).toMatchObject([{ id: "opencode", search: true, send: true, markRead: true }]);
+      expect(listed.commands.map((command: { id: string; when: unknown }) => [command.id, command.when])).toEqual([
+        ["opencode.start-agent", { selection: "optional-todo" }],
+        ["opencode.open-terminal", { selection: "item", provider: "opencode" }],
+      ]);
+      expect((await post("/plugins/command/options", { id: "opencode.start-agent", field: "server" })).body).toEqual({ options: [{ value: "my-pc", label: "my-pc", description: "/repo/a" }] });
+      expect((await post("/plugins/command/options", { id: "opencode.start-agent", field: "agent", input: { server: "my-pc" } })).body.options.map((option: { value: string }) => option.value)).toEqual(["build", "plan"]);
+      expect((await post("/plugins/command/options", { id: "opencode.start-agent", field: "agent", input: { server: "elsewhere" } })).status).toBe(400);
+      expect((await post("/opencode/agents", { serverId: "my-pc" })).body).toEqual({ serverId: "my-pc", agents: ["build", "plan"] });
+
+      expect((await post("/plugins/command/run", { id: "opencode.start-agent", paths: [], input: { server: "my-pc" } })).status).toBe(400);
+      const run = await post("/plugins/command/run", { id: "opencode.start-agent", paths: [todo.path], input: { server: "my-pc", agent: "plan" } });
+      expect(run.body).toMatchObject({ effects: [{ kind: "toast", tone: "good" }], data: { serverId: "my-pc", sessionId: "ses_new", uri: "opencode://session/ses_new" } });
+      expect(prompts).toEqual([{ text: `Sent from Ori. You've been assigned the todo \`${todo.path}\` (Fix login).` }]);
+      expect((await application.dependencies.repository.getItem(todo.path))?.assignee?.uri).toBe("opencode://session/ses_new");
+
+      expect((await post("/link/search", { provider: "opencode", query: "" })).body.results).toMatchObject([{ provider: "opencode", uri: "opencode://session/ses_old", title: "Session ses_old", state: "idle", data: { serverId: "my-pc", sessionId: "ses_old" } }]);
+      expect((await post("/opencode/sessions/search", { query: "" })).body.sessions).toEqual([
+        { serverId: "my-pc", sessionId: "ses_old", uri: "opencode://session/ses_old", title: "Session ses_old", directory: "/repo/a", state: "idle", activity: "Idle", createdAt: 1, updatedAt: 5 },
+      ]);
+
+      const terminal = await post("/plugins/command/run", { id: "opencode.open-terminal", paths: [todo.path], input: {} });
+      expect(terminal.body.effects).toEqual([{ kind: "terminal", argv: ["opencode", "--server", serverUrl, "--session", "ses_new", "/repo/a"], fallbackUrl: expect.stringContaining("/session/ses_new") }]);
+      expect((await post("/plugins/command/run", { id: "opencode.open-terminal", paths: ["missing"], input: {} })).status).toBe(404);
+    } finally {
+      await application.dispose();
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   test("tool calls read as short phrases", () => {

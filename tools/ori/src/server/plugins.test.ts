@@ -41,8 +41,8 @@ export default {
         { name: "pick", label: "Pick", kind: "choice", options: async (selection) => [{ value: selection[0].path, label: "this one" }] },
       ],
       async run({ selection, input }) {
-        await ctx.ori.ori.todo.complete({ path: selection[0].path, completed: true });
-        await ctx.ori.ori.comments.add({ path: selection[0].path, body: input.note });
+        await ctx.ori.todo.complete({ path: selection[0].path, completed: true });
+        await ctx.ori.comments.add({ path: selection[0].path, body: input.note });
         return [{ kind: "toast", message: "Finished" }];
       },
     });
@@ -70,13 +70,13 @@ test("a plugin's command writes through ctx.ori, its event handler fires, and ba
     const todo = await embedded.dependencies.mutations.create({ parentPath: "", title: "Ship it", type: "todo" });
 
     const listed = (await (await post(embedded, "/plugins/commands", {})).json()) as { commands: Array<{ id: string; when: unknown; input: Array<{ name: string; dynamic: boolean }> }>; providers: Array<{ id: string }> };
-    expect(listed.commands).toMatchObject([{ id: "tester.finish", when: { selection: "todo" }, input: [{ name: "note", dynamic: false }, { name: "pick", dynamic: true }] }]);
+    expect(listed.commands.filter((command) => command.id.startsWith("tester."))).toMatchObject([{ id: "tester.finish", when: { selection: "todo" }, input: [{ name: "note", dynamic: false }, { name: "pick", dynamic: true }] }]);
     expect(listed.providers.map((provider) => provider.id)).toEqual(["opencode"]);
     expect(await (await post(embedded, "/plugins/command/options", { id: "tester.finish", field: "pick", paths: [todo.path] })).json()).toEqual({ options: [{ value: todo.path, label: "this one" }] });
 
     expect((await post(embedded, "/plugins/command/run", { id: "tester.finish", paths: [todo.path], input: {} })).status).toBe(400);
     const run = await post(embedded, "/plugins/command/run", { id: "tester.finish", paths: [todo.path], input: { note: "All done" } });
-    expect(await run.json()).toEqual({ effects: [{ kind: "toast", message: "Finished" }] });
+    expect(await run.json()).toEqual({ effects: [{ kind: "toast", message: "Finished" }], data: {} });
 
     const finished = (await (await post(embedded, "/todo/get", { path: todo.path })).json()) as { status: string };
     expect(finished.status).toBe("done");

@@ -1,10 +1,9 @@
-import type { OriItem, OriOpenCodeSessionSummary } from "./contracts";
-import { openCodeSessionUri, parseLinkFile } from "./link";
+import type { OriItem, OriOpenCodeSessionSummary } from "../../server/contracts";
+import { openCodeSessionUri } from "../../server/link";
 import type { OpenCodeServerSettings } from "./settings";
 
 const REQUEST_TIMEOUT_MS = 1_500;
 const START_TIMEOUT_MS = 10_000;
-const TITLE_CACHE_MS = 30_000;
 /** How old an answer from OpenCode may be before a read asks again. */
 const REUSE_MS = 10_000;
 const MAX_REMEMBERED = 5_000;
@@ -56,13 +55,10 @@ export class OriOpenCodeSessionService {
   private readonly answers = new Map<string, ServerAnswers>();
   /** Each server's latest answer for each session, which ordinary reads show while the next answer is asked for. */
   private readonly known = new Map<string, Map<string, { at: number; answer: SessionAnswer }>>();
-  private readonly knownTitles = new Map<string, string>();
 
   constructor(
     private readonly openCode: OpenCodeConnect = noOpenCode,
     private readonly servers: OpenCodeServerLookup = async () => ({}),
-    /** Whether ordinary reads answer without waiting for OpenCode; see `hydrateLinks`. */
-    private readonly background = false,
   ) {}
 
   private async connect(serverId: string): Promise<OpenCodeConnection> {
@@ -178,69 +174,6 @@ export class OriOpenCodeSessionService {
       .slice(0, limit);
   }
 
-  /**
-   * The live title of each session identity in `uris` that a configured server answers for, keyed by the URI as given.
-   * In the background, like `hydrateLinks`, an ordinary read answers with the titles already known and asks for the rest.
-   */
-  async titles(uris: Array<string | null | undefined>, enabledServers: string[], live = false): Promise<Map<string, string>> {
-    const sessionIds = new Map<string, string>();
-    for (const uri of uris) {
-      if (!uri || sessionIds.has(uri)) continue;
-      const parsed = parseLinkFile(uri);
-      if (parsed?.target?.kind === "opencode-session") sessionIds.set(uri, parsed.target.sessionId);
-    }
-    if (sessionIds.size === 0 || enabledServers.length === 0) return new Map();
-    const ids = [...new Set(sessionIds.values())];
-    const asking = Promise.all(enabledServers.map(async (serverId) => {
-      const answers = this.answersFrom(serverId);
-      const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-      await Promise.all(ids.map(async (id) => {
-        const title = await answers.connection.ask("", REUSE_MS, () => this.connect(serverId))
-          .then((openCode) => answers.sessions.ask(id, TITLE_CACHE_MS, () => openCode.get(id, signal)))
-          .then((session) => session.title?.trim() || null, () => null);
-        if (!title) return;
-        if (this.knownTitles.size > MAX_REMEMBERED) this.knownTitles.clear();
-        this.knownTitles.set(id, title);
-      }));
-    }));
-    if (live || !this.background) await asking;
-    const titles = new Map<string, string>();
-    for (const [uri, id] of sessionIds) {
-      const title = this.knownTitles.get(id);
-      if (title) titles.set(uri, title);
-    }
-    return titles;
-  }
-
-  /** `live` asks OpenCode again; an ordinary read reuses what it answered in the last few seconds, and in the background does not wait for it. */
-  hydrate(items: OriItem[], enabledServers: string[], live = false): Promise<OriItem[]> {
-    return hydrateSessionLinks(items, (links) => this.hydrateLinks(links, enabledServers, live));
-  }
-
-  /**
-   * Adds live details to every item whose link names an OpenCode session.
-   * In the background, only `live` waits for OpenCode, so a slow or
-   * unreachable server cannot slow a view: an ordinary read answers with each
-   * session's last known details, leaves a session no server has answered for
-   * yet without details, and asks again for answers older than `REUSE_MS`
-   * without waiting; clients pick the answers up through `ori.live`.
-   */
-  async hydrateLinks(items: OriItem[], enabledServers: string[], live = false): Promise<OriItem[]> {
-    const sessionIds = [...new Set(items.flatMap((item) => item.link?.target?.kind === "opencode-session" ? [item.link.target.sessionId] : []))];
-    if (sessionIds.length === 0) return items;
-    // A session URI does not name its server, so every enabled server is asked and the one that has the session answers.
-    const asking = Promise.all(enabledServers.map((serverId) => this.sessionsOnServer(serverId, sessionIds, live ? 0 : REUSE_MS)));
-    if (live || !this.background) await asking;
-    else asking.catch(() => undefined);
-    return items.map((item) => {
-      if (item.link?.target?.kind !== "opencode-session") return item;
-      const answer = this.answerFor(item.link.target.sessionId, enabledServers);
-      if (answer === null) return item;
-      if (typeof answer === "string") return unavailableItem(item, answer);
-      return { ...item, title: answer.title, link: { ...item.link, session: answer.session } };
-    });
-  }
-
   /** The latest known answer for a session across the enabled servers; null while a server has yet to answer and none has the session. */
   answerFor(sessionId: string, enabledServers: string[]): SessionAnswer | null {
     const answers = enabledServers.map((serverId) => this.known.get(serverId)?.get(sessionId)?.answer);
@@ -330,40 +263,6 @@ export class OriOpenCodeSessionService {
     });
     this.remember(serverId, askedAt, details);
   }
-}
-
-/** Whether a link names an agent session. */
-export function isSessionLink(link: OriItem["link"] | undefined): boolean {
-  return link?.target?.kind === "opencode-session";
-}
-
-/**
- * Hydrates the session links of `items` with `hydrateLinks`: each item's own
- * link, and a todo's assignee, review link, and session links, which are
- * hydrated as links of their own and put back where they came from.
- */
-export async function hydrateSessionLinks(items: OriItem[], hydrateLinks: (items: OriItem[]) => Promise<OriItem[]>): Promise<OriItem[]> {
-  const sessionItems = items.flatMap((item) => [
-    ...(item.assignee ? [{ ...item, path: `${item.path}/.ori.assignee`, title: null, link: item.assignee, assignee: null }] : []),
-    ...(isSessionLink(item.reviewLink) ? [{ ...item, path: `${item.path}/.ori.review`, title: null, link: item.reviewLink!, assignee: null }] : []),
-    ...(item.sessionLinks ?? []).map((link, index) => ({ ...item, path: `${item.path}/.ori.link.${index}`, title: null, link, assignee: null })),
-  ]);
-  const hydratedLinks = await hydrateLinks([...items, ...sessionItems]);
-  const byPath = new Map(hydratedLinks.map((item) => [item.path, item]));
-  return items.map((item) => {
-    const hydrated = byPath.get(item.path) ?? item;
-    const hydratedAssignee = byPath.get(`${item.path}/.ori.assignee`);
-    const hydratedReview = byPath.get(`${item.path}/.ori.review`);
-    return {
-      ...hydrated,
-      ...(item.assignee ? { assignee: hydratedAssignee?.link ? { ...hydratedAssignee.link, title: hydratedAssignee.title } : item.assignee } : {}),
-      ...(hydratedReview?.link ? { reviewLink: { ...hydratedReview.link, title: hydratedReview.title } } : {}),
-      ...(item.sessionLinks ? { sessionLinks: item.sessionLinks.map((link, index) => {
-        const hydratedLink = byPath.get(`${item.path}/.ori.link.${index}`);
-        return hydratedLink?.link ? { ...hydratedLink.link, title: hydratedLink.title } : link;
-      }) } : {}),
-    };
-  });
 }
 
 export interface OpenCodeSession {
@@ -500,29 +399,6 @@ function pendingState(
     return { state: "unknown", activity: "Input state unavailable" };
   }
   return null;
-}
-
-function unavailableItem(
-  item: OriItem,
-  availability: "unavailable" | "missing" = "unavailable",
-): OriItem {
-  if (!item.link) return item;
-  return {
-    ...item,
-    link: {
-      ...item.link,
-      session: {
-        availability,
-        state: "unknown",
-        activity: availability === "missing" ? "Session missing" : "Server unavailable",
-        directory: null,
-        serverId: null,
-        serverUrl: null,
-        webUrl: null,
-        updatedAt: null,
-      },
-    },
-  };
 }
 
 function sessionWebUrl(serverUrl: string, directory: string, sessionId: string): string {

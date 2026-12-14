@@ -2,8 +2,8 @@ import { openCodeEndpointUrl, resolveOpenCodeEndpoint, type OpenCodeEndpoint } f
 import { createOpencodeClient as createV1Client } from "@opencode-ai/sdk";
 import { createOpencodeClient as createV2Client } from "@opencode-ai/sdk/v2/client";
 import { z } from "zod";
-import { toolActivity, type OpenCodeConnection, type OpenCodePending, type OpenCodeSession } from "../server/opencode-session";
-import type { OpenCodeServerSettings } from "../server/settings";
+import { toolActivity, type OpenCodeConnection, type OpenCodePending, type OpenCodeSession } from "./session";
+import type { OpenCodeServerSettings } from "./settings";
 
 const MAX_SUBAGENT_DEPTH = 4;
 /** Each session's parent, null for a primary session. A session never changes parent, so it is asked once. */

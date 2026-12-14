@@ -17,7 +17,7 @@
     "./client/view-wasm/ori_view.js": "./src/client/view-wasm/ori_view.js",
     "./client/*": "./src/client/*.ts",
     "./shared/*": "./src/shared/*.ts",
-    "./opencode-plugin": "./src/opencode/plugin.ts"
+    "./opencode-plugin": "./src/plugins/opencode/opencode-plugin.ts"
   },
   "bin": {
     "ori": "./src/tui/main.tsx"

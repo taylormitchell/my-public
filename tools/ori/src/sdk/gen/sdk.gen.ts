@@ -600,8 +600,13 @@ export class Link extends HeyApiClient {
     public search<ThrowOnError extends boolean = true>(parameters?: {
         provider?: string;
         query?: string;
+        limit?: number;
     }, options?: Options<never, ThrowOnError>) {
-        const params = buildClientParams([parameters], [{ args: [{ in: 'body', key: 'provider' }, { in: 'body', key: 'query' }] }]);
+        const params = buildClientParams([parameters], [{ args: [
+                    { in: 'body', key: 'provider' },
+                    { in: 'body', key: 'query' },
+                    { in: 'body', key: 'limit' }
+                ] }]);
         return (options?.client ?? this.client).post<OriLinkSearchResponses, OriLinkSearchErrors, ThrowOnError, 'data'>({
             responseStyle: 'data',
             url: '/link/search',
@@ -686,11 +691,15 @@ export class Command extends HeyApiClient {
         id?: string;
         field?: string;
         paths?: Array<string>;
+        input?: {
+            [key: string]: string;
+        };
     }, options?: Options<never, ThrowOnError>) {
         const params = buildClientParams([parameters], [{ args: [
                     { in: 'body', key: 'id' },
                     { in: 'body', key: 'field' },
-                    { in: 'body', key: 'paths' }
+                    { in: 'body', key: 'paths' },
+                    { in: 'body', key: 'input' }
                 ] }]);
         return (options?.client ?? this.client).post<OriPluginsCommandOptionsResponses, OriPluginsCommandOptionsErrors, ThrowOnError, 'data'>({
             responseStyle: 'data',

@@ -82,6 +82,7 @@ import {
   OriCommandRunInputSchema,
   OriCommandRunResultSchema,
   OriOpenCodeSessionSearchResultSchema,
+  OriOpenCodeSessionSummarySchema,
   OriDirectoryDisplayInputSchema,
   OriDirectorySchema,
   OriItemDisplayInputSchema,
@@ -165,10 +166,9 @@ import { validateGroup, validateQuery, validateQueryField } from "./query-valida
 import { OriRepositoryError } from "./repository-error";
 import type { OriWorkspaceSettings } from "./settings";
 import { readViewState, type OriViewState } from "./view-state";
-import { hydrateSessionLinks, OriOpenCodeSessionService } from "./opencode-session";
 import type { OriPlugins } from "./plugins";
-import { buildItemMessage, buildSessionPrompt, buildTodoMessage } from "../shared/session-prompt";
-import { isLinkFilePath, parseLinkFile, remoteLinkOfFile } from "./link";
+import { buildItemMessage, buildTodoMessage } from "../shared/session-prompt";
+import { isLinkFilePath, openCodeSessionUri, parseLinkFile, remoteLinkOfFile } from "./link";
 import { rawMediaType } from "./media-types";
 import { cacheRemoteFile } from "./remote-file";
 import { currentHost, runSql } from "./database-link";
@@ -206,7 +206,6 @@ export interface OriRoutesDependencies {
     execution: Pick<OriHistoryExecution<unknown>, "receipt" | "error" | "uncapturedEffects">,
   ): void;
   latestHistoryFor(clientId: string): OriHistoryLatest;
-  opencodeSessions: OriOpenCodeSessionService;
   plugins: OriPlugins;
   calendar: OriCalendar;
   runningClients: OriRunningClients;
@@ -394,7 +393,6 @@ export function createOriRoutes({
   closeHistorySession,
   recordHistoryExecution,
   latestHistoryFor,
-  opencodeSessions,
   plugins,
   calendar,
   runningClients,
@@ -429,7 +427,7 @@ export function createOriRoutes({
     viewParent: settings.viewParent,
     notesParent: settings.notesParent,
     favourites: settings.favourites,
-    opencodeServers: settings.integrations.opencode.servers,
+    opencodeServers: settings.opencodeServers,
     ignore: settings.ignore,
     gitignore: settings.gitignore,
   });
@@ -447,15 +445,14 @@ export function createOriRoutes({
     (item.type === "comment" || item.type === "decision") && typeof item.frontmatter.author === "string" ? item.frontmatter.author : null;
   /** Adds live details, in input order. A result may still carry what its input carried beyond an item; `hydrateItems` strips that. */
   const hydrate = async (items: Array<import("./contracts").OriItem>, live = false) => {
-    const servers = (await readSettings()).integrations.opencode.servers;
     const blockerIds = new Set(items.flatMap((item) => blockerId(item) ?? []));
-    const [opencode, authorTitles, blockers] = await Promise.all([
-      hydrateSessionLinks(items, (links) => opencodeSessions.hydrateLinks(links, servers, live)).then((hydrated) => plugins.attach(hydrated, live)),
+    const [attached, authorTitles, blockers] = await Promise.all([
+      plugins.attach(items, live),
       plugins.titles(items.flatMap((item) => [commentAuthor(item), item.latestComment?.author]), live),
       rust.todoReferences([...blockerIds]),
     ]);
     const blockersById = new Map(blockers.map((blocker) => [blocker.id, blocker]));
-    return Promise.all(opencode.map(async (item) => {
+    return Promise.all(attached.map(async (item) => {
       const id = blockerId(item);
       if (id) {
         const blocker = blockersById.get(id);
@@ -499,8 +496,7 @@ export function createOriRoutes({
     return item;
   })));
   const requireConfiguredServer = async (serverId: string) => {
-    const servers = (await readSettings()).integrations.opencode.servers;
-    if (!servers.includes(serverId)) {
+    if (!(await readSettings()).opencodeServers.includes(serverId)) {
       throw new OriRepositoryError(
         `OpenCode server is not configured for this workspace: ${serverId}`,
       );
@@ -882,13 +878,21 @@ export function createOriRoutes({
       }),
       validator("json", OriOpenCodeSessionSearchInputSchema),
       async (c) => {
+        // Kept for the web, TUI, iOS and macOS clients until the generic commands replace it.
         const { query, limit } = c.req.valid("json");
+        const found = await plugins.search(query, "opencode", limit);
         return c.json({
-          sessions: await opencodeSessions.search(
-            query,
-            (await readSettings()).integrations.opencode.servers,
-            limit,
-          ),
+          sessions: found.map(({ uri, title, data = {} }) => OriOpenCodeSessionSummarySchema.parse({
+            serverId: data.serverId,
+            sessionId: data.sessionId,
+            uri,
+            title,
+            directory: data.directory,
+            state: data.state,
+            activity: data.activity,
+            createdAt: Number(data.createdAt),
+            updatedAt: Number(data.updatedAt),
+          })),
         });
       },
     )
@@ -912,9 +916,10 @@ export function createOriRoutes({
       }),
       validator("json", OriOpenCodeSessionViewInputSchema),
       async (c) => {
+        // Kept for the web, TUI, iOS and macOS clients until the generic commands replace it.
         const input = c.req.valid("json");
         await requireConfiguredServer(input.serverId);
-        await opencodeSessions.view(input);
+        await plugins.markRead(openCodeSessionUri(input.sessionId), input.idle);
         return c.json({ ok: true as const });
       },
     )
@@ -963,8 +968,8 @@ export function createOriRoutes({
       }),
       validator("json", OriLinkSearchInputSchema),
       async (c) => {
-        const { provider, query } = c.req.valid("json");
-        return c.json({ results: await plugins.search(query, provider) });
+        const { provider, query, limit } = c.req.valid("json");
+        return c.json({ results: await plugins.search(query, provider, limit) });
       },
     )
     .post(
@@ -1028,8 +1033,8 @@ export function createOriRoutes({
       }),
       validator("json", OriCommandOptionsInputSchema),
       async (c) => {
-        const { id, field, paths } = c.req.valid("json");
-        return c.json({ options: await plugins.commandOptions(id, field, await selectedItems(paths)) });
+        const { id, field, paths, input } = c.req.valid("json");
+        return c.json({ options: await plugins.commandOptions(id, field, await selectedItems(paths), input) });
       },
     )
     .post(
@@ -1053,7 +1058,7 @@ export function createOriRoutes({
       validator("json", OriCommandRunInputSchema),
       async (c) => {
         const { id, paths, input } = c.req.valid("json");
-        return c.json({ effects: await plugins.runCommand(id, await selectedItems(paths), input) });
+        return c.json(await plugins.runCommand(id, await selectedItems(paths), input));
       },
     )
     .post(
@@ -1075,12 +1080,11 @@ export function createOriRoutes({
       }),
       validator("json", OriOpenCodeAgentsInputSchema),
       async (c) => {
+        // Kept for the web, TUI, iOS and macOS clients until the generic commands replace it.
         const { serverId } = c.req.valid("json");
         await requireConfiguredServer(serverId);
-        return c.json({
-          serverId,
-          agents: await opencodeSessions.agents(serverId),
-        });
+        const options = await plugins.commandOptions("opencode.start-agent", "agent", [], { server: serverId });
+        return c.json({ serverId, agents: options.map((option) => option.value) });
       },
     )
     .post(
@@ -1526,18 +1530,16 @@ export function createOriRoutes({
       }),
       validator("json", OriTodoStartAgentInputSchema),
       async (c) => {
+        // Kept for clients until the generic commands replace it.
         const { path, serverId, agent } = c.req.valid("json");
         await requireConfiguredServer(serverId);
         const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", "Start agent", async (capture) => {
-          const todo = await repository.todo(path);
-          const started = await opencodeSessions.start({
-            serverId,
-            agent,
-            prompt: buildSessionPrompt(todo),
-          });
+          const item = await repository.getItem(path);
+          if (!item) throw repository.itemNotFoundError(path);
+          const { data } = await plugins.runCommand("opencode.start-agent", [item], { server: serverId, ...(agent ? { agent } : {}), assign: "false" });
           if (capture) capture.externalEffect("The agent session and handoff remain after undo");
-          await mutations.updateTodo(path, { assignee: started.uri });
-          return { todo: await repository.todo(path), serverId, sessionId: started.sessionId };
+          await mutations.updateTodo(path, { assignee: data.uri });
+          return { todo: await repository.todo(path), serverId, sessionId: data.sessionId };
         });
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;
@@ -1565,6 +1567,7 @@ export function createOriRoutes({
       }),
       validator("json", OriMessageAgentInputSchema),
       async (c) => {
+        // Kept for clients until the generic commands replace it.
         const { path, text, target } = c.req.valid("json");
         await requireConfiguredServer(target.serverId);
         const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", "Message agent", async (capture) => {
@@ -1576,13 +1579,13 @@ export function createOriRoutes({
           const message = (session: "assignee" | "newly-assigned" | "other") => todo ? buildTodoMessage(todo, text, session) : session === "assignee" ? text : buildItemMessage({ path: item.path, title: item.title ?? null }, text);
           let sent: { sessionId: string; uri: string };
           if (target.kind === "new") {
-            sent = await opencodeSessions.start({
-              serverId: target.serverId,
-              prompt: message(assign ? "newly-assigned" : "other"),
-            });
+            const { data } = await plugins.runCommand("opencode.start-agent", [], { server: target.serverId, prompt: message(assign ? "newly-assigned" : "other") });
+            sent = { sessionId: data.sessionId!, uri: data.uri! };
           } else {
             const knowsTodo = assigneeId?.kind === "opencode-session" && assigneeId.sessionId === target.sessionId;
-            sent = { sessionId: target.sessionId, ...await opencodeSessions.send({ ...target, text: message(knowsTodo ? "assignee" : assign ? "newly-assigned" : "other") }) };
+            const uri = openCodeSessionUri(target.sessionId);
+            await plugins.send(uri, message(knowsTodo ? "assignee" : assign ? "newly-assigned" : "other"));
+            sent = { sessionId: target.sessionId, uri };
           }
           if (capture) capture.externalEffect("The message and any new session remain after undo");
           if (assign) await mutations.updateTodo(path, { assignee: sent.uri });

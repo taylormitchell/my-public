@@ -6,13 +6,13 @@ import { createOriRoutes, type OriRoutesDependencies } from "./routes";
 import { readWorkspaceSettings } from "./settings";
 import type { OriHistoryLatest } from "../shared/history";
 import { jsonContent } from "./shared";
-import { OriOpenCodeSessionService, type OpenCodeConnect } from "./opencode-session";
 import { createGoogleCalendar, type OriCalendar } from "./calendar";
 import { OriChangeTracker } from "./change-tracker";
 import { WorkspaceMigrations } from "./migrations";
 import { changeFeedCommand, configuredPlugins, disabledPlugins, isSoleWriterWorkspace } from "../sdk/workspace";
+import type { Plugin } from "../plugin";
 import { OriPlugins, type PluginSpec } from "./plugins";
-import { openCodePlugin } from "../plugins/opencode";
+import { bundledPlugins } from "../plugins";
 import { nativeLibraryPath } from "./rust/native-library";
 import { RustHost, type OriHistoryExecution } from "./rust/host";
 import { RustFiles } from "./rust/files";
@@ -39,18 +39,19 @@ export interface OriServerOptions {
    * process instead of a child.
    */
   changeFeed?: OriChangeFeed;
-  openCode?: OpenCodeConnect;
   calendar?: OriCalendar;
   /**
    * For long-lived clients that refresh live details through `ori.live`, the
    * web through an HTTP server and the TUI: other reads answer with the
-   * session details already known instead of waiting for OpenCode.
+   * link details already known instead of waiting for their providers.
    */
   backgroundLiveDetails?: boolean;
   /** Where running clients report; by default the production service's (NAV-16). */
   runningClients?: OriRunningClients;
   /** The plugins to load instead of the ones this machine lists (docs/PLUGINS.md). */
   plugins?: PluginSpec[];
+  /** The bundled plugins to load instead of the ones in `src/plugins`; tests give one a fake connection. */
+  bundledPlugins?: Plugin[];
   /** `service` for the long-lived server, which starts the plugins and the background jobs at once; everything else is `embedded`, the default. */
   runtime?: "service" | "embedded";
 }
@@ -76,14 +77,13 @@ export function createOriDependencies(
     observeMutation: (mutation) => plugins.observe(mutation, changes.currentClient()),
   });
   const latestHistory = new Map<string, OriHistoryLatest>();
-  const opencodeSessions = new OriOpenCodeSessionService(options.openCode, async () => (await readWorkspaceSettings(options.root)).integrations.opencode.connections, options.backgroundLiveDetails);
   const repository = new RustFiles(rust.engine);
   const plugins = new OriPlugins({
     root: options.root,
     specs: async () => options.plugins ?? configuredPlugins(),
     runtime: options.runtime,
     background: options.backgroundLiveDetails,
-    builtins: [openCodePlugin(opencodeSessions, async () => (await readWorkspaceSettings(options.root)).integrations.opencode.servers)],
+    builtins: options.bundledPlugins ?? bundledPlugins,
     disabled: disabledPlugins,
     read: (path) => repository.getItem(path),
   });
@@ -120,7 +120,6 @@ export function createOriDependencies(
       error: null,
       uncapturedEffects: [],
     },
-    opencodeSessions,
     plugins,
     calendar: options.calendar ?? createGoogleCalendar(),
     runningClients: options.runningClients ?? remoteRunningClients(process.env.ORI_CLIENTS_URL ?? PRODUCTION_CLIENTS_URL),

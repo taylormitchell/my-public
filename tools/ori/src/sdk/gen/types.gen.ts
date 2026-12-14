@@ -850,6 +850,7 @@ export type OriLinkSearchData = {
     body: {
         provider?: string;
         query: string;
+        limit?: number;
     };
     path?: never;
     query?: never;
@@ -887,6 +888,10 @@ export type OriLinkSearchResponses = {
             title: string;
             subtitle?: string;
             state?: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            data?: {
+                [key: string]: string;
+            };
         }>;
     };
 };
@@ -953,7 +958,7 @@ export type OriPluginsCommandsResponses = {
             group?: string;
             icon?: string;
             when: {
-                selection: 'none' | 'todo' | 'item' | 'items';
+                selection: 'none' | 'todo' | 'optional-todo' | 'item' | 'items';
                 provider?: string;
                 field?: {
                     name: string;
@@ -991,6 +996,9 @@ export type OriPluginsCommandOptionsData = {
         id: string;
         field: string;
         paths?: Array<string>;
+        input?: {
+            [key: string]: string;
+        };
     };
     path?: never;
     query?: never;
@@ -1085,6 +1093,9 @@ export type OriPluginsCommandRunResponses = {
             argv: Array<string>;
             fallbackUrl?: string;
         }>;
+        data: {
+            [key: string]: string;
+        };
     };
 };
 

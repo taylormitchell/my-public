@@ -1,10 +1,10 @@
 import { realpath } from "node:fs/promises";
 import type { Command } from "commander";
-import { assertKnownInput, guideTopics, isRecord, readAgentOperations, readGuide, type AgentOperation } from "../agent/tools";
-import { connectOriClient, disposeOriClient } from "../sdk/runtime";
-import { invokeOriOperation, oriErrorMessage } from "../sdk/operation";
-import { resolveWorkspaceRoot } from "../sdk/workspace";
-import { openCodeSessionUri } from "../server/link";
+import { assertKnownInput, guideTopics, isRecord, readAgentOperations, readGuide, type AgentOperation } from "../../agent/tools";
+import { connectOriClient, disposeOriClient } from "../../sdk/runtime";
+import { invokeOriOperation, oriErrorMessage } from "../../sdk/operation";
+import { resolveWorkspaceRoot } from "../../sdk/workspace";
+import { openCodeSessionUri } from "../../server/link";
 
 /**
  * The OpenCode plugin's tools, run as `ori opencode-tools` in a fresh process

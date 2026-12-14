@@ -2658,6 +2658,15 @@
                               "idle",
                               "unknown"
                             ]
+                          },
+                          "stateLabel": {
+                            "type": "string"
+                          },
+                          "data": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -2752,6 +2761,11 @@
                   },
                   "query": {
                     "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
                   }
                 },
                 "required": [
@@ -2925,6 +2939,7 @@
                                 "enum": [
                                   "none",
                                   "todo",
+                                  "optional-todo",
                                   "item",
                                   "items"
                                 ]
@@ -3194,6 +3209,13 @@
                       "type": "string"
                     },
                     "default": []
+                  },
+                  "input": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "default": {}
                   }
                 },
                 "required": [
@@ -3306,10 +3328,17 @@
                           }
                         ]
                       }
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
-                    "effects"
+                    "effects",
+                    "data"
                   ]
                 }
               }

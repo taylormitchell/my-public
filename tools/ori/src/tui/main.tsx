@@ -2,7 +2,7 @@
 
 import { Command } from "commander";
 import { addCheckCommand, addDocumentCommands, addIndexCommands, addInitCommand, addUsageCommand } from "../cli/commands";
-import { addOpenCodeToolCommands } from "../opencode/tools";
+import { addOpenCodeToolCommands } from "../plugins/opencode/tools";
 import { connectOriClient } from "./lib/api";
 
 async function main(): Promise<void> {

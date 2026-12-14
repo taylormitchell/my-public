@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { OpenCodeServerSettings } from "../server/settings";
+import type { OpenCodeServerSettings } from "./settings";
 
 const run = promisify(execFile);
 /** How long a credential read from another host is used before it is read again, which is how long a rotated one takes to be noticed. */

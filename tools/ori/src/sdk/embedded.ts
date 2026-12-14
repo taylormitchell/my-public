@@ -7,7 +7,6 @@ import { createOriApplication } from "../server/app";
 import { ensureNativeLibrary } from "../server/rust/native-library";
 import { ORI_CLIENT_HEADER } from "../shared/changes";
 import { createOriClient as createSdkClient, type OriClient } from "./client";
-import type { OpenCodeConnect } from "../server/opencode-session";
 import type { OriRunningClients } from "../server/clients";
 
 const EMBEDDED_BASE_URL = "http://ori.local/api";
@@ -20,7 +19,6 @@ const clientDisposers = new WeakMap<OriClient, () => Promise<void>>();
 
 export interface EmbeddedOriClientOptions {
   interactive?: boolean;
-  openCode?: OpenCodeConnect;
   onRequest?: (response: Promise<Response>) => void;
   runningClients?: OriRunningClients;
 }
@@ -37,7 +35,7 @@ export function createEmbeddedOriClient(
   root: string,
   options: EmbeddedOriClientOptions = {},
 ): OriClient {
-  const application = createOriApplication({ root, backgroundLiveDetails: options.interactive, openCode: options.openCode, runningClients: options.runningClients });
+  const application = createOriApplication({ root, backgroundLiveDetails: options.interactive, runningClients: options.runningClients });
   const app = new Hono().route("/api", application.app);
   const stalls = options.interactive ? watchStalls(join(root, ".ori/cache/stalls.log")) : null;
   const respond = async (request: Request): Promise<Response> => {

@@ -55,6 +55,8 @@ export interface LinkProvider {
   match(uri: string): { key: string } | null;
   /** One call for every ref that needs details, so a provider can batch. A ref left out of the result keeps its last details. */
   fetch(refs: LinkRef[], signal: AbortSignal): Promise<Map<string, LinkDetails>>;
+  /** What is already known without asking, for a read that does not wait for `fetch` and has no details yet; null when nothing is. */
+  peek?(ref: LinkRef): LinkDetails | null;
   /** How long fetched details count as current before a read asks again; one minute by default. */
   freshMs?: number;
   /** Called when the user opens the link or marks it read, with the `unread.at` they have seen; the host then drops the ref's freshness. */
@@ -64,8 +66,8 @@ export interface LinkProvider {
    * same `id`, the time `at` the answer was given, and a provider that can recognise a repeat does.
    */
   send?(ref: LinkRef, text: string, delivery?: { id: string; at: string }): Promise<void>;
-  /** Finds things to link or assign, for the pickers; best matches first. */
-  search?(query: string, signal: AbortSignal): Promise<LinkSearchResult[]>;
+  /** Finds things to link or assign, for the pickers; best matches first, at most `limit` when the caller asks for it. */
+  search?(query: string, signal: AbortSignal, limit?: number): Promise<LinkSearchResult[]>;
   /** The URI to store for a pasted or clipped one. */
   canonicalize?(uri: string): string;
   /** Whether this machine is the one that acts on the linked thing (sends to it, records its activity), for things that live on one machine; true when absent. */
@@ -77,6 +79,9 @@ export interface LinkSearchResult {
   title: string;
   subtitle?: string;
   state?: LinkState;
+  stateLabel?: string;
+  /** Facts the provider's own commands need, as in `LinkDetails.data`. */
+  data?: Record<string, string>;
 }
 
 export interface Registration {
@@ -102,14 +107,16 @@ export interface CommandOption {
 
 export type CommandField = { name: string; label: string; required?: boolean } & (
   | { kind: "text" | "multiline" }
-  | { kind: "choice"; options: CommandOption[] | ((selection: OriItem[]) => Promise<CommandOption[]>) }
+  /** A function gets the selection and the form's other values so far, so one field's options can depend on another's choice. */
+  | { kind: "choice"; options: CommandOption[] | ((selection: OriItem[], input: Record<string, string>) => Promise<CommandOption[]>) }
   /** The user picks a link by searching a provider's `search`; the value is the chosen URI. */
   | { kind: "link"; provider?: string }
 );
 
 /** Where a command is available; the Rust core decides, so a command that does not fit is never offered. */
 export interface CommandWhen {
-  selection: "none" | "todo" | "item" | "items";
+  /** `optional-todo` is none or one todo. */
+  selection: "none" | "todo" | "optional-todo" | "item" | "items";
   /** The selected item's link or assignee must belong to this link provider. */
   provider?: string;
   /** The selected item must have (`present`, the default) or lack this field. */
@@ -123,6 +130,12 @@ export type CommandEffect =
   /** Runs `argv` in a terminal where the client has one (the TUI); other clients open `fallbackUrl`. */
   | { kind: "terminal"; argv: string[]; fallbackUrl?: string };
 
+/** What a command hands back: effects for the client to carry out, and `data` for a caller that runs it programmatically, such as the id of what it created. */
+export interface CommandResult {
+  effects?: CommandEffect[];
+  data?: Record<string, string>;
+}
+
 export interface PluginCommand {
   /** `<plugin>.<id>`. */
   id: string;
@@ -131,12 +144,14 @@ export interface PluginCommand {
   icon?: string;
   when: CommandWhen;
   input?: CommandField[];
-  run(request: { selection: OriItem[]; input: Record<string, string> }): Promise<CommandEffect[] | void>;
+  run(request: { selection: OriItem[]; input: Record<string, string> }): Promise<CommandEffect[] | CommandResult | void>;
 }
 
 export interface PluginContext {
   readonly id: string;
   readonly workspaceRoot: string;
+  /** This machine's name as `host` fields in settings give it: its hostname without `.local`, lower case. */
+  readonly host: string;
   /** The options this machine's plugin list gives the plugin. */
   readonly options: Readonly<Record<string, unknown>>;
   /** A directory of the plugin's own under `.ori/cache/plugins/<id>/`, kept across restarts. */
@@ -144,10 +159,11 @@ export interface PluginContext {
   /** `service` in the long-lived server, which runs background jobs once per host; `embedded` in the TUI, the CLI, OpenCode and tests. */
   readonly runtime: "service" | "embedded";
   /**
-   * Ori's own client, bound in-process to this server: full read and write, and writes are ordinary mutations. Its requests are
-   * client `plugin:<id>`, and a comment it adds is authored `plugin:<id>` unless it passes an author.
+   * Ori's own typed API (the `ori` namespace of the SDK client, so `ctx.ori.todo.complete(...)`), bound in-process to this server:
+   * full read and write, and writes are ordinary mutations. Its requests are client `plugin:<id>`, and a comment it adds is authored
+   * `plugin:<id>` unless it passes an author.
    */
-  readonly ori: OriClient;
+  readonly ori: OriClient["ori"];
   /** The workspace settings' `integrations.<id>` (`{}` when absent); `options` is this machine's entry instead. */
   settings(): Promise<Record<string, unknown>>;
   log(message: string): void;

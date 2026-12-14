@@ -9,24 +9,13 @@ export { OriSettingsPatchSchema, WorkspaceItemPathSchema, type OriSettingsPatch 
 
 export const ORI_SETTINGS_PATH = ".ori/settings.json";
 
-/** How to reach one OpenCode server. `host` is the machine it runs on, as `hostname` reports it; Ori on that machine uses loopback. */
-const OpenCodeServerSettingsSchema = z.object({
-  url: z.string().url(),
-  directory: z.string().min(1),
-  host: z.string().min(1).optional(),
-  runtime: z.enum(["v1", "v2"]).default("v2"),
-});
+/** Clients still read and write the OpenCode servers a workspace enables as `opencodeServers`, which lives in `integrations.opencode.servers` until their settings move to plugin forms. */
+const LegacyServersSchema = z.array(z.string().trim().min(1)).default([]).transform((servers) => [...new Set(servers)]);
 
-export type OpenCodeServerSettings = z.infer<typeof OpenCodeServerSettingsSchema>;
-
-const OpenCodeSettingsSchema = z
-  .object({
-    servers: z.array(z.string().trim().min(1)).default([]).transform((servers) =>
-      [...new Set(servers)]
-    ),
-    connections: z.record(z.string(), OpenCodeServerSettingsSchema).default({}),
-  })
-  .passthrough();
+function legacyServers(integrations: Record<string, unknown>): string[] {
+  const opencode = integrations.opencode;
+  return LegacyServersSchema.parse(typeof opencode === "object" && opencode !== null ? Reflect.get(opencode, "servers") : undefined);
+}
 
 const OriWorkspaceSettingsFileSchema = z
   .object({
@@ -42,12 +31,7 @@ const OriWorkspaceSettingsFileSchema = z
     favourites: FavouritePathsSchema.optional(),
     ignore: OriIgnorePatternsSchema.optional(),
     gitignore: z.boolean().optional(),
-    integrations: z
-      .object({
-        opencode: OpenCodeSettingsSchema.default({}),
-      })
-      .passthrough()
-      .default({}),
+    integrations: z.record(z.unknown()).default({}),
   })
   .passthrough();
 
@@ -61,12 +45,9 @@ export interface OriWorkspaceSettings {
   favourites: string[];
   ignore: string[];
   gitignore: boolean;
-  integrations: {
-    opencode: {
-      servers: string[];
-      connections: Record<string, OpenCodeServerSettings>;
-    };
-  };
+  opencodeServers: string[];
+  /** Each plugin's section, which the plugin parses itself. */
+  integrations: Record<string, unknown>;
 }
 
 export async function readWorkspaceSettings(
@@ -96,6 +77,7 @@ function resolveSettings(value: unknown): OriWorkspaceSettings {
     notesParent: settings.notesParent ?? settings.defaultParent,
     favourites: [...new Set(settings.favourites ?? [])],
     ...OriIgnoreSettingsSchema.parse({ ignore: settings.ignore, gitignore: settings.gitignore }),
+    opencodeServers: legacyServers(settings.integrations),
     integrations: settings.integrations,
   };
 }
@@ -119,25 +101,22 @@ export async function updateWorkspaceSettings(
   return withWorkspaceStateWrite(root, async () => {
     const stored = OriWorkspaceSettingsFileSchema.parse(await readWorkspaceJson(root, ORI_SETTINGS_PATH));
     const current = resolveSettings(stored);
-    const currentFields = { ...current, opencodeServers: current.integrations.opencode.servers };
     if (expected) {
       for (const field of Object.keys(OriSettingsPatchSchema.shape)) {
         const before = Reflect.get(expected, field);
-        if (before !== undefined && JSON.stringify(Reflect.get(currentFields, field)) !== JSON.stringify(before)) {
+        if (before !== undefined && JSON.stringify(Reflect.get(current, field)) !== JSON.stringify(before)) {
           throw new OriRepositoryError(`The ${field} setting changed elsewhere; reload before saving`, 409);
         }
       }
     }
     const { opencodeServers, ...fields } = validated;
+    const opencode = stored.integrations.opencode;
     const next = {
       ...stored,
       ...fields,
       integrations: {
         ...stored.integrations,
-        opencode: {
-          ...stored.integrations.opencode,
-          ...(opencodeServers === undefined ? {} : { servers: opencodeServers }),
-        },
+        ...(opencodeServers === undefined ? {} : { opencode: { ...(typeof opencode === "object" && opencode !== null ? opencode : {}), servers: opencodeServers } }),
       },
     };
     const result = resolveSettings(next);

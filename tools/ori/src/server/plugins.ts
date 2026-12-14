@@ -8,6 +8,7 @@ import {
   LinkDetailsSchema,
   type Cleanup,
   type CommandEffect,
+  type CommandResult,
   type CommandOption,
   type LinkProvider,
   type LinkRef,
@@ -21,9 +22,9 @@ import {
 import { createOriClient, type OriClient } from "../sdk/client";
 import { ORI_CLIENT_HEADER } from "../shared/changes";
 import { isTodoTerminalStatus } from "../shared/todo";
-import { OriCommandEffectSchema, type OriItem, type OriLinkDetails } from "./contracts";
+import { OriCommandEffectSchema, OriLinkSchema, type OriItem, type OriLinkDetails } from "./contracts";
 import { parseLinkFile } from "./link";
-import { AGENT_ACTIVITY_INTERVAL_MS, DECISION_DELIVERY_INTERVAL_MS, deliverDecisions, recordAgentActivity } from "./plugin-jobs";
+import { AGENT_ACTIVITY_INTERVAL_MS, DECISION_DELIVERY_INTERVAL_MS, deliverDecisions, localHostName, recordAgentActivity } from "./plugin-jobs";
 import { OriRepositoryError } from "./repository-error";
 import type { RustOutcome } from "./rust/engine";
 import { readWorkspaceSettings } from "./settings";
@@ -66,7 +67,7 @@ export interface CommandSummary {
   name: string;
   group?: string;
   icon?: string;
-  when: { selection: "none" | "todo" | "item" | "items"; provider?: string; field?: { name: string; present: boolean } };
+  when: { selection: "none" | "todo" | "optional-todo" | "item" | "items"; provider?: string; field?: { name: string; present: boolean } };
   input: Array<{ name: string; label: string; required: boolean; kind: "text" | "multiline" | "choice" | "link"; options?: CommandOption[]; dynamic: boolean; provider?: string }>;
 }
 
@@ -149,12 +150,20 @@ export class OriPlugins {
       const match = uri === undefined ? undefined : matched.get(uri);
       return match && this.describe(match);
     };
-    const withDetails = <T extends { uri: string; target: { kind: string } | null }>(link: T): T => {
+    const withDetails = <T extends Link & { title?: string | null }>(link: T, titled = true): T => {
       const details = link.target?.kind === "ori-heading" ? undefined : detailsOf(link.uri);
-      return details ? { ...link, details } : link;
+      if (!details) return link;
+      const { session, ...data } = details.data ?? {};
+      const legacy = legacySession(session);
+      return {
+        ...link,
+        details: details.data ? { ...details, data } : details,
+        ...(legacy ? { session: legacy } : {}),
+        ...(titled && details.title && !details.unavailable ? { title: details.title } : {}),
+      };
     };
     return items.map((item) => {
-      const link = item.link && withDetails(item.link);
+      const link = item.link && withDetails(item.link, false);
       const own = link?.details;
       const itemUri = itemCandidates(item).find((uri) => matched.has(uri));
       const linkDetails = detailsOf(itemUri);
@@ -165,7 +174,7 @@ export class OriPlugins {
         link: link ?? item.link,
         ...(item.assignee ? { assignee: withDetails(item.assignee) } : {}),
         ...(item.reviewLink ? { reviewLink: withDetails(item.reviewLink) } : {}),
-        ...(item.sessionLinks ? { sessionLinks: item.sessionLinks.map(withDetails) } : {}),
+        ...(item.sessionLinks ? { sessionLinks: item.sessionLinks.map((link) => withDetails(link)) } : {}),
         ...(linkDetails ? { linkDetails } : {}),
       };
     });
@@ -232,12 +241,12 @@ export class OriPlugins {
     if (known) known.fetchedAt = 0;
   }
 
-  async search(query: string, providerId?: string): Promise<Array<{ provider: string; uri: string; title: string; subtitle?: string; state?: LinkState }>> {
+  async search(query: string, providerId?: string, limit?: number): Promise<Array<{ provider: string; uri: string; title: string; subtitle?: string; state?: LinkState; stateLabel?: string; data?: Record<string, string> }>> {
     await this.load();
     const searchable = this.providers.filter(({ provider }) => provider.search && (!providerId || provider.id === providerId));
     if (providerId && searchable.length === 0) throw new OriRepositoryError(`No link provider can search: ${providerId}`);
     const answers = await Promise.allSettled(searchable.map(async ({ plugin, provider }) => {
-      const results = await provider.search!(query, AbortSignal.timeout(SEARCH_TIMEOUT_MS));
+      const results = await provider.search!(query, AbortSignal.timeout(SEARCH_TIMEOUT_MS), limit);
       return results.map((result) => ({ ...result, provider: provider.id }));
     }));
     return answers.flatMap((answer, index) => {
@@ -273,25 +282,27 @@ export class OriPlugins {
     }));
   }
 
-  async commandOptions(id: string, fieldName: string, selection: OriItem[]): Promise<CommandOption[]> {
+  async commandOptions(id: string, fieldName: string, selection: OriItem[], input: Record<string, string> = {}): Promise<CommandOption[]> {
     const command = await this.command(id);
     const field = command.input?.find((candidate) => candidate.name === fieldName);
     if (field?.kind !== "choice") throw new OriRepositoryError(`${id} has no choice field ${fieldName}`);
-    return typeof field.options === "function" ? field.options(selection) : field.options;
+    const { options } = field;
+    return typeof options === "function" ? userFacing(() => options(selection, input)) : options;
   }
 
-  /** Runs a command on the selection with the form's input; its effects are for the client to carry out. */
-  async runCommand(id: string, selection: OriItem[], input: Record<string, string>): Promise<CommandEffect[]> {
+  /** Runs a command on the selection with the form's input; its effects are for the client to carry out, and its `data` for a caller that wants what it made. */
+  async runCommand(id: string, selection: OriItem[], input: Record<string, string>): Promise<Required<CommandResult>> {
     const command = await this.command(id);
     const { selection: kind } = command.when;
-    if (kind === "none" ? selection.length > 0 : kind === "items" ? selection.length === 0 : selection.length !== 1) {
-      throw new OriRepositoryError(`${command.name} does not apply to ${selection.length} selected items`);
-    }
-    if (kind === "todo" && selection[0]!.type !== "todo") throw new OriRepositoryError(`${command.name} applies to a todo`);
+    const fits = kind === "none" ? selection.length === 0 : kind === "optional-todo" ? selection.length <= 1 : kind === "items" ? selection.length > 0 : selection.length === 1;
+    if (!fits) throw new OriRepositoryError(`${command.name} does not apply to ${selection.length} selected items`);
+    if ((kind === "todo" || kind === "optional-todo") && selection[0] && selection[0].type !== "todo") throw new OriRepositoryError(`${command.name} applies to a todo`);
     for (const field of command.input ?? []) {
       if (field.required && !input[field.name]?.trim()) throw new OriRepositoryError(`${field.label} is required`);
     }
-    return OriCommandEffectSchema.array().parse((await command.run({ selection, input })) ?? []);
+    const result = (await userFacing(() => command.run({ selection, input }))) ?? [];
+    const { effects, data } = Array.isArray(result) ? { effects: result, data: undefined } : result;
+    return { effects: OriCommandEffectSchema.array().parse(effects ?? []), data: data ?? {} };
   }
 
   /**
@@ -432,10 +443,11 @@ export class OriPlugins {
     return {
       id,
       workspaceRoot: this.root,
+      host: localHostName(),
       options,
       cacheDirectory,
       runtime: this.runtime,
-      ori,
+      ori: ori.ori,
       settings: async () => (Reflect.get((await readWorkspaceSettings(this.root)).integrations, id) ?? {}) as Record<string, unknown>,
       log: (message) => console.error(`ori: plugin ${id}: ${message}`),
       spawn: (command, spawnOptions = {}) => new Promise((resolve, reject) => {
@@ -497,7 +509,8 @@ export class OriPlugins {
 
   private describe({ provided, ref }: Matched): OriLinkDetails {
     const known = provided.known.get(ref.key);
-    const details = known?.details;
+    const peeked = known?.details ? null : LinkDetailsSchema.safeParse(provided.provider.peek?.(ref) ?? undefined);
+    const details = known?.details ?? (peeked?.success ? peeked.data : undefined);
     return {
       ...(details ?? { state: "unknown" as const }),
       provider: provided.provider.id,
@@ -592,6 +605,24 @@ function mutationEvents(mutation: { op: string } & Record<string, unknown>, outc
 }
 
 type Link = NonNullable<OriItem["link"]>;
+
+/** A command's own failures are for the person who ran it, so they answer as a 400 with their message. */
+async function userFacing<Value>(run: () => Promise<Value>): Promise<Value> {
+  try {
+    return await run();
+  } catch (error) {
+    throw error instanceof OriRepositoryError ? error : new OriRepositoryError(error instanceof Error ? error.message : String(error));
+  }
+}
+
+const LegacySessionSchema = OriLinkSchema.unwrap().shape.session;
+
+/** The `session` object a provider that predates link details keeps in `details.data.session` as JSON, until the clients that read `session` are gone. */
+function legacySession(text: string | undefined): Link["session"] | null {
+  if (!text) return null;
+  const parsed = LegacySessionSchema.safeParse(JSON.parse(text));
+  return parsed.success ? parsed.data : null;
+}
 
 /** Every link object of an item that can have details: its own link, assignee, review link and session links, but not links to Ori headings. */
 function linksOf(item: OriItem): Link[] {

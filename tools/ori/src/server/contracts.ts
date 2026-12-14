@@ -264,6 +264,7 @@ export const OriLinkSearchInputSchema = z.object({
   /** One provider's id; every provider that can search when absent. */
   provider: z.string().min(1).optional(),
   query: z.string(),
+  limit: z.number().int().min(1).max(200).optional(),
 });
 
 export const OriLinkSearchResultSchema = z.object({
@@ -272,6 +273,9 @@ export const OriLinkSearchResultSchema = z.object({
   title: z.string(),
   subtitle: z.string().optional(),
   state: LinkStateSchema.optional(),
+  stateLabel: z.string().optional(),
+  /** Facts the provider's own commands need; opaque to the core. */
+  data: z.record(z.string()).optional(),
 });
 
 export const OriLinkSendInputSchema = z.object({
@@ -300,7 +304,7 @@ export const OriPluginCommandSchema = z.object({
   group: z.string().optional(),
   icon: z.string().optional(),
   when: z.object({
-    selection: z.enum(["none", "todo", "item", "items"]),
+    selection: z.enum(["none", "todo", "optional-todo", "item", "items"]),
     provider: z.string().optional(),
     field: z.object({ name: z.string(), present: z.boolean() }).optional(),
   }),
@@ -324,6 +328,8 @@ export const OriCommandOptionsInputSchema = z.object({
   id: z.string().min(1),
   field: z.string().min(1),
   paths: z.array(z.string()).default([]),
+  /** The form's other values so far, for a field whose options depend on them. */
+  input: z.record(z.string()).default({}),
 });
 
 export const OriCommandOptionsResultSchema = z.object({ options: z.array(OriCommandOptionSchema) });
@@ -341,7 +347,11 @@ export const OriCommandEffectSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("terminal"), argv: z.array(z.string()), fallbackUrl: z.string().optional() }),
 ]);
 
-export const OriCommandRunResultSchema = z.object({ effects: z.array(OriCommandEffectSchema) });
+export const OriCommandRunResultSchema = z.object({
+  effects: z.array(OriCommandEffectSchema),
+  /** What the command made, for a caller that runs it programmatically, such as the id of a started session. */
+  data: z.record(z.string()),
+});
 
 export const OriOpenCodeSessionSummarySchema = z.object({
   serverId: z.string(),

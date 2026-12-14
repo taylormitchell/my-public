@@ -26,10 +26,11 @@ filesystem
 
 The TUI, CLI, scripts, OpenCode tools, and scheduled jobs each run the same
 generated SDK against an in-process Hono application. `src/sdk/embedded.ts`
-builds that client and never imports OpenCode; `src/sdk/runtime.ts` wraps it
-and injects the OpenCode connection (`src/opencode/connection.ts`), and every
-Bun entry uses `runtime.ts`. Only the [Node CLI build](CLI.md#node-build) uses
-`embedded.ts` directly, so it has no OpenCode connection.
+builds that client; the server it runs loads the bundled plugins in
+`src/plugins/`, among them the OpenCode integration
+(`src/plugins/opencode/`, see [PLUGINS.md](PLUGINS.md)), and `src/sdk/runtime.ts`
+re-exports it for the Bun entries. The [Node CLI build](CLI.md#node-build) uses
+`embedded.ts` directly and has no plugins.
 Clients that cannot embed it, such as the web client, use the HTTP API, which
 on `my-server` runs inside app-server and on `my-pc` as `ori-api.service`. Each
 is one more process of the same kind rather than a shared backend. What the processes need to agree on lives in

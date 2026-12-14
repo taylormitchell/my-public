@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { readFile } from "node:fs/promises";
-import { connectOpenCodeServer } from "../opencode/connection";
 import { ORI_CLIENT_HEADER } from "../shared/changes";
 import { API_PATH, createOriApplication, type OriServerOptions } from "./app";
 import { isLinkFilePath, remoteLinkOfFile } from "./link";
@@ -22,7 +21,7 @@ function bytesResponse(bytes: Buffer<ArrayBuffer>, range: string | undefined, he
 }
 
 export function createOriServer(options: OriServerOptions): Hono {
-  const serverOptions = { openCode: connectOpenCodeServer, ...options, backgroundLiveDetails: true };
+  const serverOptions = { ...options, backgroundLiveDetails: true };
   const { app, dependencies: { repository } } = createOriApplication(serverOptions);
   const rawPath = (requestPath: string) => decodeURIComponent(requestPath.slice(requestPath.indexOf("/fs/raw/") + "/fs/raw/".length));
   const rawTarget = async (requestPath: string) => {
