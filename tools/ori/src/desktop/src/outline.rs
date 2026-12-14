@@ -320,7 +320,10 @@ impl Tab {
     /// Move up, Move down, Move to top or bottom, Indent or Outdent (PLC-03, PLC-05): `ori-view` says where the row goes,
     /// against the rows it last built, and the worker carries it out. The row keeps its focus and caret.
     pub fn place(&mut self, i: usize, kind: &'static str) {
-        if self.lines[i].row.is_draft() { return; }
+        if self.lines[i].row.is_draft() {
+            if self.is_open(i) && matches!(kind, "indent" | "outdent") { self.shift_draft(kind); }
+            return;
+        }
         let name = self.commit(i);
         let key = self.lines[i].row.key.clone();
         self.lines[i].pending += 1;
@@ -338,6 +341,14 @@ impl Tab {
             s.settled(uid);
             s.placed(applied);
         });
+    }
+
+    /// Indent or Outdent of the open draft (PLC-05): `ori-view` moves it and says which closed container it opens.
+    fn shift_draft(&mut self, direction: &str) {
+        let shifted = self.compose(json!({ "event": "shift", "direction": direction }));
+        if !shifted.is_object() { return; }
+        if let (Some(key), Some(path)) = (shifted["expand"]["key"].as_str(), shifted["expand"]["path"].as_str()) { self.spec.expanded.insert(key.to_owned(), path.to_owned()); }
+        self.recompose();
     }
 
     /// A placement's answer: lines follow their entries to their new paths, and the container an Indent or drop opened expands.

@@ -1,4 +1,4 @@
-import { createDraftEntry, type Anchor, type Draft, type DraftPolicy, type DraftStep, type DraftType, type Placement } from "./drafts";
+import { createDraftEntry, type Draft, type DraftPolicy, type DraftStep, type DraftType, type Placement } from "./drafts";
 import type { OriBlankTextItemReplacementChoice, OriStoreState } from "./store";
 import { compose } from "./view";
 
@@ -64,9 +64,9 @@ export function retypeDraft(type: DraftType, text: string): Draft | null {
   return run<{ draft: Draft } | null>({ event: "retype", type, text })?.draft ?? null;
 }
 
-/** Indent or outdent of the open draft. */
-export function moveDraft(anchor: Anchor, depth: number): void {
-  run({ event: "move", anchor, depth });
+/** Tab or Shift+Tab in the open draft (PLC-05): the container it opened, if its row was closed; null when it cannot move. */
+export function shiftDraft(direction: "indent" | "outdent"): { expand: { key: string; path: string } | null } | null {
+  return run({ event: "shift", direction });
 }
 
 /** A link draft's chosen target, or a replacement's, which the draft shows as `text`. */

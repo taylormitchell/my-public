@@ -5,10 +5,10 @@ import { headingLinkTarget, heldLinkTargets, planDropInto, type DroppedRow } fro
 import { parseDirectoryText } from "../../shared/directory";
 import { store } from "./api";
 import { useCompose } from "./compose";
-import type { DraftType, InsertionPoint, Placement } from "../../client/drafts";
+import type { DraftType, InsertionPoint } from "../../client/drafts";
 import type { FlatDrag, FlatInto } from "./gestures";
 import { keepKeyboardOpen } from "./keyboard";
-import { isContainer, isEntryRow, isQueryResultRow, selectionRowFor, selectionRowsOf, type EntryRow, type ItemRow, type PlacedRow, type Row } from "../../client/rows";
+import { isEntryRow, isQueryResultRow, selectionRowFor, selectionRowsOf, type EntryRow, type ItemRow, type PlacedRow, type Row } from "../../client/rows";
 import { groups, submenu, useSheet, type Menu, type SheetAction } from "./sheet";
 import { appCommands, HISTORY, layoutCommands, QUERY_PAGE, viewCommands } from "./commands";
 import { drawPhoneMenu } from "./phone-menu";
@@ -114,32 +114,6 @@ export function canInsertDraft(row: ReorderRow): boolean {
 export function addInsideDraft(directoryPath: string, depth: number): void {
   keepKeyboardOpen();
   useCompose.getState().startDraft({ placement: { directoryPath, position: "end" }, depth });
-}
-
-/** Where Tab or Shift+Tab takes the active draft: into the container above it, or out beside its parent. */
-export function draftShift(rows: Row[], draftKey: string, direction: "indent" | "outdent"): { placement: Placement; depth: number } | null {
-  const index = rows.findIndex((row) => row.key === draftKey);
-  const draft = rows[index];
-  if (!draft) return null;
-  if (direction === "indent") {
-    for (let i = index - 1; i >= 0; i--) {
-      const row = rows[i]!;
-      if (row.depth < draft.depth) return null;
-      if (row.depth > draft.depth || (row.kind !== "item" && row.kind !== "text-item" && row.kind !== "draft")) continue;
-      if (row.kind !== "item" || !isEntryRow(row) || !isContainer(row.item)) return null;
-      if (!row.expanded) void store.getState().toggleExpand(row.key, row.item.path);
-      return { placement: { directoryPath: row.item.path, position: "end" }, depth: draft.depth + 1 };
-    }
-    return null;
-  }
-  if (draft.depth === 0) return null;
-  for (let i = index - 1; i >= 0; i--) {
-    const row = rows[i]!;
-    if (row.depth >= draft.depth) continue;
-    if (row.kind !== "item" || !isEntryRow(row)) return null;
-    return { placement: { directoryPath: row.directoryPath, relativeTo: row.entryPath, position: "below" }, depth: draft.depth - 1 };
-  }
-  return null;
 }
 
 const DISPLAYS: ActionId[] = ["item.show-as-content", "item.show-as-file"];

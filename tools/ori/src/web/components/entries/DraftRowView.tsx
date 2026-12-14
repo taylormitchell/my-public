@@ -9,7 +9,6 @@ import { useDesktop } from "../../lib/desktop";
 import { registerEditorLeaveGuard } from "../../lib/editor-recovery";
 import { store } from "../../lib/api";
 import { itemLabel } from "../../lib/item";
-import { draftShift } from "../../lib/row-actions";
 import { keepKeyboardOpen } from "../../lib/keyboard";
 import { targetPath, useLinkCandidates } from "../sheets/PlaceItemSheet";
 import { Icon } from "../ui/Icon";
@@ -166,8 +165,7 @@ function DraftEditor({ draft, className, node, label, before, after, line }: { d
           const compose = useCompose.getState();
           if (event.key === "Tab" && !event.metaKey && !event.ctrlKey && !event.altKey) {
             event.preventDefault();
-            const shift = draftShift(listRows(), draft.id, event.shiftKey ? "outdent" : "indent");
-            if (shift) compose.moveDraft(shift.placement, shift.depth);
+            compose.shiftDraft(event.shiftKey ? "outdent" : "indent");
             return;
           }
           if (options.length > 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {

@@ -81,6 +81,8 @@ pub struct Compose {
     /// The draft each created entry was, by page and path, with the folder it was made in: the entry's row there or a result of its query, else its
     /// first row, draws under the draft's id.
     born: HashMap<(String, String), (String, String)>,
+    /// The rows each page last showed while a draft was open on it, for the shift rule; gone once a shift moves a draft.
+    seen: HashMap<String, Vec<Seen>>,
 }
 
 #[derive(Deserialize)]
@@ -105,6 +107,30 @@ fn text_type() -> String {
     "text".into()
 }
 
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "kebab-case")]
+enum Direction {
+    Indent,
+    Outdent,
+}
+
+/// What the shift rule reads of a row a page showed.
+#[derive(Debug, Clone)]
+struct Seen {
+    key: String,
+    depth: usize,
+    shape: Shape,
+}
+
+#[derive(Debug, Clone)]
+enum Shape {
+    Draft,
+    Text,
+    /// An item row: its entry's place when it is an entry of a directory, its path, and whether it holds entries and shows them.
+    Item { entry: Option<(String, String)>, path: String, container: bool, expanded: bool },
+    Other,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case", rename_all_fields = "camelCase", tag = "event")]
 enum Event {
@@ -114,8 +140,8 @@ enum Event {
     Type { text: String },
     /// The type menu or Change draft type (NEW-05).
     Retype { #[serde(rename = "type")] kind: String, text: String },
-    /// Indent or outdent of the open draft.
-    Move { anchor: Anchor, depth: usize },
+    /// Tab or Shift+Tab in the open draft: it goes into the container above it or out beside its parent, as the page last showed its rows.
+    Shift { direction: Direction },
     /// A link draft's chosen target, or a replacement's: the draft shows `text`.
     Choose { choice: Value, text: String },
     /// Text with line breaks pasted into an empty draft: one text item per line (BLK-13).
@@ -228,6 +254,49 @@ impl Compose {
         self.step(index, rule)
     }
 
+    /// Tab or Shift+Tab in the open draft (PLC-05): into the container above it at its depth, at the container's end, which opens;
+    /// or out, below its parent entry. Answers the moved draft and the container to expand, or null when it cannot move.
+    fn shift(&mut self, direction: Direction) -> Value {
+        let Some(index) = self.open() else { return Value::Null };
+        let (page, id) = (self.entries[index].page.clone(), self.entries[index].draft.id.clone());
+        let Some(rows) = self.seen.get(&page) else { return Value::Null };
+        let Some(at) = rows.iter().position(|row| row.key == id) else { return Value::Null };
+        let depth = rows[at].depth;
+        let above = rows[..at].iter().rev();
+        let (anchor, depth, expand) = match direction {
+            Direction::Indent => {
+                let mut found = None;
+                for row in above {
+                    if row.depth < depth {
+                        break;
+                    }
+                    if row.depth > depth || matches!(row.shape, Shape::Other) {
+                        continue;
+                    }
+                    if let Shape::Item { entry: Some(_), path, container: true, expanded } = &row.shape {
+                        found = Some((path.clone(), (!expanded).then(|| json!({ "key": row.key, "path": path }))));
+                    }
+                    break;
+                }
+                let Some((path, expand)) = found else { return Value::Null };
+                (Anchor { directory_path: path, relative_to: None, pending: None, position: "end".into() }, depth + 1, expand)
+            }
+            Direction::Outdent => {
+                if depth == 0 {
+                    return Value::Null;
+                }
+                let Some(row) = above.into_iter().find(|row| row.depth < depth) else { return Value::Null };
+                let Shape::Item { entry: Some((directory_path, entry_path)), .. } = &row.shape else { return Value::Null };
+                (Anchor { directory_path: directory_path.clone(), relative_to: Some(entry_path.clone()), pending: None, position: "below".into() }, depth - 1, None)
+            }
+        };
+        self.seen.remove(&page);
+        let draft = &mut self.entries[index].draft;
+        draft.anchor = anchor;
+        draft.depth = depth;
+        json!({ "draft": draft, "expand": expand })
+    }
+
     pub fn event(&mut self, request: &str) -> Result<String, String> {
         let event: Event = serde_json::from_str(request).map_err(|error| error.to_string())?;
         let answer = self.apply(event);
@@ -251,13 +320,7 @@ impl Compose {
                 self.entries[index].draft = creation::retype_draft(self.entries[index].draft.clone(), &kind, &text);
                 json!({ "draft": self.entries[index].draft })
             }
-            Event::Move { anchor, depth } => {
-                let Some(index) = self.open() else { return Value::Null };
-                let draft = &mut self.entries[index].draft;
-                draft.anchor = anchor;
-                draft.depth = depth;
-                json!({ "draft": draft })
-            }
+            Event::Shift { direction } => self.shift(direction),
             Event::Choose { choice, text } => {
                 let Some(index) = self.open() else { return Value::Null };
                 let draft = &mut self.entries[index].draft;
@@ -448,6 +511,11 @@ impl Compose {
             }
             self.settle(&gone);
         }
+        if self.open().is_some_and(|open| self.entries[open].page == page) {
+            self.seen.insert(page.to_owned(), placed_rows.iter().map(seen).collect());
+        } else {
+            self.seen.remove(page);
+        }
         let mut rows = placed_rows;
         rows.extend(comments);
         let mut named: HashSet<String> = HashSet::new();
@@ -499,6 +567,21 @@ impl Compose {
     pub(crate) fn touches(&self, page: &str) -> bool {
         self.entries.iter().any(|entry| entry.page == page) || self.edits.iter().any(|edit| edit.page == page || edit.status != EditStatus::Editing) || self.born.keys().any(|(born, _)| born == page)
     }
+}
+
+fn seen(row: &Row) -> Seen {
+    let shape = match row {
+        Row::Draft { .. } => Shape::Draft,
+        Row::TextItem { .. } => Shape::Text,
+        Row::Item { directory_path, entry_path, value, expanded, .. } => Shape::Item {
+            entry: directory_path.clone().map(|directory| (directory, entry_path.clone())),
+            path: crate::json::path(value).to_owned(),
+            container: crate::commands::is_container(value),
+            expanded: *expanded,
+        },
+        _ => Shape::Other,
+    };
+    Seen { key: row.key().to_owned(), depth: row.depth(), shape }
 }
 
 fn edit_state(status: &EditStatus) -> &'static str {
@@ -562,6 +645,13 @@ mod tests {
         }).collect()
     }
 
+    /// The keys of the page's rows with `expanded` rows open.
+    fn keys(view: &View, expanded: &[&str]) -> Vec<String> {
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-14", "layout": "document", "scoped": true, "expandedRows": expanded });
+        let page: Value = serde_json::from_str(&view.rows(&options.to_string()).unwrap()).unwrap();
+        page["rows"].as_array().unwrap().iter().map(|row| row["key"].as_str().unwrap().to_owned()).collect()
+    }
+
     fn event(view: &View, event: Value) -> Value {
         serde_json::from_str(&view.compose(&event.to_string()).unwrap()).unwrap()
     }
@@ -602,6 +692,37 @@ mod tests {
         put(&mut view, vec![todo("home/call", "Call Sam")]);
         assert_eq!(frame(&view), [format!("{key} - todo/ready Call Sam")]);
         assert_eq!(event(&view, json!({ "event": "state" }))["edits"], json!([]));
+    }
+
+    #[test]
+    fn tab_and_shift_tab_move_the_open_draft_under_the_container_above_and_back_out() {
+        let mut view = View::new();
+        put(&mut view, vec![todo("home/call", "Call"), todo("home/buy", "Buy")]);
+        event(&view, json!({ "event": "start", "page": "home", "insertion": { "directoryPath": "home", "relativeTo": "home/call", "position": "below", "depth": 0, "type": "todo", "text": "" } }));
+        assert_eq!(event(&view, json!({ "event": "shift", "direction": "indent" })), Value::Null, "no rows were shown yet");
+        frame(&view);
+        let indented = event(&view, json!({ "event": "shift", "direction": "indent" }));
+        assert_eq!(indented["draft"]["anchor"], json!({ "directoryPath": "home/call", "position": "end" }));
+        assert_eq!((indented["draft"]["depth"].as_u64(), &indented["expand"]), (Some(1), &json!({ "key": "directory:home:entry:home/call", "path": "home/call" })));
+        assert_eq!(event(&view, json!({ "event": "shift", "direction": "indent" })), Value::Null, "the rows must be shown again first");
+        assert_eq!(event(&view, json!({ "event": "next" })), Value::Null);
+        view.put("item", "home/call", &todo("home/call", "Call").to_string()).unwrap();
+        view.put("listing", "home/call", &json!({ "entries": [], "display": { "default": "content" } }).to_string()).unwrap();
+        assert_eq!(keys(&view, &["directory:home:entry:home/call"])[..2], ["directory:home:entry:home/call", "new:1"]);
+        let outdented = event(&view, json!({ "event": "shift", "direction": "outdent" }));
+        assert_eq!(outdented["draft"]["anchor"], json!({ "directoryPath": "home", "relativeTo": "home/call", "position": "below" }));
+        assert_eq!((outdented["draft"]["depth"].as_u64(), &outdented["expand"]), (Some(0), &Value::Null));
+        frame(&view);
+        assert_eq!(event(&view, json!({ "event": "shift", "direction": "outdent" })), Value::Null, "a draft at the top level has nothing to leave");
+    }
+
+    #[test]
+    fn a_draft_with_no_container_above_it_does_not_indent() {
+        let mut view = View::new();
+        put(&mut view, vec![todo("home/call", "Call")]);
+        event(&view, json!({ "event": "start", "page": "home", "insertion": { "directoryPath": "home", "position": "top", "depth": 0, "type": "todo", "text": "" } }));
+        frame(&view);
+        assert_eq!(event(&view, json!({ "event": "shift", "direction": "indent" })), Value::Null);
     }
 
     #[test]

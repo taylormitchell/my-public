@@ -254,7 +254,7 @@ fn is_error(item: &Value) -> bool {
     item_type(item) == "error"
 }
 
-fn is_container(item: &Value) -> bool {
+pub(crate) fn is_container(item: &Value) -> bool {
     is_directory(item) && !is_error(item)
 }
 

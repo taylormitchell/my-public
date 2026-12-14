@@ -35,8 +35,8 @@ type ComposeState = {
   stopEditing(key: string): void;
   startDraft(input: { placement: Placement; depth: number; type?: DraftType; text?: string; caret?: number }): void;
   setDraftText(text: string): void;
-  /** Re-anchors the active draft, as indenting or outdenting it. */
-  moveDraft(placement: Placement, depth: number): void;
+  /** Tab or Shift+Tab: indents or outdents the active draft. */
+  shiftDraft(direction: "indent" | "outdent"): void;
   setDraftType(type: DraftType, text: string): void;
   chooseReplacementTarget(choice: OriBlankTextItemReplacementChoice, displayText: string): void;
   pasteDraft(text: string): void;
@@ -195,9 +195,10 @@ export const useCompose = create<ComposeState>((set, get) => {
       if (typed?.retyped) set({ editing: { key: typed.draft.id, caret: typed.caret } });
     },
 
-    moveDraft: (placement, depth) => {
+    shiftDraft: (direction) => {
       if (!get().draft) return;
-      composer.moveDraft(placement, depth);
+      const shifted = composer.shiftDraft(direction);
+      if (shifted?.expand) void store.getState().toggleExpand(shifted.expand.key, shifted.expand.path);
       if (get().draft) protectDraftAnchor(get().draft!);
     },
 

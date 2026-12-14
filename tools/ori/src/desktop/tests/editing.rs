@@ -93,6 +93,21 @@ fn outliner_editing() {
     let detail = format!("depth {} path {} after {after}", line.row.depth, line.row.path);
     run.check("Shift-Tab moves it out, below the todo's last row", line.row.depth == 0 && run.rt.state.tab().lines[i - 1].row.depth == 1 && run.focused().is_some(), detail);
 
+    // Tab and Shift-Tab in an open draft move the draft, keeping its row and focus, as `ori-view`'s shift rule says.
+    run.tap(&format!("add:{}", run.uid("Buy groceries")));
+    let open = |run: &Run| run.rt.state.tab().focused().map(|i| &run.rt.state.tab().lines[i]).filter(|line| line.row.is_draft()).map(|line| (line.row.depth, line.row.directory.clone()));
+    let before = open(&run);
+    run.press("Tab (draft)", Key::Tab, NONE);
+    run.settle();
+    let inside = open(&run);
+    run.press("Shift-Tab (draft)", Key::Tab, SHIFT);
+    run.settle();
+    let outside = open(&run);
+    run.check("Tab moves an open draft into the todo above and Shift-Tab out again, keeping focus", before.as_ref().is_some_and(|(depth, _)| *depth == 0) && inside.as_ref().is_some_and(|(depth, directory)| *depth == 1 && directory.ends_with("buy-groceries")) && outside.as_ref().is_some_and(|(depth, _)| *depth == 0), format!("{before:?} {inside:?} {outside:?}"));
+    run.press("Backspace in empty todo draft", Key::Backspace, NONE);
+    run.press("Backspace in empty draft", Key::Backspace, NONE);
+    run.settle();
+
     // Alt-Down moves the row below its next sibling.
     run.click("Short note", 0);
     run.press("Alt-Down (reorder)", Key::Down, ALT);
