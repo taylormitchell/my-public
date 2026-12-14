@@ -255,6 +255,16 @@ fn outliner_editing() {
     let in_place = after.len() == 4 && after.iter().all(|(text, _)| text.is_empty()) && after.iter().map(|(_, focused)| *focused).eq([false, false, false, true]);
     run.check("fast Enters leave the blanks in place below the row, focus on the last", in_place, format!("rows {:?}", run.texts()));
 
+    // `n` starts the first draft on a page with no rows, where there is no row cursor to carry the key.
+    run.press("Escape", Key::Escape, NONE);
+    run.rt.state.tab().conn.client.call("/directory/create", serde_json::json!({ "parentPath": "drawer", "name": "empty-page" })).unwrap();
+    run.rt.update(|s, _| s.tab_mut().open("drawer/empty-page"));
+    run.settle();
+    let empty = run.rt.state.tab().lines.is_empty();
+    run.typed("n");
+    run.check("n starts a draft on an empty page", empty && run.rt.state.tab().lines.iter().filter(|line| line.draft.is_some()).count() == 1, format!("empty {empty} rows {:?} drafts {:?}", run.texts(), run.rt.state.tab().lines.iter().map(|line| line.draft.is_some()).collect::<Vec<_>>()));
+    run.press("Escape", Key::Escape, NONE);
+
     println!("\nkey to committed frame, ms (calls run on the worker):");
     for (label, ms) in &run.times { println!("  {ms:7.1}  {label}"); }
     println!("\ncalls on the worker, ms:");

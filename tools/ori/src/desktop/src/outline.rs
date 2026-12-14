@@ -491,7 +491,9 @@ pub fn tab_keys(s: &mut Tab, ev: &KeyEvent, tx: &mut Tx, elsewhere: bool) -> boo
         Key::Command('z') if m.cmd && !s.has_focus() && !elsewhere => { if m.shift { s.redo() } else { s.undo() }; return true }
         _ => {}
     }
-    if s.lines.is_empty() || s.has_focus() || elsewhere { return false; }
+    if s.has_focus() || elsewhere { return false; }
+    // A page with no rows has no cursor, and New item still starts its first draft.
+    if s.lines.is_empty() { return matches!(crate::keys::pressed(ev, None, tx), crate::keys::Pressed::Command("item.create")) && { s.new_item(); true }; }
     let cursor = s.cursor.unwrap_or(0).min(s.lines.len() - 1);
     fn reveal(s: &mut Tab, tx: &mut Tx, to: usize) {
         let id = s.sid(to);

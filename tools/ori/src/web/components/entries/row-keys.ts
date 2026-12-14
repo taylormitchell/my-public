@@ -925,7 +925,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
   const onBodyKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing || selectionKey(event)) return;
     const id = commandOf(event, null);
-    if ((id === "item.insert-below" || id === "item.insert-above") && fine() && unfocused() && !stopRows().length && !useSheet.getState().sheet && !useCompose.getState().editing) {
+    if ((id === "item.insert-below" || id === "item.insert-above" || id === "item.create") && fine() && unfocused() && !stopRows().length && !useSheet.getState().sheet && !useCompose.getState().editing) {
       claim(event);
       void runRowAction(id, []);
       return;
