@@ -119,6 +119,19 @@ A link provider may also give `send(ref, text)` (`POST /link/send`), `search(que
 
 The service runs two jobs of its own through the providers. Decision delivery sends each answered decision to its `author` URI with the provider's `send` (and, when that thing is gone, to the todo's assignee), from the host that `owns` it, and records `deliveredAt`. Agent activity writes each open todo's assignee `activityAt` to `.ori/agent-activity/<host>.json` for the assignees this host owns, which becomes `touchedAt` (docs/QUERIES.md).
 
+## GitHub example
+
+`src/plugins/github/index.ts` is a plugin built only on the public contract, and it is not bundled: add its path to `plugins` in `~/.config/ori/config.json`, optionally with `{ "token": "..." }` (otherwise `GITHUB_TOKEN`, else `gh auth token`; public repositories work without one at a low rate limit), and restart the server.
+
+```json
+{ "plugins": ["~/my/tools/ori/src/plugins/github/index.ts"] }
+```
+
+- A link provider `github` for `https://github.com/<owner>/<repo>/pull/<n>` (also `/files`, `/checks`, a query or a hash, normalised by `canonicalize`), keyed `<owner>/<repo>#<n>`, shown as live details on a link file or a todo's `url` or `links`: draft or CI running is `working`, in the merge queue `watching`, changes requested or merge conflicts `attention`, CI failing `failed`, merged `done`, closed `closed`, otherwise `idle`; with review and CI badges and Files and Checks actions. Refs are fetched in one GraphQL call, or per pull request over REST without a token (which has no review decision or merge queue). `search` lists your open pull requests for "Link from…".
+- A background job (service runtime only) refreshes the pull requests that open todos link every two minutes.
+- When a link's state becomes `done` (the `link.changed` event, service runtime only), each open todo linking it is completed, with the comment "Pull request merged: <title>" authored `plugin:github`. A pull request that is already merged when first linked does not complete anything.
+- The command "Open PR checks" opens the checks page of the selected item's pull request.
+
 ## Where this goes
 
 The shape follows OpenCode's plugin API (`packages/plugin` in OpenCode): a module exporting `define({ id, setup })`, a context with one namespace per area of the app, registrations that can be disposed, a cleanup from `setup`, options from the list entry, and each plugin's failures kept to itself. Ori starts with one area, `links`, and adds others as real plugins need them, each its own namespace on the context:
