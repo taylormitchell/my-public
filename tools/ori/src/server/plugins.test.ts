@@ -85,6 +85,22 @@ test("a plugin's command writes through ctx.ori, its event handler fires, and ba
     await until(() => state.tester.completed.length > 0);
     expect(state.tester.completed).toEqual([{ path: todo.path, source: "plugin:tester" }]);
 
+    const second = await embedded.dependencies.mutations.create({ parentPath: "", title: "Undo me", type: "todo" });
+    const asClient = (route: string, body: unknown) =>
+      embedded.app.request(route, { method: "POST", headers: { "Content-Type": "application/json", "x-ori-client": "tester-client" }, body: JSON.stringify(body) });
+    expect((await asClient("/history/open", {})).status).toBe(200);
+    const undoable = await asClient("/plugins/command/run", { id: "tester.finish", paths: [second.path], input: { note: "Gone soon" } });
+    expect(await undoable.json()).toEqual({ effects: [{ kind: "toast", message: "Finished" }], data: {} });
+    const receipt = undoable.headers.get("x-ori-history-receipt");
+    expect(receipt).toBeTruthy();
+    await until(() => state.tester.completed.length > 1);
+    expect(state.tester.completed[1]).toEqual({ path: second.path, source: "plugin:tester" });
+    expect(((await (await post(embedded, "/todo/get", { path: second.path })).json()) as { status: string }).status).toBe("done");
+    expect((await asClient("/history/undo", { receiptId: receipt })).status).toBe(200);
+    expect(((await (await post(embedded, "/todo/get", { path: second.path })).json()) as { status: string }).status).not.toBe("done");
+    const undone = (await (await post(embedded, "/comments/list", { path: second.path })).json()) as { entries: unknown[] };
+    expect(undone.entries).toEqual([]);
+
     await service.dependencies.plugins.commandList();
     await new Promise((resolve) => setTimeout(resolve, BACKGROUND_FIRST_RUN_MS + 200));
     expect(state.tester.runtimes.sort()).toEqual(["embedded", "service"]);

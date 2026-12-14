@@ -57,6 +57,8 @@ export interface OriPluginsOptions {
   builtins?: Plugin[];
   /** The ids of bundled plugins this machine turns off. */
   disabled?: () => Promise<string[]>;
+  /** Runs work a request starts but does not wait for (loading, events) outside that request's undo history. */
+  detach?: <Result>(run: () => Result) => Result;
   /** The item at a path, for events whose mutation does not carry it. */
   read: (path: string) => Promise<OriItem | null>;
 }
@@ -122,6 +124,10 @@ export class OriPlugins {
   private disposed = false;
   private readonly root: string;
   private readonly runtime: "service" | "embedded";
+
+  private detach<Result>(run: () => Result): Result {
+    return this.options.detach ? this.options.detach(run) : run();
+  }
 
   constructor(private readonly options: OriPluginsOptions) {
     this.root = options.root;
@@ -291,7 +297,7 @@ export class OriPlugins {
   }
 
   /** Runs a command on the selection with the form's input; its effects are for the client to carry out, and its `data` for a caller that wants what it made. */
-  async runCommand(id: string, selection: OriItem[], input: Record<string, string>): Promise<Required<CommandResult>> {
+  async runCommand(id: string, selection: OriItem[], input: Record<string, string>): Promise<Required<CommandResult> & { name: string }> {
     const command = await this.command(id);
     const { selection: kind } = command.when;
     const fits = kind === "none" ? selection.length === 0 : kind === "optional-todo" ? selection.length <= 1 : kind === "items" ? selection.length > 0 : selection.length === 1;
@@ -301,8 +307,8 @@ export class OriPlugins {
       if (field.required && !input[field.name]?.trim()) throw new OriRepositoryError(`${field.label} is required`);
     }
     const result = (await userFacing(() => command.run({ selection, input }))) ?? [];
-    const { effects, data } = Array.isArray(result) ? { effects: result, data: undefined } : result;
-    return { effects: OriCommandEffectSchema.array().parse(effects ?? []), data: data ?? {} };
+    const { effects, data, external } = Array.isArray(result) ? { effects: result, data: undefined, external: undefined } : result;
+    return { name: command.name, effects: OriCommandEffectSchema.array().parse(effects ?? []), data: data ?? {}, external: external ?? "" };
   }
 
   /**
@@ -341,7 +347,7 @@ export class OriPlugins {
   /** Calls the handlers of `name` after the current request, one level deeper in the chain; an event past the limit is dropped. */
   private emit<Name extends keyof PluginEvents>(name: Name, payload: PluginEvents[Name], depth: number): void {
     if (this.disposed || depth > MAX_EVENT_DEPTH) return;
-    setTimeout(() => {
+    setTimeout(() => this.detach(() => {
       void this.load().then(() => Promise.all(this.listeners.filter((listener) => listener.value.name === name).map(async ({ plugin, value }) => {
         try {
           await this.chain.run(depth + 1, async () => (value.handler as (event: PluginEvents[Name]) => void | Promise<void>)(payload));
@@ -349,7 +355,7 @@ export class OriPlugins {
           console.error(`ori: plugin ${plugin}: ${name} handler failed`, error);
         }
       })));
-    }, 0);
+    }), 0);
   }
 
   private every(owner: string, ms: number, run: () => void | Promise<void>): Registration {
@@ -376,7 +382,7 @@ export class OriPlugins {
   }
 
   private load(): Promise<void> {
-    this.loading ??= this.loadAll();
+    this.loading ??= this.detach(() => this.loadAll());
     return this.loading;
   }
 

@@ -130,10 +130,12 @@ export type CommandEffect =
   /** Runs `argv` in a terminal where the client has one (the TUI); other clients open `fallbackUrl`. */
   | { kind: "terminal"; argv: string[]; fallbackUrl?: string };
 
-/** What a command hands back: effects for the client to carry out, and `data` for a caller that runs it programmatically, such as the id of what it created. */
+/** What a command hands back: effects for the client to carry out, and `data` for a caller that runs it programmatically, such as the id of what it created. Its writes through `ori` are one undoable action for the client that ran it. */
 export interface CommandResult {
   effects?: CommandEffect[];
   data?: Record<string, string>;
+  /** What undoing the command leaves in place, such as a started agent session. */
+  external?: string;
 }
 
 export interface PluginCommand {

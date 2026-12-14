@@ -140,6 +140,7 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
           return {
             effects: [{ kind: "toast", message: todo ? `Started an agent on ${todo.title ?? todo.path}` : "Started an agent", tone: "good" }],
             data: { serverId, sessionId: started.sessionId, uri: started.uri },
+            external: "The agent session and handoff remain after undo",
           };
         },
       });

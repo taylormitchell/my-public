@@ -112,6 +112,11 @@ export class RustHost {
     return this.engine.call("history-close", { session: clientId });
   }
 
+  /** Runs `run` outside any action, so its writes join no client's undo history; for work a request starts but does not wait for. */
+  detached<Result>(run: () => Result): Result {
+    return this.action.exit(run);
+  }
+
   /** Runs an action and gives it one receipt for the engine's steps it recorded. */
   async execute<Result>(clientId: string, label: string | ((value: Result | undefined) => string), run: (capture: OriHistoryCapture) => Promise<Result>): Promise<OriHistoryExecution<Result>> {
     const action: RustAction = { clientId, steps: [], residual: [] };

@@ -1043,7 +1043,7 @@ export function createOriRoutes({
         tags: ["ori"],
         operationId: "ori.plugins.command.run",
         summary: "Run a plugin command",
-        description: "Runs the command on the items at `paths` with the form's `input`. Any writes it makes are ordinary mutations made as client `plugin:<id>`; the effects it returns (open, toast, navigate, terminal) are for the client to carry out.",
+        description: "Runs the command on the items at `paths` with the form's `input`. Any writes it makes are ordinary mutations made as client `plugin:<id>`, and when the caller has an undo history session they are one action in it, whose receipt comes back in the `x-ori-history-receipt` header like any other mutation's; the effects it returns (open, toast, navigate, terminal) are for the client to carry out.",
         responses: {
           200: {
             description: "The command's effects",
@@ -1058,7 +1058,16 @@ export function createOriRoutes({
       validator("json", OriCommandRunInputSchema),
       async (c) => {
         const { id, paths, input } = c.req.valid("json");
-        return c.json(await plugins.runCommand(id, await selectedItems(paths), input));
+        const selection = await selectedItems(paths);
+        const execution = await executeHistory<Awaited<ReturnType<typeof plugins.runCommand>>>(c.req.header(ORI_CLIENT_HEADER) ?? "", (run) => run?.name ?? "Run command", async (capture) => {
+          const run = await plugins.runCommand(id, selection, input);
+          if (capture && run.external) capture.externalEffect(run.external);
+          return run;
+        });
+        const failure = reportHistoryExecution(c, execution);
+        if (failure) return failure;
+        const { effects, data } = requireHistoryValue(execution);
+        return c.json({ effects, data });
       },
     )
     .post(

@@ -717,7 +717,7 @@ export class Command extends HeyApiClient {
     /**
      * Run a plugin command
      *
-     * Runs the command on the items at `paths` with the form's `input`. Any writes it makes are ordinary mutations made as client `plugin:<id>`; the effects it returns (open, toast, navigate, terminal) are for the client to carry out.
+     * Runs the command on the items at `paths` with the form's `input`. Any writes it makes are ordinary mutations made as client `plugin:<id>`, and when the caller has an undo history session they are one action in it, whose receipt comes back in the `x-ori-history-receipt` header like any other mutation's; the effects it returns (open, toast, navigate, terminal) are for the client to carry out.
      */
     public run<ThrowOnError extends boolean = true>(parameters?: {
         id?: string;

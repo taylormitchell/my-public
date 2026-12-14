@@ -85,6 +85,7 @@ export function createOriDependencies(
     background: options.backgroundLiveDetails,
     builtins: options.bundledPlugins ?? bundledPlugins,
     disabled: disabledPlugins,
+    detach: (run) => rust.detached(run),
     read: (path) => repository.getItem(path),
   });
   return {
