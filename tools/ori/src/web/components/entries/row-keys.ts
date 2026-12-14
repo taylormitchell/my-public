@@ -568,7 +568,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
       "todo.schedule.later", "todo.schedule.set", "todo.schedule.clear", "todo.reminder.set", "todo.calendar.block", "todo.calendar.link", "todo.copy-url", "todo.copy-agent-title",
       "item.copy", "item.copy-rendered", "item.copy-links", "item.cut", "item.paste", "item.paste-above", "item.paste-symlink-below", "item.paste-symlink-above",
       "text.shift-right", "text.shift-left", "item.move-to", "item.symlink-in",
-      "item.message-agent", "session.open", "todo.assign", "todo.start-agent", "todo.link-session", "todo.clear-assignee", "opencode.mark-read"] as const)
+      "item.message-assignee", "session.open", "todo.assign", "todo.clear-assignee", "link.mark-read"] as const)
       .map((id) => [id, (row: CursorRow) => void runRowAction(id, targetsOf(row))])),
   };
 

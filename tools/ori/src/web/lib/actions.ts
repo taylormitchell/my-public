@@ -1,4 +1,4 @@
-import { actionAvailable, commandAnswer, runAction, type ActionContext, type ActionForm, type ActionId, type ActionTarget, type ClientUi } from "../../client/actions";
+import { actionAvailable, commandAnswer, isActionId, runAction, type ActionContext, type ActionForm, type ActionId, type ActionTarget, type ClientUi } from "../../client/actions";
 import { captureTarget } from "../../client/interaction";
 import type { CommandOrigin } from "../../client/command-usage";
 import type { IconName } from "../components/ui/Icon";
@@ -10,7 +10,7 @@ import { isDesktop } from "./desktop";
 import { commitEditorsBeforeLeave } from "./editor-recovery";
 import { isFieldRow } from "../../client/fields";
 import { fieldAction, fieldPrimary, startField, titleRowKey } from "./field-rows";
-import { openExternalUri, openSession, renameValue } from "./item";
+import { openExternalUri, renameValue } from "./item";
 import { canGoBack, goForward, goTo, goToPreviousEntry, openTrashView } from "./location";
 import { commandAliases, commandName } from "../../client/commands";
 import { commandsCatalogue } from "../../client/view";
@@ -35,8 +35,6 @@ export function openPathActions(path: string, title: string): void {
   useSheet.getState().open({ kind: "actions", title, actions: [{ label: "Copy path", run: () => writeClipboard(path || ".", "path") }] });
 }
 
-const AGENT_FIELDS = { "assign-agent": "assign", "start-agent": "start", "link-session": "link", "session-details": "assignee" } as const;
-
 const ui: ClientUi = {
   platform: "web",
   input: () => isDesktop() ? "pointer" : "touch",
@@ -53,11 +51,6 @@ const ui: ClientUi = {
         return openSearch();
       case "url-chooser":
         return sheets.open({ kind: "actions", title: "Choose URL to copy", actions: form.urls.map((url) => ({ label: url, run: () => writeClipboard(url, "URL") })) });
-      case "assign-agent":
-      case "start-agent":
-      case "link-session":
-      case "session-details":
-        return sheets.open({ kind: "todo-field", path: form.path, field: AGENT_FIELDS[form.kind] });
       case "move":
         return openMoveSheet(form);
       case "inline-links":
@@ -70,7 +63,7 @@ const ui: ClientUi = {
   },
   copy: writeClipboard,
   openUrl: openExternalUri,
-  sessionOpener: (link) => () => openSession(link),
+  runTerminal: null,
   reachesLocalServers: false,
   clipboard: () => store.getState().clipboard,
   setClipboard: (clipboard) => {
@@ -154,7 +147,7 @@ function openMoveSheet(form: Extract<ActionForm, { kind: "move" }>): void {
 }
 
 /** Commands whose form takes typing, so a phone keeps its keyboard up through the tap. */
-const OPENS_KEYBOARD: ActionId[] = ["item.message-agent", "item.move-to", "item.edit", "item.edit-text", "item.rename-file"];
+const OPENS_KEYBOARD: ActionId[] = ["item.message-assignee", "item.move-to", "item.edit", "item.edit-text", "item.rename-file"];
 
 /** The rows a command can act on: item, text item, and field rows. */
 export function actionTargets(rows: Row[]): ActionTarget[] {
@@ -169,12 +162,12 @@ let destructive: Set<string> | undefined;
 const isDestructive = (id: string) => (destructive ??= new Set(commandsCatalogue().filter((command) => command.destructive).map((command) => command.id))).has(id);
 
 /** A command as a menu row, drawn from what `ori-view` answers for `context`'s targets and run on them. */
-export function sheetAction(id: ActionId, context: ActionContext): SheetAction {
+export function sheetAction(id: string, context: ActionContext): SheetAction {
   const answer = commandAnswer(id, context);
   return {
     id,
-    label: answer?.label ?? commandName(id),
-    aliases: commandAliases(id),
+    label: answer?.label ?? (isActionId(id) ? commandName(id) : id),
+    aliases: isActionId(id) ? commandAliases(id) : undefined,
     icon: answer?.icon as IconName | undefined,
     hint: answer?.hint,
     shortcut: id === "history.undo" ? WEB_SHORTCUTS.undo : id === "history.redo" ? WEB_SHORTCUTS.redo : undefined,
@@ -182,14 +175,14 @@ export function sheetAction(id: ActionId, context: ActionContext): SheetAction {
     destructive: (answer?.destructive ?? isDestructive(id)) || undefined,
     revalidate: false,
     run: (origin) => {
-      if (OPENS_KEYBOARD.includes(id)) keepKeyboardOpen();
+      if (OPENS_KEYBOARD.includes(id as ActionId)) keepKeyboardOpen();
       return runAction(id, { ...context, origin });
     },
   };
 }
 
 /** The commands among `ids` that apply to `rows`, in that order, as menu rows. */
-export function sheetActions(ids: ActionId[], rows: Row[]): SheetAction[] {
+export function sheetActions(ids: string[], rows: Row[]): SheetAction[] {
   const context = actionContext(rows);
   return ids.filter((id) => actionAvailable(id, context)).map((id) => sheetAction(id, context));
 }

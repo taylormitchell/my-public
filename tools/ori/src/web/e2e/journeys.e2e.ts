@@ -262,7 +262,7 @@ test.describe("todo fields", () => {
     await page.goto(addressUrl(parent.path));
     // A todo's menus leave its assignee commands to the Assignee field; search still lists them (CMD-02, ORI-132).
     // Delete is in command search only, since Remove deletes these rows too (ORG-04).
-    const unlisted = new Map([[todo.path, ["Assign agent…", "Link agent session…", "Delete"]], [text!.path, ["Delete"]], [heading!.path, ["Delete"]], [folder.path, ["Delete"]], [query.path, ["Delete"]]]);
+    const unlisted = new Map([[todo.path, ["Assign agent…", "Delete"]], [text!.path, ["Delete"]], [heading!.path, ["Delete"]], [folder.path, ["Delete"]], [query.path, ["Delete"]]]);
     for (const [path, row] of [todo, text!, heading!, folder, query].map((entry) => [entry.path, entryRow(page, entry.path)] as const)) {
       await page.locator(".row-with-actions [data-row-key]").first().focus();
       while (!await row.evaluate((element) => element.contains(document.activeElement))) await page.keyboard.press("j");
@@ -280,7 +280,7 @@ test.describe("todo fields", () => {
       const short = await dialog.locator(".sheet-tile span, .tray-rows .sheet-action-label").allTextContents();
       expect(short.length).toBeLessThanOrEqual(10);
       const rows = await dialog.locator(".tray-rows .sheet-action-label").allTextContents();
-      expect([rows[0], rows[1], rows.at(-1), rows.length]).toEqual(["Message agent…", "Select", "Remove (Delete item)", 6]);
+      expect([rows[0], rows.at(-1), rows.length]).toEqual(["Select", "Remove (Delete item)", 5]);
       await expect(dialog.locator(".tray-title > *")).toHaveCount(1);
       expect(await dialog.locator(".sheet-body").evaluate((body) => body.scrollHeight <= body.clientHeight)).toBe(true);
       await menuItem(dialog, "More").tap();
@@ -310,7 +310,7 @@ test.describe("todo fields", () => {
       await expect(dialog).toHaveCount(0);
 
       const preview = page.locator(".properties .field-preview");
-      await expect(preview).toHaveText("example.com/pr/7, Session ses_abc123def456");
+      await expect(preview).toHaveText("example.com/pr/7, ses_abc123def456");
       await expect(preview.getByRole("link", { name: "example.com/pr/7" })).toHaveAttribute("href", "https://example.com/pr/7");
       await preview.hover();
       await page.locator(".properties").getByRole("button", { name: "Expand links" }).click();
@@ -350,17 +350,13 @@ test.describe("todo fields", () => {
       await poll(async () => (await api.todo.get({ path: todo.path }, options)).schedule).toEqual({ from: "2099-01-02", by: "2099-01-02", repeat: "weekly" });
     });
 
-    test("a todo's menu has one agent command that opens the message form, while search and keys keep the rest", async ({ page }) => {
+    test("a todo's menu has Message assignee… for its agent and Start agent… as a plugin command, while search and keys keep the rest", async ({ page }) => {
       const dir = await newFolder("agent-menu");
       const unassigned = await api.todo.create({ parentPath: dir.path, title: "Needs an agent", position: "end" }, options);
       const assigned = await api.todo.create({ parentPath: dir.path, title: "Has an agent", position: "end" }, options);
       await api.todo.assign({ path: assigned.path, assignee: "opencode://session/ses_aaaaaaaaaaaa" }, options);
       await page.addInitScript(() => {
         Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => { (window as unknown as { copied: string }).copied = text; } } });
-      });
-      await page.route("**/api/config", async (route) => {
-        const response = await route.fetch();
-        await route.fulfill({ response, json: { ...await response.json(), opencodeServers: ["test"] } });
       });
       const titled = (value: unknown): void => {
         if (Array.isArray(value)) return value.forEach(titled);
@@ -376,18 +372,26 @@ test.describe("todo fields", () => {
         await route.fulfill({ response, json: body });
       });
       const sent: unknown[] = [];
-      await page.route("**/api/opencode/message-agent", async (route) => {
+      const started: unknown[] = [];
+      await page.route("**/api/link/send", async (route) => {
         sent.push(route.request().postDataJSON());
-        await route.fulfill({ json: { item: await api.todo.get({ path: unassigned.path }, options), serverId: "test", sessionId: "ses_new", uri: "opencode://session/ses_new", assigned: true } });
+        await route.fulfill({ json: { ok: true } });
       });
+      await page.route("**/api/plugins/command/options", (route) => route.fulfill({ json: { options: [{ value: "test", label: "test" }] } }));
+      await page.route("**/api/plugins/command/run", async (route) => {
+        started.push(route.request().postDataJSON());
+        await route.fulfill({ json: { name: "Start agent…", effects: [{ kind: "toast", message: "Started an agent", tone: "good" }], data: {}, external: "" } });
+      });
+      const pluginsLoaded = page.waitForResponse(/\/api\/plugins\/commands$/);
       await page.goto(addressUrl(dir.path));
-      const agentItems = /^(Agent|Message agent…|Start agent…|Assign agent…|Link agent session…|Session details…|Copy agent title|Clear assignee)/;
+      await pluginsLoaded;
+      const agentItems = /^(Agent|Message assignee…|Start agent…|Assign…|Assign agent…|Link details…|Copy agent title|Clear assignee)/;
 
       await openRowMenu(entryRow(page, assigned.path));
       let menu = page.getByRole("dialog");
-      await expect(menu.getByRole("menuitem", { name: agentItems })).toHaveCount(1);
-      await expect(menuItem(menu, /^Message agent…/)).not.toContainText("Demo session");
-      await expect(menu.getByRole("menuitem").evaluateAll((items) => items.map((item) => item.getAttribute("data-label")))).resolves.toEqual(["Message agent…", "Schedule", "Blocked…", "Open", "Rename", "Move to…", "Add to…", "Copy", "Select", "More", "Remove (Delete item)"]);
+      await expect(menu.getByRole("menuitem", { name: agentItems })).toHaveCount(2);
+      await expect(menuItem(menu, /^Message assignee…/)).not.toContainText("Demo session");
+      await expect(menu.getByRole("menuitem").evaluateAll((items) => items.map((item) => item.getAttribute("data-label")))).resolves.toEqual(["Message assignee…", "Schedule", "Blocked…", "Open", "Rename", "Move to…", "Add to…", "Copy", "Select", "Start agent…", "Open in terminal", "More", "Remove (Delete item)"]);
       await expect(menu.locator(".sheet-title")).toHaveCount(0);
       await menuItem(menu, /^Schedule(?!…)/).hover();
       await expect(menu.locator(".menu-flyout")).toBeVisible();
@@ -397,14 +401,13 @@ test.describe("todo fields", () => {
       await openRowMenu(entryRow(page, unassigned.path));
       menu = page.getByRole("dialog");
       await expect(menu.getByRole("menuitem", { name: agentItems })).toHaveCount(1);
-      await menuItem(menu, /^Message agent…/).click();
-      const form = page.getByRole("dialog", { name: "Needs an agent" });
-      await expect(form.locator(".agent-target-name")).toHaveText("New session");
-      const send = form.getByRole("button", { name: "Send", exact: true });
-      await expect(send).toBeEnabled();
-      await send.click();
+      await menuItem(menu, /^Start agent…/).click();
+      const form = page.getByRole("dialog", { name: "Start agent" });
+      await expect(form.getByLabel("Server")).toHaveValue("test");
+      await form.getByLabel(/^Prompt/).fill("Look into it");
+      await form.getByRole("button", { name: "Start agent", exact: true }).click();
       await expect(form).toHaveCount(0);
-      await poll(() => sent).toEqual([{ path: unassigned.path, text: "", target: { kind: "new", serverId: "test" } }]);
+      await poll(() => started).toEqual([{ id: "opencode.start-agent", paths: [unassigned.path], input: { server: "test", agent: "", prompt: "Look into it" } }]);
 
       const assignedRow = entryRow(page, assigned.path);
       await page.locator(".row-with-actions [data-row-key]").first().focus();
@@ -422,8 +425,10 @@ test.describe("todo fields", () => {
       await poll(() => page.evaluate(() => (window as unknown as { copied?: string }).copied)).toBe("Demo session");
       await page.keyboard.press("a");
       await page.keyboard.press("m");
-      await expect(page.getByRole("dialog", { name: "Has an agent" })).toBeVisible();
-      await page.keyboard.press("Escape");
+      const message = page.getByRole("dialog", { name: "Message assignee" });
+      await message.getByLabel("Message").fill("Carry on");
+      await message.getByRole("button", { name: "Send", exact: true }).click();
+      await poll(() => sent).toEqual([{ uri: "opencode://session/ses_aaaaaaaaaaaa", text: "Carry on" }]);
     });
 
     test("an agent's robot and Assignee field run its main action on click and list every action on right-click, main action first", async ({ page }) => {
@@ -437,14 +442,14 @@ test.describe("todo fields", () => {
       });
       await page.addInitScript(() => {
         Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => { (window as unknown as { copied: string }).copied = text; } } });
-        HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) { (window as unknown as { opened: string[] }).opened = [...(window as unknown as { opened?: string[] }).opened ?? [], this.href]; };
+        window.open = (url) => { (window as unknown as { opened: string[] }).opened = [...(window as unknown as { opened?: string[] }).opened ?? [], String(url)]; return null; };
       });
       const assignee = {
         uri: sessionUri,
         target: { kind: "opencode-session", sessionId: "ses_aaaa" },
         title: "Agent session",
-        session: { availability: "available", state: "idle", activity: "Idle", directory: null, serverId: "test", serverUrl: "https://test.example.com", webUrl: null, updatedAt: 1 },
-        details: fakeSessionDetails(sessionUri, "Agent session", { state: "idle", activity: "Idle", serverId: "test", serverUrl: "https://test.example.com" }),
+        session: { availability: "available", state: "idle", activity: "Idle", directory: null, serverId: "test", serverUrl: "https://test.example.com", webUrl: "https://test.example.com/s/ses_aaaa", updatedAt: 1 },
+        details: fakeSessionDetails(sessionUri, "Agent session", { state: "idle", activity: "Idle", serverId: "test", serverUrl: "https://test.example.com", webUrl: "https://test.example.com/s/ses_aaaa" }),
       };
       const withAssignee = (value: unknown): void => {
         if (Array.isArray(value)) return value.forEach(withAssignee);
@@ -461,26 +466,31 @@ test.describe("todo fields", () => {
           await request.fulfill({ response, json: body });
         });
       }
+      const pluginsLoaded = page.waitForResponse(/\/api\/plugins\/commands$/);
       await page.goto(addressUrl(dir.path));
+      await pluginsLoaded;
 
       const row = entryRow(page, agentTodo.path);
       await row.hover();
       const robot = row.getByRole("link", { name: "Open agent Agent session" });
       await robot.click({ button: "right" });
       const menu = page.getByRole("dialog", { name: "Agent" });
-      await expect(menu.locator(".sheet-action")).toHaveText(["Open in OpenCode", "Message agent…", "Copy link"]);
+      await expect(menu.locator(".sheet-action")).toHaveText(["Open link", "Message assignee…", "Link details…", "Copy link"]);
       await expect(page.getByRole("dialog")).toHaveCount(1);
       await menuItem(menu, "Copy link").click();
       await poll(() => page.evaluate(() => (window as unknown as { copied?: string }).copied)).toBe(sessionUri);
 
       await row.hover();
       await robot.click();
-      await poll(() => page.evaluate(() => (window as unknown as { opened?: string[] }).opened)).toEqual([sessionUri]);
+      await poll(() => page.evaluate(() => (window as unknown as { opened?: string[] }).opened)).toEqual(["https://test.example.com/s/ses_aaaa"]);
 
+      const pluginsReloaded = page.waitForResponse(/\/api\/plugins\/commands$/);
       await page.goto(addressUrl(agentTodo.path));
-      await page.locator(".assignee-pill").click({ button: "right" });
+      await pluginsReloaded;
+      await expect(page.locator(".assignee-pill")).toBeVisible();
       const fieldMenu = page.getByRole("dialog", { name: "Assignee" });
-      await expect(fieldMenu.locator(".sheet-action")).toHaveText(["Open in OpenCode", "Message agent…", "Copy link", "Assign agent…", "Start agent…", "Link agent session…", "Session details…", "Clear assignee"]);
+      await page.locator(".assignee-pill").click({ button: "right" });
+      await expect(fieldMenu.locator(".sheet-action")).toHaveText(["Open link", "Message assignee…", "Link details…", "Copy link", "Assign agent…", "Clear assignee", "Start agent…", "Open in terminal"]);;
       await expect(page.locator(".assignee-pill")).toHaveAttribute("href", sessionUri);
     });
   });
@@ -1245,11 +1255,13 @@ test.describe("navigation", () => {
         await route.fulfill({ response, json: body });
       });
       const views: unknown[] = [];
-      await page.route("**/api/opencode/sessions/view", async (route) => {
+      await page.route("**/api/link/mark-read", async (route) => {
         views.push(route.request().postDataJSON());
         await route.fulfill({ json: { ok: true } });
       });
+      const pluginsLoaded = page.waitForResponse(/\/api\/plugins\/commands$/);
       await page.goto(addressUrl(dir.path));
+      await pluginsLoaded;
 
       const box = (path: string) => entryRow(page, path).locator(".todo-box");
       await expect(box(working.path)).toHaveClass(/agent-working/);
@@ -1293,27 +1305,27 @@ test.describe("navigation", () => {
       await expect(page.locator(".group-label")).toHaveCount(0);
 
       await openRowMenu(entryRow(page, working.path));
-      await expect(menuItem(page.getByRole("dialog"), "Mark reply read")).toHaveCount(0);
+      await expect(menuItem(page.getByRole("dialog"), "Mark read")).toHaveCount(0);
       await page.keyboard.press("Escape");
       await openRowMenu(entryRow(page, replied.path));
       const menu = page.getByRole("dialog");
-      await expect(menu.getByRole("menuitem").nth(1)).toHaveText(/^Mark reply read/);
-      await expect(menu.getByRole("menuitem").first()).toHaveText(/^Message agent…/);
-      await menuItem(menu, "Mark reply read").click();
+      await expect(menu.getByRole("menuitem").nth(1)).toHaveText(/^Mark read/);
+      await expect(menu.getByRole("menuitem").first()).toHaveText(/^Message assignee…/);
+      await menuItem(menu, "Mark read").click();
       await expect(replyChip).toHaveCount(0);
       await expect(box(replied.path)).toHaveClass(/agent-watching/);
-      expect(views).toEqual([{ serverId: "test", sessionId: "ses_demo", idle: 20 }]);
+      expect(views).toEqual([{ uri: "opencode://session/ses_demo", at: 20 }]);
       sessions[replied.path] = ["watching", "Watching gh pr checks --watch"];
       releaseLive();
       await expect(linkChip).toBeVisible();
 
       holdLive();
       await openRowMenu(entryRow(page, sessionLink.path));
-      await menuItem(page.getByRole("dialog"), "Mark reply read").click();
+      await menuItem(page.getByRole("dialog"), "Mark read").click();
       await expect(linkChip).toHaveCount(0);
       sessions[sessionLink.path] = ["idle", "Idle"];
       releaseLive();
-      expect(views).toEqual([{ serverId: "test", sessionId: "ses_demo", idle: 20 }, { serverId: "test", sessionId: "ses_link", idle: 30 }]);
+      expect(views).toEqual([{ uri: "opencode://session/ses_demo", at: 20 }, { uri: "opencode://session/ses_link", at: 30 }]);
 
       const agentLink = entryRow(page, working.path).getByRole("link", { name: "Open agent Demo session" });
       await expect(agentLink).toBeHidden();
@@ -1321,7 +1333,7 @@ test.describe("navigation", () => {
       await expect(agentLink).toBeVisible();
       await agentLink.click({ button: "right" });
       const agentMenu = page.getByRole("dialog", { name: "Agent" });
-      await expect(agentMenu.locator(".sheet-action")).toHaveText([/^Open in OpenCode/, /^Message agent…/, /^Copy link/]);
+      await expect(agentMenu.locator(".sheet-action")).toHaveText([/^Message assignee…/, /^Link details…/, /^Copy link/]);
       await page.keyboard.press("Escape");
       await expect(agentMenu).toHaveCount(0);
       await expect(page.getByRole("dialog")).toHaveCount(0);

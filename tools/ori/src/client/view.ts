@@ -68,6 +68,15 @@ function sync(kind: keyof typeof synced, record: Record<string, unknown> | undef
   }
 }
 
+let shownPlugins: unknown = null;
+
+/** Tells `ori-view` the plugin commands and link providers the server lists, which its command answers then include (docs/PLUGINS.md). */
+export function putPlugins(plugins: unknown): void {
+  if (shownPlugins === plugins) return;
+  ready().put("plugins", "", JSON.stringify(plugins));
+  shownPlugins = plugins;
+}
+
 type ViewState = Pick<RowState, "itemsByPath" | "directoriesByPath" | "queriesByPath" | "contentByPath"> & Partial<RowState>;
 
 function syncState(state: ViewState): void {
@@ -353,6 +362,8 @@ export type CommandsClient = {
   fieldDisclosure: Record<string, boolean>;
   clipboard: OriClipboard["entries"];
   history: { open: boolean; undo: string | null; redo: string | null };
+  /** The commands the client runs, which `ori-view` offers and no others (`ACTIONS`); every command when absent. */
+  handles?: string[];
   config: { favourites: string[]; opencodeServers: number; filter: boolean; todoParent: boolean; viewParent: boolean; notesParent: boolean } | null;
   canStep: { back: boolean; forward: boolean };
   routeLevels: number;

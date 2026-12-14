@@ -302,6 +302,11 @@
       "Glyph": {
         "state": [
           "active",
+          "agent-failed",
+          "agent-permission",
+          "agent-question",
+          "agent-watching",
+          "agent-working",
           "blocked",
           "ready",
           "review"
@@ -389,6 +394,11 @@
       "Glyph": {
         "state": [
           "active",
+          "agent-failed",
+          "agent-permission",
+          "agent-question",
+          "agent-watching",
+          "agent-working",
           "blocked",
           "ready",
           "review"

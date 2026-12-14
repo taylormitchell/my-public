@@ -1,6 +1,5 @@
 import {
-  itemSession,
-  sessionWithReplyRead,
+  itemLink,
   type CreatableItemType,
   type OriItem,
   type TodoDetailField,
@@ -225,31 +224,14 @@ export function physicalEntryPath(row: OriRow): string | null {
   return row.kind === "item" && row.directoryPath !== null ? row.entryPath : null;
 }
 
-export type OpenCodeSessionTarget =
-  | { kind: "place"; parentPath: string; relativeTo?: string; position: "top" | "below" | "end" }
-  | { kind: "blank-replacement"; path: string; baseVersion: string; directoryPath: string }
-  | { kind: "todo"; todoPath: string }
-  | { kind: "message"; path: string; text: string };
+const STATE_GLYPHS: Record<string, string> = { working: "●", watching: "◎", attention: "!", question: "?", failed: "×", idle: "○", done: "✓", closed: "○" };
 
-export function openCodeSessionRowMetadata(item: OriItem): string | null {
+/** The state, label and source a link provider gives an item's link or assignee, for its row. */
+export function linkRowMetadata(item: OriItem): string | null {
   if (item.type === "todo" && isTodoTerminalStatus(String(item.frontmatter.status ?? ""))) return null;
-  const link = itemSession(item);
+  const link = itemLink(item);
   if (!link) return null;
-  const session = link.session ? sessionWithReplyRead(link.session) : null;
-  if (!session) return "? opencode";
-  const state =
-    session.state === "working"
-      ? "●"
-      : session.state === "watching"
-        ? "◎"
-      : session.state === "blocked" || session.state === "permission"
-        ? "!"
-        : session.state === "question"
-          ? "?"
-          : session.state === "failed"
-            ? "×"
-        : session.state === "idle"
-          ? "○"
-          : "?";
-  return `${state} ${session.activity ?? session.state} · ${session.serverId ?? "opencode"}`;
+  const { details } = link;
+  const state = STATE_GLYPHS[details.state] ?? "?";
+  return `${state} ${details.stateLabel ?? details.state}${details.source ? ` · ${details.source}` : ""}`;
 }

@@ -4,7 +4,7 @@ import { itemGlyph, type IconTheme } from "./icons";
 import { chipsText } from "./chips";
 import { isCommentSectionRow } from "../../client/rows";
 import { directoryTextItemDraftValue } from "./directory-text-item-text";
-import { isSelectableRow, noticeText, openCodeSessionRowMetadata, type OriRow, type SelectableRow } from "./types";
+import { isSelectableRow, noticeText, linkRowMetadata, type OriRow, type SelectableRow } from "./types";
 
 export interface RowNavigation {
   rows: OriRow[];
@@ -150,7 +150,7 @@ export function rowSearchText(row: OriRow, iconTheme: IconTheme = "unicode"): st
         ? { ...row.item, type: "file", entryKind: "file" }
         : row.item;
       const title = `${displayTitle(row.item)}${row.item.type === "folder" ? "/" : ""}`;
-      const metadata = openCodeSessionRowMetadata(row.item);
+      const metadata = linkRowMetadata(row.item);
       return `${itemGlyph(item, iconTheme, { expanded: row.expanded })} ${title}${chipsText(row.chips, iconTheme)}${metadata ? ` ${metadata}` : ""}`;
     }
     case "title":

@@ -1,4 +1,4 @@
-import { commandHelp, commandKeys, commandName, isKeySequence, type CommandId } from "../../client/commands";
+import { commandHelp, commandKeys, commandName, isCommandId, isKeySequence, type CommandId } from "../../client/commands";
 import { isDirectoryItem } from "../../client/types";
 import { store } from "./api";
 import { isMac } from "./desktop";
@@ -60,8 +60,8 @@ function keyHint(key: string): string {
 }
 
 /** The key hint for a row action that is a command. */
-export function actionKeys(id: CommandId | undefined): string | undefined {
-  const key = id && commandKeys(id, "web")[0];
+export function actionKeys(id: string | undefined): string | undefined {
+  const key = id && isCommandId(id) && commandKeys(id, "web")[0];
   return key ? keyHint(key) : undefined;
 }
 

@@ -1287,7 +1287,7 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         "todo.assign" => Rule::when(cx.todo().is_some() && (cx.shows("assign-agent") || cx.store.plugins.searches())),
         "item.message-assignee" => Rule::when(single_details(cx).is_some_and(|details| cx.store.plugins.sends(text(details, "provider")))).hint(|| single_details(cx).and_then(|details| filled(get(details, "title"))).unwrap_or("Assignee").to_string()),
         "link.mark-read" => Rule::when(replied(cx)),
-        "link.open" => Rule::when(single_details(cx).is_some_and(|details| filled(get(details, "open")).is_some())),
+        "link.open" => Rule::when(single_details(cx).is_some_and(|details| filled(get(details, "open")).is_some() || get(details, "terminal").as_array().is_some_and(|argv| !argv.is_empty()))),
         "link.details" => Rule::when(single_details(cx).is_some() || cx.single_item().is_some_and(|view| get(view.value, "linkDetails").is_object())),
         "directory.link-from" => Rule::when(new_insertion(cx).is_some() && cx.store.plugins.searches()),
         "todo.start-agent" => todo_form(cx, "start-agent", cx.todo().is_some() && config_has(cx, |config| config.opencode_servers > 0)),

@@ -19,8 +19,8 @@ import { HelpSheet } from "./HelpSheet";
 import { DetailsSheet, LocationSheet } from "./LocationSheet";
 import { FacetSheet } from "./FacetSheet";
 import { PlaceItemSheet } from "./PlaceItemSheet";
-import { BlockedSheet, TodoFieldSheets } from "../todos/TodoFieldSheets";
-import { AgentMessageSheet } from "../todos/AgentMessageSheet";
+import { FormSheet, LinkDetailsSheet } from "./FormSheet";
+import { BlockedSheet } from "../todos/TodoFieldSheets";
 import { AddCommentSheet } from "../comments/AddCommentSheet";
 import { store } from "../../lib/api";
 import type { CommandSurface } from "../../../client/command-usage";
@@ -64,10 +64,10 @@ function sheetContent(sheet: Sheet, close: () => void): ReactNode {
       return <BlockedHost key={sheet.path} path={sheet.path} onClose={close} />;
     case "comment":
       return <AddCommentSheet key={`${sheet.path}:${sheet.about ?? ""}`} path={sheet.path} about={sheet.about} onClose={close} />;
-    case "todo-field":
-      return <TodoFieldHost key={sheet.path} path={sheet.path} field={sheet.field} onClose={close} />;
-    case "agent-message":
-      return <AgentMessageHost key={sheet.path} path={sheet.path} onClose={close} />;
+    case "form":
+      return <FormSheet form={sheet.form} onClose={close} />;
+    case "link-details":
+      return <LinkDetailsSheet title={sheet.title} rows={sheet.rows} onClose={close} />;
     case "query":
       return <QuerySheet key={`${sheet.path}:${sheet.field}`} path={sheet.path} field={sheet.field} />;
     case "save-query":
@@ -109,16 +109,6 @@ function BlockedHost({ path, onClose }: { path: string; onClose(): void }) {
 function visibleBlockedRow(path: string): HTMLElement | null {
   const rows = document.querySelectorAll<HTMLElement>(`[data-blocked-path="${CSS.escape(path)}"]`);
   return Array.from(rows).find((row) => row.offsetParent !== null) ?? null;
-}
-
-function TodoFieldHost({ path, field, onClose }: { path: string; field: "assign" | "start" | "link" | "assignee"; onClose(): void }) {
-  const item = useOriStore((state) => state.itemsByPath[path]);
-  return item ? <TodoFieldSheets item={item} sheet={{ kind: field }} onClose={onClose} onFeedback={(message) => store.getState().setStatus(message)} /> : null;
-}
-
-function AgentMessageHost({ path, onClose }: { path: string; onClose(): void }) {
-  const item = useOriStore((state) => placedItem(state, path));
-  return item ? <AgentMessageSheet item={item} onClose={onClose} /> : null;
 }
 
 type ActionSheetProps = { title: string; actions: SheetAction[]; rowKeys?: boolean; phone?: PhoneMenu | string; anchor?: HTMLElement; onClose(): void };

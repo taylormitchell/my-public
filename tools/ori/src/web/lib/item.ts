@@ -1,4 +1,4 @@
-import { displayTitle, isSessionTarget, type OriItem, type OriQuery } from "../../client/types";
+import { displayTitle, type OriItem, type OriQuery } from "../../client/types";
 import { store } from "./api";
 import { isCommentPath } from "../../client/comments";
 import { remoteLinkName } from "../../shared/remote-file";
@@ -26,21 +26,20 @@ export function openExternalUri(uri: string): void {
   link.click();
 }
 
-/** Whether opening the item leaves Ori: a session link, or a link entry to a web page. */
+/** Whether opening the item leaves Ori: a link a provider recognises, or a link entry to a web page. */
 export function linksAway(item: OriItem): boolean {
-  return isSessionTarget(item.link?.target) || (item.type === "link" && /^https?:\/\//.test(item.link?.uri ?? ""));
+  return Boolean(item.link?.details) || (item.type === "link" && /^https?:\/\//.test(item.link?.uri ?? ""));
 }
 
-/** Opens a session in the OpenCode app. */
-export function openSession(link: NonNullable<OriItem["link"]>): void {
-  openExternalUri(link.uri);
+/** Opens a link a provider recognises where its details say, else at its URI. */
+export function openProvided(link: NonNullable<OriItem["link"]>): void {
+  openExternalUri(link.details?.open ?? link.uri);
 }
 
 /** Opens what a link-away item points at, as Open does. */
 export function openAway(item: OriItem): void {
   if (!item.link) return;
-  if (isSessionTarget(item.link.target)) openSession(item.link);
-  else openExternalUri(item.link.uri);
+  openProvided(item.link);
 }
 
 /** Whether Open does anything for a row: every item but an error, and headings. */

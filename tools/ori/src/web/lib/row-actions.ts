@@ -131,7 +131,7 @@ const TODO_LINKS: ActionId[] = ["todo.open-url", "todo.copy-url"];
  * hold. Its menus leave them to the Assignee field; command search lists them
  * and Copy agent title keeps its key (CMD-02, ORI-132).
  */
-const TODO_AGENT: ActionId[] = ["todo.assign", "todo.start-agent", "todo.link-session", "todo.session-details", "todo.copy-agent-title", "todo.clear-assignee", "session.open", "session.open-opencode", "session.copy-link"];
+const TODO_AGENT: ActionId[] = ["todo.assign", "link.details", "todo.copy-agent-title", "todo.clear-assignee", "session.open", "session.copy-link"];
 
 export function openFieldActions(row: FieldBlockRow): void {
   useSheet.getState().open({ kind: "actions", ...fieldRowMenu(row) });
@@ -182,13 +182,13 @@ function sharedMenu(rows: Row[], options: { selection?: boolean; targets?: Retur
   const capture = (actions: SheetAction[]) => options.targets ? captureActions(actions, options.targets) : actions;
   const draw = (entry: MenuEntry, parentHint?: string): SheetAction => drawEntry(entry, context, row, false, parentHint);
   const phone = answers.phone ? drawPhoneMenu(answers.phone, (entry) => capture([drawEntry(entry, context, row, true)])[0]!) : undefined;
-  const unlisted = answers.unlisted ? sheetActions(answers.unlisted as ActionId[], rows) : [];
+  const unlisted = answers.unlisted ? sheetActions(answers.unlisted, rows) : [];
   return { title: answers.menu.title ?? options.fallback, actions: capture(answers.menu.entries.map((entry) => draw(entry))), unlisted: capture(unlisted), rowKeys: true, phone };
 }
 
 /** A command entry names only its id, so its label, hint, icon and current flag are the command's answer; a phone entry and a named row carry their own. */
 function drawEntry(entry: MenuEntry | PhoneEntry, context: ActionContext, row: EntryRow | null, resolved: boolean, parentHint?: string): SheetAction {
-  const command = entry.id ? sheetAction(entry.id as ActionId, context) : null;
+  const command = entry.id ? sheetAction(entry.id, context) : null;
   const inherited = resolved ? null : command;
   const slot = entry.slot ? SLOTS[entry.slot as keyof typeof SLOTS] : null;
   const reason = entry.reason;
@@ -244,7 +244,7 @@ function itemTypeCommands(item: OriItem, row: ItemRow): TypeCommands {
     sheetActions(TODO_SCHEDULE_FORMS, [row]),
   );
   return {
-    agent: sheetActions(["item.message-agent", "opencode.mark-read"], [row]),
+    agent: sheetActions(["item.message-assignee", "link.mark-read"], [row]),
     fields: [
       ...(dates.length ? [{ label: "Schedule", icon: "calendar" as const, hint: schedule?.hint, children: dates, run: () => {} }] : []),
       ...sheetActions(["todo.block", "todo.unblock"], [row]),
@@ -294,7 +294,7 @@ export function headerMenu(item: OriItem): Menu {
     [...typed.agent ?? [], ...typed.fields ?? []],
     [...sheetActions(QUERY_PAGE, []), ...sheetActions(["item.edit"], [headerRow]), ...remoteLinkActions(item), ...typed.extra ?? []],
     [
-      ...sheetActions(typed.agent ? ["item.add-inside", "item.copy", "item.cut"] : ["item.add-inside", "item.copy", "item.cut", "item.message-agent", "opencode.mark-read"], [headerRow]),
+      ...sheetActions(typed.agent ? ["item.add-inside", "item.copy", "item.cut"] : ["item.add-inside", "item.copy", "item.cut", "item.message-assignee", "link.mark-read"], [headerRow]),
       ...addFileActions(item), ...newDatabaseActions(item),
       ...copyAsActions([headerRow]),
       ...paste,
@@ -334,7 +334,7 @@ export function sectionHeaderMenu(scope: DirectoryZoom): Menu | null {
     store.getState().setStatus(`Section heading ${scope.entryPath} is no longer available`);
     return null;
   }
-  const own = sheetActions(["item.edit-text", "item.add-to-section", "item.copy-links", "item.rename-file", "item.copy", "item.move-to", "item.symlink-in", "item.message-agent", "item.remove"], [row]);
+  const own = sheetActions(["item.edit-text", "item.add-to-section", "item.copy-links", "item.rename-file", "item.copy", "item.move-to", "item.symlink-in", "item.message-assignee", "item.remove"], [row]);
   const actions = groups(
     own,
     sheetActions(["nav.parent"], []),

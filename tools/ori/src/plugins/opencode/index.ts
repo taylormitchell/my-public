@@ -159,7 +159,7 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
             if (found?.provider !== "opencode") continue;
             const { serverUrl, directory, sessionId } = found.data ?? {};
             if (!serverUrl || !directory || !sessionId) throw new Error("The session's server has not answered, so there is nothing to attach to");
-            return [{ kind: "terminal", argv: ["opencode", "--server", serverUrl, "--session", sessionId, directory], ...(found.open ? { fallbackUrl: found.open } : {}) }];
+            return [{ kind: "terminal", argv: terminalArgv({ serverUrl, sessionId, directory }), ...(found.open ? { fallbackUrl: found.open } : {}) }];
           }
           throw new Error("This item has no OpenCode session");
         },
@@ -175,6 +175,10 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
 }
 
 export default createOpenCodePlugin();
+
+function terminalArgv({ serverUrl, sessionId, directory }: { serverUrl: string; sessionId: string; directory: string }): string[] {
+  return ["opencode", "--server", serverUrl, "--session", sessionId, directory];
+}
 
 function detailsFor(sessionId: string, answer: SessionAnswer): LinkDetails {
   if (typeof answer === "string") {
@@ -199,6 +203,7 @@ function detailsFor(sessionId: string, answer: SessionAnswer): LinkDetails {
     ...(session.activity ? { stateLabel: reply?.activity ?? session.activity } : {}),
     ...(reply ? { unread: { at: reply.at, label: session.activity ?? "Replied" } } : {}),
     ...(session.webUrl ? { open: session.webUrl } : {}),
+    ...(session.serverUrl && session.directory ? { terminal: terminalArgv({ serverUrl: session.serverUrl, sessionId, directory: session.directory }) } : {}),
     ...(session.serverId ? { source: `opencode/${session.serverId}` } : {}),
     data: {
       sessionId,

@@ -92,6 +92,7 @@ Items carry the result as `linkDetails` (`OriLinkDetailsSchema` in `src/server/c
 | `actions` | Status chips on hover that open their URL |
 | `subtitle` | The chips' tooltip, after the title |
 | `open` | Where a link file's open chip goes |
+| `terminal` | The argv a terminal client runs when it opens the link, suspending itself; other clients ignore it |
 | `error` | A "Not refreshed" chip on hover |
 
 Details also carry `state` `watching` (waiting on something external, not stuck) and `question` (someone asked you something), `unread` (something new since you last looked, such as an agent's reply; the provider's optional `markRead(ref, at)` clears it, through `POST /link/mark-read`), `source` (where it lives), `unavailable` (`unreachable` or `missing`) and `data` (opaque facts for the provider's own commands). Every link object of an item (`link`, `assignee`, `reviewLink`, each of `sessionLinks`, except links to Ori headings) carries `details` when a provider recognises its URI, and a comment's `authorTitle` comes from its author URI's details title.

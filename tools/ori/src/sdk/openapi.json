@@ -6642,6 +6642,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -6959,6 +6965,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -7285,6 +7297,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -7609,6 +7627,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -7762,6 +7786,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -8424,6 +8454,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -8741,6 +8777,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -9067,6 +9109,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -9391,6 +9439,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -9544,6 +9598,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -10321,6 +10381,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -10638,6 +10704,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -10964,6 +11036,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -11288,6 +11366,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -11441,6 +11525,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -12018,6 +12108,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -12335,6 +12431,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -12661,6 +12763,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -12985,6 +13093,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -13138,6 +13252,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -14464,6 +14584,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -14781,6 +14907,12 @@
                                 },
                                 "open": {
                                   "type": "string"
+                                },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 },
                                 "actions": {
                                   "type": "array",
@@ -15107,6 +15239,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -15431,6 +15569,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -15584,6 +15728,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -16819,6 +16969,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -17136,6 +17292,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -17462,6 +17624,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -17786,6 +17954,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -17939,6 +18113,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -18523,6 +18703,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -18840,6 +19026,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -19166,6 +19358,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -19490,6 +19688,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -19643,6 +19847,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -20281,6 +20491,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -20598,6 +20814,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -20924,6 +21146,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -21248,6 +21476,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -21401,6 +21635,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -22096,6 +22336,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -22413,6 +22659,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -22739,6 +22991,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -23063,6 +23321,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -23216,6 +23480,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -23916,6 +24186,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -24233,6 +24509,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -24559,6 +24841,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -24883,6 +25171,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -25036,6 +25330,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -26393,6 +26693,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -26710,6 +27016,12 @@
                                 },
                                 "open": {
                                   "type": "string"
+                                },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 },
                                 "actions": {
                                   "type": "array",
@@ -27036,6 +27348,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -27360,6 +27678,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -27513,6 +27837,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -28065,6 +28395,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -28382,6 +28718,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -28708,6 +29050,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -29032,6 +29380,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -29185,6 +29539,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -29724,6 +30084,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -30041,6 +30407,12 @@
                                       },
                                       "open": {
                                         "type": "string"
+                                      },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
                                       },
                                       "actions": {
                                         "type": "array",
@@ -30367,6 +30739,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -30691,6 +31069,12 @@
                                         "open": {
                                           "type": "string"
                                         },
+                                        "terminal": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
                                         "actions": {
                                           "type": "array",
                                           "items": {
@@ -30844,6 +31228,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -31422,6 +31812,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -31739,6 +32135,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -32065,6 +32467,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -32389,6 +32797,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -32542,6 +32956,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -33283,6 +33703,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -33600,6 +34026,12 @@
                                 },
                                 "open": {
                                   "type": "string"
+                                },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 },
                                 "actions": {
                                   "type": "array",
@@ -33926,6 +34358,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -34250,6 +34688,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -34403,6 +34847,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -34936,6 +35386,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -35253,6 +35709,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -35579,6 +36041,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -35903,6 +36371,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -36056,6 +36530,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -36595,6 +37075,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -36912,6 +37398,12 @@
                                       },
                                       "open": {
                                         "type": "string"
+                                      },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
                                       },
                                       "actions": {
                                         "type": "array",
@@ -37238,6 +37730,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -37562,6 +38060,12 @@
                                         "open": {
                                           "type": "string"
                                         },
+                                        "terminal": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
                                         "actions": {
                                           "type": "array",
                                           "items": {
@@ -37715,6 +38219,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -39252,6 +39762,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -39569,6 +40085,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -39895,6 +40417,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -40219,6 +40747,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -40372,6 +40906,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -41054,6 +41594,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -41371,6 +41917,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -41697,6 +42249,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -42021,6 +42579,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -42174,6 +42738,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -42801,6 +43371,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -43118,6 +43694,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -43444,6 +44026,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -43768,6 +44356,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -43921,6 +44515,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -46240,6 +46840,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -46557,6 +47163,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -46883,6 +47495,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -47207,6 +47825,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -47360,6 +47984,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -48020,6 +48650,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -48337,6 +48973,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -48663,6 +49305,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -48987,6 +49635,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -49140,6 +49794,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -49794,6 +50454,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -50111,6 +50777,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -50437,6 +51109,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -50761,6 +51439,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -50914,6 +51598,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -51572,6 +52262,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -51889,6 +52585,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -52215,6 +52917,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -52539,6 +53247,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -52692,6 +53406,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -53357,6 +54077,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -53674,6 +54400,12 @@
                                 },
                                 "open": {
                                   "type": "string"
+                                },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 },
                                 "actions": {
                                   "type": "array",
@@ -54000,6 +54732,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -54324,6 +55062,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -54477,6 +55221,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -55197,6 +55947,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -55514,6 +56270,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -55840,6 +56602,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -56164,6 +56932,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -56317,6 +57091,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -57036,6 +57816,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -57353,6 +58139,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -57679,6 +58471,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -58003,6 +58801,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -58156,6 +58960,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -58962,6 +59772,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -59279,6 +60095,12 @@
                                       },
                                       "open": {
                                         "type": "string"
+                                      },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
                                       },
                                       "actions": {
                                         "type": "array",
@@ -59605,6 +60427,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -59929,6 +60757,12 @@
                                         "open": {
                                           "type": "string"
                                         },
+                                        "terminal": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
                                         "actions": {
                                           "type": "array",
                                           "items": {
@@ -60082,6 +60916,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -60697,6 +61537,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -61014,6 +61860,12 @@
                                       },
                                       "open": {
                                         "type": "string"
+                                      },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
                                       },
                                       "actions": {
                                         "type": "array",
@@ -61340,6 +62192,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -61664,6 +62522,12 @@
                                         "open": {
                                           "type": "string"
                                         },
+                                        "terminal": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
                                         "actions": {
                                           "type": "array",
                                           "items": {
@@ -61817,6 +62681,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -62558,6 +63428,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -62875,6 +63751,12 @@
                                       },
                                       "open": {
                                         "type": "string"
+                                      },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
                                       },
                                       "actions": {
                                         "type": "array",
@@ -63201,6 +64083,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -63525,6 +64413,12 @@
                                         "open": {
                                           "type": "string"
                                         },
+                                        "terminal": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
                                         "actions": {
                                           "type": "array",
                                           "items": {
@@ -63678,6 +64572,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -64218,6 +65118,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -64535,6 +65441,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -64861,6 +65773,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -65185,6 +66103,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -65338,6 +66262,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -66372,6 +67302,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -66689,6 +67625,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -67015,6 +67957,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -67339,6 +68287,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -67492,6 +68446,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -68221,6 +69181,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -68538,6 +69504,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -68864,6 +69836,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -69188,6 +70166,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -69341,6 +70325,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -69956,6 +70946,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -70273,6 +71269,12 @@
                                 },
                                 "open": {
                                   "type": "string"
+                                },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 },
                                 "actions": {
                                   "type": "array",
@@ -70599,6 +71601,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -70923,6 +71931,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -71076,6 +72090,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -72002,6 +73022,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -72319,6 +73345,12 @@
                                 },
                                 "open": {
                                   "type": "string"
+                                },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 },
                                 "actions": {
                                   "type": "array",
@@ -72645,6 +73677,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -72969,6 +74007,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -73122,6 +74166,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -73844,6 +74894,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -74161,6 +75217,12 @@
                                       },
                                       "open": {
                                         "type": "string"
+                                      },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
                                       },
                                       "actions": {
                                         "type": "array",
@@ -74487,6 +75549,12 @@
                                       "open": {
                                         "type": "string"
                                       },
+                                      "terminal": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
                                       "actions": {
                                         "type": "array",
                                         "items": {
@@ -74811,6 +75879,12 @@
                                         "open": {
                                           "type": "string"
                                         },
+                                        "terminal": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
                                         "actions": {
                                           "type": "array",
                                           "items": {
@@ -74964,6 +76038,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -76841,6 +77921,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -77158,6 +78244,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -77484,6 +78576,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -77808,6 +78906,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -77961,6 +79065,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -78657,6 +79767,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -78974,6 +80090,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -79300,6 +80422,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -79624,6 +80752,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -79777,6 +80911,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",
@@ -80443,6 +81583,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -80760,6 +81906,12 @@
                                 },
                                 "open": {
                                   "type": "string"
+                                },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 },
                                 "actions": {
                                   "type": "array",
@@ -81086,6 +82238,12 @@
                                 "open": {
                                   "type": "string"
                                 },
+                                "terminal": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
                                 "actions": {
                                   "type": "array",
                                   "items": {
@@ -81410,6 +82568,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -81563,6 +82727,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -82286,6 +83456,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -82603,6 +83779,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -82929,6 +84111,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -83253,6 +84441,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -83406,6 +84600,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -84052,6 +85252,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -84369,6 +85575,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -84695,6 +85907,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -85019,6 +86237,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -85172,6 +86396,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -86300,6 +87530,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -86617,6 +87853,12 @@
                             },
                             "open": {
                               "type": "string"
+                            },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "actions": {
                               "type": "array",
@@ -86943,6 +88185,12 @@
                             "open": {
                               "type": "string"
                             },
+                            "terminal": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
                             "actions": {
                               "type": "array",
                               "items": {
@@ -87267,6 +88515,12 @@
                               "open": {
                                 "type": "string"
                               },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "actions": {
                                 "type": "array",
                                 "items": {
@@ -87420,6 +88674,12 @@
                         },
                         "open": {
                           "type": "string"
+                        },
+                        "terminal": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "actions": {
                           "type": "array",
@@ -88123,6 +89383,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -88440,6 +89706,12 @@
                                   },
                                   "open": {
                                     "type": "string"
+                                  },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   },
                                   "actions": {
                                     "type": "array",
@@ -88766,6 +90038,12 @@
                                   "open": {
                                     "type": "string"
                                   },
+                                  "terminal": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
                                   "actions": {
                                     "type": "array",
                                     "items": {
@@ -89090,6 +90368,12 @@
                                     "open": {
                                       "type": "string"
                                     },
+                                    "terminal": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
                                     "actions": {
                                       "type": "array",
                                       "items": {
@@ -89243,6 +90527,12 @@
                               },
                               "open": {
                                 "type": "string"
+                              },
+                              "terminal": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               },
                               "actions": {
                                 "type": "array",

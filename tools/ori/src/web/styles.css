@@ -6227,3 +6227,14 @@ body.linking .drop-indicator {
   font-weight: 600;
   padding: 0;
 }
+
+.plugin-form { display: flex; flex-direction: column; gap: 10px; }
+.plugin-form-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.plugin-form-field > span { color: var(--text-dim); }
+.link-details { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.link-details-row { display: flex; gap: 12px; font-size: 13px; }
+.link-details-row dt { flex: 0 0 84px; color: var(--text-dim); }
+.link-details-row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.link-details-row.tone-good dd { color: var(--good, #2a8a4a); }
+.link-details-row.tone-warn dd { color: var(--warn, #b8860b); }
+.link-details-row.tone-bad dd { color: var(--bad, #c0392b); }

@@ -10,13 +10,14 @@
 import { COMMANDS, commandName, commandSlash, type CommandId } from "./commands";
 import { commandTarget, recordCommandUse, type CommandOrigin } from "./command-usage";
 import { captureTarget, type CapturedTarget, type SelectionRow } from "./interaction";
-import { agentActionIds, agentLink, } from "./agent-actions";
+import { agentActionIds } from "./agent-actions";
+import { applyEffects, linkDetailsRows, pluginCommandForm, type DetailRow, type FormSpec, type PluginCommand } from "./plugins";
 import { createQuickNote } from "./quick-note";
-import { ADD_LABELS, FIELD_LABELS, addableFields, canEditField, fieldBase, fieldText, fieldTitle, isFieldRow, linkRowKey, linksMoved, linksWith, movedFieldOrder, openedAway, placedFieldOrder, sessionIdOf, shownAway, stringFields, type FieldBlockRow, type FieldName, type FieldValueRow, type LinkEdit } from "./fields";
+import { ADD_LABELS, FIELD_LABELS, addableFields, canEditField, fieldBase, fieldText, fieldTitle, isFieldRow, linkRowKey, linksMoved, linksWith, movedFieldOrder, openedAway, placedFieldOrder, shownAway, stringFields, type FieldBlockRow, type FieldName, type FieldValueRow, type LinkEdit } from "./fields";
 import type { OriStore } from "./store";
 import type { OriClipboard, OriClipboardEntry } from "./clipboard";
 import { commentLinkUri, commentTargetFor, isCommentPath } from "./comments";
-import { displayTitle, isDirectoryItem, isSessionTarget, itemSession, itemSessionTitle, parentItemPath, todoEventsFromItem, todoStatus, type DirectoryZoom, type SessionLink, type OriItem } from "./types";
+import { assigneeDisplayLabel, displayTitle, isDirectoryItem, itemLink, itemLinkTitle, linkNamed, parentItemPath, todoEventsFromItem, todoStatus, type DirectoryZoom, type LinkWithDetails, type OriItem } from "./types";
 import { inlineItemLinkPaths, parseDirectoryText, textItemEditorText } from "../shared/directory";
 import { headingSectionPaths } from "../shared/heading-section";
 import { displayKind, resolveDisplay, type ItemDisplay } from "../shared/item-display";
@@ -108,11 +109,10 @@ export type ActionForm =
   | { kind: "todo-text"; path: string; field: TodoTextField }
   | { kind: "url-chooser"; urls: string[] }
   | { kind: "comment"; path: string; about?: string }
-  | { kind: "agent-message"; path: string }
-  | { kind: "assign-agent"; path: string }
-  | { kind: "start-agent"; path: string }
-  | { kind: "link-session"; path: string }
-  | { kind: "session-details"; path: string }
+  /** A plugin command's input, or a command's own questions, in the one form every client draws (docs/PLUGINS.md). */
+  | { kind: "form"; form: FormSpec }
+  /** Every field of a link provider's details (VW-08). */
+  | { kind: "link-details"; title: string; rows: DetailRow[] }
   /** The folder chooser for Move to…, Add link in…, and Move and leave link…: `paths` are the entries, `targetPaths` what a link points at. */
   | { kind: "move"; operation: "move" | "link-into" | "move-and-leave-link"; paths: string[]; targetPaths: string[]; title: string; rows?: MovePlanRow[] }
   /** The chooser among a text item's item links, which Follow item link opens. */
@@ -166,8 +166,7 @@ export type ClientUi = {
   opensSessions: CommandsClient["opensSessions"];
   /**
    * Whether the client has this form. The web edits a todo's text fields in
-   * place in its drawer rather than in a form (PA-43); kept for Taylor: the
-   * TUI has no Link agent session… or Session details….
+   * place in its drawer rather than in a form (PA-43).
    */
   shows(kind: ActionForm["kind"]): boolean;
   open(form: ActionForm): void;
@@ -175,12 +174,8 @@ export type ClientUi = {
   copy(text: string, label: string): void;
   /** Opens a web page outside Ori: a new tab on the web, the system opener in the TUI (PA-25). */
   openUrl(url: string): void;
-  /**
-   * How this client opens a session in OpenCode's own interface, or null when
-   * it cannot: the TUI attaches the terminal app, which needs the session's
-   * server and directory, and the web hands its `opencode://` link to the app (PA-24).
-   */
-  sessionOpener(link: SessionLink): (() => unknown) | null;
+  /** Runs a command in the user's terminal, as a plugin's `terminal` effect asks, and resolves to whether it did; null where the client has no terminal (the TUI suspends itself to run it). */
+  runTerminal: ((argv: string[]) => boolean) | null;
   /** Runs on the user's machine, so it can reach a session server's web interface (EDT-10). */
   reachesLocalServers: boolean;
   /** The Ori clipboard, which the TUI shares among its processes on one machine (CLP-01). */
@@ -315,31 +310,36 @@ function agentTitle(context: ActionContext): string | null {
   return assignedTodo(context)?.assignee?.title?.trim() || null;
 }
 
-/** The session the target stands for: a session link, or a todo's assigned session. */
-function sessionItem(context: ActionContext): OriItem | null {
+/** The link whose details the target's link commands act on: a link item's own, or a todo's assignee. */
+function providerLink(context: ActionContext): LinkWithDetails | null {
   const target = single(context);
-  return target?.kind === "item" && itemSession(target.item) ? target.item : null;
+  return target?.kind === "item" ? itemLink(target.item) : null;
 }
 
-function session(context: ActionContext): SessionLink | null {
-  const item = sessionItem(context);
-  return item ? itemSession(item) : null;
+/** The details a provider gave the target's link, or a todo's `url` or `links` match. */
+function detailsOf(context: ActionContext): { uri: string; title: string; details: LinkWithDetails["details"] } | null {
+  const link = providerLink(context);
+  if (link) return { uri: link.uri, title: link.title ?? link.details.title ?? link.uri, details: link.details };
+  const target = single(context);
+  const matched = target?.kind === "item" ? target.item.linkDetails : undefined;
+  return matched ? { uri: matched.uri, title: matched.title ?? matched.uri, details: matched } : null;
 }
 
 /** The agent's main action where it can run, which clicking the agent runs (AGT-13). */
 function mainAgentAction(context: ActionContext): ActionId | null {
-  const link = session(context);
-  return link ? agentActionIds().find((id) => actionAvailable(id, context)) ?? null : null;
+  return providerLink(context) ? agentActionIds().find((id) => actionAvailable(id, context)) ?? null : null;
 }
 
 const openAgent: Action = {
   run: (context) => action(mainAgentAction(context)!).run(context),
 };
 
-/** The session whose unread reply the target shows (AGT-12). */
-function repliedLink(context: ActionContext): SessionLink | null {
-  const item = sessionItem(context);
-  return item && itemState(item).reply ? itemSession(item) : null;
+/** Opens a link the way Open does: in a terminal where the client has one and the provider gives how, else where its provider says, else its URI; a link with an unread update is marked read first (AGT-02). */
+function openProviderLink(context: ActionContext, link: LinkWithDetails): void {
+  const state = context.store.getState();
+  if (link.details.unread) void state.markLinkRead(link);
+  if (link.details.terminal && context.ui.runTerminal?.(link.details.terminal)) return;
+  context.ui.openUrl(link.details.open ?? link.uri);
 }
 
 /** Where Add comment… lands (COM-06): a directory, or an entry's directory about the entry; a symlink row acts on its target. */
@@ -359,18 +359,35 @@ function commentPath(context: ActionContext): string | null {
   return link?.kind === "ori-heading" && isCommentPath(link.entryPath) ? link.entryPath : null;
 }
 
-/** The todo, or the one other item, a message to an agent is about. */
-function messageAgentPath(context: ActionContext): string | null {
-  const item = todo(context);
-  if (item) return item.path;
-  const target = single(context);
-  return target ? placedPath(target) : null;
+/** The form of Message assignee…: the text goes to the link's provider, which relays it (AGT-12). */
+function messageAssigneeForm(context: ActionContext): FormSpec {
+  const link = providerLink(context)!;
+  const title = assigneeDisplayLabel({ ...link, title: link.title ?? link.details.title });
+  return {
+    title: "Message assignee",
+    summary: [title, link.details.stateLabel ?? link.details.state],
+    submitLabel: "Send",
+    fields: [{ name: "text", label: "Message", required: true, kind: "multiline" }],
+    submit: async ({ text }) => {
+      if (!await context.store.getState().sendToLink({ uri: link.uri, text: text!.trim(), label: link.title ?? link.details.title ?? link.uri })) {
+        throw new Error(context.store.getState().error ?? "Could not send the message");
+      }
+    },
+  };
 }
 
-/** A form for one todo that only some clients have. */
-function todoForm(kind: "assign-agent" | "start-agent" | "link-session" | "session-details"): Action {
+/** The picker of Assign…: searches every provider that can, and assigns the chosen thing. */
+function assignForm(context: ActionContext): FormSpec {
+  const item = todo(context)!;
   return {
-    run: (context) => context.ui.open({ kind, path: todo(context)!.path }),
+    title: "Assign",
+    summary: [displayTitle(item)],
+    submitLabel: "Assign",
+    fields: [{ name: "assignee", label: "Assignee", required: true, kind: "link" }],
+    search: (provider, query) => context.store.getState().searchLinks(provider, query),
+    submit: async ({ assignee }) => {
+      if (!await context.store.getState().assignTodo(item.path, assignee!)) throw new Error(context.store.getState().error ?? "Could not assign");
+    },
   };
 }
 
@@ -801,9 +818,7 @@ function opening(context: ActionContext, physical = false): (() => unknown) | nu
     const { directoryPath, entryPath } = link.target;
     return go(isCommentPath(entryPath) ? { kind: "item", path: entryPath } : { kind: "section", directoryPath, entryPath });
   }
-  const session = isSessionTarget(link?.target) ? itemSession(item) : null;
-  const opener = session && context.ui.sessionOpener(session);
-  if (opener) return opener;
+  if (link?.details) return () => openProviderLink(context, link as LinkWithDetails);
   const uri = link?.uri;
   if (item.type === "link" && uri && /^https?:\/\//i.test(uri)) return () => context.ui.openUrl(uri);
   if (target.symlink) return go(place(item.path, target.entryPath));
@@ -826,15 +841,13 @@ function fieldOpening(context: ActionContext, target: FieldTarget): (() => unkno
   return () => url ? context.ui.openUrl(url) : context.store.getState().setStatus("Calendar event has no URL");
 }
 
-/** A link opens by what it names: a session in OpenCode, a web page, or a path in the workspace. */
+/** A link opens by what it names: where its provider says, a web page, or a path in the workspace. */
 function openLink(context: ActionContext, target: FieldTarget): unknown {
   const link = target.kind === "field-value" ? target.value : "";
   const state = context.store.getState();
-  const id = sessionIdOf(link);
-  const session = id ? (target.item.sessionLinks ?? []).find((candidate) => isSessionTarget(candidate.target) && candidate.target.sessionId === id) : undefined;
-  const opener = session && isSessionTarget(session.target) && context.ui.sessionOpener({ ...session, target: session.target });
-  if (opener) return opener();
-  if (id || /^https?:\/\//i.test(link)) return context.ui.openUrl(link);
+  const provided = linkNamed(target.item, link);
+  if (provided) return openProviderLink(context, provided);
+  if (/^https?:\/\//i.test(link)) return context.ui.openUrl(link);
   const root = state.config?.workspaceRoot?.replace(/\/+$/, "");
   if (root && link.startsWith(`${root}/`)) return context.ui.go({ kind: "item", path: link.slice(root.length + 1) });
   state.setStatus(`Cannot open ${link}`);
@@ -906,7 +919,7 @@ function fieldSite(context: ActionContext, position: "above" | "below"): FieldSi
 
 /** The fields a site can still add: those the item has no value for, and an agent only where a server is configured. */
 function addableOf(context: ActionContext, site: FieldSite): FieldName[] {
-  return addableFields(blockFor(context, site.item, site.base, site.away).block.unset, Boolean(context.store.getState().config?.opencodeServers?.length));
+  return addableFields(blockFor(context, site.item, site.base, site.away).block.unset, Boolean(context.store.getState().plugins?.providers.some((provider) => provider.search)));
 }
 
 async function writeFieldOrder(store: OriStore, item: OriItem, names: string[]): Promise<boolean> {
@@ -1295,13 +1308,12 @@ const ACTIONS = {
       else context.ui.open({ kind: "url-chooser", urls });
     },
   },
-  "item.message-agent": {
-    run: (context) => context.ui.open({ kind: "agent-message", path: messageAgentPath(context)! }),
+  "item.message-assignee": {
+    run: (context) => context.ui.open({ kind: "form", form: messageAssigneeForm(context) }),
   },
-  "todo.assign": todoForm("assign-agent"),
-  "todo.start-agent": todoForm("start-agent"),
-  "todo.link-session": todoForm("link-session"),
-  "todo.session-details": todoForm("session-details"),
+  "todo.assign": {
+    run: (context) => context.ui.open({ kind: "form", form: assignForm(context) }),
+  },
   "todo.copy-agent-title": {
     run: (context) => context.ui.copy(agentTitle(context)!, "agent title"),
   },
@@ -1309,33 +1321,22 @@ const ACTIONS = {
     checksFirst: true,
     run: (context) => context.store.getState().clearTodoAssignee(assignedTodo(context)!.path),
   },
-  // Attaching OpenCode's terminal app needs a terminal; the web opens the app instead (PA-24).
-  "opencode.open-tui": {
-    run: (context) => context.ui.sessionOpener(session(context)!)!(),
+  "link.open": {
+    run: (context) => openProviderLink(context, providerLink(context)!),
   },
-  // A session server's web interface is reachable only from the user's machine (EDT-10).
-  "opencode.open-web": {
-    run: (context) => context.ui.openUrl(session(context)!.session!.webUrl!),
+  "link.mark-read": {
+    run: (context) => void context.store.getState().markLinkRead(providerLink(context)!),
   },
-  "opencode.mark-read": {
-    run: (context) => void context.store.getState().markReplyRead(repliedLink(context)!),
+  "link.details": {
+    run: (context) => {
+      const found = detailsOf(context)!;
+      context.ui.open({ kind: "link-details", title: found.title, rows: linkDetailsRows(found.uri, found.details) });
+    },
   },
   // An agent's own actions, which its menu lists with the main one first (AGT-13).
   "session.open": openAgent,
-  "session.open-opencode": {
-    run: (context) => context.ui.sessionOpener(session(context)!)!(),
-  },
   "session.copy-link": {
-    run: (context) => context.ui.copy(agentLink(session(context)!), "link"),
-  },
-  "opencode.copy-title": {
-    run: (context) => context.ui.copy(itemSessionTitle(sessionItem(context)!)!, "session title"),
-  },
-  "opencode.copy-id": {
-    run: (context) => context.ui.copy(session(context)!.target.sessionId, "session ID"),
-  },
-  "opencode.copy-url": {
-    run: (context) => context.ui.copy(session(context)!.uri, "session URI"),
+    run: (context) => context.ui.copy(providerLink(context)!.uri, "link"),
   },
   "comment.add": {
     run: (context) => context.ui.open({ kind: "comment", ...commentTarget(context)! }),
@@ -1487,6 +1488,7 @@ const ACTIONS = {
   "item.create-note": insertAction("item.create-note"),
   "query.create": insertAction("query.create"),
   "directory.item-picker": insertAction("directory.item-picker"),
+  "directory.link-from": insertAction("directory.link-from"),
   "opencode.link-session": insertAction("opencode.link-session"),
   "item.quick-note": {
     run: async (context) => {
@@ -1655,9 +1657,12 @@ const ACTIONS = {
 
 export type ActionId = keyof typeof ACTIONS;
 
-export function isActionId(id: CommandId): id is ActionId {
+export function isActionId(id: string): id is ActionId {
   return Object.hasOwn(ACTIONS, id);
 }
+
+/** The commands the client runs: `ori-view` offers these and the plugin commands, and no other. */
+export const HANDLED_COMMANDS: readonly string[] = Object.keys(ACTIONS);
 
 function action(id: ActionId): Action {
   return ACTIONS[id];
@@ -1669,11 +1674,11 @@ const ITEM_COMMANDS: ReadonlySet<CommandId> = new Set(["view.zoom-in", "query.ad
 
 /** Whether a command acts on an item, so on a field row it either is a field command or says it works on the title line. */
 export function isItemCommand(id: CommandId): boolean {
-  return (/^(item|todo|comment|opencode|session|text|directory)\./.test(id) || ITEM_COMMANDS.has(id)) && !VIEW_COMMANDS.has(id);
+  return (/^(item|todo|comment|link|opencode|session|text|directory)\./.test(id) || ITEM_COMMANDS.has(id)) && !VIEW_COMMANDS.has(id);
 }
 
 const FORMS = Object.keys({
-  status: 1, schedule: 1, reminder: 1, "block-time": 1, "link-event": 1, blocked: 1, "todo-text": 1, "url-chooser": 1, comment: 1, "agent-message": 1, "assign-agent": 1, "start-agent": 1, "link-session": 1, "session-details": 1,
+  status: 1, schedule: 1, reminder: 1, "block-time": 1, "link-event": 1, blocked: 1, "todo-text": 1, "url-chooser": 1, comment: 1, form: 1, "link-details": 1,
   move: 1, "inline-links": 1, trash: 1, help: 1, settings: 1, query: 1, facets: 1, "save-query": 1, "command-search": 1, "item-search": 1, find: 1,
 } satisfies Record<ActionForm["kind"], 1>) as ActionForm["kind"][];
 
@@ -1691,6 +1696,7 @@ export function commandsClient(context: ActionContext): CommandsClient {
   return {
     platform: ui.platform,
     input: ui.input(),
+    handles: [...HANDLED_COMMANDS],
     forms: FORMS.filter((kind) => ui.shows(kind)),
     picksRows: ui.picksRows,
     opensToSide: ui.opensToSide,
@@ -1750,13 +1756,13 @@ function answersFor(context: ActionContext, extra: { selection?: boolean }): Ans
   return known;
 }
 
-export function commandAnswer(id: ActionId, context: ActionContext): CommandAnswer | undefined {
+export function commandAnswer(id: string, context: ActionContext): CommandAnswer | undefined {
   const answer = answersOf(context).byId.get(id);
   return answer && lineAnswer(id, context, answer);
 }
 
 /** A TUI line of a file or field has no row `ori-view` knows: Copy takes its own text, and Select all counts the file's lines. */
-function lineAnswer(id: ActionId, context: ActionContext, answer: CommandAnswer): CommandAnswer {
+function lineAnswer(id: string, context: ActionContext, answer: CommandAnswer): CommandAnswer {
   if (id === "selection.all" && context.ui.fileLines?.().length) return { ...answer, available: true };
   if (!context.targets.some((target) => target.kind === "line")) return answer;
   if (id === "item.copy") return { ...answer, available: context.targets.every((target) => target.kind === "line" ? target.value !== null : false) };
@@ -1764,23 +1770,23 @@ function lineAnswer(id: ActionId, context: ActionContext, answer: CommandAnswer)
   return answer;
 }
 
-export function actionAvailable(id: ActionId, context: ActionContext): boolean {
+export function actionAvailable(id: string, context: ActionContext): boolean {
   return commandAnswer(id, context)?.available ?? false;
 }
 
-export function actionLabel(id: ActionId, context: ActionContext): string {
-  return commandAnswer(id, context)?.label ?? commandName(id);
+export function actionLabel(id: string, context: ActionContext): string {
+  return commandAnswer(id, context)?.label ?? (isActionId(id) ? commandName(id) : id);
 }
 
-export function actionHint(id: ActionId, context: ActionContext): string | undefined {
+export function actionHint(id: string, context: ActionContext): string | undefined {
   return commandAnswer(id, context)?.hint;
 }
 
-export function actionUnavailable(id: ActionId, context: ActionContext): string {
+export function actionUnavailable(id: string, context: ActionContext): string {
   return commandAnswer(id, context)?.reason ?? `${actionLabel(id, context).replace("…", "")} is unavailable here`;
 }
 
-export function actionCurrent(id: ActionId, context: ActionContext): boolean {
+export function actionCurrent(id: string, context: ActionContext): boolean {
   return commandAnswer(id, context)?.current ?? false;
 }
 
@@ -1808,13 +1814,14 @@ function capturedTargets(context: ActionContext): CapturedTarget[] {
  * Runs a command on its targets once it is available and its targets are
  * still what the client showed, reporting a failure on the status line.
  */
-export async function runAction(id: ActionId, context: ActionContext): Promise<void> {
+export async function runAction(id: string, context: ActionContext): Promise<void> {
   const state = context.store.getState();
   if (!actionAvailable(id, context)) {
     state.setStatus(actionUnavailable(id, context));
     return;
   }
   if (context.origin) recordCommandUse({ command: id, ...context.origin, target: context.origin.target ?? commandTarget(context.targets) });
+  if (!isActionId(id)) return runPluginCommand(id, context);
   const targets = action(id).checksFirst ? capturedTargets(context) : [];
   if (targets.length && !await state.revalidateTargets(targets)) return;
   try {
@@ -1823,3 +1830,33 @@ export async function runAction(id: ActionId, context: ActionContext): Promise<v
     state.setStatus(error instanceof Error ? error.message : String(error));
   }
 }
+
+/** The paths a plugin command acts on: the items of its targets. */
+function pluginPaths(context: ActionContext): string[] {
+  return [...new Set(context.targets.flatMap((target) => target.kind === "item" ? [target.item.path] : []))];
+}
+
+/** Runs a plugin command: at once when it asks for nothing, else through the generic form, and carries out the effects it returns. */
+async function runPluginCommand(id: string, context: ActionContext): Promise<void> {
+  const state = context.store.getState();
+  const command = state.plugins?.commands.find((candidate) => candidate.id === id);
+  if (!command) return state.setStatus(`${id} is not available`);
+  const paths = pluginPaths(context);
+  const label = command.name.replace(/…$/, "");
+  const run = async (input: Record<string, string>) => {
+    const result = await context.store.getState().runPluginCommand({ id, label, paths, input });
+    if (!result) throw new Error(context.store.getState().error ?? `${label} failed`);
+    applyEffects(result.effects, context.ui, context.store);
+  };
+  if (!command.input.length) {
+    try {
+      await run({});
+    } catch (error) {
+      state.setStatus(error instanceof Error ? error.message : String(error));
+    }
+    return;
+  }
+  context.ui.open({ kind: "form", form: pluginCommandForm(context.store, command, paths, run) });
+}
+
+export type { PluginCommand };

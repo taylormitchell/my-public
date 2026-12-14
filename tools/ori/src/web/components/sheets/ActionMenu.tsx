@@ -122,7 +122,7 @@ function MenuLevel({ label, actions, depth, focusFirst, run, onBack }: { label: 
       >
         {action.icon ? <Icon name={action.icon} size={16} /> : <span className="menu-item-icon" />}
         <span className="sheet-action-label">{action.label}</span>
-        {action.checked ? <Icon name="check" size={16} /> : action.hint && action.id !== "item.message-agent" ? <span className="sheet-action-hint">{action.hint}</span> : <MenuKeys action={action} />}
+        {action.checked ? <Icon name="check" size={16} /> : action.hint && action.id !== "item.message-assignee" ? <span className="sheet-action-hint">{action.hint}</span> : <MenuKeys action={action} />}
         {action.children ? <Icon name="chevron" size={14} /> : null}
       </button>
     </div>

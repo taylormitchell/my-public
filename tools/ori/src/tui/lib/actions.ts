@@ -22,6 +22,7 @@ import { editWorkspaceSettings } from "./workspace-settings";
 import type { FacetPickerMode } from "./facet-picker";
 import { pageTargetKey, type RowNavigation } from "./list-navigation";
 import { isCommentSectionRow } from "../../client/rows";
+import type { FormSpec } from "../../client/plugins";
 import { FIELD_LABELS, type FieldName, type LinkEdit } from "../../client/fields";
 import { buildRows, fileLineRowKey } from "./build-rows";
 import { dedentTextLine, indentTextLine } from "./text-indentation";
@@ -42,7 +43,6 @@ import {
 import {
   isSelectableRow,
   type DetailFieldRow,
-  type OpenCodeSessionTarget,
   type TodoMetadataRow,
   type ItemRow,
   type OpenedItemRow,
@@ -120,7 +120,6 @@ export interface ActionContext {
   }): void;
   openDescriptionInput(path: string, description: string): void;
   openNextInput(path: string, value: string): void;
-  openAgentMessageInput(path: string): void;
   openLinksInput(path: string, value: string): void;
   openLinkInput(edit: LinkEdit): void;
   openUrlInput(path: string, url: string): void;
@@ -161,8 +160,8 @@ export interface ActionContext {
     relativeTo?: string;
     position: "top" | "above" | "below" | "end";
   }): void;
-  openOpenCodeSessionPicker(target: OpenCodeSessionTarget): void;
-  openTodoSessionStarter(path: string): void;
+  /** Asks the fields of a form one after another in the command bar (docs/PLUGINS.md). */
+  openForm(spec: FormSpec): void;
   selectPath(path: string): void;
   selectPath(path: string): void;
   quit(): void;
@@ -381,15 +380,12 @@ export const ACTIONS: ActionDefinition[] = [
   }),
   sharedAction("item.edit-source"),
   sharedAction("opencode.link-session", { keepsCommandBarOpen: true, placed: true }),
-  sharedAction("opencode.open-tui"),
-  sharedAction("opencode.mark-read"),
-  sharedAction("opencode.copy-title"),
-  sharedAction("opencode.copy-id"),
-  sharedAction("opencode.copy-url"),
-  sharedAction("opencode.open-web"),
+  sharedAction("directory.link-from", { keepsCommandBarOpen: true, placed: true }),
+  sharedAction("link.open"),
+  sharedAction("link.mark-read"),
+  sharedAction("link.details"),
   sharedAction("todo.assign", { keepsCommandBarOpen: true }),
-  sharedAction("todo.start-agent"),
-  sharedAction("item.message-agent"),
+  sharedAction("item.message-assignee"),
   sharedAction("session.open"),
   sharedAction("todo.clear-assignee"),
   sharedAction("item.complete"),
@@ -625,19 +621,19 @@ function makeSharedContext(context: ActionContext, rowTarget: (context: ActionCo
           copyInstead();
         }
       },
-      sessionOpener: (link) => {
-        const session = link.session;
-        if (!session?.serverUrl || !session.directory) return null;
-        return async () => {
-          context.renderer.suspend();
-          try {
-            const result = spawnSync("opencode", ["--server", session.serverUrl!, "--session", link.target.sessionId, session.directory!], { stdio: "inherit" });
-            if (result.error) context.state.setStatus(result.error.message);
-          } finally {
-            context.renderer.resume();
+      runTerminal: (argv) => {
+        context.renderer.suspend();
+        try {
+          const result = spawnSync(argv[0]!, argv.slice(1), { stdio: "inherit" });
+          if (result.error) {
+            context.state.setStatus(result.error.message);
+            return false;
           }
-          await context.store.getState().refreshLiveItems();
-        };
+        } finally {
+          context.renderer.resume();
+        }
+        void context.store.getState().refreshLiveItems();
+        return true;
       },
       reachesLocalServers: true,
       clipboard: () => context.store.getState().clipboard ?? sharedClipboard(context.clipboardScope),
@@ -912,7 +908,7 @@ function startDraft(context: ActionContext, { type, text, caret: _, rowKey, dept
     case "symlink":
       return context.openItemPicker(placement);
     case "session-link":
-      return context.openOpenCodeSessionPicker({ kind: "place", parentPath: directoryPath, relativeTo, position: position === "end" || position === "top" ? position : "below" });
+      return context.openForm(linkFromForm(context, { parentPath: directoryPath, relativeTo, position: position === "end" || position === "top" ? position : "below" }));
     default:
       return context.startDraft({ placement, relativeRowKey: rowKey, depth }, type);
   }
@@ -993,15 +989,6 @@ function focusRestoredRow(context: ActionContext): void {
   setTimeout(stop, 3000);
 }
 
-/** A todo's assigned session on the status line, with the command bar narrowed to its session commands. */
-function showSessionDetails(context: ActionContext, path: string): void {
-  const assignee = context.state.itemsByPath[path]?.assignee;
-  if (!assignee) return;
-  const session = assignee.session;
-  context.openCommandBar("session ");
-  context.state.setStatus([assignee.title ?? assignee.uri, session?.availability, session?.state, session?.activity, session?.directory].filter(Boolean).join(" · "));
-}
-
 /** Shows a shared command's form as the TUI's overlay for it. */
 async function openForm(context: ActionContext, form: ActionForm): Promise<void> {
   switch (form.kind) {
@@ -1012,16 +999,13 @@ async function openForm(context: ActionContext, form: ActionForm): Promise<void>
       return context.openChooser("Copy web URL", form.urls.map((url) => ({ label: url, run: () => copyClipboardValue(context, "URL", url) })));
     case "comment":
       return context.openCommentForm({ path: form.path, ...(form.about === undefined ? {} : { about: form.about }) });
-    case "assign-agent":
-      return context.openOpenCodeSessionPicker({ kind: "todo", todoPath: form.path });
-    case "start-agent":
-      return context.openTodoSessionStarter(form.path);
-    case "agent-message":
-      return context.openAgentMessageInput(form.path);
-    case "link-session":
-      return context.openOpenCodeSessionPicker({ kind: "place", parentPath: form.path, position: "end" });
-    case "session-details":
-      return showSessionDetails(context, form.path);
+    case "form":
+      return context.openForm(form.form);
+    case "link-details":
+      return context.openChooser(form.title, form.rows.map((row) => ({
+        label: `${row.label}: ${row.value}`,
+        run: () => row.url ? openExternalUrl(row.url, () => copyClipboardValue(context, row.label, row.value)) : copyClipboardValue(context, row.label, row.value),
+      })));
     case "settings":
       return;
     case "inline-links":
@@ -1408,7 +1392,7 @@ async function editTodoMetadata(context: ActionContext, row: TodoMetadataRow): P
 
 /** The TUI's editor for a field: its picker, form, or input. */
 async function openFieldEditor(context: ActionContext, path: string, name: FieldName): Promise<void> {
-  if (name === "assignee") return context.openOpenCodeSessionPicker({ kind: "todo", todoPath: path });
+  if (name === "assignee") return runSharedAction("todo.assign", sharedContext(context));
   if (name === "sort" || name === "group") return openForm(context, { kind: "query", path, field: name });
   const todo = await context.state.getTodo(path);
   if (!todo) return;
@@ -1739,3 +1723,28 @@ function rowTitle(row: SelectableRow): string {
 
 
 
+
+/** The form of Link from…: choose something a provider finds, and a link entry to it is placed. */
+function linkFromForm(context: ActionContext, place: { parentPath: string; relativeTo?: string; position: "top" | "below" | "end" }): FormSpec {
+  return {
+    title: "Link from",
+    submitLabel: "Link",
+    fields: [{ name: "link", label: "Link", required: true, kind: "link" }],
+    search: (provider, query) => context.store.getState().searchLinks(provider, query),
+    submit: async ({ link }, { link: title }) => {
+      const item = await context.store.getState().createItem({ ...place, title: title!, name: `${title}.uri`, type: "file", body: `${link}\n` });
+      if (!item) throw new Error(context.store.getState().error ?? "Could not link");
+      context.selectPath(item.path);
+    },
+  };
+}
+
+/** The commands plugins add that apply to the selection, listed beside the built-in ones in the command bar. */
+export function pluginActions(context: ActionContext): Array<{ id: string; label: string; group: string | undefined; run(): Promise<void> }> {
+  const commands = context.state.plugins?.commands ?? [];
+  if (!commands.length || context.selectionActive && context.selectedRows.length === 0) return [];
+  const shared = sharedContext(context);
+  return commands
+    .filter((command) => sharedActionAvailable(command.id, shared))
+    .map((command) => ({ id: command.id, label: sharedActionLabel(command.id, shared), group: command.group, run: () => runSharedAction(command.id, shared) }));
+}

@@ -9,7 +9,7 @@ import { COLORS } from "../../lib/theme";
 import { displayTitle } from "../../../client/types";
 import { calendarMarker, reminderMarker } from "../../lib/calendar";
 import { readSchedule, scheduleState, todayLocalDate } from "../../../shared/todo";
-import { openCodeSessionRowMetadata, type ItemRow as ItemRowModel } from "../../lib/types";
+import { linkRowMetadata, type ItemRow as ItemRowModel } from "../../lib/types";
 import { useOriStore } from "../../../client/store";
 import { aboutLabel, aboutTarget, commentDirectoryPath, commentFields } from "../../../client/comments";
 import { commentMeta } from "./CommentRows";
@@ -34,7 +34,7 @@ export const ItemRow = memo(function ItemRow({
   const chips = chipParts(row.chips, iconTheme);
   // An error entry whose message is not a string has no error chip, but still says what is wrong.
   const error = row.item.type === "error" && !row.chips?.some((chip) => chip.kind === "error") ? "Invalid typed metadata" : null;
-  const sessionMetadata = width >= 80 ? openCodeSessionRowMetadata(row.item) : null;
+  const sessionMetadata = width >= 80 ? linkRowMetadata(row.item) : null;
   const comment = row.item.type === "comment" && row.resultOf !== undefined;
   const parent = row.chips?.some((chip) => chip.kind === "symlink" || chip.kind === "result") ?? false;
   const later = scheduleState(readSchedule(row.item.frontmatter.schedule), todayLocalDate()).state === "scheduled";

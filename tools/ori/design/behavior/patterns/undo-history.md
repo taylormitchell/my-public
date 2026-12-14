@@ -32,7 +32,7 @@ A command that partly fails records a step for exactly the parts that succeeded 
 
 **UND-08 Effects outside the workspace.** Undo and Redo reverse only workspace content. When a step also caused an outside effect, the Undo label or feedback says what remains:
 
-- Start agent… and Message agent…: Undo restores the previous assignee, but the session keeps existing and the handoff or message stays sent (AGT-04, AGT-11).
+- Start agent… and Message assignee…: Undo restores the previous assignee, but the session keeps existing and the handoff or message stays sent (AGT-04, AGT-11). A plugin command's writes are one Undo step; what it did outside Ori stays.
 - A delivered reminder notification is not recalled (SCH-05).
 - Block time…: Undo removes the link and any schedule it set, but the calendar event stays (SCH-10).
 - Opening a URL or session and writing the system clipboard are not steps.

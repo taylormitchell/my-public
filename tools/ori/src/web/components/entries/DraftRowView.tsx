@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { OriOpenCodeSessionSummary } from "../../../client/types";
 import type { DraftRow } from "../../../client/rows";
 import type { Node } from "../../../client/screen-types";
 import type { TodoDisplayState } from "../../../client/todo-state";
@@ -15,7 +14,7 @@ import { Icon } from "../ui/Icon";
 import { ItemShape } from "../ui/ItemShape";
 import { TodoStateShape } from "../ui/TodoStateShape";
 import { SearchPanel } from "../ui/SearchPanel";
-import { commonDirectory, SessionResult } from "../ui/SessionResult";
+import { LinkSearchPanel } from "../ui/LinkSearchPanel";
 import { autosize, editPreviousRow, indentStyle, useListRows } from "./list";
 import { InlineText } from "./InlineText";
 import { SlashMenu } from "./SlashMenu";
@@ -30,7 +29,7 @@ const PLACEHOLDERS: Record<DraftType, string> = {
   md: "Note name",
   query: "Query name",
   symlink: "Choose an existing item",
-  "session-link": "Choose an agent session",
+  "session-link": "Choose something to link",
 };
 
 /**
@@ -245,44 +244,16 @@ function SymlinkReplacementChooser({ draft }: { draft: Draft }) {
 }
 
 function SessionLinkReplacementChooser({ draft }: { draft: Draft }) {
-  const [query, setQuery] = useState("");
-  const [sessions, setSessions] = useState<OriOpenCodeSessionSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    const timer = window.setTimeout(() => {
-      void store.getState().searchOpenCodeSessions(query).then((results) => {
-        if (!active) return;
-        setSessions(results);
-        setLoading(false);
-      });
-    }, 120);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [query]);
-
-  const common = commonDirectory(sessions);
   const close = () => useCompose.getState().cancelLinkChoice();
-  const choose = (session: OriOpenCodeSessionSummary) =>
-    useCompose.getState().chooseReplacementTarget({ type: "session-link", title: session.title, sessionUri: session.uri }, session.title);
-
   return (
-    <SearchPanel
-      label="Link to session"
+    <LinkSearchPanel
+      label="Link from"
       caption={draft.replacesTextItem
-        ? `Replace the blank text item with a session link in /${draft.anchor.directoryPath}.`
-        : `Place a session link in /${draft.anchor.directoryPath}.`}
-      placeholder="Search sessions"
-      query={query}
-      onQuery={setQuery}
+        ? `Replace the blank text item with a link in /${draft.anchor.directoryPath}.`
+        : `Place a link in /${draft.anchor.directoryPath}.`}
+      placeholder="Search links"
+      onChoose={(result) => useCompose.getState().chooseReplacementTarget({ type: "session-link", title: result.title, sessionUri: result.uri }, result.title)}
       onClose={close}
-    >
-      {loading ? <p>Searching sessions…</p> : null}
-      {!loading && sessions.length === 0 ? <p className="search-panel-empty">No sessions found</p> : null}
-      {sessions.map((session) => (
-        <SessionResult key={session.uri} session={session} common={common} onChoose={() => choose(session)} />
-      ))}
-    </SearchPanel>
+    />
   );
 }

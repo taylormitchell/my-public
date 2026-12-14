@@ -1,3 +1,4 @@
+import { linkDetailsRows } from "../../client/plugins";
 import { scheduleState, todayLocalDate } from "../../shared/todo";
 import type { OriStoreState } from "../../client/store";
 import { splitFileLines } from "./file-lines";
@@ -7,7 +8,7 @@ import {
   type OriItem,
   isDirectoryItem,
   displayTitle,
-  sessionLink,
+  itemLink,
   todoBlockedReason,
   todoBlockedBy,
   todoBlocker,
@@ -92,8 +93,8 @@ export function buildRows(state: BuildRowsState, width = 120): OriRow[] {
       listed.splice(comments < 0 ? listed.length : comments, 0, { kind: "content", key: `directory:${current.path}:truncated`, text: "… directory exceeds read limit", depth: 0, tone: "dim" });
     }
     rows.push(...listed);
-  } else if (sessionLink(current)) {
-    appendOpenCodeSessionRows(
+  } else if (current.link?.details) {
+    appendLinkDetailsRows(
       rows,
       current,
       `open:${state.currentPath}`,
@@ -516,7 +517,7 @@ function commentPageRows(state: BuildRowsState, current: OriItem, width: number)
   return rows;
 }
 
-function appendOpenCodeSessionRows(
+function appendLinkDetailsRows(
   rows: OriRow[],
   item: OriItem,
   keyPrefix: string,
@@ -524,24 +525,16 @@ function appendOpenCodeSessionRows(
   limit: number,
   railScopes: RailScope[] = [],
 ): void {
-  const link = sessionLink(item);
-  if (!link) return;
-  const session = link.session;
-  const lines = [
-    session?.activity ?? "Session state unavailable",
-    ...(session?.serverId ? [`server: ${session.serverId}`] : []),
-    `session: ${link.target.sessionId}`,
-    ...(session?.directory ? [`directory: ${session.directory}`] : []),
-    `uri: ${link.uri}`,
-  ].slice(0, limit);
-  lines.forEach((text, index) => {
+  const link = item.link;
+  if (!link?.details) return;
+  const lines = linkDetailsRows(link.uri, link.details).slice(0, limit);
+  lines.forEach((line, index) => {
     rows.push({
       kind: "content",
-      key: `${keyPrefix}:session:${index}`,
-      text,
+      key: `${keyPrefix}:link:${index}`,
+      text: `${line.label.toLowerCase()}: ${line.value}`,
       depth,
-      tone:
-        index === 0 && session?.availability !== "available" ? "error" : "dim",
+      tone: line.tone === "bad" ? "error" : "dim",
       railScopes,
     });
   });

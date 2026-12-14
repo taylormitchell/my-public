@@ -1,8 +1,8 @@
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { runRowAction } from "../../lib/actions";
-import { displayTitle, itemSession, type OriItem } from "../../../client/types";
+import { displayTitle, itemLink, type OriItem } from "../../../client/types";
 import { store } from "../../lib/api";
-import { openExternalUri, openSession } from "../../lib/item";
+import { openExternalUri, openProvided } from "../../lib/item";
 import { AgentActionsMenu } from "../todos/AgentMenu";
 import { runMainAgentAction } from "../../lib/agent-actions";
 import type { Chip, ChipAction, ChipKind, ItemRow } from "../../../client/rows";
@@ -129,11 +129,11 @@ export function runChip(item: OriItem, action: ChipAction): void {
     case "url": return openExternalUri(action.url);
     case "session": {
       const link = item[action.field];
-      if (link) openSession(link);
+      if (link) openProvided(link);
       return;
     }
     case "agent": {
-      const link = itemSession(item);
+      const link = itemLink(item);
       return link ? runMainAgentAction(item) : openExternalUri(action.url);
     }
     case "reveal": return void import("../../lib/location").then(({ revealInFolder }) => revealInFolder(action.path));
@@ -204,7 +204,7 @@ export function PhoneChips({ row, meta = false, interactive = true }: { row: Ite
  * A todo's robot chip, for its assignee. Clicking it does what clicking the Assignee field does, the agent's main action, and its secondary action opens the agent's actions menu without the assignment commands (AGT-13).
  */
 function AgentChip({ item, chip, stamp, open }: { item: OriItem; chip: Chip; stamp?: Stamp; open?: () => void }) {
-  const link = itemSession(item);
+  const link = itemLink(item);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   return (
     <>

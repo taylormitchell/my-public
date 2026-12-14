@@ -34,7 +34,6 @@ import type {
   OriContent,
   CreatableItemType,
   OriItem,
-  OriOpenCodeSessionSummary,
   OriDirectory,
   OriQuery,
   OriIndexStatus,
@@ -69,7 +68,8 @@ import {
   disclosureFromService, disclosurePatch, disclosurePlacement, disclosureRowKey,
   type DisclosureState,
 } from "./disclosure";
-import { awaitsLiveSession, hasLiveSession, todoReminderAtFromItem, todoSchedule, type SessionLink } from "./types";
+import { awaitsLiveSession, hasLiveSession, todoReminderAtFromItem, todoSchedule, type LinkWithDetails } from "./types";
+import type { CommandEffect, FormOption, LinkResult, PluginCommands } from "./plugins";
 import { reminderLabel } from "../shared/reminder";
 import type { FieldName } from "./fields";
 import { parentItemPath } from "./types";
@@ -87,7 +87,7 @@ import { GROUPING_LABELS, isFlatLayout, LAYOUT_LABELS, type Grouping, type Layou
 import { commentRowKey, entryRowKey } from "./rows";
 import { COMMENTS_SHOWN, commentDirectoryPath, commentsFoldKey, commentsOpen, isCommentPath } from "./comments";
 import type { ViewContext, ViewGroup } from "../shared/view-fill";
-import { createStoreCore, predict, viewContext, viewLoaded, type MovePlanRow, type Prediction, type PredictRequest, type RemovePlan } from "./view";
+import { createStoreCore, predict, putPlugins, viewContext, viewLoaded, type MovePlanRow, type Prediction, type PredictRequest, type RemovePlan } from "./view";
 import {
   isTodoTerminalStatus,
   scheduleState,
@@ -464,22 +464,20 @@ export interface OriStoreState {
   /** Saves what the view shows as a query (VIS-06). */
   saveViewAsQuery(title: string): Promise<void>;
   search(query: string): Promise<void>;
-  searchOpenCodeSessions(query: string): Promise<OriOpenCodeSessionSummary[]>;
-  /** Agents per configured server; servers that fail to answer are omitted. */
-  listOpenCodeAgents(): Promise<Array<{ serverId: string; agent: string }>>;
-  startTodoAgent(input: {
-    path: string;
-    serverId: string;
-    agent: string;
-  }): Promise<boolean>;
-  /** Sends a message to a session, or to a new one, about an item; resolves to where it went, or null on failure. */
-  messageAgent(input: {
-    path: string;
-    text: string;
-    target: { kind: "session"; serverId: string; sessionId: string } | { kind: "new"; serverId: string };
-  }): Promise<{ uri: string; sessionId: string; assigned: boolean } | null>;
-  /** Marks a session's unread reply read with its provider, and stops showing it at once (AGT-02); resolves to whether it worked. */
-  markReplyRead(link: SessionLink): Promise<boolean>;
+  /** The commands plugins add and the link providers, as the server lists them; null until loaded. */
+  plugins: PluginCommands | null;
+  /** Reads the plugin commands again, which change only when the server restarts, and puts them in the view. */
+  loadPlugins(): Promise<void>;
+  /** Resolves a plugin command's choice field from the selection and the form's other values. */
+  pluginCommandOptions(input: { id: string; field: string; paths: string[]; input: Record<string, string> }): Promise<FormOption[]>;
+  /** Runs a plugin command on `paths` in the undo history, so Undo reverses its writes; null on failure. */
+  runPluginCommand(input: { id: string; label: string; paths: string[]; input: Record<string, string> }): Promise<{ effects: CommandEffect[]; data: Record<string, string> } | null>;
+  /** What one link provider, or every provider that can search, finds for `query`. */
+  searchLinks(provider: string | undefined, query: string): Promise<LinkResult[]>;
+  /** Sends text to a link's thing through its provider; resolves to whether it went. */
+  sendToLink(input: { uri: string; text: string; label: string }): Promise<boolean>;
+  /** Marks a link's unread update read with its provider, and stops showing it at once (AGT-02); resolves to whether it worked. */
+  markLinkRead(link: LinkWithDetails): Promise<boolean>;
   refreshIndex(): Promise<void>;
   refreshIndexStatus(): Promise<void>;
   toggleIndexDetails(): void;
@@ -1241,7 +1239,7 @@ export function createOriStore(
     };
 
     const refreshConfig = async (): Promise<void> => {
-      const config = await client.ori.config.get(requestOptions);
+      const [config] = await Promise.all([client.ori.config.get(requestOptions), get().loadPlugins()]);
       if (JSON.stringify(config) !== JSON.stringify(get().config)) set({ config });
     };
 
@@ -2105,6 +2103,7 @@ export function createOriStore(
             client.ori.config.get(requestOptions),
             client.ori.changes.poll(undefined, requestOptions),
             client.ori.history.open(requestOptions),
+            get().loadPlugins(),
           ]);
           set({ migrations, migrationPrompt: migrations.pending.length > 0 });
           if (!historySession.open) throw new Error("Could not open undo history");
@@ -2503,36 +2502,48 @@ export function createOriStore(
         }
       },
 
-      listOpenCodeAgents: async () => {
-        const servers = get().config?.opencodeServers ?? [];
-        const groups = await Promise.all(
-          servers.map(async (serverId) => {
-            try {
-              const result = await client.ori.opencode.agents(
-                { serverId },
-                requestOptions,
-              );
-              return result.agents.map((agent) => ({ serverId, agent }));
-            } catch {
-              return [];
-            }
-          }),
-        );
-        return groups.flat();
+      plugins: null,
+
+      loadPlugins: async () => {
+        try {
+          const [plugins] = await Promise.all([client.ori.plugins.commands(requestOptions), viewLoaded()]);
+          if (JSON.stringify(plugins) === JSON.stringify(get().plugins)) return;
+          putPlugins(plugins);
+          set({ plugins });
+        } catch {
+          // The plugin list is optional; an unreachable server shows through the reads that need it.
+        }
       },
 
-      startTodoAgent: async ({ path, serverId, agent }) => {
-        set({ status: `Starting ${agent} on /${path} (${serverId})` });
+      pluginCommandOptions: async (input) => (await client.ori.plugins.command.options(input, requestOptions)).options,
+
+      runPluginCommand: async ({ id, label, paths, input }) => {
+        set({ status: `Running ${label}` });
         try {
-          const result = await runHistoryMutation(`Start agent on /${path}`, (options) => client.ori.todo.startAgent(
-            { path, serverId, agent },
-            options,
-          ));
+          const result = await runHistoryMutation(label, (options) => client.ori.plugins.command.run({ id, paths, input }, options));
           await reloadAfterMutation();
-          set({
-            error: null,
-            status: `Started ${agent} on /${path}: ${result.sessionId}`,
-          });
+          set({ error: null, status: label });
+          return result;
+        } catch (error) {
+          set({ error: formatError(error), status: formatError(error) });
+          return null;
+        }
+      },
+
+      searchLinks: async (provider, query) => {
+        try {
+          return (await client.ori.link.search({ ...(provider ? { provider } : {}), query, limit: 50 }, requestOptions)).results;
+        } catch (error) {
+          set({ error: formatError(error), status: formatError(error) });
+          return [];
+        }
+      },
+
+      sendToLink: async ({ uri, text, label }) => {
+        set({ status: `Sending to ${label}` });
+        try {
+          await client.ori.link.send({ uri, text }, requestOptions);
+          set({ error: null, status: `Sent to ${label}` });
           return true;
         } catch (error) {
           set({ error: formatError(error), status: formatError(error) });
@@ -2540,28 +2551,11 @@ export function createOriStore(
         }
       },
 
-      messageAgent: async ({ path, text, target }) => {
-        set({ status: `Sending message about /${path}` });
+      markLinkRead: async (link) => {
+        const unread = link.details.unread;
+        if (!unread) return false;
         try {
-          const result = await runHistoryMutation(`Message agent on /${path}`, (options) => client.ori.opencode.messageAgent(
-            { path, text, target },
-            options,
-          ));
-          if (result.assigned) await reloadAfterMutation();
-          set({ error: null, status: `Sent message about /${path} to session ${result.sessionId}` });
-          return { uri: result.uri, sessionId: result.sessionId, assigned: result.assigned };
-        } catch (error) {
-          set({ error: formatError(error), status: formatError(error) });
-          return null;
-        }
-      },
-
-      markReplyRead: async (link) => {
-        const session = link.session;
-        if (session?.state !== "replied") return false;
-        try {
-          if (!session.serverId || session.reply?.at === undefined) throw new Error("This session's server did not say when it replied, so the reply cannot be marked read here. Open the session instead.");
-          await client.ori.opencode.sessions.view({ serverId: session.serverId, sessionId: link.target.sessionId, idle: session.reply.at }, requestOptions);
+          await client.ori.link.markRead({ uri: link.uri, at: unread.at }, requestOptions);
         } catch (error) {
           set({ error: formatError(error), status: formatError(error) });
           return false;
@@ -2569,8 +2563,8 @@ export function createOriStore(
         // Nothing is written: the live read that follows is what settles it.
         const showRead = () => showPrediction({ kind: "mark-read", link }).release();
         showRead();
-        set({ error: null, status: "Marked reply read" });
-        // A live read that left before the reply was marked read still says replied, so its answer is corrected before asking again.
+        set({ error: null, status: "Marked read" });
+        // A live read that left before the update was marked read still says unread, so its answer is corrected before asking again.
         const stale = liveRefreshPromise;
         trackBackground((async () => {
           await stale?.catch(() => undefined);
@@ -3935,19 +3929,6 @@ export function createOriStore(
         }
       },
 
-      searchOpenCodeSessions: async (query) => {
-        try {
-          const result = await client.ori.opencode.sessions.search(
-            { query, limit: 50 },
-            requestOptions,
-          );
-          return result.sessions;
-        } catch (error) {
-          set({ error: formatError(error), status: formatError(error) });
-          return [];
-        }
-      },
-
       refreshIndex: async () => {
         if (indexRefreshPromise) return indexRefreshPromise;
         indexRefreshPromise = (async () => {
@@ -4632,7 +4613,7 @@ function omitDirectoryRowsForPaths(
   );
 }
 
-function formatError(error: unknown): string {
+export function formatError(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === "object" && error !== null) {
     // The SDK throws the response body, which routes shape as `{ error }`.

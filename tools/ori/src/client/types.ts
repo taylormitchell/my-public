@@ -5,7 +5,6 @@ import type {
   OriGetResponse,
   OriIndexStatusResponse,
   OriListResponse,
-  OriOpencodeSessionsSearchResponse,
   OriQueryGetResponse,
   OriTodoGetResponse,
   OriTodoLogsListResponse,
@@ -43,8 +42,6 @@ export function actingClock(): { asOf: string; timeZone: string } {
   return { asOf: todayLocalDate(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
 }
 export type OriDirectory = OriListResponse;
-export type OriOpenCodeSessionSummary =
-  OriOpencodeSessionsSearchResponse["sessions"][number];
 export type OriQuery = OriQueryGetResponse;
 export type OriIndexStatus = OriIndexStatusResponse;
 export type OriTodo = OriTodoGetResponse;
@@ -108,78 +105,61 @@ export function itemEmoji(item: OriItem): string | null {
 }
 
 export function displayTitle(item: OriItem): string {
-  const session = sessionLink(item);
-  if (session) return sessionDisplayLabel(item.title, session, item.name);
+  const link = item.link?.details;
+  if (link) return linkDisplayLabel(item.title, link, item.name);
   return displayEntryText(item);
 }
 
-/** `<title> (opencode/<host>)` for an OpenCode session. */
-export function sessionDisplayLabel(title: string | null, link: Pick<SessionLink, "target" | "session">, fallback: string): string {
-  const serverId = link.session?.serverId ?? null;
-  const provider = serverId ? `opencode/${serverId}` : "opencode";
-  return `${title?.trim() || fallback} (${provider})`;
+/** `<title> (<source>)` for a link a provider recognises, such as `opencode/my-pc` for a session. */
+export function linkDisplayLabel(title: string | null, details: Pick<LinkDetails, "source">, fallback: string): string {
+  const label = title?.trim() || fallback;
+  return details.source ? `${label} (${details.source})` : label;
 }
 
 export function assigneeDisplayLabel(assignee: NonNullable<OriItem["assignee"]>): string {
-  return isSessionTarget(assignee.target)
-    ? sessionDisplayLabel(assignee.title, { target: assignee.target, session: assignee.session }, assignee.uri)
-    : assignee.title?.trim() || assignee.uri;
+  return assignee.details ? linkDisplayLabel(assignee.title ?? assignee.details.title, assignee.details, assignee.uri) : assignee.title?.trim() || assignee.uri;
 }
 
-type LinkTarget = NonNullable<NonNullable<OriItem["link"]>["target"]>;
-export type SessionTarget = Extract<LinkTarget, { kind: "opencode-session" }>;
+export type LinkObject = NonNullable<OriItem["link"]>;
+export type LinkDetails = NonNullable<LinkObject["details"]>;
+/** A link a provider recognises; `title` is an assignee's, or a link item's own title. */
+export type LinkWithDetails = LinkObject & { details: LinkDetails; title?: string | null };
 
-export type SessionLink = Omit<NonNullable<OriItem["link"]>, "target"> & { target: SessionTarget };
-
-/** Whether a link target names an agent session. */
-export function isSessionTarget(target: LinkTarget | null | undefined): target is SessionTarget {
-  return target?.kind === "opencode-session";
+/** Every link an item carries: its own, a todo's assignee and review link, and the links of its `links` field. */
+export function itemLinks(item: OriItem): LinkObject[] {
+  return [item.link, item.assignee, item.reviewLink, ...(item.sessionLinks ?? [])].flatMap((link) => link ? [link] : []);
 }
 
-/** The session a placed link item points at. */
-export function sessionLink(item: OriItem): SessionLink | null {
-  const link = item.link;
-  if (!link || !isSessionTarget(link.target)) return null;
-  return { ...link, target: link.target };
+/** The link whose details an item's link commands act on: a link item's own, else a todo's assignee. */
+export function itemLink(item: OriItem): LinkWithDetails | null {
+  if (item.link?.details) return { ...item.link, title: item.title } as LinkWithDetails;
+  return item.assignee?.details ? item.assignee as LinkWithDetails : null;
 }
 
-/** The session a session link item points at, or the session a todo is assigned to. */
-export function itemSession(item: OriItem): SessionLink | null {
-  const placed = sessionLink(item);
-  if (placed) return placed;
-  if (item.assignee && isSessionTarget(item.assignee.target)) {
-    return { ...item.assignee, target: item.assignee.target };
-  }
-  return null;
+/** The link of an item's `links` (or its other link fields) that names `uri`. */
+export function linkNamed(item: OriItem, uri: string): LinkWithDetails | null {
+  return (itemLinks(item).find((link) => link.details && (link.uri === uri || link.details.uri === uri)) ?? null) as LinkWithDetails | null;
 }
 
-type LiveSession = NonNullable<NonNullable<OriItem["link"]>["session"]>;
-
-/** A session as it shows beside its unread reply, which is a summary of its own (AGT-02): the state and activity it returns to once the reply is read. */
-export function sessionWithReplyRead<Session extends LiveSession>(session: Session): Session {
-  if (session.state !== "replied") return session;
-  return { ...session, state: session.reply?.state ?? "idle", activity: session.reply?.activity ?? "Idle", reply: null } as Session;
-}
-
-/** Whether an item names a session, or a link a plugin recognises, that the service has no live details for yet; reads do not wait for them, and `ori.live` fills them in. */
-export function awaitsLiveSession(item: OriItem): boolean {
-  return [item.link, item.assignee, item.reviewLink, ...(item.sessionLinks ?? [])]
-    .some((link) => isSessionTarget(link?.target) && !link?.session)
-    || (item.linkDetails !== undefined && item.linkDetails.updatedAt === null && item.linkDetails.error === null);
-}
-
-/** Whether an item carries live session state, or a link provider's details, worth refreshing. */
-export function hasLiveSession(item: OriItem): boolean {
-  return itemSession(item) !== null
-    || isSessionTarget(item.reviewLink?.target)
-    || Boolean(item.sessionLinks?.length)
-    || item.linkDetails !== undefined;
-}
-
-/** The live title of the session an item's session actions act on. */
-export function itemSessionTitle(item: OriItem): string | null {
-  if (sessionLink(item)) return item.title;
+/** The live title of the link an item's link commands act on. */
+export function itemLinkTitle(item: OriItem): string | null {
+  if (item.link?.details) return item.title;
   return item.assignee?.title ?? null;
+}
+
+/** Whether a link has details a provider has not answered yet; reads do not wait for them, and `ori.live` fills them in. */
+function awaiting(details: LinkDetails | undefined): boolean {
+  return details !== undefined && details.updatedAt === null && details.error === null;
+}
+
+/** Whether an item names a link a provider recognises that has no answer yet. */
+export function awaitsLiveSession(item: OriItem): boolean {
+  return itemLinks(item).some((link) => awaiting(link.details)) || awaiting(item.linkDetails);
+}
+
+/** Whether an item carries live details from a link provider worth refreshing. */
+export function hasLiveSession(item: OriItem): boolean {
+  return itemLinks(item).some((link) => link.details) || item.linkDetails !== undefined;
 }
 
 export function todoEventsFromItem(item: OriItem): TodoEvent[] {
@@ -193,14 +173,6 @@ export function todoSchedule(item: OriItem): TodoSchedule | null {
 export function todoStatus(item: OriItem): string {
   const status = item.frontmatter.status;
   return typeof status === "string" ? status.toLowerCase() : "ready";
-}
-
-/** Where a message about an item goes by default: the session a todo is assigned to or a session link names, else a new session on the first server (AGT-12). */
-export function agentMessageTarget(item: OriItem, servers: string[]): { kind: "session"; serverId: string; sessionId: string } | { kind: "new"; serverId: string } | null {
-  const own = itemSession(item);
-  const serverId = own?.session?.serverId ?? servers[0];
-  if (!serverId) return null;
-  return own ? { kind: "session", serverId, sessionId: own.target.sessionId } : { kind: "new", serverId };
 }
 
 export function todoReminderAtFromItem(item: OriItem): string | null {

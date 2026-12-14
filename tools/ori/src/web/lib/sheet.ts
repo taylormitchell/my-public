@@ -1,15 +1,15 @@
 import type { MovePlanRow } from "../../client/view";
 import { create } from "zustand";
 import type { OriItem } from "../../client/types";
+import type { DetailRow, FormSpec } from "../../client/plugins";
 import type { IconName } from "../components/ui/Icon";
 import type { Row } from "../../client/rows";
 import type { PhoneMenu } from "./phone-menu";
-import type { CommandId } from "../../client/commands";
 import type { CommandOrigin } from "../../client/command-usage";
 
 export type SheetAction = {
-  /** The command this row runs, when it is one. */
-  id?: CommandId;
+  /** The command this row runs, when it is one; a plugin's command is not in the catalogue. */
+  id?: string;
   label: string;
   /** Words command search also matches, beside the label. */
   aliases?: string;
@@ -67,8 +67,8 @@ export type Sheet = (
   | { kind: "status"; paths: string[] }
   | { kind: "blocked"; path: string }
   | { kind: "comment"; path: string; about?: string }
-  | { kind: "todo-field"; path: string; field: "assign" | "start" | "link" | "assignee" }
-  | { kind: "agent-message"; path: string }
+  | { kind: "form"; form: FormSpec }
+  | { kind: "link-details"; title: string; rows: DetailRow[] }
   | { kind: "reminder"; path: string }
   | { kind: "block-time"; path: string }
   | { kind: "link-event"; path: string }

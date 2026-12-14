@@ -52,6 +52,7 @@ import { remoteLinkName } from "../shared/remote-file";
 import { blockTimeRange } from "../shared/calendar-event";
 import { aboutChoices } from "../client/comments";
 import type { LayerCount } from "../client/disclosure";
+import { createForm, resultState, type FormController, type FormSpec, type LinkResult } from "../client/plugins";
 import { COMMENT_FORM_FIELDS, COMMENT_TAGS, CommentFormOverlay, type CommentFormField, type CommentFormValues } from "./components/overlays/CommentFormOverlay";
 import { TrashOverlay } from "./components/overlays/TrashOverlay";
 import {
@@ -75,6 +76,7 @@ import {
   expandToLayersActionId,
   actionIdForKey,
   availableActions,
+  pluginActions,
   isHiddenAction,
   dispatchAction,
   KEY_SEQUENCE_TIMEOUT_MS,
@@ -142,8 +144,6 @@ import { parseReminderInput } from "./lib/reminder";
 import { holdKeys } from "./lib/startup-keys";
 import { isDefaultFilter, isQueryPredicate } from "../shared/filter";
 import {
-  agentMessageTarget,
-  itemSessionTitle,
   displayTitle,
   isDirectoryItem,
   isTitledItem,
@@ -151,7 +151,6 @@ import {
   parentItemPath,
   type CreatableItemType,
   type OriItem,
-  type OriOpenCodeSessionSummary,
 } from "../client/types";
 import {
   isSelectableRow,
@@ -161,7 +160,6 @@ import {
   type PendingRow,
   type ItemRow,
   type OpenedItemRow,
-  type OpenCodeSessionTarget,
   type OriRow,
 } from "./lib/types";
 import { ItemPage } from "./pages/ItemPage";
@@ -185,14 +183,6 @@ type Overlay =
       currentStatus: string;
       query: string;
       selectedIndex: number;
-    }
-  | {
-      kind: "todo-session-start";
-      path: string;
-      query: string;
-      selectedIndex: number;
-      choices: Array<{ serverId: string; agent: string }>;
-      loading: boolean;
     }
   | {
       kind: "todo-schedule";
@@ -227,7 +217,7 @@ type Overlay =
     }
   | {
       kind: "todo-input";
-      mode: "comment-title" | "comment-body" | "description" | "next" | "links" | "link" | "url" | "review" | "agent-message";
+      mode: "comment-title" | "comment-body" | "description" | "next" | "links" | "link" | "url" | "review";
       path: string;
       query: string;
       selectedIndex: number;
@@ -252,12 +242,14 @@ type Overlay =
       confirmationIndex: 0 | 1;
     }
   | {
-      kind: "opencode-session-picker";
-      target: OpenCodeSessionTarget;
+      /** One step of a form (plugin commands, Message assignee, Assign, Link from): the field at `index`, asked for like a picker. */
+      kind: "form";
+      controller: FormController;
+      index: number;
       query: string;
-      sessions: OriOpenCodeSessionSummary[];
-      searching: boolean;
       selectedIndex: number;
+      results: LinkResult[];
+      searching: boolean;
     }
   | {
       kind: "item-picker";
@@ -343,10 +335,9 @@ type ChoiceOverlay = Extract<
       | "command"
       | "jump"
       | "todo-status"
-      | "todo-session-start"
       | "todo-input"
       | "item-picker"
-      | "opencode-session-picker"
+      | "form"
       | "inline-links"
       | "chooser";
   }
@@ -698,7 +689,7 @@ function OriSurface({
   const blockCommitInFlight = useRef(false);
   const blockEditorValuesRef = useRef<TodoBlockValues | null>(null);
   const blockEditorActiveFieldRef = useRef<TodoBlockField>("reason");
-  const openCodeSearchSequence = useRef(0);
+  const formSearchSequence = useRef(0);
   const draftInputRef = useRef<InputRenderable>(null);
   const draftCaretOffsetRef = useRef<number | null>(null);
   const inlineLinkInsertionPointRef = useRef<InlineItemLinkInsertionPoint | null>(
@@ -1110,10 +1101,6 @@ function OriSurface({
         setOverlay({ kind: "todo-input", mode: "next", path, query: value, selectedIndex: 0 });
         current.setStatus(`Edit next action for /${path}`);
       },
-      openAgentMessageInput: (path) => {
-        setOverlay({ kind: "todo-input", mode: "agent-message", path, query: "", selectedIndex: 0 });
-        current.setStatus(`Message the agent of /${path}`);
-      },
       openLinksInput: (path, value) => {
         setOverlay({ kind: "todo-input", mode: "links", path, query: value, selectedIndex: 0 });
         current.setStatus(`Edit links for /${path}`);
@@ -1276,36 +1263,7 @@ function OriSurface({
         });
         current.setStatus("Pick an item to insert");
       },
-      openTodoSessionStarter: (path) => {
-        setOverlay({
-          kind: "todo-session-start",
-          path,
-          query: "",
-          selectedIndex: 0,
-          choices: [],
-          loading: true,
-        });
-        current.setStatus(`Choose an agent for /${path}`);
-        runTracked(() => requestOpenCodeAgents(path));
-      },
-      openOpenCodeSessionPicker: (target) => {
-        setOverlay({
-          kind: "opencode-session-picker",
-          target,
-          query: "",
-          sessions: [],
-          searching: true,
-          selectedIndex: 0,
-        });
-        current.setStatus(
-          target.kind === "todo"
-            ? `Choose a session for /${target.todoPath}`
-            : target.kind === "blank-replacement"
-              ? "Choose an OpenCode session for blank text item replacement"
-            : "Search OpenCode sessions",
-        );
-        runTracked(() => requestOpenCodeSessions("", target));
-      },
+      openForm: (spec) => openFormSpec(spec),
       selectPath: (path) => selectPathNow(path),
       quit: () => renderer.destroy(),
     };
@@ -1489,13 +1447,8 @@ function OriSurface({
         ? buildJumpOptions(makeContext())
       : overlay?.kind === "todo-status"
         ? buildStatusOptions(overlay, store)
-      : overlay?.kind === "todo-session-start"
-        ? buildTodoSessionStartOptions(overlay, store)
       : overlay?.kind === "todo-input"
-        ? buildTodoInputOptions(overlay, store, (target) => {
-          setOverlay({ kind: "opencode-session-picker", target, query: "", sessions: [], searching: true, selectedIndex: 0 });
-          runTracked(() => requestOpenCodeSessions("", target));
-        })
+        ? buildTodoInputOptions(overlay, store)
       : overlay?.kind === "item-picker"
           ? buildItemPickerOptions(
               overlay,
@@ -1565,22 +1518,8 @@ function OriSurface({
                  store.getState().setStatus(`Selected blocker /${item.path}`);
                },
              )
-           : overlay?.kind === "opencode-session-picker"
-             ? buildOpenCodeSessionOptions(overlay, store, (path) =>
-                 {
-                   if (overlay.target.kind === "blank-replacement") setDraft(null);
-                   selectPathNow(path);
-                 },
-                 async (replacement) => {
-                   const item = await store
-                     .getState()
-                     .replaceBlankTextItem(replacement);
-                   if (item) {
-                     setDraft(null);
-                     selectPathNow(item.path);
-                   }
-                 },
-               )
+           : overlay?.kind === "form"
+             ? buildFormOptions(overlay, (value, label) => answerForm(overlay, value, label), () => answerForm(overlay, "", undefined))
             : overlay?.kind === "inline-links"
               ? overlay.paths.map((path, index) => ({
                 key: `inline-link:${index}:${path}`,
@@ -1631,24 +1570,19 @@ function OriSurface({
   const startBlankReplacementSessionPicker = () => {
     const current = draftRef.current;
     if (current?.kind !== "directory-text-item") return;
-    const target: OpenCodeSessionTarget = {
-      kind: "blank-replacement",
-      path: current.editEntryPath,
-      baseVersion: current.baseHash,
-      directoryPath: current.directoryPath,
-    };
-    setOverlay({
-      kind: "opencode-session-picker",
-      target,
-      query: "",
-      sessions: [],
-      searching: true,
-      selectedIndex: 0,
+    const { editEntryPath: path, baseHash: baseVersion, directoryPath } = current;
+    openFormSpec({
+      title: "Link from",
+      submitLabel: "Link",
+      fields: [{ name: "link", label: "Link", required: true, kind: "link" }],
+      search: (provider, query) => store.getState().searchLinks(provider, query),
+      submit: async ({ link }, { link: title }) => {
+        const item = await store.getState().replaceBlankTextItem({ path, baseVersion, directoryPath, type: "session-link", title: title!, sessionUri: link! });
+        if (!item) throw new Error(store.getState().error ?? "Could not link");
+        setDraft(null);
+        selectPathNow(item.path);
+      },
     });
-    store.getState().setStatus(
-      "Choose an OpenCode session for blank text item replacement",
-    );
-    runTracked(() => requestOpenCodeSessions("", target));
   };
 
   const slashOptions =
@@ -1927,35 +1861,6 @@ function OriSurface({
     requestSearch(query.trim());
   };
 
-  const setOpenCodeSessionQuery = (query: string) => {
-    const current = overlay;
-    if (current?.kind !== "opencode-session-picker") return;
-    setOverlay({
-      ...current,
-      query,
-      sessions: [],
-      searching: true,
-      selectedIndex: 0,
-    });
-    runTracked(() => requestOpenCodeSessions(query, current.target));
-  };
-
-  async function requestOpenCodeSessions(
-    query: string,
-    target: OpenCodeSessionTarget,
-  ): Promise<void> {
-    const sequence = ++openCodeSearchSequence.current;
-    const sessions = await store.getState().searchOpenCodeSessions(query.trim());
-    if (sequence !== openCodeSearchSequence.current) return;
-    setOverlay((current) =>
-      current?.kind === "opencode-session-picker" &&
-      current.target === target &&
-      current.query === query
-        ? { ...current, sessions, searching: false, selectedIndex: 0 }
-        : current,
-    );
-  }
-
   const setTodoInputQuery = (query: string) => {
     setOverlay((current) =>
       current?.kind === "todo-input"
@@ -1972,22 +1877,50 @@ function OriSurface({
     );
   };
 
-  const setTodoSessionStartQuery = (query: string) => {
-    setOverlay((current) =>
-      current?.kind === "todo-session-start"
-        ? { ...current, query, selectedIndex: 0 }
-        : current,
-    );
+  const openFormSpec = (spec: FormSpec) => {
+    const controller = createForm(spec);
+    controller.store.subscribe(() => setOverlay((open) => open?.kind === "form" && open.controller === controller ? { ...open } : open));
+    stepForm({ kind: "form", controller, index: 0, query: "", selectedIndex: 0, results: [], searching: false }, 0);
+    store.getState().setStatus(spec.title);
   };
 
-  async function requestOpenCodeAgents(path: string): Promise<void> {
-    const choices = await store.getState().listOpenCodeAgents();
-    setOverlay((current) =>
-      current?.kind === "todo-session-start" && current.path === path
-        ? { ...current, choices, loading: false }
-        : current,
-    );
-  }
+  const setFormQuery = (query: string) => {
+    const current = overlay;
+    if (current?.kind !== "form") return;
+    const field = current.controller.spec.fields[current.index]!;
+    setOverlay({ ...current, query, selectedIndex: 0, searching: field.kind === "link", results: field.kind === "link" ? [] : current.results });
+    if (field.kind === "link") runTracked(async () => {
+      const sequence = ++formSearchSequence.current;
+      const results = await current.controller.search(field, query.trim());
+      if (sequence !== formSearchSequence.current) return;
+      setOverlay((open) => open?.kind === "form" && open.controller === current.controller && open.query === query ? { ...open, results, searching: false } : open);
+    });
+  };
+
+  /** Moves a form to the field at `index`, searching first when it is a link, or submits it after the last one. */
+  const stepForm = (next: Extract<Overlay, { kind: "form" }>, index: number) => {
+    const fields = next.controller.spec.fields;
+    if (index >= fields.length) {
+      runTracked(async () => {
+        if (await next.controller.submit()) setOverlay(null);
+        else store.getState().setStatus(next.controller.store.getState().error ?? "Could not finish");
+      });
+      return;
+    }
+    const field = fields[index]!;
+    setOverlay({ ...next, index, query: "", selectedIndex: 0, results: [], searching: field.kind === "link" });
+    if (field.kind === "link") setFormQuery("");
+  };
+
+  const answerForm = (open: Extract<Overlay, { kind: "form" }>, value: string, label?: string) => {
+    const field = open.controller.spec.fields[open.index]!;
+    if (field.required && !value.trim()) {
+      store.getState().setStatus(`${field.label} is required`);
+      return;
+    }
+    open.controller.set(field.name, value, label);
+    stepForm(open, open.index + 1);
+  };
 
   const setScheduleEditorValue = (value: string) => {
     const values = scheduleEditorValuesRef.current;
@@ -2241,13 +2174,11 @@ function OriSurface({
             ? "Jump bar closed"
           : activeOverlay.kind === "item-picker"
             ? "Picker closed"
-            : activeOverlay.kind === "opencode-session-picker"
-              ? "Session picker closed"
+            : activeOverlay.kind === "form"
+              ? "Form closed"
             : activeOverlay.kind === "todo-status"
               ? "Status picker closed"
-            : activeOverlay.kind === "todo-session-start"
-              ? "Agent picker closed"
-              : activeOverlay.kind === "todo-input"
+            : activeOverlay.kind === "todo-input"
                 ? "Input closed"
                 : "Inline link chooser closed",
       );
@@ -3167,10 +3098,9 @@ function OriSurface({
       overlay?.kind === "command" ||
       overlay?.kind === "jump" ||
       overlay?.kind === "todo-status" ||
-      overlay?.kind === "todo-session-start" ||
       overlay?.kind === "todo-input" ||
       overlay?.kind === "item-picker" ||
-      overlay?.kind === "opencode-session-picker" ||
+      overlay?.kind === "form" ||
       overlay?.kind === "inline-links" ||
       overlay?.kind === "chooser"
     ) {
@@ -3185,10 +3115,9 @@ function OriSurface({
             current?.kind === "command" ||
             current?.kind === "jump" ||
             current?.kind === "todo-status" ||
-            current?.kind === "todo-session-start" ||
             current?.kind === "todo-input" ||
             current?.kind === "item-picker" ||
-            current?.kind === "opencode-session-picker" ||
+            current?.kind === "form" ||
              current?.kind === "inline-links" ||
              current?.kind === "chooser"
               ? { ...current, selectedIndex }
@@ -3449,10 +3378,9 @@ function OriSurface({
       {overlay?.kind === "command" ||
       overlay?.kind === "jump" ||
       overlay?.kind === "todo-status" ||
-      overlay?.kind === "todo-session-start" ||
       overlay?.kind === "todo-input" ||
       overlay?.kind === "item-picker" ||
-      overlay?.kind === "opencode-session-picker" ||
+      overlay?.kind === "form" ||
       overlay?.kind === "inline-links" ||
       overlay?.kind === "chooser" ? (
         <CommandBar
@@ -3470,25 +3398,21 @@ function OriSurface({
             Math.max(0, overlayOptions.length - 1),
           )}
           searching={
-            overlay.kind === "opencode-session-picker"
+            overlay.kind === "form"
               ? overlay.searching
-              : overlay.kind === "todo-session-start"
-                ? overlay.loading
               : overlay.kind === "jump" || overlay.kind === "item-picker"
                 ? viewState.searchLoading
                 : false
           }
           prompt={
-            overlay.kind === "opencode-session-picker"
-              ? "OpenCode › "
+            overlay.kind === "form"
+              ? `${overlay.controller.spec.fields[overlay.index]!.label} › `
               : overlay.kind === "command"
                 ? "Command › "
                 : overlay.kind === "jump"
                   ? "Jump › "
                   : overlay.kind === "todo-status"
                     ? "Status › "
-                    : overlay.kind === "todo-session-start"
-                      ? "Agent › "
                     : undefined
           }
           itemPicker={overlay.kind === "item-picker"}
@@ -3513,16 +3437,8 @@ function OriSurface({
                   ? "files + directories + todos + queries · enter open · esc close"
                   : overlay.kind === "todo-status"
                     ? "type to filter statuses · enter set · esc close"
-                  : overlay.kind === "todo-session-start"
-                    ? "agents on configured servers · enter start session · esc close"
-                    : overlay.kind === "opencode-session-picker"
-                      ? overlay.target.kind === "todo"
-                        ? "recent sessions · type to search · enter assign agent · esc close"
-                        : overlay.target.kind === "message"
-                          ? "recent sessions · type to search · enter send the message · esc close"
-                        : overlay.target.kind === "blank-replacement"
-                          ? "recent sessions · type to search · enter replace blank text item · esc close"
-                          : "recent sessions · type to search · enter link · esc close"
+                  : overlay.kind === "form"
+                    ? `${overlay.controller.spec.title} · step ${overlay.index + 1} of ${overlay.controller.spec.fields.length} · enter ${overlay.index + 1 < overlay.controller.spec.fields.length ? "next" : overlay.controller.spec.submitLabel.toLowerCase()} · esc close`
                       : overlay.kind === "todo-input" && overlay.mode === "comment-body"
                         ? "alt+enter line break · enter save · esc close"
                         : undefined
@@ -3536,28 +3452,20 @@ function OriSurface({
                 ? setJumpQuery
                 : overlay.kind === "todo-status"
                   ? setTodoStatusQuery
-                : overlay.kind === "todo-session-start"
-                  ? setTodoSessionStartQuery
-              : overlay.kind === "todo-input"
+                : overlay.kind === "todo-input"
                         ? setTodoInputQuery
                     : overlay.kind === "item-picker"
                       ? setPickerQuery
-                      : overlay.kind === "opencode-session-picker"
-                        ? setOpenCodeSessionQuery
+                      : overlay.kind === "form"
+                        ? setFormQuery
                         : () => {}
           }
           loadingMessage={
-            overlay.kind === "opencode-session-picker"
-              ? "Searching OpenCode sessions…"
-              : overlay.kind === "todo-session-start"
-                ? "Listing agents on configured servers…"
-              : undefined
+            overlay.kind === "form" ? "Searching…" : undefined
           }
           emptyMessage={
-            overlay.kind === "opencode-session-picker"
-              ? "No matching OpenCode sessions"
-              : overlay.kind === "todo-session-start"
-                ? "No agents answered on configured OpenCode servers"
+            overlay.kind === "form"
+              ? "Nothing found"
               : overlay.kind === "jump"
                 ? "No matching items"
               : undefined
@@ -3972,11 +3880,19 @@ function buildCommandOptions(
       run: () => context.runAction(action.id),
     }));
 
+  const pluginOptions = context.editingInline || draftOptions.length > 0 ? [] : pluginActions(context).map((action) => ({
+    key: `action:${action.id}`,
+    label: action.label,
+    description: action.group,
+    searchText: `${action.label} ${action.group ?? ""}`,
+    run: action.run,
+  }));
   return [
     ...(draftOptions.length === 0 && !context.editingInline && inputOption ? [inputOption] : []),
     ...fuzzyCommandOptions(draftOptions, normalized),
     ...fuzzyCommandOptions(historyOptions, normalized),
     ...fuzzyCommandOptions(actionOptions, normalized),
+    ...fuzzyCommandOptions(pluginOptions, normalized),
   ];
 }
 
@@ -4095,80 +4011,41 @@ function buildItemPickerOptions(
     }));
 }
 
-function buildOpenCodeSessionOptions(
-  overlay: Extract<Overlay, { kind: "opencode-session-picker" }>,
-  store: OriStore,
-  selectCreated: (path: string) => void,
-  replaceBlankWithSession: (input: OriBlankTextItemReplacementInput) => Promise<void>,
+function buildFormOptions(
+  overlay: Extract<Overlay, { kind: "form" }>,
+  answer: (value: string, label?: string) => void,
+  skip: () => void,
 ): CommandOption[] {
-  return overlay.sessions.map((session) => ({
-    key: `${session.serverId}:${session.sessionId}`,
-    label: session.title,
-    description: `${sessionStateGlyph(session.state)} ${session.activity} · ${session.serverId} · ${session.directory}`,
-    run: async () => {
-      const target = overlay.target;
-      if (target.kind === "todo") {
-        await store.getState().assignTodo(target.todoPath, session.uri);
-        return;
-      }
-      if (target.kind === "message") {
-        const sent = await store.getState().messageAgent({ path: target.path, text: target.text, target: { kind: "session", serverId: session.serverId, sessionId: session.sessionId } });
-        if (sent) store.getState().setStatus(`Sent to ${session.title}${sent.assigned ? " and assigned" : ""}`);
-        return;
-      }
-      if (target.kind === "blank-replacement") {
-        await replaceBlankWithSession({
-          path: target.path,
-          baseVersion: target.baseVersion,
-          directoryPath: target.directoryPath,
-          type: "session-link",
-          title: session.title,
-          sessionUri: session.uri,
-        });
-        return;
-      }
-      const item = await store.getState().createItem({
-        parentPath: target.parentPath,
-        title: `${session.sessionId}.uri`,
-        name: `${session.sessionId}.uri`,
-        type: "file",
-        body: `${session.uri}\n`,
-        relativeTo: target.relativeTo,
-        position: target.position,
-      });
-      if (item) selectCreated(item.path);
-    },
-  }));
-}
-
-function sessionStateGlyph(
-  state: OriOpenCodeSessionSummary["state"],
-): string {
-  if (state === "working") return "●";
-  if (state === "watching") return "◎";
-  if (state === "blocked") return "!";
-  if (state === "permission") return "!";
-  if (state === "question") return "?";
-  if (state === "replied") return "↩";
-  if (state === "failed") return "×";
-  if (state === "idle") return "○";
-  return "?";
-}
-
-function buildTodoSessionStartOptions(
-  overlay: Extract<Overlay, { kind: "todo-session-start" }>,
-  store: OriStore,
-): CommandOption[] {
-  const options = overlay.choices.map(({ serverId, agent }) => ({
-    key: `agent:${serverId}:${agent}`,
-    label: agent,
-    description: `start ${agent} on ${serverId} for /${overlay.path}`,
-    searchText: `${agent} ${serverId}`,
-    run: async () => {
-      await store.getState().startTodoAgent({ path: overlay.path, serverId, agent });
-    },
-  }));
-  return fuzzyCommandOptions(options, overlay.query.trim().toLowerCase());
+  const field = overlay.controller.spec.fields[overlay.index]!;
+  const state = overlay.controller.store.getState();
+  const query = overlay.query.trim();
+  if (field.kind === "link") {
+    return overlay.results.map((result) => ({
+      key: `form:${result.uri}`,
+      label: result.title,
+      description: [resultState(result), result.subtitle, result.provider].filter(Boolean).join(" · "),
+      keepOpen: true,
+      run: () => answer(result.uri, result.title),
+    }));
+  }
+  if (field.kind === "choice") {
+    if (state.loading[field.name]) return [{ key: "form:loading", label: "Loading…", keepOpen: true, run: () => {} }];
+    const options = (state.options[field.name] ?? []).map((option) => ({
+      key: `form:${option.value}`,
+      label: option.label,
+      description: option.description,
+      searchText: `${option.label} ${option.value}`,
+      keepOpen: true,
+      run: () => answer(option.value, option.label),
+    }));
+    return fuzzyCommandOptions(options, query.toLowerCase());
+  }
+  return [{
+    key: "form:value",
+    label: query ? `${field.label}: ${query}` : field.required ? `${field.label} (type it, then enter)` : `${field.label} (optional, enter to skip)`,
+    keepOpen: true,
+    run: () => (query || !field.required ? answer(query) : skip()),
+  }];
 }
 
 /** The todos a form edits: one by its path, several by their count. */
@@ -4201,7 +4078,6 @@ function buildStatusOptions(
 function buildTodoInputOptions(
   overlay: Extract<Overlay, { kind: "todo-input" }>,
   store: OriStore,
-  chooseSession: (target: OpenCodeSessionTarget) => void,
 ): CommandOption[] {
   const rawValue = overlay.query;
   const value = rawValue.trim();
@@ -4256,28 +4132,6 @@ function buildTodoInputOptions(
         },
       },
     ];
-  }
-  if (overlay.mode === "agent-message") {
-    const item = placedItem(store.getState(), overlay.path);
-    const target = item ? agentMessageTarget(item, store.getState().config?.opencodeServers ?? []) : null;
-    if (!target) return [{ key: "agent-message:none", label: "No agent servers are configured", run: () => {} }];
-    const label = target.kind === "new" ? "a new session" : (item && itemSessionTitle(item)) ?? "the assigned session";
-    const send: CommandOption = {
-      key: "agent-message:send",
-      label: `Send to ${label}`,
-      description: value || "no message, just the handoff",
-      run: async () => {
-        const sent = await store.getState().messageAgent({ path: overlay.path, text: value, target });
-        if (sent) store.getState().setStatus(`Sent to ${label}${sent.assigned ? " and assigned" : ""}`);
-      },
-    };
-    if (!value) return target.kind === "new" ? [send] : [];
-    return [send, {
-      key: "agent-message:choose",
-      label: "Send to another session…",
-      description: "Choose a new or recent session for this message",
-      run: () => chooseSession({ kind: "message", path: overlay.path, text: value }),
-    }];
   }
   if (overlay.mode === "next") {
     return [{
@@ -4393,8 +4247,7 @@ function handleCommandKey(input: {
     key.name === "down" ||
     ((overlay.kind === "inline-links" ||
       overlay.kind === "chooser" ||
-      overlay.kind === "todo-status" ||
-      overlay.kind === "todo-session-start") &&
+      overlay.kind === "todo-status") &&
       key.sequence === "j")
   ) {
     key.preventDefault();
@@ -4407,8 +4260,7 @@ function handleCommandKey(input: {
     key.name === "up" ||
     ((overlay.kind === "inline-links" ||
       overlay.kind === "chooser" ||
-      overlay.kind === "todo-status" ||
-      overlay.kind === "todo-session-start") &&
+      overlay.kind === "todo-status") &&
       key.sequence === "k")
   ) {
     key.preventDefault();

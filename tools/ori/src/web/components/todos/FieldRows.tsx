@@ -1,10 +1,10 @@
 import { saveLink, type ActionId } from "../../../client/actions";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { scheduleState, statusLabel, todayLocalDate } from "../../../shared/todo";
-import { assigneeDisplayLabel, isSessionTarget, parentPathSegments, todoBlockedBy, todoBlockedReason, todoBlocker, todoEventsFromItem, todoReminderAtFromItem, todoReviewAsk, type OriItem } from "../../../client/types";
+import { assigneeDisplayLabel, linkNamed, type LinkWithDetails, parentPathSegments, todoBlockedBy, todoBlockedReason, todoBlocker, todoEventsFromItem, todoReminderAtFromItem, todoReviewAsk, type OriItem } from "../../../client/types";
 import { fieldBlock } from "../../../client/view";
-import { addableFields, sessionIdOf, stringFields, type FieldBlockRow, type FieldName, type FieldRow, type FieldValueRow, type LinkEdit } from "../../../client/fields";
+import { addableFields, stringFields, type FieldBlockRow, type FieldName, type FieldRow, type FieldValueRow, type LinkEdit } from "../../../client/fields";
 import { useOriStore } from "../../../client/store";
 import { store } from "../../lib/api";
 import { shortUrl } from "../../lib/format";
@@ -18,10 +18,10 @@ import { Parts, stamp } from "../entries/ScreenRow";
 import { useDesktop } from "../../lib/desktop";
 import { rowAttributes, type FieldAction } from "../../lib/field-rows";
 import { longPress } from "../../lib/gestures";
-import { BlockerChooser, TodoFieldSheets } from "./TodoFieldSheets";
 import { TodoInlineField } from "./TodoInlineField";
 import { BottomSheet, SheetAnchor } from "../ui/BottomSheet";
 import { AgentActionsMenu } from "./AgentMenu";
+import { BlockedSheet, BlockerChooser } from "./TodoFieldSheets";
 import { Icon } from "../ui/Icon";
 import { runRowAction, sheetActions } from "../../lib/actions";
 import { dragAttributes } from "../../lib/field-drag";
@@ -347,11 +347,7 @@ function LinksField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
   const workspaceRoot = useOriStore((state) => state.config?.workspaceRoot);
   const item = row.item;
   const links = stringFields(item.frontmatter.links);
-  const sessionLinks = new Map((item.sessionLinks ?? []).flatMap((link) => isSessionTarget(link.target) ? [[link.target.sessionId, link] as const] : []));
-  const sessionOf = (link: string) => {
-    const id = sessionIdOf(link);
-    return id ? sessionLinks.get(id) : undefined;
-  };
+  const sessionOf = (link: string) => linkNamed(item, link) ?? undefined;
   const listed = links.length > 0 && !editing;
   const edit = () => {
     store.getState().setMetadataFieldOpen(row.key, false);
@@ -379,8 +375,8 @@ function LinksField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
             return (
               <span key={`${index}:${link}`}>
                 {index > 0 ? ", " : null}
-                {session?.title ? (
-                  <a className="field-link" href={session.uri}>{session.title}</a>
+                {session ? (
+                  <a className="field-link" href={session.details.open ?? session.uri}>{session.details.title ?? session.title}</a>
                 ) : target.href ? (
                   <a className="field-link" href={target.href} target="_blank" rel="noopener noreferrer">{target.label}</a>
                 ) : target.path !== undefined ? (
@@ -398,8 +394,7 @@ function LinksField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
 function LinkValueRow({ row, rowKey }: { row: FieldValueRow; rowKey?: string }) {
   const workspaceRoot = useOriStore((state) => state.config?.workspaceRoot);
   const link = row.value;
-  const id = sessionIdOf(link);
-  const session = id ? (row.item.sessionLinks ?? []).find((candidate) => isSessionTarget(candidate.target) && candidate.target.sessionId === id) : undefined;
+  const session = linkNamed(row.item, link) ?? undefined;
   const target = linkTarget(link, workspaceRoot, session);
   if (row.editing) return <ValueProperty label="" rowKey={rowKey} field={row.field} className="link-row" actions={null}><LinkEditor row={row} /></ValueProperty>;
   return (
@@ -415,10 +410,10 @@ function LinkValueRow({ row, rowKey }: { row: FieldValueRow; rowKey?: string }) 
         </>
       }
     >
-      {session?.title ? (
-        <a className="assignee-pill" href={session.uri} title={[session.title, session.session?.activity].filter(Boolean).join("\n")}>
+      {session ? (
+        <a className="assignee-pill" href={session.details.open ?? session.uri} title={[session.details.title, session.details.stateLabel].filter(Boolean).join("\n")}>
           <span className={`state-dot${sessionDot(session) ? ` ${sessionDot(session)}` : ""}`} />
-          <span className="assignee-pill-text">{session.title}</span>
+          <span className="assignee-pill-text">{session.details.title ?? session.title}</span>
         </a>
       ) : target.href ? (
         <a href={target.href} target="_blank" rel="noopener noreferrer" title={link}>{target.label}</a>
@@ -528,7 +523,7 @@ function BlockedField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
       )}
       {sheet ? (
         <SheetAnchor.Provider value={sheet.anchor}>
-          <TodoFieldSheets item={item} sheet={{ kind: "blocked" }} onClose={() => setSheet(null)} onFeedback={() => {}} />
+          <BlockedSheet item={item} onClose={() => setSheet(null)} />
         </SheetAnchor.Provider>
       ) : null}
       {choosing ? (
@@ -548,29 +543,29 @@ function BlockedField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
 }
 
 function AssigneeField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
-  const servers = useOriStore((state) => state.config?.opencodeServers);
+  const searchable = useOriStore((state) => state.plugins?.providers.some((provider) => provider.search));
+  const plugins = useOriStore((state) => state.plugins);
+  const pluginIds = useMemo(() => plugins?.commands.map((command) => command.id), [plugins]);
   const item = row.item;
   const assignee = item.assignee;
   const assigneeTitle = assignee ? assigneeDisplayLabel(assignee) : "";
-  const assigneePill = isSessionTarget(assignee?.target) ? assignee.title?.trim() || null : null;
+  const session = assignee?.details ? assignee : null;
+  const assigneePill = session ? session.title?.trim() || session.details!.title : null;
   const href = assignee?.uri ?? "";
-  const dot = assignee ? sessionDot(assignee) : null;
-  const session = assignee && isSessionTarget(assignee.target) ? { ...assignee, target: assignee.target } : null;
+  const dot = session ? sessionDot(session) : null;
   const anchor = useRef<HTMLAnchorElement>(null);
   const choose = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
-  const state = assignee?.session
-    ? `${availabilityName(assignee.session.availability)} · ${sessionStateName(assignee.session.state)}${assignee.session.activity ? ` · ${assignee.session.activity}` : ""}`
-    : null;
+  const state = assignee?.details ? [assignee.details.unavailable, assignee.details.state, assignee.details.stateLabel].filter(Boolean).join(" · ") : null;
   useEffect(() => {
     if (row.adding && !assignee) setMenu(choose.current);
   }, []);
-  const assignmentRows = (ids: ActionId[]) => (
+  const assignmentRows = (ids: string[]) => (
     <>
-      {sheetActions(ids, [pageRow(item)]).map((action) => (
+      {sheetActions([...ids, ...(pluginIds ?? [])], [pageRow(item)]).map((action) => (
         <button key={action.id} type="button" className="sheet-action" onClick={() => { setMenu(null); void action.run({ surface: "web.field-menu", submenu: "Assignee" }); }}>{action.label}</button>
       ))}
-      {!servers?.length ? <small>No agent servers are configured.</small> : null}
+      {!searchable ? <small>No link provider can search.</small> : null}
     </>
   );
   return (
@@ -598,7 +593,7 @@ function AssigneeField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
                 </>
               ) : assignee.uri}
             </a>
-            {assignee.session?.activity ? <small className="assignee-activity">{assignee.session.activity}</small> : null}
+            {assignee.details?.stateLabel ? <small className="assignee-activity">{assignee.details.stateLabel}</small> : null}
           </span>
         ) : (
           <button type="button" className="assignee-choose" ref={choose} onClick={(event) => setMenu(event.currentTarget)}>Choose agent…</button>
@@ -653,25 +648,24 @@ function ListingField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
 }
 
 /** The Assignee field's menu follows an assigned session's actions with these (AGT-06, AGT-13). */
-const ASSIGNMENT_COMMANDS: ActionId[] = ["todo.assign", "todo.start-agent", "todo.link-session", "todo.session-details", "todo.clear-assignee"];
+const ASSIGNMENT_COMMANDS: string[] = ["todo.assign", "todo.clear-assignee"];
 
 /** Its menu for an assignee that is not a session. */
-const AGENT_COMMANDS: ActionId[] = ["item.message-agent", ...ASSIGNMENT_COMMANDS];
+const AGENT_COMMANDS: string[] = ["item.message-assignee", "link.details", ...ASSIGNMENT_COMMANDS];
 
 function isWebUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
 }
 
 /** The assignee pill's dot: working while the session runs, failed when it failed. */
-function sessionDot(link: NonNullable<OriItem["assignee"]>): "working" | "failed" | null {
-  const state = link.session?.state;
+function sessionDot(link: { details?: { state: string } }): "working" | "failed" | null {
+  const state = link.details?.state;
   return state === "working" || state === "watching" ? "working" : state === "failed" ? "failed" : null;
 }
 
 /** How a link reads and opens: web pages in a tab, workspace paths in Ori, sessions by their live title. */
-function linkTarget(link: string, workspaceRoot: string | undefined, session?: NonNullable<OriItem["assignee"]>): { label: string; href?: string; path?: string } {
-  const sessionId = sessionIdOf(link);
-  if (sessionId) return { label: session?.title || `Session ${sessionId.slice(0, 16)}`, href: link };
+function linkTarget(link: string, workspaceRoot: string | undefined, session?: LinkWithDetails): { label: string; href?: string; path?: string } {
+  if (session) return { label: session.details?.title || session.title || link, href: link };
   if (isWebUrl(link)) return { label: shortUrl(link), href: link };
   const root = workspaceRoot?.replace(/\/+$/, "");
   if (root && link.startsWith(`${root}/`)) {
@@ -693,16 +687,4 @@ function scheduleLabelValue(schedule: NonNullable<ReturnType<typeof todoSchedule
   ].filter(Boolean).join(" · ") || "Add a schedule";
 }
 
-function availabilityName(value: string): string {
-  if (value === "available") return "Available";
-  if (value === "missing") return "Session missing";
-  return "Unavailable";
-}
 
-function sessionStateName(value: string): string {
-  if (value === "permission") return "Needs permission";
-  if (value === "question") return "Has a question";
-  if (value === "replied") return "Replied";
-  if (value === "blocked") return "Blocked";
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}

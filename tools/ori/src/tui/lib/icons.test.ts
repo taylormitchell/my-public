@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { itemSession, type OriItem } from "../../client/types";
+import { itemLink, type OriItem } from "../../client/types";
 import { itemState } from "../../client/view";
 import { statusIcon } from "../../shared/todo";
 import { itemGlyph, itemIconColor } from "./icons";
 import { COLORS } from "./theme";
 import { rowSearchText } from "./list-navigation";
-import { openCodeSessionRowMetadata, type OriRow } from "./types";
+import { linkRowMetadata, type OriRow } from "./types";
 
 const DETAIL_STATES: Record<string, string> = { permission: "attention", blocked: "attention" };
 
@@ -17,7 +17,7 @@ function todo(frontmatter: Record<string, unknown>, session?: { state: string; a
       uri: "opencode://session/ses_t", title: "S", target: { kind: "opencode-session", sessionId: "ses_t" },
       session: { availability: session.availability ?? "available", state: session.state, activity: null, directory: null, serverId: "test", serverUrl: null, webUrl: null, updatedAt: null, ...(session.reply ? { reply: session.reply } : {}) },
       details: {
-        provider: "opencode", uri: "opencode://session/ses_t", title: "S", state: DETAIL_STATES[state] ?? state, updatedAt: null, error: null, source: "opencode/test", data: { sessionId: "ses_t", serverId: "test" },
+        provider: "opencode", uri: "opencode://session/ses_t", title: "S", state: DETAIL_STATES[state] ?? state, ...(session.reply ? { stateLabel: session.reply.activity } : {}), updatedAt: null, error: null, source: "opencode/test", data: { sessionId: "ses_t", serverId: "test" },
         ...(session.state === "replied" ? { unread: { at: session.reply?.at ?? 0, label: "Replied" } } : {}),
         ...(session.availability && session.availability !== "available" ? { unavailable: "unreachable" } : {}),
       },
@@ -44,7 +44,7 @@ describe("a todo's glyph follows TDO-02", () => {
   test("an unread reply leaves the glyph to the state the session returns to once it is read, and shows as a summary of its own", () => {
     expect(itemGlyph(todo({ blocked, review }, { state: "replied" }), "unicode")).toBe("⊘");
     expect(itemGlyph(todo({ blocked, review }, { state: "replied", reply: { at: 20, state: "watching", activity: "Watching gh pr checks --watch" } }), "unicode")).toBe("◎");
-    expect((itemState(todo({ blocked, review }, { state: "replied" })).reply ? itemSession(todo({ blocked, review }, { state: "replied" })) : null)?.target.sessionId).toBe("ses_t");
+    expect((itemState(todo({ blocked, review }, { state: "replied" })).reply ? itemLink(todo({ blocked, review }, { state: "replied" })) : null)?.details.data?.sessionId).toBe("ses_t");
     expect(itemState(todo({ status: "done" }, { state: "replied" })).reply).toBe(false);
     expect(itemState(todo({}, { state: "replied", availability: "unavailable" })).reply).toBe(false);
     expect(itemState(todo({}, { state: "idle" })).reply).toBe(false);
@@ -53,7 +53,7 @@ describe("a todo's glyph follows TDO-02", () => {
   test("a TUI row shows an unread reply after its title and the state behind it in its session summary", () => {
     const replied = todo({ blocked }, { state: "replied", reply: { at: 20, state: "watching", activity: "Watching gh pr checks --watch" } });
     expect(rowSearchText({ kind: "item", item: replied, expanded: false, chips: [{ kind: "reply", text: "Replied", standing: true }] } as OriRow)).toStartWith("◎ T  ↩ Replied");
-    expect(openCodeSessionRowMetadata(replied)).toBe("◎ Watching gh pr checks --watch · test");
+    expect(linkRowMetadata(replied)).toBe("◎ Watching gh pr checks --watch · opencode/test");
     expect(rowSearchText({ kind: "item", item: todo({}, { state: "idle" }), expanded: false } as OriRow)).not.toContain("Replied");
   });
 

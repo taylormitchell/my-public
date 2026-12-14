@@ -39,7 +39,7 @@ export function tilePreview(state: PreviewState, item: OriItem): string | null {
     if (field) return plainMarkdown(item.frontmatter, field);
   }
   if (hasQuerySource(item)) return fieldText(item, "query");
-  if (item.link) return remoteFilePath(item.link.uri) !== null ? "" : item.link.session?.activity ?? item.link.uri;
+  if (item.link) return remoteFilePath(item.link.uri) !== null ? "" : item.link.details?.stateLabel ?? item.link.uri;
   if (isDirectoryItem(item)) {
     const directory = state.directoriesByPath[item.path];
     if (!directory) return null;

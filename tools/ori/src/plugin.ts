@@ -29,6 +29,8 @@ export const LinkDetailsSchema = z.object({
   badges: z.array(z.object({ label: z.string().min(1), tone: LinkToneSchema.default("neutral") })).optional(),
   /** Where opening the link goes; the link's own URI when absent. */
   open: z.string().optional(),
+  /** The argv that opens it in a terminal; a terminal client runs it on open. */
+  terminal: z.array(z.string()).optional(),
   actions: z.array(z.object({ label: z.string().min(1), url: z.string().min(1) })).optional(),
   /** Something new since you last looked, such as an agent's reply; `label` says what, for the tooltip. `markRead` clears it. */
   unread: z.object({ at: z.number(), label: z.string() }).optional(),

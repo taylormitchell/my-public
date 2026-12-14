@@ -1945,6 +1945,7 @@ export type OriDecisionsCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2004,6 +2005,7 @@ export type OriDecisionsCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2064,6 +2066,7 @@ export type OriDecisionsCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2124,6 +2127,7 @@ export type OriDecisionsCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2155,6 +2159,7 @@ export type OriDecisionsCreateResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -2322,6 +2327,7 @@ export type OriDecisionsUpdateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2381,6 +2387,7 @@ export type OriDecisionsUpdateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2441,6 +2448,7 @@ export type OriDecisionsUpdateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2501,6 +2509,7 @@ export type OriDecisionsUpdateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2532,6 +2541,7 @@ export type OriDecisionsUpdateResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -2661,6 +2671,7 @@ export type OriDecisionsWithdrawResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2720,6 +2731,7 @@ export type OriDecisionsWithdrawResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2780,6 +2792,7 @@ export type OriDecisionsWithdrawResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2840,6 +2853,7 @@ export type OriDecisionsWithdrawResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -2871,6 +2885,7 @@ export type OriDecisionsWithdrawResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -2992,6 +3007,7 @@ export type OriDecisionsGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -3051,6 +3067,7 @@ export type OriDecisionsGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -3111,6 +3128,7 @@ export type OriDecisionsGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -3171,6 +3189,7 @@ export type OriDecisionsGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -3202,6 +3221,7 @@ export type OriDecisionsGetResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -3551,6 +3571,7 @@ export type OriOpencodeMessageAgentResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -3610,6 +3631,7 @@ export type OriOpencodeMessageAgentResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -3670,6 +3692,7 @@ export type OriOpencodeMessageAgentResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -3730,6 +3753,7 @@ export type OriOpencodeMessageAgentResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -3761,6 +3785,7 @@ export type OriOpencodeMessageAgentResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4016,6 +4041,7 @@ export type OriListingUpdateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4075,6 +4101,7 @@ export type OriListingUpdateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4135,6 +4162,7 @@ export type OriListingUpdateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4195,6 +4223,7 @@ export type OriListingUpdateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4226,6 +4255,7 @@ export type OriListingUpdateResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -4368,6 +4398,7 @@ export type OriFieldOrderSetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4427,6 +4458,7 @@ export type OriFieldOrderSetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4487,6 +4519,7 @@ export type OriFieldOrderSetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4547,6 +4580,7 @@ export type OriFieldOrderSetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4578,6 +4612,7 @@ export type OriFieldOrderSetResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -4734,6 +4769,7 @@ export type OriQueryRemoveResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4793,6 +4829,7 @@ export type OriQueryRemoveResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4853,6 +4890,7 @@ export type OriQueryRemoveResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4913,6 +4951,7 @@ export type OriQueryRemoveResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -4944,6 +4983,7 @@ export type OriQueryRemoveResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -5100,6 +5140,7 @@ export type OriQueryClearOrderResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -5159,6 +5200,7 @@ export type OriQueryClearOrderResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -5219,6 +5261,7 @@ export type OriQueryClearOrderResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -5279,6 +5322,7 @@ export type OriQueryClearOrderResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -5310,6 +5354,7 @@ export type OriQueryClearOrderResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -5435,6 +5480,7 @@ export type OriQueryEvaluateResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -5494,6 +5540,7 @@ export type OriQueryEvaluateResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -5554,6 +5601,7 @@ export type OriQueryEvaluateResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -5614,6 +5662,7 @@ export type OriQueryEvaluateResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -5645,6 +5694,7 @@ export type OriQueryEvaluateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -5999,6 +6049,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6058,6 +6109,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6118,6 +6170,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6178,6 +6231,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6209,6 +6263,7 @@ export type OriQueryGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -6317,6 +6372,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6376,6 +6432,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6436,6 +6493,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6496,6 +6554,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6527,6 +6586,7 @@ export type OriQueryGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -6634,6 +6694,7 @@ export type OriQueryGetResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -6693,6 +6754,7 @@ export type OriQueryGetResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -6753,6 +6815,7 @@ export type OriQueryGetResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -6813,6 +6876,7 @@ export type OriQueryGetResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -6844,6 +6908,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -6955,6 +7020,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7014,6 +7080,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7074,6 +7141,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7134,6 +7202,7 @@ export type OriQueryGetResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7165,6 +7234,7 @@ export type OriQueryGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -7330,6 +7400,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7389,6 +7460,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7449,6 +7521,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7509,6 +7582,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7540,6 +7614,7 @@ export type OriListResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -7644,6 +7719,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7703,6 +7779,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7763,6 +7840,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7823,6 +7901,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -7854,6 +7933,7 @@ export type OriListResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -7961,6 +8041,7 @@ export type OriListResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -8020,6 +8101,7 @@ export type OriListResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -8080,6 +8162,7 @@ export type OriListResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -8140,6 +8223,7 @@ export type OriListResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -8171,6 +8255,7 @@ export type OriListResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -8549,6 +8634,7 @@ export type OriFileCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -8608,6 +8694,7 @@ export type OriFileCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -8668,6 +8755,7 @@ export type OriFileCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -8728,6 +8816,7 @@ export type OriFileCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -8759,6 +8848,7 @@ export type OriFileCreateResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -8932,6 +9022,7 @@ export type OriLinkClipResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -8991,6 +9082,7 @@ export type OriLinkClipResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -9051,6 +9143,7 @@ export type OriLinkClipResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -9111,6 +9204,7 @@ export type OriLinkClipResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -9142,6 +9236,7 @@ export type OriLinkClipResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -9402,6 +9497,7 @@ export type OriFileReplaceBlankResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -9461,6 +9557,7 @@ export type OriFileReplaceBlankResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -9521,6 +9618,7 @@ export type OriFileReplaceBlankResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -9581,6 +9679,7 @@ export type OriFileReplaceBlankResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -9612,6 +9711,7 @@ export type OriFileReplaceBlankResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -10085,6 +10185,7 @@ export type OriFileCreateManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -10144,6 +10245,7 @@ export type OriFileCreateManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -10204,6 +10306,7 @@ export type OriFileCreateManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -10264,6 +10367,7 @@ export type OriFileCreateManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -10295,6 +10399,7 @@ export type OriFileCreateManyResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -10442,6 +10547,7 @@ export type OriDirectoryCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -10501,6 +10607,7 @@ export type OriDirectoryCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -10561,6 +10668,7 @@ export type OriDirectoryCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -10621,6 +10729,7 @@ export type OriDirectoryCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -10652,6 +10761,7 @@ export type OriDirectoryCreateResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -10799,6 +10909,7 @@ export type OriSymlinkCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -10858,6 +10969,7 @@ export type OriSymlinkCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -10918,6 +11030,7 @@ export type OriSymlinkCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -10978,6 +11091,7 @@ export type OriSymlinkCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -11009,6 +11123,7 @@ export type OriSymlinkCreateResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -11158,6 +11273,7 @@ export type OriQueryCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -11217,6 +11333,7 @@ export type OriQueryCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -11277,6 +11394,7 @@ export type OriQueryCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -11337,6 +11455,7 @@ export type OriQueryCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -11368,6 +11487,7 @@ export type OriQueryCreateResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -11530,6 +11650,7 @@ export type OriMoveResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -11589,6 +11710,7 @@ export type OriMoveResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -11649,6 +11771,7 @@ export type OriMoveResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -11709,6 +11832,7 @@ export type OriMoveResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -11740,6 +11864,7 @@ export type OriMoveResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -11901,6 +12026,7 @@ export type OriCopyResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -11960,6 +12086,7 @@ export type OriCopyResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -12020,6 +12147,7 @@ export type OriCopyResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -12080,6 +12208,7 @@ export type OriCopyResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -12111,6 +12240,7 @@ export type OriCopyResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -12286,6 +12416,7 @@ export type OriPasteResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -12345,6 +12476,7 @@ export type OriPasteResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -12405,6 +12537,7 @@ export type OriPasteResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -12465,6 +12598,7 @@ export type OriPasteResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -12496,6 +12630,7 @@ export type OriPasteResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -12625,6 +12760,7 @@ export type OriMoveManyResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -12684,6 +12820,7 @@ export type OriMoveManyResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -12744,6 +12881,7 @@ export type OriMoveManyResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -12804,6 +12942,7 @@ export type OriMoveManyResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -12835,6 +12974,7 @@ export type OriMoveManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -13000,6 +13140,7 @@ export type OriMoveAndLeaveLinksResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -13059,6 +13200,7 @@ export type OriMoveAndLeaveLinksResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -13119,6 +13261,7 @@ export type OriMoveAndLeaveLinksResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -13179,6 +13322,7 @@ export type OriMoveAndLeaveLinksResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -13210,6 +13354,7 @@ export type OriMoveAndLeaveLinksResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -13388,6 +13533,7 @@ export type OriMoveAndLinkResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -13447,6 +13593,7 @@ export type OriMoveAndLinkResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -13507,6 +13654,7 @@ export type OriMoveAndLinkResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -13567,6 +13715,7 @@ export type OriMoveAndLinkResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -13598,6 +13747,7 @@ export type OriMoveAndLinkResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -13703,6 +13853,7 @@ export type OriMoveAndLinkResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -13762,6 +13913,7 @@ export type OriMoveAndLinkResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -13822,6 +13974,7 @@ export type OriMoveAndLinkResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -13882,6 +14035,7 @@ export type OriMoveAndLinkResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -13913,6 +14067,7 @@ export type OriMoveAndLinkResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -14158,6 +14313,7 @@ export type OriReorderResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -14217,6 +14373,7 @@ export type OriReorderResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -14277,6 +14434,7 @@ export type OriReorderResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -14337,6 +14495,7 @@ export type OriReorderResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -14368,6 +14527,7 @@ export type OriReorderResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -14496,6 +14656,7 @@ export type OriReorderManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -14555,6 +14716,7 @@ export type OriReorderManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -14615,6 +14777,7 @@ export type OriReorderManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -14675,6 +14838,7 @@ export type OriReorderManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -14706,6 +14870,7 @@ export type OriReorderManyResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -14867,6 +15032,7 @@ export type OriRenameResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -14926,6 +15092,7 @@ export type OriRenameResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -14986,6 +15153,7 @@ export type OriRenameResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -15046,6 +15214,7 @@ export type OriRenameResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -15077,6 +15246,7 @@ export type OriRenameResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -15280,6 +15450,7 @@ export type OriTodoCompleteResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -15339,6 +15510,7 @@ export type OriTodoCompleteResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -15399,6 +15571,7 @@ export type OriTodoCompleteResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -15459,6 +15632,7 @@ export type OriTodoCompleteResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -15490,6 +15664,7 @@ export type OriTodoCompleteResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -15618,6 +15793,7 @@ export type OriTodoCompleteManyResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -15677,6 +15853,7 @@ export type OriTodoCompleteManyResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -15737,6 +15914,7 @@ export type OriTodoCompleteManyResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -15797,6 +15975,7 @@ export type OriTodoCompleteManyResponses = {
                             tone?: 'neutral' | 'good' | 'warn' | 'bad';
                         }>;
                         open?: string;
+                        terminal?: Array<string>;
                         actions?: Array<{
                             label: string;
                             url: string;
@@ -15828,6 +16007,7 @@ export type OriTodoCompleteManyResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -16365,6 +16545,7 @@ export type OriGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -16424,6 +16605,7 @@ export type OriGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -16484,6 +16666,7 @@ export type OriGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -16544,6 +16727,7 @@ export type OriGetResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -16575,6 +16759,7 @@ export type OriGetResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -16697,6 +16882,7 @@ export type OriLiveResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -16756,6 +16942,7 @@ export type OriLiveResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -16816,6 +17003,7 @@ export type OriLiveResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -16876,6 +17064,7 @@ export type OriLiveResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -16907,6 +17096,7 @@ export type OriLiveResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -17101,6 +17291,7 @@ export type OriFsReadResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -17160,6 +17351,7 @@ export type OriFsReadResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -17220,6 +17412,7 @@ export type OriFsReadResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -17280,6 +17473,7 @@ export type OriFsReadResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -17311,6 +17505,7 @@ export type OriFsReadResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -17460,6 +17655,7 @@ export type OriFsWriteResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -17519,6 +17715,7 @@ export type OriFsWriteResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -17579,6 +17776,7 @@ export type OriFsWriteResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -17639,6 +17837,7 @@ export type OriFsWriteResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -17670,6 +17869,7 @@ export type OriFsWriteResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -17827,6 +18027,7 @@ export type OriFsAddResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -17886,6 +18087,7 @@ export type OriFsAddResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -17946,6 +18148,7 @@ export type OriFsAddResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -18006,6 +18209,7 @@ export type OriFsAddResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -18037,6 +18241,7 @@ export type OriFsAddResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -18315,6 +18520,7 @@ export type OriDatabaseCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -18374,6 +18580,7 @@ export type OriDatabaseCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -18434,6 +18641,7 @@ export type OriDatabaseCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -18494,6 +18702,7 @@ export type OriDatabaseCreateResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
@@ -18525,6 +18734,7 @@ export type OriDatabaseCreateResponses = {
                 tone?: 'neutral' | 'good' | 'warn' | 'bad';
             }>;
             open?: string;
+            terminal?: Array<string>;
             actions?: Array<{
                 label: string;
                 url: string;
@@ -18648,6 +18858,7 @@ export type OriSearchResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -18707,6 +18918,7 @@ export type OriSearchResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -18767,6 +18979,7 @@ export type OriSearchResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -18827,6 +19040,7 @@ export type OriSearchResponses = {
                         tone?: 'neutral' | 'good' | 'warn' | 'bad';
                     }>;
                     open?: string;
+                    terminal?: Array<string>;
                     actions?: Array<{
                         label: string;
                         url: string;
@@ -18858,6 +19072,7 @@ export type OriSearchResponses = {
                     tone?: 'neutral' | 'good' | 'warn' | 'bad';
                 }>;
                 open?: string;
+                terminal?: Array<string>;
                 actions?: Array<{
                     label: string;
                     url: string;
