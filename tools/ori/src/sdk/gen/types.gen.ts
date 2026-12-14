@@ -805,6 +805,47 @@ export type OriOpencodeSessionsViewResponses = {
 
 export type OriOpencodeSessionsViewResponse = OriOpencodeSessionsViewResponses[keyof OriOpencodeSessionsViewResponses];
 
+export type OriLinkMarkReadData = {
+    body: {
+        uri: string;
+        at: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/link/mark-read';
+};
+
+export type OriLinkMarkReadErrors = {
+    /**
+     * No provider can mark this link read
+     */
+    400: {
+        error: string;
+        receipt?: {
+            id: string;
+            label: string;
+            direction: 'undo' | 'redo';
+        } | null;
+        uncapturedEffects?: Array<{
+            effect: string;
+            error: string;
+        }>;
+    };
+};
+
+export type OriLinkMarkReadError = OriLinkMarkReadErrors[keyof OriLinkMarkReadErrors];
+
+export type OriLinkMarkReadResponses = {
+    /**
+     * Recorded
+     */
+    200: {
+        ok: true;
+    };
+};
+
+export type OriLinkMarkReadResponse = OriLinkMarkReadResponses[keyof OriLinkMarkReadResponses];
+
 export type OriOpencodeAgentsData = {
     body: {
         serverId: string;
@@ -1639,6 +1680,34 @@ export type OriDecisionsCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -1669,6 +1738,34 @@ export type OriDecisionsCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -1700,6 +1797,34 @@ export type OriDecisionsCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -1731,11 +1856,39 @@ export type OriDecisionsCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -1747,6 +1900,15 @@ export type OriDecisionsCreateResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -1890,6 +2052,34 @@ export type OriDecisionsUpdateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -1920,6 +2110,34 @@ export type OriDecisionsUpdateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -1951,6 +2169,34 @@ export type OriDecisionsUpdateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -1982,11 +2228,39 @@ export type OriDecisionsUpdateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -1998,6 +2272,15 @@ export type OriDecisionsUpdateResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -2103,6 +2386,34 @@ export type OriDecisionsWithdrawResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -2133,6 +2444,34 @@ export type OriDecisionsWithdrawResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -2164,6 +2503,34 @@ export type OriDecisionsWithdrawResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -2195,11 +2562,39 @@ export type OriDecisionsWithdrawResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -2211,6 +2606,15 @@ export type OriDecisionsWithdrawResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -2308,6 +2712,34 @@ export type OriDecisionsGetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -2338,6 +2770,34 @@ export type OriDecisionsGetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -2369,6 +2829,34 @@ export type OriDecisionsGetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -2400,11 +2888,39 @@ export type OriDecisionsGetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -2416,6 +2932,15 @@ export type OriDecisionsGetResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -2741,6 +3266,34 @@ export type OriOpencodeMessageAgentResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -2771,6 +3324,34 @@ export type OriOpencodeMessageAgentResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -2802,6 +3383,34 @@ export type OriOpencodeMessageAgentResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -2833,11 +3442,39 @@ export type OriOpencodeMessageAgentResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -2849,6 +3486,15 @@ export type OriOpencodeMessageAgentResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -3080,6 +3726,34 @@ export type OriListingUpdateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -3110,6 +3784,34 @@ export type OriListingUpdateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -3141,6 +3843,34 @@ export type OriListingUpdateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -3172,11 +3902,39 @@ export type OriListingUpdateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -3188,6 +3946,15 @@ export type OriListingUpdateResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -3306,6 +4073,34 @@ export type OriFieldOrderSetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -3336,6 +4131,34 @@ export type OriFieldOrderSetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -3367,6 +4190,34 @@ export type OriFieldOrderSetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -3398,11 +4249,39 @@ export type OriFieldOrderSetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -3414,6 +4293,15 @@ export type OriFieldOrderSetResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -3546,6 +4434,34 @@ export type OriQueryRemoveResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -3576,6 +4492,34 @@ export type OriQueryRemoveResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -3607,6 +4551,34 @@ export type OriQueryRemoveResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -3638,11 +4610,39 @@ export type OriQueryRemoveResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -3654,6 +4654,15 @@ export type OriQueryRemoveResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -3786,6 +4795,34 @@ export type OriQueryClearOrderResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -3816,6 +4853,34 @@ export type OriQueryClearOrderResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -3847,6 +4912,34 @@ export type OriQueryClearOrderResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -3878,11 +4971,39 @@ export type OriQueryClearOrderResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -3894,6 +5015,15 @@ export type OriQueryClearOrderResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -3995,6 +5125,34 @@ export type OriQueryEvaluateResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -4025,6 +5183,34 @@ export type OriQueryEvaluateResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -4056,6 +5242,34 @@ export type OriQueryEvaluateResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -4087,11 +5301,39 @@ export type OriQueryEvaluateResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -4103,6 +5345,15 @@ export type OriQueryEvaluateResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -4433,6 +5684,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -4463,6 +5742,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -4494,6 +5801,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -4525,11 +5860,39 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -4541,6 +5904,15 @@ export type OriQueryGetResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -4625,6 +5997,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -4655,6 +6055,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -4686,6 +6114,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -4717,11 +6173,39 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -4733,6 +6217,15 @@ export type OriQueryGetResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -4816,6 +6309,34 @@ export type OriQueryGetResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                 } | null;
                 assignee: {
                     uri: string;
@@ -4846,6 +6367,34 @@ export type OriQueryGetResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -4877,6 +6426,34 @@ export type OriQueryGetResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -4908,11 +6485,39 @@ export type OriQueryGetResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 }>;
                 linkDetails?: {
                     title: string | null;
-                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
                     subtitle?: string;
                     badges?: Array<{
@@ -4924,6 +6529,15 @@ export type OriQueryGetResponses = {
                         label: string;
                         url: string;
                     }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
                     provider: string;
                     uri: string;
                     updatedAt: string | null;
@@ -5011,6 +6625,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -5041,6 +6683,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -5072,6 +6742,34 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -5103,11 +6801,39 @@ export type OriQueryGetResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -5119,6 +6845,15 @@ export type OriQueryGetResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -5260,6 +6995,34 @@ export type OriListResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -5290,6 +7053,34 @@ export type OriListResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -5321,6 +7112,34 @@ export type OriListResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -5352,11 +7171,39 @@ export type OriListResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -5368,6 +7215,15 @@ export type OriListResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -5448,6 +7304,34 @@ export type OriListResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -5478,6 +7362,34 @@ export type OriListResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -5509,6 +7421,34 @@ export type OriListResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -5540,11 +7480,39 @@ export type OriListResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -5556,6 +7524,15 @@ export type OriListResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -5639,6 +7616,34 @@ export type OriListResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                 } | null;
                 assignee: {
                     uri: string;
@@ -5669,6 +7674,34 @@ export type OriListResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -5700,6 +7733,34 @@ export type OriListResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -5731,11 +7792,39 @@ export type OriListResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 }>;
                 linkDetails?: {
                     title: string | null;
-                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
                     subtitle?: string;
                     badges?: Array<{
@@ -5747,6 +7836,15 @@ export type OriListResponses = {
                         label: string;
                         url: string;
                     }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
                     provider: string;
                     uri: string;
                     updatedAt: string | null;
@@ -6101,6 +8199,34 @@ export type OriFileCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -6131,6 +8257,34 @@ export type OriFileCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -6162,6 +8316,34 @@ export type OriFileCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -6193,11 +8375,39 @@ export type OriFileCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -6209,6 +8419,15 @@ export type OriFileCreateResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -6358,6 +8577,34 @@ export type OriLinkClipResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -6388,6 +8635,34 @@ export type OriLinkClipResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -6419,6 +8694,34 @@ export type OriLinkClipResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -6450,11 +8753,39 @@ export type OriLinkClipResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -6466,6 +8797,15 @@ export type OriLinkClipResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -6702,6 +9042,34 @@ export type OriFileReplaceBlankResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -6732,6 +9100,34 @@ export type OriFileReplaceBlankResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -6763,6 +9159,34 @@ export type OriFileReplaceBlankResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -6794,11 +9218,39 @@ export type OriFileReplaceBlankResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -6810,6 +9262,15 @@ export type OriFileReplaceBlankResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -7259,6 +9720,34 @@ export type OriFileCreateManyResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -7289,6 +9778,34 @@ export type OriFileCreateManyResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -7320,6 +9837,34 @@ export type OriFileCreateManyResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -7351,11 +9896,39 @@ export type OriFileCreateManyResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -7367,6 +9940,15 @@ export type OriFileCreateManyResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -7490,6 +10072,34 @@ export type OriDirectoryCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -7520,6 +10130,34 @@ export type OriDirectoryCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -7551,6 +10189,34 @@ export type OriDirectoryCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -7582,11 +10248,39 @@ export type OriDirectoryCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -7598,6 +10292,15 @@ export type OriDirectoryCreateResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -7721,6 +10424,34 @@ export type OriSymlinkCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -7751,6 +10482,34 @@ export type OriSymlinkCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -7782,6 +10541,34 @@ export type OriSymlinkCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -7813,11 +10600,39 @@ export type OriSymlinkCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -7829,6 +10644,15 @@ export type OriSymlinkCreateResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -7954,6 +10778,34 @@ export type OriQueryCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -7984,6 +10836,34 @@ export type OriQueryCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -8015,6 +10895,34 @@ export type OriQueryCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -8046,11 +10954,39 @@ export type OriQueryCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -8062,6 +10998,15 @@ export type OriQueryCreateResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -8200,6 +11145,34 @@ export type OriMoveResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -8230,6 +11203,34 @@ export type OriMoveResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -8261,6 +11262,34 @@ export type OriMoveResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -8292,11 +11321,39 @@ export type OriMoveResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -8308,6 +11365,15 @@ export type OriMoveResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -8445,6 +11511,34 @@ export type OriCopyResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -8475,6 +11569,34 @@ export type OriCopyResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -8506,6 +11628,34 @@ export type OriCopyResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -8537,11 +11687,39 @@ export type OriCopyResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -8553,6 +11731,15 @@ export type OriCopyResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -8704,6 +11891,34 @@ export type OriPasteResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -8734,6 +11949,34 @@ export type OriPasteResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -8765,6 +12008,34 @@ export type OriPasteResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -8796,11 +12067,39 @@ export type OriPasteResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -8812,6 +12111,15 @@ export type OriPasteResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -8917,6 +12225,34 @@ export type OriMoveManyResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                 } | null;
                 assignee: {
                     uri: string;
@@ -8947,6 +12283,34 @@ export type OriMoveManyResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -8978,6 +12342,34 @@ export type OriMoveManyResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -9009,11 +12401,39 @@ export type OriMoveManyResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 }>;
                 linkDetails?: {
                     title: string | null;
-                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
                     subtitle?: string;
                     badges?: Array<{
@@ -9025,6 +12445,15 @@ export type OriMoveManyResponses = {
                         label: string;
                         url: string;
                     }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
                     provider: string;
                     uri: string;
                     updatedAt: string | null;
@@ -9166,6 +12595,34 @@ export type OriMoveAndLeaveLinksResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                 } | null;
                 assignee: {
                     uri: string;
@@ -9196,6 +12653,34 @@ export type OriMoveAndLeaveLinksResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -9227,6 +12712,34 @@ export type OriMoveAndLeaveLinksResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -9258,11 +12771,39 @@ export type OriMoveAndLeaveLinksResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 }>;
                 linkDetails?: {
                     title: string | null;
-                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
                     subtitle?: string;
                     badges?: Array<{
@@ -9274,6 +12815,15 @@ export type OriMoveAndLeaveLinksResponses = {
                         label: string;
                         url: string;
                     }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
                     provider: string;
                     uri: string;
                     updatedAt: string | null;
@@ -9428,6 +12978,34 @@ export type OriMoveAndLinkResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                 } | null;
                 assignee: {
                     uri: string;
@@ -9458,6 +13036,34 @@ export type OriMoveAndLinkResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -9489,6 +13095,34 @@ export type OriMoveAndLinkResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -9520,11 +13154,39 @@ export type OriMoveAndLinkResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 }>;
                 linkDetails?: {
                     title: string | null;
-                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
                     subtitle?: string;
                     badges?: Array<{
@@ -9536,6 +13198,15 @@ export type OriMoveAndLinkResponses = {
                         label: string;
                         url: string;
                     }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
                     provider: string;
                     uri: string;
                     updatedAt: string | null;
@@ -9617,6 +13288,34 @@ export type OriMoveAndLinkResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -9647,6 +13346,34 @@ export type OriMoveAndLinkResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -9678,6 +13405,34 @@ export type OriMoveAndLinkResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -9709,11 +13464,39 @@ export type OriMoveAndLinkResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -9725,6 +13508,15 @@ export type OriMoveAndLinkResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -9946,6 +13738,34 @@ export type OriReorderResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -9976,6 +13796,34 @@ export type OriReorderResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -10007,6 +13855,34 @@ export type OriReorderResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -10038,11 +13914,39 @@ export type OriReorderResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -10054,6 +13958,15 @@ export type OriReorderResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -10158,6 +14071,34 @@ export type OriReorderManyResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -10188,6 +14129,34 @@ export type OriReorderManyResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -10219,6 +14188,34 @@ export type OriReorderManyResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -10250,11 +14247,39 @@ export type OriReorderManyResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -10266,6 +14291,15 @@ export type OriReorderManyResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -10403,6 +14437,34 @@ export type OriRenameResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -10433,6 +14495,34 @@ export type OriRenameResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -10464,6 +14554,34 @@ export type OriRenameResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -10495,11 +14613,39 @@ export type OriRenameResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -10511,6 +14657,15 @@ export type OriRenameResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -10690,6 +14845,34 @@ export type OriTodoCompleteResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -10720,6 +14903,34 @@ export type OriTodoCompleteResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -10751,6 +14962,34 @@ export type OriTodoCompleteResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -10782,11 +15021,39 @@ export type OriTodoCompleteResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -10798,6 +15065,15 @@ export type OriTodoCompleteResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -10902,6 +15178,34 @@ export type OriTodoCompleteManyResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                 } | null;
                 assignee: {
                     uri: string;
@@ -10932,6 +15236,34 @@ export type OriTodoCompleteManyResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 reviewLink?: {
@@ -10963,6 +15295,34 @@ export type OriTodoCompleteManyResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 } | null;
                 sessionLinks?: Array<{
@@ -10994,11 +15354,39 @@ export type OriTodoCompleteManyResponses = {
                         key: string;
                         value: string;
                     }>;
+                    details?: {
+                        title: string | null;
+                        state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                        stateLabel?: string;
+                        subtitle?: string;
+                        badges?: Array<{
+                            label: string;
+                            tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                        }>;
+                        open?: string;
+                        actions?: Array<{
+                            label: string;
+                            url: string;
+                        }>;
+                        unread?: {
+                            at: number;
+                            label: string;
+                        };
+                        source?: string;
+                        unavailable?: 'unreachable' | 'missing';
+                        data?: {
+                            [key: string]: string;
+                        };
+                        provider: string;
+                        uri: string;
+                        updatedAt: string | null;
+                        error: string | null;
+                    };
                     title: string | null;
                 }>;
                 linkDetails?: {
                     title: string | null;
-                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
                     subtitle?: string;
                     badges?: Array<{
@@ -11010,6 +15398,15 @@ export type OriTodoCompleteManyResponses = {
                         label: string;
                         url: string;
                     }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
                     provider: string;
                     uri: string;
                     updatedAt: string | null;
@@ -11523,6 +15920,34 @@ export type OriGetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -11553,6 +15978,34 @@ export type OriGetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -11584,6 +16037,34 @@ export type OriGetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -11615,11 +16096,39 @@ export type OriGetResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -11631,6 +16140,15 @@ export type OriGetResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -11729,6 +16247,34 @@ export type OriLiveResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -11759,6 +16305,34 @@ export type OriLiveResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -11790,6 +16364,34 @@ export type OriLiveResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -11821,11 +16423,39 @@ export type OriLiveResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -11837,6 +16467,15 @@ export type OriLiveResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -12007,6 +16646,34 @@ export type OriFsReadResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -12037,6 +16704,34 @@ export type OriFsReadResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -12068,6 +16763,34 @@ export type OriFsReadResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -12099,11 +16822,39 @@ export type OriFsReadResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -12115,6 +16866,15 @@ export type OriFsReadResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;
@@ -12240,6 +17000,34 @@ export type OriFsWriteResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -12270,6 +17058,34 @@ export type OriFsWriteResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -12301,6 +17117,34 @@ export type OriFsWriteResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -12332,11 +17176,39 @@ export type OriFsWriteResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -12348,6 +17220,15 @@ export type OriFsWriteResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -12481,6 +17362,34 @@ export type OriFsAddResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -12511,6 +17420,34 @@ export type OriFsAddResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -12542,6 +17479,34 @@ export type OriFsAddResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -12573,11 +17538,39 @@ export type OriFsAddResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -12589,6 +17582,15 @@ export type OriFsAddResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -12843,6 +17845,34 @@ export type OriDatabaseCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
         } | null;
         assignee: {
             uri: string;
@@ -12873,6 +17903,34 @@ export type OriDatabaseCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         reviewLink?: {
@@ -12904,6 +17962,34 @@ export type OriDatabaseCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         } | null;
         sessionLinks?: Array<{
@@ -12935,11 +18021,39 @@ export type OriDatabaseCreateResponses = {
                 key: string;
                 value: string;
             }>;
+            details?: {
+                title: string | null;
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             title: string | null;
         }>;
         linkDetails?: {
             title: string | null;
-            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
             subtitle?: string;
             badges?: Array<{
@@ -12951,6 +18065,15 @@ export type OriDatabaseCreateResponses = {
                 label: string;
                 url: string;
             }>;
+            unread?: {
+                at: number;
+                label: string;
+            };
+            source?: string;
+            unavailable?: 'unreachable' | 'missing';
+            data?: {
+                [key: string]: string;
+            };
             provider: string;
             uri: string;
             updatedAt: string | null;
@@ -13050,6 +18173,34 @@ export type OriSearchResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
             } | null;
             assignee: {
                 uri: string;
@@ -13080,6 +18231,34 @@ export type OriSearchResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             reviewLink?: {
@@ -13111,6 +18290,34 @@ export type OriSearchResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             } | null;
             sessionLinks?: Array<{
@@ -13142,11 +18349,39 @@ export type OriSearchResponses = {
                     key: string;
                     value: string;
                 }>;
+                details?: {
+                    title: string | null;
+                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    unread?: {
+                        at: number;
+                        label: string;
+                    };
+                    source?: string;
+                    unavailable?: 'unreachable' | 'missing';
+                    data?: {
+                        [key: string]: string;
+                    };
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 title: string | null;
             }>;
             linkDetails?: {
                 title: string | null;
-                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
                 subtitle?: string;
                 badges?: Array<{
@@ -13158,6 +18393,15 @@ export type OriSearchResponses = {
                     label: string;
                     url: string;
                 }>;
+                unread?: {
+                    at: number;
+                    label: string;
+                };
+                source?: string;
+                unavailable?: 'unreachable' | 'missing';
+                data?: {
+                    [key: string]: string;
+                };
                 provider: string;
                 uri: string;
                 updatedAt: string | null;

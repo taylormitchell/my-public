@@ -237,6 +237,11 @@ export const ORI_OPERATIONS = [
     "summary": "Save a web page as a link entry from query parameters and return a page that closes itself, for bookmarklets on sites whose CSP blocks fetch"
   },
   {
+    "path": "link.markRead",
+    "operationId": "ori.link.markRead",
+    "summary": "Mark a link's unread update read"
+  },
+  {
     "path": "list",
     "operationId": "ori.list",
     "summary": "List a directory's children in order; for a saved query, also its results, marked isResult"

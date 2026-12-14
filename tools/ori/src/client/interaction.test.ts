@@ -31,10 +31,6 @@ test("a query's own entries and its results are one host, in or out of a section
   expect(sameSelectionHost(results, { kind: "section", path: "views/today", scope: "views/today/h" })).toBe(true);
   expect(sameSelectionHost(results, { kind: "query", path: "views/due" })).toBe(false);
   expect(sameSelectionHost(results, { kind: "trash", path: "views/today" })).toBe(false);
-  const store = createOriStore(createOriClient({ baseUrl: "http://unused.invalid/api" }));
-  store.getState().setRowSelection(own, ["own-1"], "own-1");
-  expect(store.getState().extendRowSelection(listed[2]!, listed)).toBe(true);
-  expect(store.getState().selectionRowKeys).toEqual(["own-1", "result", "own-2"]);
   expect(selectionIsRun(listed, ["own-1", "result", "own-2"], own)).toBe(true);
   expect(selectedRowsInOrder(listed, ["own-2", "result"], results).map((row) => row.key)).toEqual(["result", "own-2"]);
 });
@@ -44,15 +40,6 @@ test("selection content targets deduplicate while placement targets do not", () 
   const selected = selectedRowsInOrder(rows, ["link", "todo"], host);
   expect(selectionPaths(selected, "content")).toEqual(["todo/trip"]);
   expect(selectionPaths(selected, "placement")).toEqual(["todo/trip", "notes/trip-link"]);
-});
-
-test("deselecting a range anchor keeps it on a remaining selected row", () => {
-  const store = createOriStore(createOriClient({ baseUrl: "http://unused.invalid/api" }));
-  store.getState().setRowSelection(host, ["a", "todo"], "a");
-  store.getState().toggleSelectionRow(rows[0]!);
-  expect(store.getState().selectionPickAnchor).toBe("todo");
-  store.getState().extendRowSelection(rows[3]!, rows);
-  expect(store.getState().selectionRowKeys).toEqual(["todo", "link", "b"]);
 });
 
 test("a removed anchor is replaced by a surviving selected row", () => {

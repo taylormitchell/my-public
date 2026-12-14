@@ -419,9 +419,6 @@ export interface OriStoreState {
   revalidateTargets(targets: CapturedTarget[]): Promise<OriItem[] | null>;
   revalidateCapturedTargets(owner: string): Promise<OriItem[] | null>;
   remapClientPaths(oldPath: string, newPath: string): void;
-  toggleSelectionRow(row: SelectionRow): boolean;
-  extendRowSelection(row: SelectionRow, rows: SelectionRow[]): boolean;
-  extendRun(from: SelectionRow, to: SelectionRow, rows: SelectionRow[]): boolean;
   setRowSelection(host: SelectionHost, keys: string[], anchor?: string): void;
   /** Keeps what the selection machine answered (`selection.ts`): the anchor outlives an ended selection until the next press. */
   applySelection(host: SelectionHost | null, keys: string[], anchor: string | null): void;
@@ -1820,53 +1817,6 @@ export function createOriStore(
         } finally {
           applyingDisclosure = false;
         }
-      },
-      toggleSelectionRow: (row) => {
-        const state = get();
-        if (state.selectionHost && !sameSelectionHost(row.host, state.selectionHost)) {
-          set({ status: "Selection must stay in one host" });
-          return false;
-        }
-        const keys = state.selectionRowKeys.includes(row.key)
-          ? state.selectionRowKeys.filter((key) => key !== row.key)
-          : [...state.selectionRowKeys, row.key];
-        get().setRowSelection(row.host, keys, row.key);
-        return true;
-      },
-      extendRowSelection: (row, rows) => {
-        const state = get();
-        if (state.selectionHost && !sameSelectionHost(row.host, state.selectionHost)) {
-          set({ status: "Selection must stay in one host" });
-          return false;
-        }
-        const hostRows = rows.filter((candidate) => sameSelectionHost(candidate.host, row.host));
-        const start = hostRows.findIndex((candidate) => candidate.key === (state.selectionPickAnchor ?? state.selectedRowKey ?? row.key));
-        const end = hostRows.findIndex((candidate) => candidate.key === row.key);
-        if (start === -1 || end === -1) {
-          set({ status: "Selection anchor is no longer visible" });
-          return false;
-        }
-        const keys = [...new Set([...state.selectionRowKeys, ...hostRows.slice(Math.min(start, end), Math.max(start, end) + 1).map((candidate) => candidate.key)])];
-        get().setRowSelection(row.host, keys, state.selectionPickAnchor ?? hostRows[start]!.key);
-        return true;
-      },
-      extendRun: (from, to, rows) => {
-        const state = get();
-        if (!sameSelectionHost(from.host, to.host)) {
-          set({ status: "Selection must stay in one host" });
-          return false;
-        }
-        // The selection becomes the run from its anchor to `to`, so it shrinks when `to` moves back toward the anchor; from an unselected row it starts there.
-        const hostRows = rows.filter((candidate) => sameSelectionHost(candidate.host, from.host));
-        const selected = state.selectionHost !== null && sameSelectionHost(state.selectionHost, from.host) && state.selectionRowKeys.includes(from.key);
-        const anchorKey = selected ? state.selectionPickAnchor ?? state.selectionRowKeys[0]! : from.key;
-        const start = Math.max(0, hostRows.findIndex((candidate) => candidate.key === anchorKey));
-        const end = hostRows.findIndex((candidate) => candidate.key === to.key);
-        if (end === -1) return false;
-        const keys = hostRows.slice(Math.min(start, end), Math.max(start, end) + 1).map((candidate) => candidate.key);
-        get().setRowSelection(from.host, keys, hostRows[start]!.key);
-        set({ status: `${keys.length} selected` });
-        return true;
       },
       setRowSelection: (host, keys, anchor) => {
         const selected = [...new Set(keys)];

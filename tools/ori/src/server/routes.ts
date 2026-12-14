@@ -72,6 +72,7 @@ import {
   OriMoveItemsResultSchema,
   OriOpenCodeSessionSearchInputSchema,
   OriOpenCodeSessionViewInputSchema,
+  OriLinkMarkReadInputSchema,
   OriOpenCodeSessionSearchResultSchema,
   OriDirectoryDisplayInputSchema,
   OriDirectorySchema,
@@ -427,7 +428,7 @@ export function createOriRoutes({
     const blockerIds = new Set(items.flatMap((item) => blockerId(item) ?? []));
     const [opencode, authorTitles, blockers] = await Promise.all([
       hydrateSessionLinks(items, (links) => opencodeSessions.hydrateLinks(links, servers, live)).then((hydrated) => plugins.attach(hydrated, live)),
-      opencodeSessions.titles(items.flatMap((item) => [commentAuthor(item), item.latestComment?.author]), servers, live),
+      plugins.titles(items.flatMap((item) => [commentAuthor(item), item.latestComment?.author]), live),
       rust.todoReferences([...blockerIds]),
     ]);
     const blockersById = new Map(blockers.map((blocker) => [blocker.id, blocker]));
@@ -466,7 +467,7 @@ export function createOriRoutes({
   const hydrateItems = async (items: Array<import("./contracts").OriItem>, live = false) =>
     (await hydrate(items, live)).map((item) => OriItemSchema.parse(item));
   const hydrateComments = async <T extends { author: string | null }>(comments: T[]): Promise<T[]> => {
-    const titles = await opencodeSessions.titles(comments.map((comment) => comment.author), (await readSettings()).integrations.opencode.servers);
+    const titles = await plugins.titles(comments.map((comment) => comment.author));
     return comments.map((comment) => comment.author && titles.has(comment.author) ? { ...comment, authorTitle: titles.get(comment.author) } : comment);
   };
   const requireConfiguredServer = async (serverId: string) => {
@@ -886,6 +887,31 @@ export function createOriRoutes({
         const input = c.req.valid("json");
         await requireConfiguredServer(input.serverId);
         await opencodeSessions.view(input);
+        return c.json({ ok: true as const });
+      },
+    )
+    .post(
+      "/link/mark-read",
+      describeRoute({
+        tags: ["ori"],
+        operationId: "ori.link.markRead",
+        summary: "Mark a link's unread update read",
+        description: "Tells the link's provider that the owner has seen the update `unread.at` names, so the link stops showing as unread, in Ori and wherever the provider shows it. Nothing in the workspace changes.",
+        responses: {
+          200: {
+            description: "Recorded",
+            content: jsonContent(z.object({ ok: z.literal(true) })),
+          },
+          400: {
+            description: "No provider can mark this link read",
+            content: jsonContent(ErrorStringSchema),
+          },
+        },
+      }),
+      validator("json", OriLinkMarkReadInputSchema),
+      async (c) => {
+        const { uri, at } = c.req.valid("json");
+        await plugins.markRead(uri, at);
         return c.json({ ok: true as const });
       },
     )

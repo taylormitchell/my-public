@@ -1,6 +1,6 @@
 import { selectionRowFor, isCommentSectionRow, type Row } from "./rows";
 import { select } from "./view";
-import type { SelectionHost, SelectionRow } from "./interaction";
+import { sameSelectionHost, type SelectionHost, type SelectionRow } from "./interaction";
 import type { OriStore } from "./store";
 
 type Line = { id: string; depth: number; selectable: boolean; heading?: number; blank?: boolean; directory?: string };
@@ -30,9 +30,12 @@ function linesOf(rows: readonly Row[], section: Parameters<typeof selectionRowFo
       ...(text ? { directory: text.directoryPath } : {}),
     };
   });
+  let host: SelectionHost | null = null;
   for (const line of extra) {
+    if (!host || !sameSelectionHost(host, line.host)) lines.push({ id: `host:${line.key}`, depth: 0, selectable: false });
+    host = line.host;
     hosts.set(line.key, line.host);
-    lines.push({ id: line.key, depth: 0, selectable: true });
+    lines.push({ id: line.key, depth: 1, selectable: true });
   }
   return { lines, hosts };
 }

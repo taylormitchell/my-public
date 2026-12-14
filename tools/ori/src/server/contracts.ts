@@ -55,6 +55,18 @@ export const OriOpenCodeSessionStateSchema = z.enum([
   "unknown",
 ]);
 
+/** A link provider's live details for one of an item's links (docs/PLUGINS.md); the title is null until the provider first answers. */
+export const OriLinkDetailsSchema = LinkDetailsSchema.extend({
+  provider: z.string(),
+  uri: z.string(),
+  title: z.string().nullable(),
+  updatedAt: z.string().nullable(),
+  /** Why the last fetch failed; the details are then the last good ones. */
+  error: z.string().nullable(),
+});
+
+export type OriLinkDetails = z.infer<typeof OriLinkDetailsSchema>;
+
 export const OriLinkSchema = z
   .object({
     uri: z.string(),
@@ -87,20 +99,10 @@ export const OriLinkSchema = z
       .nullable(),
     /** A link file's `# key: value` comments, such as `title`, `description` and `selection`, in file order; a value of several lines joins them with `\n` (LNK-12). Absent when there are none. */
     metadata: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
+    /** What a link provider says about this link, when one recognises its URI. */
+    details: OriLinkDetailsSchema.optional(),
   })
   .nullable();
-
-/** A link provider's live details for one of an item's links (docs/PLUGINS.md); the title is null until the provider first answers. */
-export const OriLinkDetailsSchema = LinkDetailsSchema.extend({
-  provider: z.string(),
-  uri: z.string(),
-  title: z.string().nullable(),
-  updatedAt: z.string().nullable(),
-  /** Why the last fetch failed; the details are then the last good ones. */
-  error: z.string().nullable(),
-});
-
-export type OriLinkDetails = z.infer<typeof OriLinkDetailsSchema>;
 
 export const OriAssigneeSchema = OriLinkSchema.unwrap().extend({
   title: z.string().nullable(),
@@ -250,6 +252,12 @@ export const OriOpenCodeSessionViewInputSchema = z.object({
   sessionId: z.string().min(1),
   /** The idle time of the reply the owner has seen, from the session's `reply.at`. */
   idle: z.number(),
+});
+
+export const OriLinkMarkReadInputSchema = z.object({
+  uri: z.string().min(1),
+  /** The `unread.at` of the details the owner has seen. */
+  at: z.number(),
 });
 
 export const OriOpenCodeSessionSummarySchema = z.object({

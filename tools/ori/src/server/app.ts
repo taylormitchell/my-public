@@ -12,6 +12,7 @@ import { OriChangeTracker } from "./change-tracker";
 import { WorkspaceMigrations } from "./migrations";
 import { changeFeedCommand, configuredPlugins, isSoleWriterWorkspace } from "../sdk/workspace";
 import { OriPlugins, type PluginSpec } from "./plugins";
+import { openCodePlugin } from "../plugins/opencode";
 import { nativeLibraryPath } from "./rust/native-library";
 import { RustHost, type OriHistoryExecution } from "./rust/host";
 import { RustFiles } from "./rust/files";
@@ -72,7 +73,13 @@ export function createOriDependencies(
     publishChange: (clientId) => changes.publish(clientId),
   });
   const latestHistory = new Map<string, OriHistoryLatest>();
-  const plugins = new OriPlugins(options.root, async () => options.plugins ?? configuredPlugins(), options.backgroundLiveDetails);
+  const opencodeSessions = new OriOpenCodeSessionService(options.openCode, async () => (await readWorkspaceSettings(options.root)).integrations.opencode.connections, options.backgroundLiveDetails);
+  const plugins = new OriPlugins(
+    options.root,
+    async () => options.plugins ?? configuredPlugins(),
+    options.backgroundLiveDetails,
+    [openCodePlugin(opencodeSessions, async () => (await readWorkspaceSettings(options.root)).integrations.opencode.servers)],
+  );
   return {
     migrations: new WorkspaceMigrations(options.root),
     repository: new RustFiles(rust.engine),
@@ -106,7 +113,7 @@ export function createOriDependencies(
       error: null,
       uncapturedEffects: [],
     },
-    opencodeSessions: new OriOpenCodeSessionService(options.openCode, async () => (await readWorkspaceSettings(options.root)).integrations.opencode.connections, options.backgroundLiveDetails),
+    opencodeSessions,
     plugins,
     calendar: options.calendar ?? createGoogleCalendar(),
     runningClients: options.runningClients ?? remoteRunningClients(process.env.ORI_CLIENTS_URL ?? PRODUCTION_CLIENTS_URL),

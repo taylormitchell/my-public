@@ -31,6 +31,10 @@ test("T3 organize: range reorder, move, undo and redo, indent, outdent, edge pop
   await withOri(root, "inbox", "03-organize-move", async (session) => {
     await send(session, "J");
     await session.screen.waitForText("2 selected");
+    await send(session, "J");
+    await session.screen.waitForText("3 selected");
+    await send(session, "K");
+    await session.screen.waitForText("2 selected");
     await send(session, ALT_J);
     await session.screen.waitUntil(async () => (await directoryOrder(root, "inbox"))[0] === "three");
     expect(await directoryOrder(root, "inbox")).toEqual(["three", "one", "two", "item.txt"]);

@@ -49,8 +49,8 @@ class ServerAnswers {
   readonly activity = new Recent<string | null>();
 }
 
-type SessionDetails = { title: string | null; session: NonNullable<NonNullable<OriItem["link"]>["session"]> };
-type SessionAnswer = SessionDetails | "missing" | "unavailable";
+export type SessionDetails = { title: string | null; session: NonNullable<NonNullable<OriItem["link"]>["session"]> };
+export type SessionAnswer = SessionDetails | "missing" | "unavailable";
 
 export class OriOpenCodeSessionService {
   private readonly answers = new Map<string, ServerAnswers>();
@@ -234,13 +234,31 @@ export class OriOpenCodeSessionService {
     else asking.catch(() => undefined);
     return items.map((item) => {
       if (item.link?.target?.kind !== "opencode-session") return item;
-      const sessionId = item.link.target.sessionId;
-      const answers = enabledServers.map((serverId) => this.known.get(serverId)?.get(sessionId)?.answer);
-      const found = answers.find((answer) => typeof answer === "object");
-      if (found) return { ...item, title: found.title, link: { ...item.link, session: found.session } };
-      if (answers.includes(undefined)) return item;
-      return unavailableItem(item, answers.length > 0 && answers.every((answer) => answer === "missing") ? "missing" : "unavailable");
+      const answer = this.answerFor(item.link.target.sessionId, enabledServers);
+      if (answer === null) return item;
+      if (typeof answer === "string") return unavailableItem(item, answer);
+      return { ...item, title: answer.title, link: { ...item.link, session: answer.session } };
     });
+  }
+
+  /** The latest known answer for a session across the enabled servers; null while a server has yet to answer and none has the session. */
+  answerFor(sessionId: string, enabledServers: string[]): SessionAnswer | null {
+    const answers = enabledServers.map((serverId) => this.known.get(serverId)?.get(sessionId)?.answer);
+    const found = answers.find((answer) => typeof answer === "object");
+    if (found) return found;
+    if (answers.includes(undefined)) return null;
+    return answers.length > 0 && answers.every((answer) => answer === "missing") ? "missing" : "unavailable";
+  }
+
+  /** `answerFor` each session after asking the enabled servers for those they have no recent answer for, so a read that already asked costs nothing. */
+  async lookup(sessionIds: string[], enabledServers: string[]): Promise<Map<string, SessionAnswer | null>> {
+    await Promise.all(enabledServers.map((serverId) => this.sessionsOnServer(serverId, sessionIds, REUSE_MS)));
+    return new Map(sessionIds.map((id) => [id, this.answerFor(id, enabledServers)]));
+  }
+
+  /** The enabled server that last answered for the session. */
+  serverFor(sessionId: string, enabledServers: string[]): string | undefined {
+    return enabledServers.find((serverId) => typeof this.known.get(serverId)?.get(sessionId)?.answer === "object");
   }
 
   /** Records what a server answered for each session, unless a lookup that started later already answered. */

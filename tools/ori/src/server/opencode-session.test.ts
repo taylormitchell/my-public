@@ -291,18 +291,29 @@ describe("OriOpenCodeSessionService", () => {
       await writeFile(join(root, ".ori", "settings.json"), JSON.stringify({ integrations: { opencode: { servers: ["my-pc"], connections: { "my-pc": { url: serverUrl, directory: "/repo/a" } } } } }));
       const todo = await application.dependencies.mutations.create({ parentPath: "", title: "Fix login", type: "todo" });
       await application.dependencies.mutations.updateTodo(todo.path, { assignee: "opencode://session/ses_reply" });
-      const live = async () => ((await (await post("/live", { paths: [todo.path] })).json()) as { items: OriItem[] }).items[0]!.assignee!.session!;
+      const liveAssignee = async () => ((await (await post("/live", { paths: [todo.path] })).json()) as { items: OriItem[] }).items[0]!.assignee!;
+      const live = async () => (await liveAssignee()).session!;
       expect(await live()).toMatchObject({ state: "replied", reply: { at: 20, state: "idle", activity: "Idle" } });
+      expect((await liveAssignee()).details).toMatchObject({
+        provider: "opencode",
+        title: "Fix login",
+        state: "idle",
+        stateLabel: "Idle",
+        unread: { at: 20, label: "Replied" },
+        source: "opencode/my-pc",
+        data: { sessionId: "ses_reply", serverId: "my-pc", serverUrl, directory: "/repo/a" },
+      });
 
       expect((await post("/opencode/sessions/view", { serverId: "elsewhere", sessionId: "ses_reply", idle: 20 })).status).toBe(400);
       expect(views).toEqual([]);
-      const response = await post("/opencode/sessions/view", { serverId: "my-pc", sessionId: "ses_reply", idle: 20 });
+      const response = await post("/link/mark-read", { uri: "opencode://session/ses_reply", at: 20 });
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ ok: true });
       expect(views).toEqual([{ path: "/api/session/ses_reply/view", body: { idle: 20 } }]);
       const read = await live();
       expect(read).toMatchObject({ state: "idle", activity: "Idle" });
       expect(read.reply).toBeUndefined();
+      expect((await liveAssignee()).details?.unread).toBeUndefined();
     } finally {
       await application.dispose();
       await rm(root, { recursive: true, force: true });

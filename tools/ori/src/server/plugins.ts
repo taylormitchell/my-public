@@ -5,6 +5,8 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { LinkDetailsSchema, type Cleanup, type LinkProvider, type LinkRef, type Plugin, type PluginContext } from "../plugin";
 import type { OriItem, OriLinkDetails } from "./contracts";
+import { parseLinkFile } from "./link";
+import { OriRepositoryError } from "./repository-error";
 
 export interface PluginSpec {
   path: string;
@@ -28,10 +30,16 @@ const CachedSchema = z.record(z.object({
 }));
 type Cached = z.infer<typeof CachedSchema>[string];
 
+interface Matched {
+  provided: Provided;
+  ref: LinkRef;
+}
+
 interface Provided {
   plugin: string;
   provider: LinkProvider;
-  file: string;
+  /** Where the details are kept across restarts; none for a built-in provider, whose answers go stale too fast to show after one. */
+  file: string | null;
   known: Map<string, Cached>;
   ready: Promise<void>;
   inflight: Map<string, Promise<void>>;
@@ -51,39 +59,65 @@ export class OriPlugins {
     private readonly specs: () => Promise<PluginSpec[]>,
     /** Whether ordinary reads answer without waiting for providers; as `backgroundLiveDetails`. */
     private readonly background = false,
+    /** Plugins the host always has, loaded before the configured ones. */
+    private readonly builtins: Plugin[] = [],
   ) {}
 
-  /** Adds `linkDetails` to every item with a link a provider recognises, and a link file's title from them. */
+  /**
+   * Adds `details` to every link of every item that a provider recognises (the item's own link, its assignee, review link and session
+   * links), `linkDetails` to an item with a plain link file or a todo's `url` or `links` a provider recognises, and a link file's
+   * title from them.
+   */
   async attach(items: OriItem[], live = false): Promise<OriItem[]> {
-    await this.load();
-    if (this.providers.length === 0) return items;
-    await Promise.all(this.providers.map((provided) => provided.ready));
-    const matched = items.map((item) => this.match(item));
-    const now = Date.now();
-    const stale = new Map<Provided, LinkRef[]>();
-    for (const match of matched) {
-      if (!match) continue;
-      const known = match.provided.known.get(match.ref.key);
-      if (known && now - known.fetchedAt < (match.provided.provider.freshMs ?? FRESH_MS)) continue;
-      stale.set(match.provided, [...(stale.get(match.provided) ?? []), match.ref]);
-    }
-    const asking = Promise.all([...stale].map(([provided, refs]) => this.refresh(provided, refs)));
-    if (live || !this.background) await Promise.race([asking, new Promise((resolve) => setTimeout(resolve, WAIT_MS).unref?.())]);
-    return items.map((item, index) => {
-      const match = matched[index];
-      if (!match) return item;
-      const known = match.provided.known.get(match.ref.key);
-      const details = known?.details;
-      const linkDetails: OriLinkDetails = {
-        ...(details ?? { state: "unknown" as const }),
-        provider: match.provided.provider.id,
-        uri: match.ref.uri,
-        title: details?.title ?? null,
-        updatedAt: known?.updatedAt ? new Date(known.updatedAt).toISOString() : null,
-        error: known?.error ?? null,
+    const matched = await this.resolve(items.flatMap((item) => [...linksOf(item).map((link) => link.uri), ...itemCandidates(item)]), live);
+    if (matched.size === 0) return items;
+    const detailsOf = (uri: string | undefined): OriLinkDetails | undefined => {
+      const match = uri === undefined ? undefined : matched.get(uri);
+      return match && this.describe(match);
+    };
+    const withDetails = <T extends { uri: string; target: { kind: string } | null }>(link: T): T => {
+      const details = link.target?.kind === "ori-heading" ? undefined : detailsOf(link.uri);
+      return details ? { ...link, details } : link;
+    };
+    return items.map((item) => {
+      const link = item.link && withDetails(item.link);
+      const own = link?.details;
+      const itemUri = itemCandidates(item).find((uri) => matched.has(uri));
+      const linkDetails = detailsOf(itemUri);
+      const titled = item.type === "link" && own && !own.unavailable && own.title ? { title: own.title } : {};
+      return {
+        ...item,
+        ...titled,
+        link: link ?? item.link,
+        ...(item.assignee ? { assignee: withDetails(item.assignee) } : {}),
+        ...(item.reviewLink ? { reviewLink: withDetails(item.reviewLink) } : {}),
+        ...(item.sessionLinks ? { sessionLinks: item.sessionLinks.map(withDetails) } : {}),
+        ...(linkDetails ? { linkDetails } : {}),
       };
-      return { ...item, ...(item.type === "link" && details ? { title: details.title } : {}), linkDetails };
     });
+  }
+
+  /** The title a provider gives each of `uris` that it recognises and can reach, keyed by the URI as given. */
+  async titles(uris: Array<string | null | undefined>, live = false): Promise<Map<string, string>> {
+    const matched = await this.resolve(uris.flatMap((uri) => uri ? [uri] : []), live);
+    const titles = new Map<string, string>();
+    for (const [uri, match] of matched) {
+      const details = this.describe(match);
+      if (details.title && !details.unavailable) titles.set(uri, details.title);
+    }
+    return titles;
+  }
+
+  /** Tells the provider that recognises `uri` that the owner has seen the update at `at`, and asks it for fresh details. */
+  async markRead(uri: string, at: number): Promise<void> {
+    await this.load();
+    await Promise.all(this.providers.map((provided) => provided.ready));
+    const match = this.matchUri(uri);
+    if (!match?.provided.provider.markRead) throw new OriRepositoryError(`No link provider can mark this read: ${uri}`);
+    await match.provided.provider.markRead(match.ref, at);
+    const known = match.provided.known.get(match.ref.key);
+    if (known) known.fetchedAt = 0;
+    await this.refresh(match.provided, [match.ref]);
   }
 
   async dispose(): Promise<void> {
@@ -97,6 +131,14 @@ export class OriPlugins {
   }
 
   private async loadAll(): Promise<void> {
+    for (const plugin of this.builtins) {
+      try {
+        const cleanup = await plugin.setup(this.context(plugin.id, {}, true));
+        if (typeof cleanup === "function") this.cleanups.push(cleanup);
+      } catch (error) {
+        console.error(`ori: built-in plugin ${plugin.id} failed to load`, error);
+      }
+    }
     const specs = await this.specs().catch((error) => {
       console.error("ori: reading the plugin list failed", error);
       return [];
@@ -112,7 +154,7 @@ export class OriPlugins {
     }
   }
 
-  private context(id: string, options: Record<string, unknown>): PluginContext {
+  private context(id: string, options: Record<string, unknown>, builtin = false): PluginContext {
     const cacheDirectory = join(this.root, ".ori/cache/plugins", id);
     return {
       id,
@@ -128,11 +170,13 @@ export class OriPlugins {
       }),
       links: {
         provide: (provider) => {
-          const file = join(cacheDirectory, `links-${provider.id}.json`);
+          const file = builtin ? null : join(cacheDirectory, `links-${provider.id}.json`);
           const provided: Provided = { plugin: id, provider, file, known: new Map(), inflight: new Map(), ready: Promise.resolve() };
-          provided.ready = readFile(file, "utf8")
-            .then((text) => { provided.known = new Map(Object.entries(CachedSchema.parse(JSON.parse(text)))); })
-            .catch(() => undefined);
+          if (file) {
+            provided.ready = readFile(file, "utf8")
+              .then((text) => { provided.known = new Map(Object.entries(CachedSchema.parse(JSON.parse(text)))); })
+              .catch(() => undefined);
+          }
           this.providers.push(provided);
           return { dispose: () => { this.providers = this.providers.filter((other) => other !== provided); } };
         },
@@ -140,22 +184,51 @@ export class OriPlugins {
     };
   }
 
-  /** The first of an item's links that a provider recognises: a link file's URI, else a todo's `url`, then its `links`. */
-  private match(item: OriItem): { provided: Provided; ref: LinkRef } | null {
-    const candidates = item.type === "todo"
-      ? [item.frontmatter.url, ...(Array.isArray(item.frontmatter.links) ? item.frontmatter.links : [])]
-      : item.link && !item.link.target ? [item.link.uri] : [];
-    for (const uri of candidates) {
-      if (typeof uri !== "string" || !uri.trim()) continue;
-      for (const provided of this.providers) {
-        let key: string | undefined;
-        try {
-          key = provided.provider.match(uri.trim())?.key;
-        } catch {
-          continue;
-        }
-        if (key) return { provided, ref: { key, uri: uri.trim() } };
+  /** The provider that recognises each of `uris`, after asking for the details that are stale; waits for them when the read does. */
+  private async resolve(uris: string[], live: boolean): Promise<Map<string, Matched>> {
+    await this.load();
+    await Promise.all(this.providers.map((provided) => provided.ready));
+    const matched = new Map<string, Matched>();
+    for (const uri of uris) {
+      const match = matched.has(uri) ? null : this.matchUri(uri);
+      if (match) matched.set(uri, match);
+    }
+    const now = Date.now();
+    const stale = new Map<Provided, LinkRef[]>();
+    for (const { provided, ref } of matched.values()) {
+      const known = provided.known.get(ref.key);
+      if (known && now - known.fetchedAt < (provided.provider.freshMs ?? FRESH_MS)) continue;
+      stale.set(provided, [...(stale.get(provided) ?? []), ref]);
+    }
+    const asking = Promise.all([...stale].map(([provided, refs]) => this.refresh(provided, refs)));
+    if (live || !this.background) await Promise.race([asking, new Promise((resolve) => setTimeout(resolve, WAIT_MS).unref?.())]);
+    return matched;
+  }
+
+  private describe({ provided, ref }: Matched): OriLinkDetails {
+    const known = provided.known.get(ref.key);
+    const details = known?.details;
+    return {
+      ...(details ?? { state: "unknown" as const }),
+      provider: provided.provider.id,
+      uri: ref.uri,
+      title: details?.title ?? null,
+      updatedAt: known?.updatedAt ? new Date(known.updatedAt).toISOString() : null,
+      error: known?.error ?? null,
+    };
+  }
+
+  private matchUri(uri: string): Matched | null {
+    const trimmed = uri.trim();
+    if (!trimmed) return null;
+    for (const provided of this.providers) {
+      let key: string | undefined;
+      try {
+        key = provided.provider.match(trimmed)?.key;
+      } catch {
+        continue;
       }
+      if (key) return { provided, ref: { key, uri: trimmed } };
     }
     return null;
   }
@@ -200,8 +273,24 @@ export class OriPlugins {
         error: failure ?? (parsed && !parsed.success ? `Invalid details: ${parsed.error.issues[0]?.message ?? "unknown"}` : null),
       });
     }
-    await mkdir(join(provided.file, ".."), { recursive: true })
-      .then(() => writeFile(provided.file, JSON.stringify(Object.fromEntries(provided.known))))
+    const { file } = provided;
+    if (file) await mkdir(join(file, ".."), { recursive: true })
+      .then(() => writeFile(file, JSON.stringify(Object.fromEntries(provided.known))))
       .catch((error) => console.error(`ori: plugin ${provided.plugin}: saving link details failed`, error));
   }
+}
+
+type Link = NonNullable<OriItem["link"]>;
+
+/** Every link object of an item that can have details: its own link, assignee, review link and session links, but not links to Ori headings. */
+function linksOf(item: OriItem): Link[] {
+  return [item.link, item.assignee, item.reviewLink, ...(item.sessionLinks ?? [])].filter((link): link is Link => !!link && link.target?.kind !== "ori-heading");
+}
+
+/** The URIs that can give an item `linkDetails`: a link file's, else a todo's `url` and `links`, leaving out links whose target Ori itself knows (sessions, headings). */
+function itemCandidates(item: OriItem): string[] {
+  const uris = item.type === "todo"
+    ? [item.frontmatter.url, ...(Array.isArray(item.frontmatter.links) ? item.frontmatter.links : [])]
+    : item.link && !item.link.target ? [item.link.uri] : [];
+  return uris.flatMap((uri) => typeof uri === "string" && uri.trim() && !parseLinkFile(uri)?.target ? [uri.trim()] : []);
 }

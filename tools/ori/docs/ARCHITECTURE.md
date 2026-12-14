@@ -416,9 +416,9 @@ the store's selection and one event, and keeps the answer: the selected row keys
 their host and the anchor of the next Shift-click, which `selectionPickAnchor`
 holds even when nothing is selected. `ClientUi.fileLines` adds the TUI's file
 lines, a host per file. The web's row cursor is the DOM focus, so it sends the
-focused row with an event and focuses the row the answer names. The TUI still
-selects runs with the store's `extendRun`, `toggleSelectionRow` and
-`extendRowSelection`, which the web no longer calls.
+focused row with an event and focuses the row the answer names. The TUI sends
+`extend-to` with the row its own cursor step chose for J, K and Shift+Up and
+Down, and `toggle` in the Trash overlay, whose entries go in as `extra` lines.
 The row cursor (`selectedRowKey`) is focus, not selection: `selectRow` moves it
 and ends the selection, as a plain move does, and `placeCursor` moves it with
 the selection, as after extending a run. `actionTargetRows` in

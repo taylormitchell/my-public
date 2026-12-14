@@ -92,6 +92,10 @@ Items carry the result as `linkDetails` (`OriLinkDetailsSchema` in `src/server/c
 | `open` | Where a link file's open chip goes |
 | `error` | A "Not refreshed" chip on hover |
 
+Details also carry `state` `watching` (waiting on something external, not stuck) and `question` (someone asked you something), `unread` (something new since you last looked, such as an agent's reply; the provider's optional `markRead(ref, at)` clears it, through `POST /link/mark-read`), `source` (where it lives), `unavailable` (`unreachable` or `missing`) and `data` (opaque facts for the provider's own commands). Every link object of an item (`link`, `assignee`, `reviewLink`, each of `sessionLinks`, except links to Ori headings) carries `details` when a provider recognises its URI, and a comment's `authorTitle` comes from its author URI's details title.
+
+OpenCode sessions are the built-in provider `opencode` (`src/plugins/opencode.ts`), always loaded before the configured plugins. It answers from the session service's own request cache, so a session is never asked for twice per read, and it keeps nothing on disk. `freshMs` is 3 seconds. The legacy `session` object on those links is still emitted beside `details` until the clients read `details`.
+
 ## Where this goes
 
 The shape follows OpenCode's plugin API (`packages/plugin` in OpenCode): a module exporting `define({ id, setup })`, a context with one namespace per area of the app, registrations that can be disposed, a cleanup from `setup`, options from the list entry, and each plugin's failures kept to itself. Ori starts with one area, `links`, and adds others as real plugins need them, each its own namespace on the context:

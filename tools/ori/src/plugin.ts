@@ -7,8 +7,11 @@
  */
 import { z } from "zod";
 
-/** The shared live-state vocabulary every client knows how to draw: working spins, attention shows `!`, failed shows ×. */
-export const LinkStateSchema = z.enum(["working", "attention", "failed", "done", "closed", "idle", "unknown"]);
+/**
+ * The shared live-state vocabulary every client knows how to draw: working spins, attention (needs your approval or action) shows `!`,
+ * question (someone asked you something) shows `?`, watching (waiting on something external, not stuck) shows `◎`, failed shows ×.
+ */
+export const LinkStateSchema = z.enum(["working", "watching", "attention", "question", "failed", "done", "closed", "idle", "unknown"]);
 export type LinkState = z.infer<typeof LinkStateSchema>;
 
 export const LinkToneSchema = z.enum(["neutral", "good", "warn", "bad"]);
@@ -25,6 +28,14 @@ export const LinkDetailsSchema = z.object({
   /** Where opening the link goes; the link's own URI when absent. */
   open: z.string().optional(),
   actions: z.array(z.object({ label: z.string().min(1), url: z.string().min(1) })).optional(),
+  /** Something new since you last looked, such as an agent's reply; `label` says what, for the tooltip. `markRead` clears it. */
+  unread: z.object({ at: z.number(), label: z.string() }).optional(),
+  /** Where it lives, shown after the title, such as `opencode/my-pc`. */
+  source: z.string().optional(),
+  /** The provider cannot reach the thing, or it no longer exists. */
+  unavailable: z.enum(["unreachable", "missing"]).optional(),
+  /** Facts the provider's own commands need; the core treats them as opaque. */
+  data: z.record(z.string()).optional(),
 });
 export type LinkDetails = z.input<typeof LinkDetailsSchema>;
 
@@ -42,6 +53,8 @@ export interface LinkProvider {
   fetch(refs: LinkRef[], signal: AbortSignal): Promise<Map<string, LinkDetails>>;
   /** How long fetched details count as current before a read asks again; one minute by default. */
   freshMs?: number;
+  /** Called when the user opens the link or marks it read, with the `unread.at` they have seen; the host then drops the ref's freshness. */
+  markRead?(ref: LinkRef, at: number): Promise<void>;
 }
 
 export interface Registration {
@@ -58,7 +71,7 @@ export interface PluginContext {
   log(message: string): void;
   /** Runs a command and collects its output; it is killed after `timeoutMs` (30 s by default). */
   spawn(command: string[], options?: { cwd?: string; timeoutMs?: number }): Promise<{ exitCode: number; stdout: string; stderr: string }>;
-  /** Live details for links whose URI a provider recognises: link files, and a todo's `url` and `links`. */
+  /** Live details for links whose URI a provider recognises: link files, a todo's `url` and `links`, and its assignee and session links. */
   readonly links: {
     provide(provider: LinkProvider): Registration;
   };

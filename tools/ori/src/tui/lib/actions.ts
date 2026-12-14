@@ -1,11 +1,12 @@
-import { itemExpandable, type MovePlanRow } from "../../client/view";
+import { itemExpandable, viewRows, type MovePlanRow } from "../../client/view";
+import { selectionEvent } from "../../client/selection";
 import type { KeyEvent } from "@opentui/core";
 import { spawnSync } from "node:child_process";
 import type { OriStore, OriStoreState } from "../../client/store";
 import { savedListingField } from "../../shared/directory";
 import type { SelectionRow } from "../../client/interaction";
 import { commandKeys, commandName, commandsByKey, isKeySequence, tuiKeyLabel, type CommandId } from "../../client/commands";
-import { fileLineSelectionRows, selectionRowForKey } from "./selection";
+import { fileLineSelectionRows } from "./selection";
 import {
   clipboardForPaste,
   sharedClipboard,
@@ -1210,17 +1211,10 @@ function selectionAction(
       );
       const next = rows[nextIndex];
       if (extend) {
-        const current = currentKey
-          ? selectionRowForKey(context.selectionRows, currentKey)
-          : null;
-        const target = next
-          ? selectionRowForKey(context.selectionRows, next.key)
-          : null;
-        if (!current || !target) {
-          context.state.setStatus("This row cannot be selected");
-          return;
-        }
-        if (context.state.extendRun(current, target, context.selectionRows)) context.state.placeCursor(target.key);
+        const answer = selectionEvent(context.store, viewRows(context.store.getState()), { kind: "extend-to", id: next?.key ?? "" }, { cursor: currentKey, extra: fileLineSelectionRows(context.navigation.selectableRows) });
+        if (answer.error) return;
+        if (answer.focus && next) context.state.placeCursor(next.key);
+        else context.state.setStatus("This row cannot be selected");
       } else context.state.selectRow(next?.key ?? null);
       if (!extend) {
         context.state.setStatus(

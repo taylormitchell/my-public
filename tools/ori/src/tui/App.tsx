@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hostname } from "node:os";
 import { type CommandId, commandSearchText } from "../client/commands";
 import { saveLink, type Creation } from "../client/actions";
+import { selectionEvent } from "../client/selection";
 import type { LinkEdit } from "../client/fields";
 import { createInteractionRecorder } from "../client/interaction-timing";
 import { runClientCommands } from "../client/running-client";
@@ -3033,7 +3034,7 @@ function OriSurface({
         );
         const from = rows[currentOverlay.selectedIndex];
         const row = rows[selectedIndex];
-        if (from && row && store.getState().extendRun(from, row, rows)) {
+        if (from && row && !selectionEvent(store, [], { kind: "extend-to", id: row.key }, { cursor: from.key, extra: rows }).error) {
           store.getState().placeCursor(row.key);
           setOverlay({ ...currentOverlay, selectedIndex });
         }
@@ -3042,7 +3043,7 @@ function OriSurface({
       if (key.name === "space") {
         key.preventDefault();
         const row = rows[currentOverlay.selectedIndex];
-        if (row) store.getState().toggleSelectionRow(row);
+        if (row) selectionEvent(store, [], { kind: "toggle", id: row.key }, { extra: rows });
         return;
       }
       if (key.name === "return") {

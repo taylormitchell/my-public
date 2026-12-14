@@ -20,10 +20,3 @@ export function fileLineSelectionRows(rows: SelectableRow[]): SelectionRow[] {
 function fileLineSelectionRow(row: Extract<SelectableRow, { kind: "file-line" }>): SelectionRow {
   return { key: row.key, host: { kind: "file", path: row.filePath, scope: row.keyScope }, placementPath: row.filePath, contentPath: row.filePath };
 }
-
-export function selectionRowForKey(
-  rows: SelectionRow[],
-  key: string,
-): SelectionRow | null {
-  return rows.find((row) => row.key === key) ?? null;
-}
