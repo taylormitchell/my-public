@@ -21,3 +21,7 @@ opt-level = "z"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Dependencies (SQLite, serde_json, proptest) optimised in debug builds, so the random sessions in `cargo test` run several times faster.
+[profile.dev.package."*"]
+opt-level = 2

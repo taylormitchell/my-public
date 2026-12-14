@@ -5,7 +5,7 @@
   "scripts": {
     "build": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cargo build --release",
     "test": "export PATH=\"$HOME/.cargo/bin:$PATH\" && cargo test",
-    "test:sessions": "export PATH=\"$HOME/.cargo/bin:$PATH\" && ORI_PROPERTY_CASES=${ORI_PROPERTY_CASES:-3000} cargo test -j 2 -p ori-host --test sessions -- --nocapture"
+    "test:sessions": "export PATH=\"$HOME/.cargo/bin:$PATH\" && ORI_PROPERTY_SEEDS=${ORI_PROPERTY_SEEDS:-6} ORI_PROPERTY_CASES=${ORI_PROPERTY_CASES:-500} ORI_PROPERTY_BUDGET=${ORI_PROPERTY_BUDGET:-3600} cargo test -j 2 -p ori-host --test sessions -- --nocapture"
   },
   "dependencies": {
     "@my/ori": "workspace:*"

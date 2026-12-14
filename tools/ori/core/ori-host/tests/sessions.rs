@@ -14,8 +14,9 @@
 //!
 //! Also: row keys are unique, every item row's path exists, and every item row of the screen tree has one glyph.
 //!
-//! `cargo test -p ori-host --test sessions` runs a short fixed-seed run (`ORI_PROPERTY_CASES`, default 24), the nightly run
-//! (`NIGHTLY_CHECKS` set) a longer one from a seed that changes daily; `ORI_PROPERTY_SEED` picks the seed. A failure prints
+//! `cargo test -p ori-host --test sessions` runs 64 sessions from seed 1; the nightly (`NIGHTLY_CHECKS` set) runs 500 from each
+//! of six seeds that change daily, within a 240 s budget. `ORI_PROPERTY_SEED` (the first seed), `ORI_PROPERTY_SEEDS`,
+//! `ORI_PROPERTY_CASES` (per seed) and `ORI_PROPERTY_BUDGET` (seconds) override them. A failure prints
 //! the shrunk session as JSON; `ORI_PROPERTY_REPLAY='<json>'` runs that one session and prints each step. `STATS=<file>`
 //! appends what each step did, for coverage. A failing session worth keeping goes in `SAVED`.
 use ori_host::Host;
@@ -38,6 +39,11 @@ const SAVED: &[&str] = &[
     r#"{"workspace":{"folders":[{"todos":[false],"texts":0,"nested":false}],"links":[],"list":true},"actions":[{"Goto":3},"Remove"]}"#,
     // A folder expanded directly and through a link listed its rows twice under the same keys.
     r#"{"workspace":{"folders":[{"todos":[],"texts":2,"nested":false}],"links":[[1,0]],"list":false},"actions":["Expand",{"Cursor":5},"Expand"]}"#,
+    // Seeds 101 and 404 (2026-12-14): a draft beside a row whose path a Recent match also shows; the model looked up the wrong row.
+    r#"{"workspace":{"folders":[{"todos":[false,false,false],"texts":0,"nested":true},{"todos":[],"texts":0,"nested":false}],"links":[],"list":false},"actions":["Expand",{"Create":{"below":true,"todo":true,"empty":false,"enter":false}},{"Create":{"below":true,"todo":false,"empty":false,"enter":false}},{"Cursor":0},{"Cursor":6},"Cut",{"Create":{"below":false,"todo":false,"empty":false,"enter":false}}]}"#,
+    r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[[1,0]],"list":false},"actions":[{"Cursor":5},"Expand","Cut",{"Create":{"below":false,"todo":false,"empty":false,"enter":false}},{"Create":{"below":false,"todo":false,"empty":false,"enter":false}},{"Cursor":14},"Paste",{"Create":{"below":false,"todo":true,"empty":false,"enter":false}},{"Cursor":7},{"Create":{"below":false,"todo":false,"empty":false,"enter":false}}]}"#,
+    // Seed 303: Undo, then a Move that changes nothing, then Redo; every client drops Redo after any write.
+    r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false},{"todos":[],"texts":0,"nested":true}],"links":[],"list":false},"actions":[{"Goto":3},"Cut","Undo",{"MoveTo":2},"Redo"]}"#,
     // Undo of pasting a cut link conflicted (fixed in changeset 26610).
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[[1,0]],"list":false},"actions":["Cut","Paste","Undo"]}"#,
 ];
@@ -547,11 +553,10 @@ impl Sim {
                     body["title"] = submit["text"].clone();
                     body["asOf"] = json!(TODAY);
                     body["timeZone"] = json!(TZ);
-                    if self.on_query() {
-                        let view = self.creation(json!({"kind": "view", "directoryPath": spot["directoryPath"]}));
-                        if !view.is_null() {
-                            body["view"] = view;
-                        }
+                    // As the desktop does for every todo: the view it is made in, which makes it a match beside a query's results.
+                    let view = self.creation(json!({"kind": "view", "directoryPath": submit["anchor"]["directoryPath"], "relativeTo": submit["anchor"]["relativeTo"]}));
+                    if !view.is_null() {
+                        body["view"] = view;
                     }
                     post(&self.host, "/todo/create", body)
                 } else {
@@ -573,7 +578,8 @@ impl Sim {
                 self.refresh()?;
                 if !self.on_query() {
                     let new: Vec<usize> = self.rows.iter().enumerate().filter(|(_, r)| !keys_before.contains(&r["key"])).map(|(i, _)| i).collect();
-                    let anchor = spot["relativeTo"].as_str().and_then(|rel| self.rows.iter().position(|r| r["entryPath"] == rel));
+                    // The draft opened beside the cursor row; another row can show the same path (a query match of the same todo).
+                    let anchor = spot["relativeTo"].as_str().and_then(|_| self.rows.iter().position(|r| r["key"] == key.as_str()));
                     // Below an expanded row is after the rows it reveals.
                     let after = |at: usize| (at + 1..self.rows.len()).find(|&i| self.rows[i]["depth"].as_u64() <= self.rows[at]["depth"].as_u64() || new.contains(&i)).unwrap_or(self.rows.len());
                     match (new.as_slice(), anchor, spot["position"].as_str()) {
@@ -707,13 +713,16 @@ impl Sim {
                 return Err(format!("SAFETY: {what} changed the files of its target {target}"));
             }
         }
+        // Every client drops its Redo after any write, as the engine does, even one that changed nothing.
+        if mutated {
+            self.redo = None;
+        }
         if mutated && tree(&self.root) != before_tree {
             // A move into the folder an item is already in changes nothing and records no step, so undo would reach further back.
             if self.latest_receipt() == before_receipt {
                 return Err("UNDO: the action changed the tree but recorded no undo step".into());
             }
             self.undo_base = Some(before_tree);
-            self.redo = None;
         }
         let after = survivors(&self.root, false);
         let lost: Vec<&String> = before_survivors.difference(&after).take(3).collect();
@@ -765,22 +774,32 @@ fn random_sessions_keep_the_standing_rules() {
     for saved in SAVED {
         play(&serde_json::from_str(saved).unwrap(), false).unwrap_or_else(|(_, e)| panic!("saved session {saved}\n{e}"));
     }
+    // The nightly covers new ground every night: six seeds from the date, 500 sessions each, starting no seed past its budget.
     let nightly = std::env::var_os("NIGHTLY_CHECKS").is_some();
     let day = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() / 86_400;
-    let seed = env_number("ORI_PROPERTY_SEED").unwrap_or(if nightly { day } else { 1 });
-    let cases = env_number("ORI_PROPERTY_CASES").unwrap_or(if nightly { 1000 } else { 24 }) as u32;
-    let mut bytes = [0u8; 32];
-    bytes[..8].copy_from_slice(&seed.to_le_bytes());
-    let config = Config { cases, max_shrink_iters: 400, failure_persistence: None, ..Config::default() };
-    let mut runner = TestRunner::new_with_rng(config, TestRng::from_seed(RngAlgorithm::ChaCha, &bytes));
+    let first = env_number("ORI_PROPERTY_SEED").unwrap_or(if nightly { day * 1_000 } else { 1 });
+    let seeds = env_number("ORI_PROPERTY_SEEDS").unwrap_or(if nightly { 6 } else { 1 });
+    let cases = env_number("ORI_PROPERTY_CASES").unwrap_or(if nightly { 500 } else { 64 }) as u32;
+    let budget = std::time::Duration::from_secs(env_number("ORI_PROPERTY_BUDGET").unwrap_or(240));
     let started = std::time::Instant::now();
-    match runner.run(&session_strategy(), |session| play(&session, false).map_err(|(_, e)| TestCaseError::fail(e))) {
-        Ok(()) => eprintln!("{cases} random sessions from seed {seed} kept the rules in {:.1}s", started.elapsed().as_secs_f64()),
-        Err(TestError::Fail(reason, session)) => {
-            let session = play(&session, false).err().map_or(session, |(upto, _)| upto);
-            let json = serde_json::to_string(&session).unwrap();
-            panic!("A random session broke a rule (seed {seed}, {cases} cases). Shrunk:\n{reason}\n\nReplay it:\n  ORI_PROPERTY_REPLAY='{json}' cargo test -p ori-host --test sessions\nOr the whole run:\n  ORI_PROPERTY_SEED={seed} ORI_PROPERTY_CASES={cases} cargo test -p ori-host --test sessions");
+    for seed in first..first + seeds {
+        if started.elapsed() > budget {
+            eprintln!("stopped before seed {seed}: the {}s budget is spent", budget.as_secs());
+            break;
         }
-        Err(TestError::Abort(reason)) => panic!("aborted: {reason}"),
+        let mut bytes = [0u8; 32];
+        bytes[..8].copy_from_slice(&seed.to_le_bytes());
+        let config = Config { cases, max_shrink_iters: 400, failure_persistence: None, ..Config::default() };
+        let mut runner = TestRunner::new_with_rng(config, TestRng::from_seed(RngAlgorithm::ChaCha, &bytes));
+        let seed_started = std::time::Instant::now();
+        match runner.run(&session_strategy(), |session| play(&session, false).map_err(|(_, e)| TestCaseError::fail(e))) {
+            Ok(()) => eprintln!("{cases} random sessions from seed {seed} kept the rules in {:.1}s", seed_started.elapsed().as_secs_f64()),
+            Err(TestError::Fail(reason, session)) => {
+                let session = play(&session, false).err().map_or(session, |(upto, _)| upto);
+                let json = serde_json::to_string(&session).unwrap();
+                panic!("A random session broke a rule (seed {seed}, {cases} cases). Shrunk:\n{reason}\n\nReplay it:\n  ORI_PROPERTY_REPLAY='{json}' cargo test -p ori-host --test sessions\nOr the whole seed:\n  ORI_PROPERTY_SEED={seed} ORI_PROPERTY_CASES={cases} cargo test -p ori-host --test sessions\nKeep it: add the session to SAVED once fixed.");
+            }
+            Err(TestError::Abort(reason)) => panic!("aborted: {reason}"),
+        }
     }
 }
