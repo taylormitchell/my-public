@@ -30,6 +30,8 @@ final class SyncStatus: ObservableObject {
     }
     /// Why the last sync failed; nil after one that did not.
     @Published fileprivate(set) var failure: String?
+    /// When the sync running now started.
+    @Published fileprivate(set) var started = Date.distantPast
 
     static let staleAfter: TimeInterval = 3 * 3600
     static let unsentAfter: TimeInterval = 15 * 60
@@ -172,12 +174,13 @@ final class Workspace: ObservableObject {
             if scanning { Self.scanFailed.withLock { $0 = false } }
             status.text = "Syncing…"
             syncStarted = Date()
-            let journaled = scanning || !Self.scanFailed.withLock { $0 }
+            status.started = syncStarted
+            let paths = Array(status.unsent.keys)
             Fresh.mark("sync start scan=\(scanning)")
             let stall = Self.stall(for: cause)
             let call = Task.detached(priority: .userInitiated) { () -> SyncCall in
                 let before = Self.latestCursor()
-                let reply = Self.request(scan: scanning, stall: stall).map(Self.call) ?? ["error": Self.notSetUp]
+                let reply = Self.request(scan: scanning, paths: paths, stall: stall).map(Self.call) ?? ["error": Self.notSetUp]
                 return SyncCall(reply: reply, before: before, after: Self.latestCursor())
             }
             let (done, stuck) = await watch(call, triggers: cause)
@@ -192,7 +195,7 @@ final class Workspace: ObservableObject {
             status.failure = reply["error"] as? String
             if status.failure == nil {
                 status.lastSynced = Date()
-                if journaled { status.unsent = status.unsent.filter { $0.value >= syncStarted } }
+                status.unsent = status.unsent.filter { $0.value >= syncStarted }
             }
             status.text = Self.describe(reply)
             UserDefaults.standard.set(status.text, forKey: "lastStatus")
@@ -216,14 +219,20 @@ final class Workspace: ObservableObject {
     }
 
     /// Waits for a sync's call. When the store has not answered for `stuckAfter` (a request iOS froze, or one that never ends), it cancels the call, which then fails once its request in flight times out; a call that has still not returned `cancelGrace` later is left running and the sync ends as failed, so a frozen sync never holds up the ones after it. Either way the caller syncs again once.
+    /// Only time the app ran counts: a check that comes much later than 5 s means iOS suspended the app, and a sync it froze gets a full minute after the app wakes to answer again. Counting the suspension cancelled every long pull the moment the app came back, so a phone far behind never finished one (Dec 13).
     private func watch(_ call: Task<SyncCall, Never>, triggers: [String]) async -> (SyncCall, stuck: Bool) {
+        var running = syncStarted
+        var checked = Date()
         while true {
             if let done = await Self.first(call, within: 5) { return (done, false) }
+            if Date().timeIntervalSince(checked) > 15 { running = Date() }
+            checked = Date()
             let answered = Date(timeIntervalSince1970: Double(ori_sync_answered()) / 1000)
-            let idle = Date().timeIntervalSince(max(syncStarted, answered))
+            let idle = Date().timeIntervalSince(max(running, answered))
             guard idle >= Self.stuckAfter else { continue }
             ori_cancel_sync()
             Fresh.mark("sync watchdog idle=\(Int(idle))")
+            status.failure = "no answer from the store for \(Int(idle)) s"
             let done = await Self.first(call, within: Self.cancelGrace)
             Telemetry.shared.log("sync watchdog fired", level: "warn", context: [
                 "triggers": triggers,
@@ -360,13 +369,13 @@ final class Workspace: ObservableObject {
     }
 
     /// Nil without a token, outside test mode.
-    nonisolated private static func request(scan: Bool = true, stall: Int? = nil) -> String? {
+    nonisolated private static func request(scan: Bool = true, paths: [String] = [], stall: Int? = nil) -> String? {
         var env: [String: String] = [:]
         if !TestMode.enabled {
             let token = SyncToken.current
             env = ["TIDE_R2_ACCOUNT_ID": token.account, "TIDE_R2_ACCESS_KEY_ID": token.accessKeyId, "TIDE_R2_SECRET_ACCESS_KEY": token.secretAccessKey]
         }
-        var request: [String: Any] = ["config": tideConfig(), "env": env, "scan": scan]
+        var request: [String: Any] = ["config": tideConfig(), "env": env, "scan": scan, "paths": paths]
         if let stall { request["stall"] = stall }
         let data = try! JSONSerialization.data(withJSONObject: request)
         return String(decoding: data, as: UTF8.self)

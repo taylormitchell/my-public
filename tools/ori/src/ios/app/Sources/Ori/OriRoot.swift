@@ -355,7 +355,11 @@ struct SyncHealthSection: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(warning.title)
                             Group {
-                                if status.syncing {
+                                if status.syncing, let failure = status.failure {
+                                    Text("Couldn't sync: \(failure). Trying again…").lineLimit(3)
+                                } else if status.syncing, now.timeIntervalSince(status.started) >= 60 {
+                                    Text("Syncing for \(max(1, Int(now.timeIntervalSince(status.started) / 60))) min…")
+                                } else if status.syncing {
                                     Text("Syncing…")
                                 } else if let failure = status.failure {
                                     Text("Couldn't sync: \(failure)").lineLimit(3)

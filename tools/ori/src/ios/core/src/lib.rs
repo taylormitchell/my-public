@@ -11,7 +11,7 @@ use tide::daemonfiles::acquire_lock;
 use tide::device::*;
 use tide::state::State;
 
-// Takes {"config": <tide config>, "env": {"TIDE_R2_...": "..."}} and returns the sync summary or {"error": "..."}. Free the result with ori_free.
+// Takes {"config": <tide config>, "env": {"TIDE_R2_...": "..."}, "scan": <bool>, "paths": [...]} and returns the sync summary or {"error": "..."}. Free the result with ori_free.
 #[no_mangle]
 pub extern "C" fn ori_sync(request: *const c_char) -> *mut c_char {
     let request = unsafe { CStr::from_ptr(request) }.to_string_lossy().into_owned();
@@ -105,6 +105,12 @@ fn sync(request: &str) -> Result<Value> {
     let opened = started.elapsed();
     if fresh || request["scan"].as_bool().unwrap_or(true) {
         device.scanner.full(false)?;
+    } else {
+        // The paths Ori wrote that no sync has published: a targeted scan made beside a running sync cannot take the lock, so the sync records them itself and publishes them before it applies anything.
+        let paths: Vec<String> = request["paths"].as_array().into_iter().flatten().filter_map(|path| path.as_str().map(str::to_string)).collect();
+        if !paths.is_empty() {
+            device.scanner.paths(&paths, false)?;
+        }
     }
     let scanned = started.elapsed();
     let result = device.sync(&mut |_| {})?;
