@@ -362,7 +362,7 @@ final class Workspace: ObservableObject {
             // Ori's index lives here and is written before the first sync, when the workspace's own ignore rules have not arrived; an empty replica that already holds files makes Tide refuse its first sync.
             "ignore": [".ori/cache/"],
             // What the hosts leave out too (tools/tide/config): the camera uploads and album imports are tens of gigabytes, and the phone has no use for the photos database.
-            "only": ["/*", "!/sources/", "/sources/*", "!/sources/camera-uploads/", "!/sources/shared-albums/", "!/sources/familyalbum/", "!/tools/photos/data/"],
+            "only": ["/*", "!/sources/", "/sources/*", "!/sources/camera-uploads/", "!/sources/shared-albums/", "!/sources/familyalbum/", "!/sources/instagram-emily/", "!/tools/photos/data/"],
             // Larger new files stay in the bucket (tools/tide/config); the phone has no fetch yet.
             "maxFileBytes": 5 * 1024 * 1024,
         ]
