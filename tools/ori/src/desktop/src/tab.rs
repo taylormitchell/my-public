@@ -305,7 +305,7 @@ impl Tab {
             pass_vertical: false, crossing: None, scratch: TextEdit::new(""), notes: Default::default(), drag: None, incoming: None, rects: Default::default(),
             took_focus: false, wrote: false, opens: Vec::new(), editor: None, saving: HashMap::new(), menu: None, selected: Vec::new(), anchor: None, band: None, press_selects: false, effects: Vec::new(), pending_key: None, palette_answer: None, focus_title: false, pending_field: None, field_drag: None, field_site: None, undone: String::new(), editing: None, title: TextEdit::new(""), title_shown: Default::default(), trash: None, file_over: false,
         };
-        tab.navigate(path);
+        tab.navigate(path, Vec::new());
         tab
     }
 
@@ -566,13 +566,22 @@ impl Tab {
     pub fn unmark_removing(&mut self, path: &str) { self.removing.remove(path); }
 
     /// Opens a page, remembering the current one for Back. A pinned tab keeps its page and opens others in a new tab.
-    pub fn open(&mut self, path: &str) {
+    pub fn open(&mut self, path: &str) { self.go(path, Vec::new()) }
+
+    /// Opens `path` from this page as a click or `.` does: through the symlink at `link` when the row was one, so the crumbs and Up
+    /// keep the link's place (NAV-03). `open` and Enter open at the item's own path.
+    pub fn open_through(&mut self, path: &str, link: Option<&str>) {
+        let route = self.target().route_to(path, link);
+        self.go(path, route);
+    }
+
+    fn go(&mut self, path: &str, route: Vec<page::Level>) {
         if self.trash.is_some() && self.pending.is_none() && path == self.spec.path && self.spec.zoom.is_empty() { self.trash = None; self.reload(); return; }
         if self.trash.is_none() && path == self.target().path && self.target().zoom.is_empty() { return; }
         if self.pinned { self.opens.push((path.to_owned(), Open::NewTab)); return; }
         self.back.push(self.visit());
         self.forward.clear();
-        self.navigate(path);
+        self.navigate(path, route);
     }
 
     /// Opens a page with `trail`, the pages above it, kept for Back after the current one: an `ori://` link's folders.
@@ -582,23 +591,24 @@ impl Tab {
         self.back.push(self.visit());
         for page in trail { if self.back.last() != Some(&page) { self.back.push(page); } }
         self.forward.clear();
-        self.navigate(path);
+        self.navigate(path, Vec::new());
     }
 
     /// The page the tab is going to, or the one it shows when it is going nowhere.
     pub fn target(&self) -> &Spec { self.pending.as_ref().unwrap_or(&self.spec) }
 
-    /// The page as Back and Forward keep it: its path, then the zoomed headings when a section is zoomed.
+    /// The page as Back and Forward keep it: its path, then the zoomed headings when a section is zoomed, then the route when it crossed a symlink.
     fn visit(&self) -> String {
         let spec = self.target();
-        if spec.zoom.is_empty() { return spec.path.clone(); }
-        format!("{}\u{1}{}", spec.path, serde_json::to_string(&spec.zoom).unwrap_or_default())
+        if spec.zoom.is_empty() && spec.route.is_empty() { return spec.path.clone(); }
+        format!("{}\u{1}{}\u{2}{}", spec.path, serde_json::to_string(&spec.zoom).unwrap_or_default(), serde_json::to_string(&spec.route).unwrap_or_default())
     }
 
     /// Goes to a place Back or Forward kept.
     fn go_to(&mut self, place: &str) {
+        let (place, route) = place.split_once('\u{2}').map_or((place, Vec::new()), |(place, route)| (place, serde_json::from_str(route).unwrap_or_default()));
         let (path, zoom) = place.split_once('\u{1}').map_or((place, Vec::new()), |(path, zoom)| (path, serde_json::from_str(zoom).unwrap_or_default()));
-        if path != self.target().path || !self.target().zoom.is_empty() { self.navigate(path); }
+        if path != self.target().path || !self.target().zoom.is_empty() || self.target().route != route { self.navigate(path, route); }
         if !zoom.is_empty() { self.set_zoom(zoom); }
     }
 
@@ -619,6 +629,13 @@ impl Tab {
     }
 
     /// Opens a page here, in a new tab or to the side.
+    fn open_row(&mut self, path: &str, link: Option<&str>, how: Open, physical: bool) {
+        match how {
+            Open::Here if !physical => self.open_through(path, link),
+            how => self.open_with(path, how),
+        }
+    }
+
     pub fn open_with(&mut self, path: &str, how: Open) {
         match how {
             Open::Here => self.open(path),
@@ -643,13 +660,15 @@ impl Tab {
     pub fn go_up(&mut self) {
         if let Some((_, outer)) = self.target().zoom.split_last() { let outer = outer.to_vec(); self.zoom_to(outer); return; }
         if self.target().path.is_empty() { return; }
-        let parent = self.target().path.rsplit_once('/').map_or(String::new(), |(parent, _)| parent.to_owned());
-        self.open(&parent);
+        let mut levels = self.target().levels();
+        levels.pop();
+        let parent = levels.last().map_or(String::new(), |level| level.path.clone());
+        self.go(&parent, page::crossed(levels));
     }
 
     /// Goes to `path`: the page the tab shows stays until the new one's build lands (`commit_pending`); a new tab, which shows
     /// nothing yet, takes it at once.
-    fn navigate(&mut self, path: &str) {
+    fn navigate(&mut self, path: &str, route: Vec<page::Level>) {
         self.save_editor();
         self.commit_title();
         self.save_file();
@@ -659,6 +678,7 @@ impl Tab {
         next.today = today();
         next.show_hidden = show_hidden;
         next.zoom.clear();
+        next.route = route;
         if self.spec.layout.is_empty() {
             self.spec = next;
             self.restore_scroll = Some(self.scrolls.get(path).copied().unwrap_or(0.0));
@@ -706,8 +726,13 @@ impl Tab {
     /// What a press on a row that is not a field does: open it, fold it, or reveal what it hides.
     pub fn activate(&mut self, i: usize) { self.activate_with(i, Open::Here) }
 
+    /// Enter on a row: what `activate` does, but a symlink or a result opens at its own path with a physical route (NAV-03, ORI-147).
+    pub fn activate_physical(&mut self, i: usize) { self.activate_how(i, Open::Here, true) }
+
     /// `activate`, opening what the row opens `how`.
-    pub fn activate_with(&mut self, i: usize, how: Open) {
+    pub fn activate_with(&mut self, i: usize, how: Open) { self.activate_how(i, how, false) }
+
+    fn activate_how(&mut self, i: usize, how: Open, physical: bool) {
         let row = self.lines[i].row.clone();
         match &row.kind {
             Kind::Group { .. } => { if !self.spec.collapsed_groups.remove(&row.key) { self.spec.collapsed_groups.insert(row.key.clone()); } self.reload(); }
@@ -718,9 +743,9 @@ impl Tab {
                 self.insert("add", json!({ "kind": "insertion", "command": "item.add-inside", "keys": [host] }), beside);
             }
             Kind::CommentsHeading { .. } => { self.spec.comments_open = !self.spec.comments_open; self.reload(); }
-            Kind::Text { as_file: true, .. } => self.open_with(&row.path, how),
+            Kind::Text { as_file: true, .. } => self.open_row(&row.path, None, how, physical),
             Kind::Text { heading: Some(_), .. } => self.toggle_expanded(i),
-            Kind::Item { comment: false, .. } => if let Some(target) = row.target() { self.open_with(&target, how) },
+            Kind::Item { comment: false, .. } => if let Some(target) = row.target() { self.open_row(&target, Some(row.path.as_str()).filter(|path| *path != target), how, physical) },
             Kind::Field { name, item, .. } if crate::fields::editable(name) && name != "status" => self.edit_field(&row.key, name, item),
             _ => {}
         }

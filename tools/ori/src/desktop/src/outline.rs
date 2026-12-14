@@ -513,7 +513,7 @@ pub fn tab_keys(s: &mut Tab, ev: &KeyEvent, tx: &mut Tx, elsewhere: bool) -> boo
         }
         Key::Escape if !s.selected.is_empty() => drop(s.select(Event::Escape)),
         Key::Enter if !m.cmd && !m.alt && s.lines[cursor].row.editable() => { let (field, caret) = (s.lines[cursor].field(), s.lines[cursor].edit.text.len()); s.focus_field(&field, caret) }
-        Key::Enter if !m.cmd && !m.alt => s.activate(cursor),
+        Key::Enter if !m.cmd && !m.alt => s.activate_physical(cursor),
         _ => {
             if s.cursor.is_none() { s.cursor = Some(cursor); }
             let pending = s.pending_key.take();

@@ -639,20 +639,21 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
     let id = tab.id;
     let mut crumbs = row().key("crumbs").gap(0.0).center_y().grow(1.0).shrink().min_w(0.0);
     // Web's crumbs: the workspace's name, then the item's title after each level's path name (each cut at 220 px, the item's at 320); past four, the first, a menu of the middle, and the last two.
-    let segments: Vec<&str> = tab.spec.path.split('/').filter(|segment| !segment.is_empty()).collect();
-    let mut levels = vec![String::new()];
-    if tab.trash.is_none() { levels.extend((1..=segments.len()).map(|n| segments[..n].join("/"))); }
+    let mut levels = vec![(String::new(), tab.conn.root_label())];
+    if tab.trash.is_none() {
+        let route = tab.spec.levels();
+        let last = route.len().saturating_sub(1);
+        levels.extend(route.into_iter().enumerate().map(|(i, level)| { let label = if i == last { tab.conn.title_of(&tab.spec.path) } else { level.label }; (level.path, label) }));
+    }
     let crumb = |label: String, current: bool| text(label).font(look::SMALL).color(if current { t.text } else { t.text_secondary }).px(4.0).py(7.0).radius(6.0).max_lines(1).truncate().hover_fill(t.hover);
     let crumb = |label: String, current: bool| if current { crumb(label, current).max_w(320.0) } else { crumb(label, current).max_w(220.0).shrink().min_w(0.0) };
-    // Web names the opened item by its title and each level above it by its path name.
-    let crumb_label = |path: &str| if path == tab.spec.path { tab.conn.title_of(path) } else if path.is_empty() { tab.conn.root_label() } else { path.rsplit('/').next().unwrap_or(path).to_owned() };
+    // Web names the opened item by its title and each level above it by its path name, or by the symlink's name when the route crossed one.
     let slash = || text("/").font(look::SMALL).color(t.faint).px(1.0);
     let hidden = if levels.len() > 4 { 1..levels.len() - 2 } else { 0..0 };
-    for (i, path) in levels.iter().enumerate() {
+    for (i, (path, label)) in levels.iter().enumerate() {
         if hidden.contains(&i) {
             if i != hidden.start { continue; }
-            let paths: Vec<String> = levels[hidden.clone()].to_vec();
-            let titles: Vec<String> = paths.iter().map(|path| crumb_label(path)).collect();
+            let (paths, titles): (Vec<String>, Vec<String>) = levels[hidden.clone()].iter().cloned().unzip();
             let anchor = format!("crumb-more:{id}");
             let menu_anchor = anchor.clone();
             crumbs = crumbs.child(slash()).child(crumb("…".into(), false).key(anchor).on_press_tx(move |s: &mut State, tx: &mut Tx| {
@@ -663,7 +664,7 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
             continue;
         }
         let last = i + 1 == levels.len() && tab.spec.zoom.is_empty();
-        let shown = crumb(crumb_label(path), last).key(format!("crumb:{path}"));
+        let shown = crumb(label.clone(), last).key(format!("crumb:{path}"));
         if i > 0 { crumbs = crumbs.child(slash()); }
         let menu_path = path.clone();
         crumbs = crumbs.child(link(shown, id, path.clone()).on_secondary_press(move |_: &mut State, press: PointerPress, tx: &mut Tx| path_menu(id, menu_path.clone(), press, tx)));

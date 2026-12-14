@@ -38,6 +38,23 @@ pub struct Spec {
     pub show_hidden: bool,
     /// The headings zoomed into, outermost first (NAV-07): the page shows the innermost one's section.
     pub zoom: Vec<Zoom>,
+    /// The way the page was reached when that crossed a symlink (NAV-03): the link's placement, one level per folder, ending at the link
+    /// with the target's path. Empty when the route is the page's own path.
+    pub route: Vec<Level>,
+}
+
+/// One step of a route: the name the crumb shows, the path it opens, and whether it is a symlink the route crossed.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Level { pub label: String, pub path: String, pub crossed: bool }
+
+/// A route is kept only when it crossed a symlink; otherwise it is the page's own path.
+pub fn crossed(route: Vec<Level>) -> Vec<Level> {
+    if route.iter().any(|level| level.crossed) { route } else { Vec::new() }
+}
+
+fn physical_levels(path: &str) -> Vec<Level> {
+    let parts: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
+    (0..parts.len()).map(|i| Level { label: parts[i].to_owned(), path: parts[..=i].join("/"), crossed: false }).collect()
 }
 
 /// A zoomed heading's section, as `ori-view`'s `Zoom` and web's `DirectoryZoom`.
@@ -46,6 +63,42 @@ pub struct Spec {
 pub struct Zoom { pub directory_path: String, pub entry_path: String, pub level: usize, pub text: String }
 
 impl Spec {
+    /// The levels of the route to the page, the path's own when it never crossed a symlink.
+    pub fn levels(&self) -> Vec<Level> {
+        if self.route.is_empty() { physical_levels(&self.path) } else { self.route.clone() }
+    }
+
+    /// The route to `path` opened from this page, through the symlink at `link` when it was opened from one (NAV-03).
+    pub fn route_to(&self, path: &str, link: Option<&str>) -> Vec<Level> {
+        let mut levels = self.levels();
+        let route = match link {
+            Some(link) => {
+                let placement: Vec<&str> = link.split('/').filter(|part| !part.is_empty()).collect();
+                let current: Vec<&str> = self.path.split('/').filter(|part| !part.is_empty()).collect();
+                if placement.starts_with(&current) {
+                    for i in current.len()..placement.len() - 1 { levels.push(Level { label: placement[i].to_owned(), path: placement[..=i].join("/"), crossed: false }); }
+                    levels.push(Level { label: placement[placement.len() - 1].to_owned(), path: path.to_owned(), crossed: true });
+                    levels
+                } else {
+                    let mut levels = physical_levels(link);
+                    if let Some(last) = levels.last_mut() { last.path = path.to_owned(); last.crossed = true; }
+                    levels
+                }
+            }
+            None => {
+                let prefix = if self.path.is_empty() { String::new() } else { format!("{}/", self.path) };
+                match path.strip_prefix(&prefix) {
+                    Some(rest) => {
+                        for (i, label) in rest.split('/').filter(|part| !part.is_empty()).enumerate() { levels.push(Level { label: label.to_owned(), path: format!("{prefix}{}", rest.split('/').take(i + 1).collect::<Vec<_>>().join("/")), crossed: false }); }
+                        levels
+                    }
+                    None => physical_levels(path),
+                }
+            }
+        };
+        crossed(route)
+    }
+
     /// What the page loads: its item and contents, each expanded row's, and its newest 20 comments.
     pub fn page(&self, contents: &BTreeMap<String, String>) -> ori_store::Page {
         let expanded = self.expanded.iter().chain(contents).map(|(key, path)| (key.clone(), path.clone())).collect();
@@ -65,7 +118,7 @@ impl Spec {
             "expandedRows": expanded, "expandedMetadataFields": self.open_fields, "revealedCollections": self.revealed, "collapsedHeadings": self.collapsed_headings,
             "groupings": groupings, "todoProperties": true,
             "addingField": self.adding_field.as_ref().map(|(base, name)| json!({ "base": base, "name": name })),
-            "scoped": true, "crossedSymlink": false, "selectionActive": false, "selectionRowKeys": [], "showHidden": self.show_hidden, "zoomStack": self.zoom,
+            "scoped": true, "crossedSymlink": self.route.iter().any(|level| level.crossed), "selectionActive": false, "selectionRowKeys": [], "showHidden": self.show_hidden, "zoomStack": self.zoom,
             "screen": { "client": { "platform": "desktop", "input": "pointer" }, "ui": { "metadataFlipped": self.metadata_flipped } },
         })
     }

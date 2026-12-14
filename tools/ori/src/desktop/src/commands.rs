@@ -182,7 +182,7 @@ pub fn client(tab: &Tab, keyboard: bool) -> Value {
         "config": { "favourites": *tab.conn.favourites.borrow(), "opencodeServers": usize::from(tab.conn.agents.get()), "filter": tab.conn.config.borrow()["filter"].as_str().is_some_and(|filter| !filter.is_empty()),
             "todoParent": destination("todoParent"), "viewParent": destination("viewParent"), "notesParent": destination("notesParent") },
         "canStep": { "back": !tab.back.is_empty(), "forward": !tab.forward.is_empty() },
-        "routeLevels": 0,
+        "routeLevels": tab.target().route.len(),
     })
 }
 
@@ -405,7 +405,8 @@ impl Tab {
         if let Some(op) = crate::layers::Layers::of(id) { self.layers(op); return; }
         match id {
             "item.open" | "item.open-file" => if let Some(i) = first { self.activate(i) },
-            "item.open-physical" | "nav.reveal" => if let Some(i) = first {
+            "item.open-physical" => if let Some(i) = first { self.activate_physical(i) },
+            "nav.reveal" => if let Some(i) = first {
                 let line = &self.lines[i];
                 let place = if line.row.directory.is_empty() { line.row.path.rsplit_once('/').map_or(String::new(), |(parent, _)| parent.to_owned()) } else { line.row.directory.clone() };
                 self.open(&place);

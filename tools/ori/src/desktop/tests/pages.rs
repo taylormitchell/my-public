@@ -120,6 +120,7 @@ fn walk(mut run: Run) {
     header(&mut run);
     query_texts(&mut run);
     view_editing(&mut run);
+    link_routes(&mut run);
     run.finish();
 }
 
@@ -397,4 +398,34 @@ fn fields(run: &mut Run) {
         let meta = std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/{groceries}/.ori.json", run.port)).unwrap_or_default();
         run.check("a field row sets the status of its todo", meta.contains("\"backlog\""), format!("{:?}", meta.lines().find(|line| line.contains("status"))));
     }
+}
+
+/// `.` on a symlink row opens the target through the link, so the crumbs show where the link lives and Up returns there; Enter opens it at its own path.
+fn link_routes(run: &mut Run) {
+    const LINKS: &str = "drawer/commands";
+    const TARGET: &str = "drawer/html-demo";
+    let on_link = |run: &mut Run| {
+        run.rt.update(|s, _| s.tab_mut().open(LINKS));
+        run.settle();
+        let i = run.index("html-demo");
+        run.rt.update(|s, _| s.tab_mut().cursor = Some(i));
+    };
+    let labels = |run: &Run| run.rt.state.tab().spec.levels().into_iter().map(|level| level.label).collect::<Vec<_>>();
+
+    on_link(run);
+    run.typed(".");
+    let (path, shown) = (run.rt.state.tab().spec.path.clone(), labels(run));
+    let (link_crumb, target_crumb) = (run.rt.find(&format!("crumb:{LINKS}")).is_some(), run.rt.find(&format!("crumb:{TARGET}")).is_some());
+    run.check("`.` on a symlink opens the target through the link: its crumbs name the link's place", path == TARGET && shown == ["drawer", "commands", "html-demo"] && link_crumb && target_crumb, format!("{path} {shown:?} {link_crumb} {target_crumb}"));
+    run.rt.update(|s, _| s.tab_mut().go_up());
+    run.settle();
+    run.check("Up from a page opened through a symlink returns to the link's folder", run.rt.state.tab().spec.path == LINKS, run.rt.state.tab().spec.path.clone());
+
+    on_link(run);
+    run.press("Enter", Key::Enter, NONE);
+    let (path, shown) = (run.rt.state.tab().spec.path.clone(), labels(run));
+    run.check("Enter on a symlink opens the target at its own path", path == TARGET && shown == ["drawer", "html-demo"], format!("{path} {shown:?}"));
+    run.rt.update(|s, _| s.tab_mut().go_up());
+    run.settle();
+    run.check("Up from a page opened at its own path goes to the target's folder", run.rt.state.tab().spec.path == "drawer", run.rt.state.tab().spec.path.clone());
 }
