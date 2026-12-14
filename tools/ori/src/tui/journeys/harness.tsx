@@ -48,6 +48,8 @@ export type JourneySession = {
     text(options?: { settleMs?: number; deadlineMs?: number }): Promise<string>;
     waitForText(text: string | RegExp, options?: { timeoutMs?: number }): Promise<void>;
     waitForIdle(options?: { quietForMs?: number; timeoutMs?: number }): Promise<void>;
+    /** Starts recording every frame drawn, on the driver that draws them itself; the returned function stops it and gives each frame's text. */
+    record?(): () => string[];
     waitUntil(
       predicate: (snapshot: JourneySnapshot) => boolean | Promise<boolean>,
       options?: { timeoutMs?: number },
@@ -134,6 +136,15 @@ async function mountOri(root: string, initialPath: string | undefined, viewport:
       await nextFrame(10);
     }
   };
+  const record = () => {
+    const frames: string[] = [];
+    const frame = () => frames.push(text());
+    renderer.on(CliRenderEvents.FRAME, frame);
+    return () => {
+      renderer.off(CliRenderEvents.FRAME, frame);
+      return frames;
+    };
+  };
   const session: JourneySession = {
     keyboard: {
       write: async (bytes) => {
@@ -151,6 +162,7 @@ async function mountOri(root: string, initialPath: string | undefined, viewport:
       },
       waitForIdle,
       waitUntil,
+      record,
     },
   };
   return {

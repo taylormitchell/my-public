@@ -384,6 +384,7 @@ export type DraftState =
       kind: "rename";
       key: string;
       value: string;
+      baseValue: string;
       path: string;
       itemType: CreatableItemType;
       field: "title" | "name";
@@ -415,6 +416,14 @@ export type DraftType = "text" | "todo" | "folder" | "file" | "md";
 
 /** An empty line survives only an explicit Escape on a text draft in the TUI (editing.md TUI profile, EDT-06). */
 const draftPolicy = (state: { layout: Parameters<typeof isFlatLayout>[0] }): DraftPolicy => ({ flat: isFlatLayout(state.layout) });
+
+/** What compose tracks of an editor of an existing row: the row it is in place of, and the text it started from. */
+const editOf = (draft: DraftState | null): Omit<composer.Edit, "page"> | null =>
+  draft?.kind === "directory-text-item"
+    ? { key: draft.relativeRowKey ?? directoryEntryRowKey(draft.directoryPath, draft.editEntryPath), path: draft.editEntryPath, text: draft.baseValue, textItem: true }
+    : draft?.kind === "rename"
+      ? { key: draft.replacedRowKey, path: draft.path, text: draft.baseValue, textItem: false }
+      : null;
 
 const newDraftState = (draft: Draft, relativeRowKey?: string): DraftState => ({ kind: "new", key: draft.id, value: draft.text, depth: draft.depth, draft, relativeRowKey });
 
@@ -567,6 +576,7 @@ function OriSurface({
   };
   const [draft, setDraftState] = useState<DraftState | null>(null);
   const draftRef = useRef<DraftState | null>(null);
+  const editSaves = useRef(new Set<Promise<void>>());
   const settleCreation = useRef<(id: string, path: string) => void>(() => {});
   const creating = useMemo((): composer.Creating => ({
     state: store.getState,
@@ -700,6 +710,9 @@ function OriSurface({
   // this in lockstep so it is always the live value.
   const draftValueRef = useRef("");
   const setDraft = (next: DraftState | null, caretOffset?: number) => {
+    const [left, opened] = [editOf(draftRef.current), editOf(next)];
+    if (left && left.key !== opened?.key) composer.cancelEdit(left.key);
+    if (opened && opened.key !== left?.key) composer.startEdit({ page: store.getState().currentPath, ...opened });
     draftRef.current = next;
     draftValueRef.current = next?.value ?? "";
     draftCaretOffsetRef.current =
@@ -1197,15 +1210,16 @@ function OriSurface({
         const editsName = Boolean(placementPath) ||
           row.item.type !== "todo";
         const key = `draft:rename:${path}`;
+        const value = placementPath
+          ? placementPath.split("/").at(-1) ?? placementPath
+          : editsName
+            ? remoteLinkName(row.item.name, row.item.link?.uri)
+            : renameValue(row.item);
         setDraft({
           kind: "rename",
           key,
-          value:
-            placementPath
-                ? placementPath.split("/").at(-1) ?? placementPath
-                : editsName
-                  ? remoteLinkName(row.item.name, row.item.link?.uri)
-                  : renameValue(row.item),
+          value,
+          baseValue: value,
           path,
           itemType: placementPath ? "symlink" : creatableType(row.item.type),
           field: editsName ? "name" : "title",
@@ -1375,6 +1389,30 @@ function OriSurface({
     );
   };
 
+  /** Opens the editor of a row again with the text whose save failed, unless another editor is open (the row shows the error). */
+  const reopenEditor = (draft: DraftState, value: string) => {
+    if (draftRef.current) return;
+    setDraft({ ...draft, value }, value.length);
+    store.getState().selectRow(draft.key);
+  };
+
+  /** Saves what a text item's editor left with, for the row that already shows it saving (ORI-217). */
+  const saveEdit = (draft: Extract<DraftState, { kind: "directory-text-item" }>, text: string, expectedHash: string): Promise<void> => {
+    const key = editOf(draft)!.key;
+    const saving = (async () => {
+      const saved = await store.getState().saveText({ path: draft.editEntryPath, body: text, expectedHash, kind: "text-item" });
+      if (saved.ok) {
+        composer.editSaved(store.getState().currentPath, key);
+        return;
+      }
+      composer.editFailed(key, saved.message);
+      reopenEditor(draft, text);
+    })();
+    editSaves.current.add(saving);
+    void saving.finally(() => editSaves.current.delete(saving));
+    return saving;
+  };
+
   /** After a save that found newer stored text, the editor offers the conflict choices (EDT-08). */
   const conflictOptions = (): CommandOption[] => {
     const current = draftRef.current;
@@ -1389,14 +1427,19 @@ function OriSurface({
       { key: "conflict:reload", label: "Reload", description: "Discard my draft and show the stored text", run: async () => {
         const latest = await stored();
         if (!latest) return;
-        setDraft({ ...current, value: latest.text, baseValue: latest.text, baseHash: latest.hash }, latest.text.length);
+        const reloaded = { ...current, value: latest.text, baseValue: latest.text, baseHash: latest.hash };
+        setDraft(reloaded, latest.text.length);
+        composer.startEdit({ page: store.getState().currentPath, ...editOf(reloaded)! });
         store.getState().setStatus("Reloaded the stored text");
       } },
       { key: "conflict:replace", label: "Replace with mine", description: "Save my draft over the newer stored text", run: async () => {
         const latest = await stored();
-        if (!latest || !(await store.getState().saveText({ path: current.editEntryPath, body: mine, expectedHash: latest.hash, kind: "text-item" })).ok) return;
+        if (!latest) return;
+        const key = editOf(current)!.key;
+        composer.commitEdit(key, mine);
         setDraft(null);
         store.getState().selectRow(directoryEntryRowKey(current.directoryPath, current.editEntryPath));
+        await saveEdit(current, mine, latest.hash);
       } },
       { key: "conflict:copy", label: "Copy my text", description: "Copy my draft to the clipboard", run: () => {
         writeTerminalClipboard(mine, undefined, clipboardScope);
@@ -1641,8 +1684,11 @@ function OriSurface({
       await commitDraft(false);
       if (draftRef.current) return;
     }
-    // Undo and Redo act on the history once the creations before them have their entries (EDT-09).
-    if ((id === "history.undo" || id === "history.redo") && !await composer.pendingCreations()) return;
+    // Undo and Redo act on the history once the creations before them have their entries (EDT-09) and the edits their saves.
+    if (id === "history.undo" || id === "history.redo") {
+      if (!await composer.pendingCreations()) return;
+      await Promise.all(editSaves.current);
+    }
     await dispatchAction(id, makeContext(), surface);
   };
   // An action starts inside its key's event, so the next key sees what it did.
@@ -2266,14 +2312,20 @@ function OriSurface({
 
     try {
       if (currentDraft.kind === "rename") {
-        const item = await store
-          .getState()
-          .renameItem(
-            currentDraft.path,
-            currentDraft.value,
-            currentDraft.field,
-          );
-        if (!item) return;
+        const key = editOf(currentDraft)!.key;
+        let item: { path: string } | null = { path: currentDraft.path };
+        if (composer.commitEdit(key, currentDraft.value)) {
+          setDraft(null);
+          store.getState().selectRow(currentDraft.replacedRowKey);
+          item = await store.getState().renameItem(currentDraft.path, currentDraft.value, currentDraft.field);
+          if (!item) {
+            composer.editFailed(key, store.getState().error ?? "Rename failed.");
+            reopenEditor(currentDraft, currentDraft.value);
+            return;
+          }
+          composer.editSaved(store.getState().currentPath, key);
+        }
+        if (draftRef.current && draftRef.current.key !== currentDraft.key) return;
         const continuation = continueCreating ? renameContinuation(currentDraft.target, item.path, caret === 0 && currentDraft.value !== "") : null;
         if (continuation && "next" in continuation) {
           const { point, type } = continuation.next;
@@ -2374,15 +2426,9 @@ function OriSurface({
           }
           return;
         }
-        if (step.text !== currentDraft.baseValue) {
-          const saved = await store.getState().saveText({
-            path: currentDraft.editEntryPath,
-            body: step.text,
-            expectedHash: currentDraft.baseHash,
-            kind: "text-item",
-          });
-          if (!saved.ok) return;
-          store.getState().setStatus("Updated directory text entry");
+        if (composer.commitEdit(editOf(currentDraft)!.key, step.text)) {
+          const { text } = step;
+          runTracked(() => saveEdit(currentDraft, text, currentDraft.baseHash));
         } else {
           store.getState().setStatus("Directory text unchanged");
         }

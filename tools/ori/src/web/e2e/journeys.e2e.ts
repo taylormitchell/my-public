@@ -1978,7 +1978,7 @@ test.describe("frames", () => {
   test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });
 
   /** Each frame's contents rows, recorded on every animation frame in which they changed: a row is its wrapper element, which a draft and the entry it becomes share (ORI-217). */
-  type Shown = { id: number; text: string; glyph: string; top: number; editing: boolean };
+  type Shown = { id: number; text: string; glyph: string; dim: number; top: number; editing: boolean };
   const record = () => {
     const ids = new WeakMap<Element, number>();
     let next = 0;
@@ -1993,7 +1993,7 @@ test.describe("frames", () => {
         if (!ids.has(row)) ids.set(row, next++);
         const field = row.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input.rename-field");
         const label = row.querySelector(".item-title, .text-item-text");
-        return { id: ids.get(row)!, text: field?.value ?? label?.textContent?.trim() ?? "", glyph: row.querySelector(".glyph")?.className ?? "", top: Math.round(row.getBoundingClientRect().top), editing: field !== null };
+        return { id: ids.get(row)!, text: field?.value ?? label?.textContent?.trim() ?? "", glyph: row.querySelector(".glyph")?.className ?? "", dim: Math.min(...[row.querySelector(".glyph"), row].flatMap((shown) => shown ? [Number(getComputedStyle(shown).opacity)] : [1])), top: Math.round(row.getBoundingClientRect().top), editing: field !== null };
       });
       const key = JSON.stringify(rows);
       if (key !== last) frames.push(rows);
@@ -2056,6 +2056,7 @@ test.describe("frames", () => {
     const kept = frames.slice(since).map((frame) => at(frame, milk));
     expect(kept, "the todo's row stays from its submission on").not.toContain(undefined);
     expect(new Set(kept.map((row) => row!.glyph)).size, "the todo's glyph never changes").toBe(1);
+    expect(new Set(kept.map((row) => row!.dim)).size, "the todo's glyph never dims while its title saves").toBe(1);
     expect(new Set(kept.map((row) => row!.top)).size, "the todo's row never moves").toBe(1);
     /** What a row shows in every frame after its editor's last one. */
     const afterEditor = (rows: Shown[]) => [...new Set(rows.slice(rows.findLastIndex((row) => row.editing) + 1).map((row) => row.text))];

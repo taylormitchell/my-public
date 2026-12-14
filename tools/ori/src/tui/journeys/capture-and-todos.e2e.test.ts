@@ -89,6 +89,24 @@ test("T1 capture and navigate: quick note, history, hidden items, text items, co
     await send(session, "l");
     await session.screen.waitUntil(({ text }) => text.includes("first") && text.includes("Ship Ori"));
 
+    // An edited row shows its new text from the frame its editor closes, while the save and the reload are still to come (ORI-217).
+    for (const edit of [{ row: "first", old: /\bfirst\s*$/m, opened: "Editing directory text entry", typed: " again", saved: "first again\n" }, { row: "Ship Ori", old: /\bShip Ori\s*$/m, opened: "Rename /notes/", typed: " now", saved: "Ship Ori now" }]) {
+      await searchVisibleList(session, edit.row);
+      await send(session, "i");
+      await session.screen.waitForText(edit.opened);
+      await send(session, edit.typed);
+      await session.screen.waitForText(edit.row + edit.typed);
+      await session.screen.waitForIdle({ quietForMs: 100 });
+      const stop = session.screen.record?.();
+      await send(session, ESCAPE);
+      await session.screen.waitUntil(async ({ frame }) => frame.cursor === null && (edit.row === "first"
+        ? (await Promise.all((await readdir(join(root, "notes"))).filter((name) => name.endsWith(".md")).map((name) => readFile(join(root, "notes", name), "utf8")))).includes(edit.saved)
+        : await todoPathByTitle(root, "notes", edit.row + edit.typed).then(() => true, () => false)));
+      await session.screen.waitForIdle({ quietForMs: 100 });
+      const frames = stop?.() ?? [];
+      for (const frame of frames.map((shown) => shown.split("\n").slice(0, -1).join("\n"))) expect(frame, `the old text of ${edit.row} was shown after its editor closed`).not.toMatch(edit.old);
+    }
+
     // Leaving an empty draft by any route keeps it as a blank text (EDT-06); quitting is one.
     await send(session, "n");
     await session.screen.waitForText("New text item");
