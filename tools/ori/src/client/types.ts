@@ -161,17 +161,19 @@ export function sessionWithReplyRead<Session extends LiveSession>(session: Sessi
   return { ...session, state: session.reply?.state ?? "idle", activity: session.reply?.activity ?? "Idle", reply: null } as Session;
 }
 
-/** Whether an item names a session the service has no live details for yet; reads do not wait for them, and `ori.live` fills them in. */
+/** Whether an item names a session, or a link a plugin recognises, that the service has no live details for yet; reads do not wait for them, and `ori.live` fills them in. */
 export function awaitsLiveSession(item: OriItem): boolean {
   return [item.link, item.assignee, item.reviewLink, ...(item.sessionLinks ?? [])]
-    .some((link) => isSessionTarget(link?.target) && !link?.session);
+    .some((link) => isSessionTarget(link?.target) && !link?.session)
+    || (item.linkDetails !== undefined && item.linkDetails.updatedAt === null && item.linkDetails.error === null);
 }
 
-/** Whether an item carries live session state worth refreshing. */
+/** Whether an item carries live session state, or a link provider's details, worth refreshing. */
 export function hasLiveSession(item: OriItem): boolean {
   return itemSession(item) !== null
     || isSessionTarget(item.reviewLink?.target)
-    || Boolean(item.sessionLinks?.length);
+    || Boolean(item.sessionLinks?.length)
+    || item.linkDetails !== undefined;
 }
 
 /** The live title of the session an item's session actions act on. */

@@ -160,6 +160,7 @@ const chipClass: Record<ChipKind, string> = {
   url: "chip url-chip",
   away: "chip url-chip",
   agent: "chip agent-link",
+  status: "chip status",
   symlink: "chip symlink-chip",
   result: "chip query-result",
 };
@@ -167,7 +168,7 @@ const chipClass: Record<ChipKind, string> = {
 /** One chip as `ori-view` describes it (PRE-04): its look comes from its kind. */
 export function ChipView({ item, chip, interactive = true, stamp, open }: { item: OriItem; chip: Chip; interactive?: boolean; stamp?: Stamp; open?: () => void }) {
   if (chip.kind === "agent") return <AgentChip item={item} chip={chip} stamp={stamp} open={open} />;
-  const className = `${chipClass[chip.kind]}${chip.kind === "review" && chip.action ? " linked" : ""}`;
+  const className = `${chipClass[chip.kind]}${chip.kind === "review" && chip.action ? " linked" : ""}${chip.tone ? ` tone-${chip.tone}` : ""}`;
   return (
     <span data-component="chip" data-variant={`kind:${chip.kind} presence:${chip.standing ? "standing" : "quiet"}${chip.kind === "schedule" || chip.kind === "overdue" ? ` format:${variantFormat(chip.text)}` : ""}`} data-action={chip.action && interactive ? "open" : undefined} className={className} {...(chip.kind === "error" ? { role: "note" } : {})} {...chipProps(item, chip, interactive, open)} {...stamp}>
       {chip.kind === "reply" ? <Icon name="reply" size={12} />

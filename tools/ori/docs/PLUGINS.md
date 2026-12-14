@@ -1,0 +1,104 @@
+# Plugins
+
+A plugin extends Ori without changing Ori's source: it is a TypeScript module this machine lists, which the server loads once and which registers extensions. The contract is `src/plugin.ts` (`@my/ori/plugin`); the host is `src/server/plugins.ts`; behavior is LNK-23. `src/plugins/example-links.ts` is a working example to copy.
+
+## Writing one
+
+```ts
+import { definePlugin } from "@my/ori/plugin";
+
+export default definePlugin({
+  id: "pull-requests",
+  setup(ctx) {
+    const registration = ctx.links.provide({
+      id: "pr",
+      match: (uri) => {
+        const found = /^https:\/\/git\.example\.com\/([^/]+\/[^/]+)\/pull\/(\d+)$/.exec(uri);
+        return found ? { key: `${found[1]}#${found[2]}` } : null;
+      },
+      fetch: async (refs, signal) => {
+        // One call for every ref that needs details; batch when the service allows it.
+        const details = new Map();
+        for (const ref of refs) {
+          const result = await ctx.spawn(["pr-cli", "view", ref.key, "--json"], { timeoutMs: 20_000 });
+          const pr = JSON.parse(result.stdout);
+          details.set(ref.key, {
+            title: pr.title,
+            state: pr.merged ? "done" : pr.checks === "failing" ? "failed" : pr.blocked ? "attention" : "working",
+            stateLabel: pr.merged ? "Merged" : pr.checks === "failing" ? "CI failing" : "Open",
+            badges: pr.approved ? [{ label: "Approved", tone: "good" }] : [],
+            actions: [{ label: "Open checks", url: `${ref.uri}/checks` }],
+          });
+        }
+        return details;
+      },
+      freshMs: 60_000,
+    });
+    return () => registration.dispose();
+  },
+});
+```
+
+A plugin that imports nothing from Ori works too: `export default { id, setup }` is the whole contract, and the types are only a convenience.
+
+## Loading
+
+The plugin list is machine-local, so a workspace that syncs from somewhere else can never choose what code runs. The server loads, in order:
+
+- the paths in `ORI_PLUGINS`, separated by `:`;
+- `plugins` in `~/.config/ori/config.json` (`$XDG_CONFIG_HOME/ori/config.json`), each a path or `[path, options]`. Relative paths are relative to that folder, and `~` expands. `options` reaches the plugin as `ctx.options`.
+
+```json
+{ "plugins": ["~/code/ori-plugins/pull-requests.ts", ["./plugins/tickets.ts", { "project": "WEB" }]] }
+```
+
+Every Ori server reads the list: the web service, and the TUI and `ori` CLI, which run the server in-process. A plugin is loaded on the first read after the server starts; change the list or the plugin and restart the server (or the TUI) to pick it up. Plugins need Bun, which runs every Ori server today.
+
+A plugin that fails to load, throws, or times out is logged to the server's stderr (`ori: plugin ...`) and skipped. It never fails a read.
+
+## The context
+
+`setup(ctx)` gets:
+
+- `id`, `workspaceRoot`, `options`;
+- `cacheDirectory`: `.ori/cache/plugins/<id>/`, kept across restarts and never synced;
+- `log(message)`;
+- `spawn(command, { cwd, timeoutMs })`: runs a command and collects its output, for CLIs that already handle auth;
+- one area per kind of extension. Only `links` exists today.
+
+`setup` may return a cleanup, which runs when the server shuts down. Every registration returns `{ dispose }`.
+
+## Link providers
+
+`ctx.links.provide(provider)` adds live details to links whose URI the provider recognises:
+
+- a link file's URI (any `.uri` entry that is not a session or heading link);
+- a todo's `url`, else the first of its `links` that some provider recognises.
+
+`match(uri)` runs on every read for every candidate URI, so it must be pure string work. It returns a `key`; URIs with the same key share details. `fetch(refs, signal)` is called once per refresh with every ref that needs details, and returns details by key. Details are parsed against `LinkDetailsSchema`; an invalid answer counts as a failed fetch for that ref.
+
+Details are cached in memory and in `links-<provider>.json` in the plugin's cache directory, so a restart shows the last known details at once. A read attaches whatever is cached and asks the provider again, in the background, for refs older than `freshMs` (a minute by default). Only links a client reads are ever fetched, so old links in archived folders cost nothing. A long-lived client (web, TUI) gets fresh details through its `ori.live` polling, which waits up to ten seconds for a fetch; a one-shot read (the CLI) waits the same. A failed fetch keeps the last good details and records the error.
+
+Items carry the result as `linkDetails` (`OriLinkDetailsSchema` in `src/server/contracts.ts`). `ori-view` turns it into what clients draw, so a plugin needs no client code:
+
+| Details | Shows as |
+| --- | --- |
+| `title` | A link file's label |
+| `state` `working`, `attention`, `failed` | A link file's glyph, as a session link's signal; a todo's checkbox, as an agent state (`agent-working`, `agent-permission`, `agent-failed`), unless an assigned agent's state shows |
+| `stateLabel` | A status chip, toned by the state: bad for failed, warn for attention, good for done |
+| `badges` | Status chips in their tone; neutral ones show on hover, others stand |
+| `actions` | Status chips on hover that open their URL |
+| `subtitle` | The chips' tooltip, after the title |
+| `open` | Where a link file's open chip goes |
+| `error` | A "Not refreshed" chip on hover |
+
+## Where this goes
+
+The shape follows OpenCode's plugin API (`packages/plugin` in OpenCode): a module exporting `define({ id, setup })`, a context with one namespace per area of the app, registrations that can be disposed, a cleanup from `setup`, options from the list entry, and each plugin's failures kept to itself. Ori starts with one area, `links`, and adds others as real plugins need them, each its own namespace on the context:
+
+- `items`: hooks on an item's lifecycle (created, completed, moved, commented), for automations.
+- `commands`: commands in the command bar and row menu that run in the server, with the selection as input.
+- `fields` and `queries`: typed fields a plugin owns, and query predicates over them (`link.provider:`, `link.state:` would be the first).
+- `views`: kinds of folder or file whose page a plugin describes in the same declarative way.
+
+What it deliberately does not take from OpenCode, for now: hot reload (restart instead), transform hooks that edit a stateful collection (Ori has no such collections yet; a provider is a runtime hook), installing plugins from npm, and client-side or UI plugins. Plugins stay server-only and return data in a fixed vocabulary that every client already draws, so the TUI, web, iOS and macOS clients get every plugin for free and a plugin cannot break a client.

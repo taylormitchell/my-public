@@ -6202,6 +6202,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -7288,6 +7391,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -8491,6 +8697,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -9492,6 +9801,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -11244,6 +11656,109 @@
                             ]
                           }
                         },
+                        "linkDetails": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "working",
+                                "attention",
+                                "failed",
+                                "done",
+                                "closed",
+                                "idle",
+                                "unknown"
+                              ]
+                            },
+                            "stateLabel": {
+                              "type": "string"
+                            },
+                            "subtitle": {
+                              "type": "string"
+                            },
+                            "badges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tone": {
+                                    "type": "string",
+                                    "enum": [
+                                      "neutral",
+                                      "good",
+                                      "warn",
+                                      "bad"
+                                    ],
+                                    "default": "neutral"
+                                  }
+                                },
+                                "required": [
+                                  "label"
+                                ]
+                              }
+                            },
+                            "open": {
+                              "type": "string"
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "url"
+                                ]
+                              }
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "uri": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "state",
+                            "provider",
+                            "uri",
+                            "updatedAt",
+                            "error"
+                          ]
+                        },
                         "owner": {
                           "type": [
                             "string",
@@ -12904,6 +13419,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -13912,6 +14530,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -14975,6 +15696,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -16095,6 +16919,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -17220,6 +18147,109 @@
                                 "title"
                               ]
                             }
+                          },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
                           },
                           "owner": {
                             "type": [
@@ -19003,6 +20033,109 @@
                             ]
                           }
                         },
+                        "linkDetails": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "working",
+                                "attention",
+                                "failed",
+                                "done",
+                                "closed",
+                                "idle",
+                                "unknown"
+                              ]
+                            },
+                            "stateLabel": {
+                              "type": "string"
+                            },
+                            "subtitle": {
+                              "type": "string"
+                            },
+                            "badges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tone": {
+                                    "type": "string",
+                                    "enum": [
+                                      "neutral",
+                                      "good",
+                                      "warn",
+                                      "bad"
+                                    ],
+                                    "default": "neutral"
+                                  }
+                                },
+                                "required": [
+                                  "label"
+                                ]
+                              }
+                            },
+                            "open": {
+                              "type": "string"
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "url"
+                                ]
+                              }
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "uri": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "state",
+                            "provider",
+                            "uri",
+                            "updatedAt",
+                            "error"
+                          ]
+                        },
                         "owner": {
                           "type": [
                             "string",
@@ -19980,6 +21113,109 @@
                               ]
                             }
                           },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
+                          },
                           "owner": {
                             "type": [
                               "string",
@@ -20943,6 +22179,109 @@
                                     "title"
                                   ]
                                 }
+                              },
+                              "linkDetails": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "working",
+                                      "attention",
+                                      "failed",
+                                      "done",
+                                      "closed",
+                                      "idle",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "stateLabel": {
+                                    "type": "string"
+                                  },
+                                  "subtitle": {
+                                    "type": "string"
+                                  },
+                                  "badges": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "tone": {
+                                          "type": "string",
+                                          "enum": [
+                                            "neutral",
+                                            "good",
+                                            "warn",
+                                            "bad"
+                                          ],
+                                          "default": "neutral"
+                                        }
+                                      },
+                                      "required": [
+                                        "label"
+                                      ]
+                                    }
+                                  },
+                                  "open": {
+                                    "type": "string"
+                                  },
+                                  "actions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "url"
+                                      ]
+                                    }
+                                  },
+                                  "provider": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "error": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "state",
+                                  "provider",
+                                  "uri",
+                                  "updatedAt",
+                                  "error"
+                                ]
                               },
                               "owner": {
                                 "type": [
@@ -21946,6 +23285,109 @@
                                 "title"
                               ]
                             }
+                          },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
                           },
                           "owner": {
                             "type": [
@@ -23113,6 +24555,109 @@
                             ]
                           }
                         },
+                        "linkDetails": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "working",
+                                "attention",
+                                "failed",
+                                "done",
+                                "closed",
+                                "idle",
+                                "unknown"
+                              ]
+                            },
+                            "stateLabel": {
+                              "type": "string"
+                            },
+                            "subtitle": {
+                              "type": "string"
+                            },
+                            "badges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tone": {
+                                    "type": "string",
+                                    "enum": [
+                                      "neutral",
+                                      "good",
+                                      "warn",
+                                      "bad"
+                                    ],
+                                    "default": "neutral"
+                                  }
+                                },
+                                "required": [
+                                  "label"
+                                ]
+                              }
+                            },
+                            "open": {
+                              "type": "string"
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "url"
+                                ]
+                              }
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "uri": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "state",
+                            "provider",
+                            "uri",
+                            "updatedAt",
+                            "error"
+                          ]
+                        },
                         "owner": {
                           "type": [
                             "string",
@@ -24070,6 +25615,109 @@
                                 "title"
                               ]
                             }
+                          },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
                           },
                           "owner": {
                             "type": [
@@ -25034,6 +26682,109 @@
                                     "title"
                                   ]
                                 }
+                              },
+                              "linkDetails": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "working",
+                                      "attention",
+                                      "failed",
+                                      "done",
+                                      "closed",
+                                      "idle",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "stateLabel": {
+                                    "type": "string"
+                                  },
+                                  "subtitle": {
+                                    "type": "string"
+                                  },
+                                  "badges": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "tone": {
+                                          "type": "string",
+                                          "enum": [
+                                            "neutral",
+                                            "good",
+                                            "warn",
+                                            "bad"
+                                          ],
+                                          "default": "neutral"
+                                        }
+                                      },
+                                      "required": [
+                                        "label"
+                                      ]
+                                    }
+                                  },
+                                  "open": {
+                                    "type": "string"
+                                  },
+                                  "actions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "url"
+                                      ]
+                                    }
+                                  },
+                                  "provider": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "error": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "state",
+                                  "provider",
+                                  "uri",
+                                  "updatedAt",
+                                  "error"
+                                ]
                               },
                               "owner": {
                                 "type": [
@@ -26997,6 +28748,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -28104,6 +29958,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -29155,6 +31112,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -31900,6 +33960,109 @@
                               ]
                             }
                           },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
+                          },
                           "owner": {
                             "type": [
                               "string",
@@ -32985,6 +35148,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -34063,6 +36329,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -35146,6 +37515,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -36236,6 +38708,109 @@
                               "title"
                             ]
                           }
+                        },
+                        "linkDetails": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "working",
+                                "attention",
+                                "failed",
+                                "done",
+                                "closed",
+                                "idle",
+                                "unknown"
+                              ]
+                            },
+                            "stateLabel": {
+                              "type": "string"
+                            },
+                            "subtitle": {
+                              "type": "string"
+                            },
+                            "badges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tone": {
+                                    "type": "string",
+                                    "enum": [
+                                      "neutral",
+                                      "good",
+                                      "warn",
+                                      "bad"
+                                    ],
+                                    "default": "neutral"
+                                  }
+                                },
+                                "required": [
+                                  "label"
+                                ]
+                              }
+                            },
+                            "open": {
+                              "type": "string"
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "url"
+                                ]
+                              }
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "uri": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "state",
+                            "provider",
+                            "uri",
+                            "updatedAt",
+                            "error"
+                          ]
                         },
                         "owner": {
                           "type": [
@@ -37382,6 +39957,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -38525,6 +41203,109 @@
                                 "title"
                               ]
                             }
+                          },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
                           },
                           "owner": {
                             "type": [
@@ -39757,6 +42538,109 @@
                                   ]
                                 }
                               },
+                              "linkDetails": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "working",
+                                      "attention",
+                                      "failed",
+                                      "done",
+                                      "closed",
+                                      "idle",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "stateLabel": {
+                                    "type": "string"
+                                  },
+                                  "subtitle": {
+                                    "type": "string"
+                                  },
+                                  "badges": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "tone": {
+                                          "type": "string",
+                                          "enum": [
+                                            "neutral",
+                                            "good",
+                                            "warn",
+                                            "bad"
+                                          ],
+                                          "default": "neutral"
+                                        }
+                                      },
+                                      "required": [
+                                        "label"
+                                      ]
+                                    }
+                                  },
+                                  "open": {
+                                    "type": "string"
+                                  },
+                                  "actions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "url"
+                                      ]
+                                    }
+                                  },
+                                  "provider": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "error": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "state",
+                                  "provider",
+                                  "uri",
+                                  "updatedAt",
+                                  "error"
+                                ]
+                              },
                               "owner": {
                                 "type": [
                                   "string",
@@ -40796,6 +43680,109 @@
                                     "title"
                                   ]
                                 }
+                              },
+                              "linkDetails": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "working",
+                                      "attention",
+                                      "failed",
+                                      "done",
+                                      "closed",
+                                      "idle",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "stateLabel": {
+                                    "type": "string"
+                                  },
+                                  "subtitle": {
+                                    "type": "string"
+                                  },
+                                  "badges": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "tone": {
+                                          "type": "string",
+                                          "enum": [
+                                            "neutral",
+                                            "good",
+                                            "warn",
+                                            "bad"
+                                          ],
+                                          "default": "neutral"
+                                        }
+                                      },
+                                      "required": [
+                                        "label"
+                                      ]
+                                    }
+                                  },
+                                  "open": {
+                                    "type": "string"
+                                  },
+                                  "actions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "url"
+                                      ]
+                                    }
+                                  },
+                                  "provider": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "error": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "state",
+                                  "provider",
+                                  "uri",
+                                  "updatedAt",
+                                  "error"
+                                ]
                               },
                               "owner": {
                                 "type": [
@@ -41963,6 +44950,109 @@
                                   ]
                                 }
                               },
+                              "linkDetails": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "working",
+                                      "attention",
+                                      "failed",
+                                      "done",
+                                      "closed",
+                                      "idle",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "stateLabel": {
+                                    "type": "string"
+                                  },
+                                  "subtitle": {
+                                    "type": "string"
+                                  },
+                                  "badges": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "tone": {
+                                          "type": "string",
+                                          "enum": [
+                                            "neutral",
+                                            "good",
+                                            "warn",
+                                            "bad"
+                                          ],
+                                          "default": "neutral"
+                                        }
+                                      },
+                                      "required": [
+                                        "label"
+                                      ]
+                                    }
+                                  },
+                                  "open": {
+                                    "type": "string"
+                                  },
+                                  "actions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "url"
+                                      ]
+                                    }
+                                  },
+                                  "provider": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "error": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "state",
+                                  "provider",
+                                  "uri",
+                                  "updatedAt",
+                                  "error"
+                                ]
+                              },
                               "owner": {
                                 "type": [
                                   "string",
@@ -42927,6 +46017,109 @@
                                 "title"
                               ]
                             }
+                          },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
                           },
                           "owner": {
                             "type": [
@@ -44387,6 +47580,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -45541,6 +48837,109 @@
                               ]
                             }
                           },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
+                          },
                           "owner": {
                             "type": [
                               "string",
@@ -46580,6 +49979,109 @@
                               "title"
                             ]
                           }
+                        },
+                        "linkDetails": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "working",
+                                "attention",
+                                "failed",
+                                "done",
+                                "closed",
+                                "idle",
+                                "unknown"
+                              ]
+                            },
+                            "stateLabel": {
+                              "type": "string"
+                            },
+                            "subtitle": {
+                              "type": "string"
+                            },
+                            "badges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tone": {
+                                    "type": "string",
+                                    "enum": [
+                                      "neutral",
+                                      "good",
+                                      "warn",
+                                      "bad"
+                                    ],
+                                    "default": "neutral"
+                                  }
+                                },
+                                "required": [
+                                  "label"
+                                ]
+                              }
+                            },
+                            "open": {
+                              "type": "string"
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "url"
+                                ]
+                              }
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "uri": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "state",
+                            "provider",
+                            "uri",
+                            "updatedAt",
+                            "error"
+                          ]
                         },
                         "owner": {
                           "type": [
@@ -47932,6 +51434,109 @@
                             ]
                           }
                         },
+                        "linkDetails": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "working",
+                                "attention",
+                                "failed",
+                                "done",
+                                "closed",
+                                "idle",
+                                "unknown"
+                              ]
+                            },
+                            "stateLabel": {
+                              "type": "string"
+                            },
+                            "subtitle": {
+                              "type": "string"
+                            },
+                            "badges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tone": {
+                                    "type": "string",
+                                    "enum": [
+                                      "neutral",
+                                      "good",
+                                      "warn",
+                                      "bad"
+                                    ],
+                                    "default": "neutral"
+                                  }
+                                },
+                                "required": [
+                                  "label"
+                                ]
+                              }
+                            },
+                            "open": {
+                              "type": "string"
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "url"
+                                ]
+                              }
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "uri": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "state",
+                            "provider",
+                            "uri",
+                            "updatedAt",
+                            "error"
+                          ]
+                        },
                         "owner": {
                           "type": [
                             "string",
@@ -49078,6 +52683,109 @@
                                     "title"
                                   ]
                                 }
+                              },
+                              "linkDetails": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "working",
+                                      "attention",
+                                      "failed",
+                                      "done",
+                                      "closed",
+                                      "idle",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "stateLabel": {
+                                    "type": "string"
+                                  },
+                                  "subtitle": {
+                                    "type": "string"
+                                  },
+                                  "badges": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "tone": {
+                                          "type": "string",
+                                          "enum": [
+                                            "neutral",
+                                            "good",
+                                            "warn",
+                                            "bad"
+                                          ],
+                                          "default": "neutral"
+                                        }
+                                      },
+                                      "required": [
+                                        "label"
+                                      ]
+                                    }
+                                  },
+                                  "open": {
+                                    "type": "string"
+                                  },
+                                  "actions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "url"
+                                      ]
+                                    }
+                                  },
+                                  "provider": {
+                                    "type": "string"
+                                  },
+                                  "uri": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "error": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "state",
+                                  "provider",
+                                  "uri",
+                                  "updatedAt",
+                                  "error"
+                                ]
                               },
                               "owner": {
                                 "type": [
@@ -51381,6 +55089,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -52502,6 +56313,109 @@
                               ]
                             }
                           },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
+                          },
                           "owner": {
                             "type": [
                               "string",
@@ -53592,6 +57506,109 @@
                               "title"
                             ]
                           }
+                        },
+                        "linkDetails": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "working",
+                                "attention",
+                                "failed",
+                                "done",
+                                "closed",
+                                "idle",
+                                "unknown"
+                              ]
+                            },
+                            "stateLabel": {
+                              "type": "string"
+                            },
+                            "subtitle": {
+                              "type": "string"
+                            },
+                            "badges": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tone": {
+                                    "type": "string",
+                                    "enum": [
+                                      "neutral",
+                                      "good",
+                                      "warn",
+                                      "bad"
+                                    ],
+                                    "default": "neutral"
+                                  }
+                                },
+                                "required": [
+                                  "label"
+                                ]
+                              }
+                            },
+                            "open": {
+                              "type": "string"
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "url"
+                                ]
+                              }
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "uri": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "error": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "state",
+                            "provider",
+                            "uri",
+                            "updatedAt",
+                            "error"
+                          ]
                         },
                         "owner": {
                           "type": [
@@ -54741,6 +58758,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -55811,6 +59931,109 @@
                           "title"
                         ]
                       }
+                    },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
                     },
                     "owner": {
                       "type": [
@@ -57365,6 +61588,109 @@
                         ]
                       }
                     },
+                    "linkDetails": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "working",
+                            "attention",
+                            "failed",
+                            "done",
+                            "closed",
+                            "idle",
+                            "unknown"
+                          ]
+                        },
+                        "stateLabel": {
+                          "type": "string"
+                        },
+                        "subtitle": {
+                          "type": "string"
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "neutral",
+                                  "good",
+                                  "warn",
+                                  "bad"
+                                ],
+                                "default": "neutral"
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          }
+                        },
+                        "open": {
+                          "type": "string"
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "url": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url"
+                            ]
+                          }
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "uri": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "state",
+                        "provider",
+                        "uri",
+                        "updatedAt",
+                        "error"
+                      ]
+                    },
                     "owner": {
                       "type": [
                         "string",
@@ -58492,6 +62818,109 @@
                                 "title"
                               ]
                             }
+                          },
+                          "linkDetails": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "working",
+                                  "attention",
+                                  "failed",
+                                  "done",
+                                  "closed",
+                                  "idle",
+                                  "unknown"
+                                ]
+                              },
+                              "stateLabel": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "badges": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "tone": {
+                                      "type": "string",
+                                      "enum": [
+                                        "neutral",
+                                        "good",
+                                        "warn",
+                                        "bad"
+                                      ],
+                                      "default": "neutral"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ]
+                                }
+                              },
+                              "open": {
+                                "type": "string"
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url"
+                                  ]
+                                }
+                              },
+                              "provider": {
+                                "type": "string"
+                              },
+                              "uri": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "state",
+                              "provider",
+                              "uri",
+                              "updatedAt",
+                              "error"
+                            ]
                           },
                           "owner": {
                             "type": [

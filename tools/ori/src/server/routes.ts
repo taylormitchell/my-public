@@ -157,6 +157,7 @@ import { OriRepositoryError } from "./repository-error";
 import type { OriWorkspaceSettings } from "./settings";
 import { readViewState, type OriViewState } from "./view-state";
 import { hydrateSessionLinks, OriOpenCodeSessionService } from "./opencode-session";
+import type { OriPlugins } from "./plugins";
 import { buildItemMessage, buildSessionPrompt, buildTodoMessage } from "../shared/session-prompt";
 import { isLinkFilePath, parseLinkFile, remoteLinkOfFile } from "./link";
 import { rawMediaType } from "./media-types";
@@ -197,6 +198,7 @@ export interface OriRoutesDependencies {
   ): void;
   latestHistoryFor(clientId: string): OriHistoryLatest;
   opencodeSessions: OriOpenCodeSessionService;
+  plugins: OriPlugins;
   calendar: OriCalendar;
   runningClients: OriRunningClients;
   config: {
@@ -369,6 +371,7 @@ export function createOriRoutes({
   recordHistoryExecution,
   latestHistoryFor,
   opencodeSessions,
+  plugins,
   calendar,
   runningClients,
   config,
@@ -423,7 +426,7 @@ export function createOriRoutes({
     const servers = (await readSettings()).integrations.opencode.servers;
     const blockerIds = new Set(items.flatMap((item) => blockerId(item) ?? []));
     const [opencode, authorTitles, blockers] = await Promise.all([
-      hydrateSessionLinks(items, (links) => opencodeSessions.hydrateLinks(links, servers, live)),
+      hydrateSessionLinks(items, (links) => opencodeSessions.hydrateLinks(links, servers, live)).then((hydrated) => plugins.attach(hydrated, live)),
       opencodeSessions.titles(items.flatMap((item) => [commentAuthor(item), item.latestComment?.author]), servers, live),
       rust.todoReferences([...blockerIds]),
     ]);

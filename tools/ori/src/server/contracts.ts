@@ -3,6 +3,7 @@ import { CapturedTargetSchema } from "../shared/captured-target";
 import { isTimezoneAwareIsoDatetime } from "../shared/reminder";
 import { OriHistoryReceiptSchema, OriHistoryUncapturedEffectSchema, type OriHistoryReceipt, type OriHistoryResult } from "../shared/history";
 import { OriSettingsPatchSchema } from "./settings-schema";
+import { LinkDetailsSchema } from "../plugin";
 export { OriViewStateSchema, OriViewStateUpdateSchema } from "./view-state";
 
 const OriClientAsOfSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
@@ -89,6 +90,18 @@ export const OriLinkSchema = z
   })
   .nullable();
 
+/** A link provider's live details for one of an item's links (docs/PLUGINS.md); the title is null until the provider first answers. */
+export const OriLinkDetailsSchema = LinkDetailsSchema.extend({
+  provider: z.string(),
+  uri: z.string(),
+  title: z.string().nullable(),
+  updatedAt: z.string().nullable(),
+  /** Why the last fetch failed; the details are then the last good ones. */
+  error: z.string().nullable(),
+});
+
+export type OriLinkDetails = z.infer<typeof OriLinkDetailsSchema>;
+
 export const OriAssigneeSchema = OriLinkSchema.unwrap().extend({
   title: z.string().nullable(),
 });
@@ -136,6 +149,8 @@ export const OriItemSchema = z.object({
   reviewLink: OriAssigneeSchema.nullable().optional(),
   /** Todos only: each agent session in `links`, with live session details. */
   sessionLinks: z.array(OriAssigneeSchema).optional(),
+  /** A link file's URI, or a todo's `url` or first of its `links`, that a plugin's link provider recognises, with what it says. */
+  linkDetails: OriLinkDetailsSchema.optional(),
   owner: z.string().nullable().optional(),
   /** Todos only: the todo a blocked todo waits on, so a client can name it without loading it. Null when it no longer exists. */
   blocker: z.object({ id: z.string(), path: z.string(), title: z.string().nullable(), terminal: z.boolean() }).nullable().optional(),

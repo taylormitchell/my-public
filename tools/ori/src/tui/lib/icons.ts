@@ -60,6 +60,9 @@ export const REPLY_SUMMARY = "↩ Replied";
 /** A speech bubble for comments that every terminal draws one cell wide. */
 export const COMMENT_GLYPH = "❝";
 
+/** A link provider's signal on a link file, drawn as the agent states that share it. */
+const LINK_SIGNAL_GLYPHS: Record<string, string> = { working: AGENT_GLYPHS.working, attention: AGENT_GLYPHS.permission, failed: AGENT_GLYPHS.failed };
+
 export function itemGlyph(
   item: OriItem,
   theme: IconTheme,
@@ -73,7 +76,7 @@ export function itemGlyph(
     return ICONS[theme][options.expanded ? "folderOpen" : "folder"];
   }
   if (item.type === "symlink") return ICONS[theme].symlink;
-  if (item.type === "link") return ICONS[theme].link;
+  if (item.type === "link") return item.linkDetails ? LINK_SIGNAL_GLYPHS[itemState(item).signal ?? ""] ?? ICONS[theme].link : ICONS[theme].link;
   return ICONS[theme].file;
 }
 
@@ -104,7 +107,10 @@ export function itemIconColor(item: OriItem) {
     return COLORS.moss;
   }
   if (item.type === "folder") return COLORS.amber;
-  if (item.type === "link") return COLORS.blue;
+  if (item.type === "link") {
+    const signal = item.linkDetails ? itemState(item).signal : null;
+    return signal === "attention" ? COLORS.amber : signal === "failed" ? COLORS.red : COLORS.blue;
+  }
   return COLORS.dim;
 }
 

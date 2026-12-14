@@ -133,13 +133,17 @@ pub fn has_session_link(item: &Value) -> bool {
     is_session_target(get(get(item, "link"), "target"))
 }
 
-/// The assigned agent's state when it shows in place of the todo's own, by TDO-02's priority.
+/// The live state that shows in place of the todo's own, by TDO-02's priority: its assigned agent's, else what a link provider says about its `url` or `links` (docs/PLUGINS.md).
 pub fn agent_state(item: &Value, today: &str) -> Option<&'static str> {
-    let live = get(get(item, "assignee"), "session");
-    if text(live, "availability") != Some("available") {
+    if matches!(display_state(item, today), "done" | "closed") {
         return None;
     }
-    if matches!(display_state(item, today), "done" | "closed") {
+    assigned_state(item).or_else(|| link_state(item))
+}
+
+fn assigned_state(item: &Value) -> Option<&'static str> {
+    let live = get(get(item, "assignee"), "session");
+    if text(live, "availability") != Some("available") {
         return None;
     }
     match read_session(live).0 {
@@ -176,6 +180,40 @@ pub fn agent_group(item: &Value, today: &str) -> &'static str {
         "failed" => "failed",
         "idle" => "idle",
         _ => "unknown",
+    }
+}
+
+/// A link provider's state as the agent state that draws the same: working spins, attention shows `!`, failed shows ×.
+fn link_state(item: &Value) -> Option<&'static str> {
+    match text(get(item, "linkDetails"), "state") {
+        Some("working") => Some("working"),
+        Some("attention") => Some("permission"),
+        Some("failed") => Some("failed"),
+        _ => None,
+    }
+}
+
+fn link_label(state: &str) -> &'static str {
+    match state {
+        "working" => "In progress",
+        "permission" => "Needs attention",
+        "failed" => "Failed",
+        _ => "",
+    }
+}
+
+/// A link's glyph tooltip: its title and the provider's words for its state.
+fn link_title(details: &Value, state: &str) -> String {
+    [filled(get(details, "title")), filled(get(details, "stateLabel")).or(Some(link_label(state)).filter(|label| !label.is_empty()))].into_iter().flatten().collect::<Vec<_>>().join(": ")
+}
+
+/// A link provider's signal for a link file, in the session links' vocabulary.
+fn link_signal(details: &Value) -> Option<&'static str> {
+    match text(details, "state") {
+        Some("working") => Some("working"),
+        Some("attention") => Some("attention"),
+        Some("failed") => Some("failed"),
+        _ => None,
     }
 }
 
@@ -242,20 +280,28 @@ pub fn item_state(item: &Value, today: &str) -> ItemState {
     let todo = (item_type(item) == "todo").then(|| {
         let display = display_state(item, today);
         let agent = agent_state(item, today);
+        let assigned = assigned_state(item).is_some();
         let session = get(get(item, "assignee"), "session");
         let activity = if matches!(agent, Some("permission" | "question")) || !session.is_object() { None } else { read_session(session).1.filter(|activity| !activity.is_empty()) };
-        let title = agent.map_or_else(|| state_label(display).to_string(), |agent| [Some(agent_label(agent)), activity].into_iter().flatten().collect::<Vec<_>>().join(": "));
+        let title = match agent {
+            None => state_label(display).to_string(),
+            Some(agent) if assigned => [Some(agent_label(agent)), activity].into_iter().flatten().collect::<Vec<_>>().join(": "),
+            Some(agent) => link_title(get(item, "linkDetails"), agent),
+        };
         TodoState {
             display,
             label: state_label(display),
             agent,
-            agent_label: agent.map(agent_label),
+            agent_label: agent.map(|agent| if assigned { agent_label(agent) } else { link_label(agent) }),
             title,
             deferred: matches!(display, "blocked" | "scheduled" | "backlog") && agent.is_none(),
         }
     });
     let live = get(get(item, "link"), "session");
-    let activity = if live.is_object() { read_session(live).1.map(str::to_string) } else { None };
+    let details = get(item, "linkDetails");
+    let linked = item_type(item) != "todo" && details.is_object();
+    let activity = if live.is_object() { read_session(live).1.map(str::to_string) } else if linked { filled(get(details, "stateLabel")).map(str::to_string) } else { None };
+    let signal = if live.is_object() { session_signal(live) } else if linked { link_signal(details) } else { None };
     let decision = (item_type(item) == "decision").then(|| crate::decision::status_value(item));
-    ItemState { todo, signal: if live.is_object() { session_signal(live) } else { None }, activity, reply: unread_reply(item, today), decision }
+    ItemState { todo, signal, activity, reply: unread_reply(item, today), decision }
 }

@@ -2260,8 +2260,17 @@ body.dragging-tab * {
 }
 
 .chip.overdue,
-.chip.error-state {
+.chip.error-state,
+.chip.status.tone-bad {
   color: var(--danger);
+}
+
+.chip.status.tone-warn {
+  color: var(--folder);
+}
+
+.chip.status.tone-good {
+  color: var(--todo);
 }
 
 @media not all and (hover: hover) and (pointer: fine) {

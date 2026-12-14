@@ -135,6 +135,25 @@ export async function configuredWorkspaceRoots(): Promise<string[]> {
   return [...new Set([await defaultWorkspaceRoot(), ...listed, ...feeds])];
 }
 
+/**
+ * The plugins this machine loads (docs/PLUGINS.md): the paths in `ORI_PLUGINS`, separated by `:`, then the global
+ * config's `plugins`, each a module path or `[path, options]`. Relative paths are relative to the config's folder.
+ * The list is machine-local so that a synced workspace can never choose what code runs.
+ */
+export async function configuredPlugins(): Promise<Array<{ path: string; options: Record<string, unknown> }>> {
+  const configured = (await readGlobalConfig()).plugins ?? [];
+  if (!Array.isArray(configured)) throw new Error(`Invalid plugins in ${globalConfigPath()}: expected a list`);
+  const fromConfig = configured.map((entry) => {
+    const [path, options] = typeof entry === "string" ? [entry, {}] : Array.isArray(entry) ? entry : [];
+    if (typeof path !== "string" || !path.trim() || typeof options !== "object" || options === null || Array.isArray(options)) {
+      throw new Error(`Invalid plugins entry in ${globalConfigPath()}: expected "path" or ["path", {options}]`);
+    }
+    return { path: resolve(dirname(globalConfigPath()), expandHome(path.trim())), options: options as Record<string, unknown> };
+  });
+  const fromEnvironment = (process.env.ORI_PLUGINS ?? "").split(":").filter((path) => path.trim()).map((path) => ({ path: resolve(expandHome(path.trim())), options: {} }));
+  return [...fromEnvironment, ...fromConfig];
+}
+
 async function readGlobalConfig(): Promise<Record<string, unknown>> {
   const path = globalConfigPath();
   const text = await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {

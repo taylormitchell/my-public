@@ -1733,6 +1733,25 @@ export type OriDecisionsCreateResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -1965,6 +1984,25 @@ export type OriDecisionsUpdateResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -2159,6 +2197,25 @@ export type OriDecisionsWithdrawResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -2345,6 +2402,25 @@ export type OriDecisionsGetResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -2759,6 +2835,25 @@ export type OriOpencodeMessageAgentResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -3079,6 +3174,25 @@ export type OriListingUpdateResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -3286,6 +3400,25 @@ export type OriFieldOrderSetResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -3507,6 +3640,25 @@ export type OriQueryRemoveResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -3728,6 +3880,25 @@ export type OriQueryClearOrderResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -3918,6 +4089,25 @@ export type OriQueryEvaluateResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -4337,6 +4527,25 @@ export type OriQueryGetResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -4510,6 +4719,25 @@ export type OriQueryGetResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -4682,6 +4910,25 @@ export type OriQueryGetResponses = {
                     }>;
                     title: string | null;
                 }>;
+                linkDetails?: {
+                    title: string | null;
+                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 owner?: string | null;
                 blocker?: {
                     id: string;
@@ -4858,6 +5105,25 @@ export type OriQueryGetResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -5088,6 +5354,25 @@ export type OriListResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -5257,6 +5542,25 @@ export type OriListResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -5429,6 +5733,25 @@ export type OriListResponses = {
                     }>;
                     title: string | null;
                 }>;
+                linkDetails?: {
+                    title: string | null;
+                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 owner?: string | null;
                 blocker?: {
                     id: string;
@@ -5872,6 +6195,25 @@ export type OriFileCreateResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -6110,6 +6452,25 @@ export type OriLinkClipResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -6435,6 +6796,25 @@ export type OriFileReplaceBlankResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -6973,6 +7353,25 @@ export type OriFileCreateManyResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -7185,6 +7584,25 @@ export type OriDirectoryCreateResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -7397,6 +7815,25 @@ export type OriSymlinkCreateResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -7611,6 +8048,25 @@ export type OriQueryCreateResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -7838,6 +8294,25 @@ export type OriMoveResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -8064,6 +8539,25 @@ export type OriCopyResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -8304,6 +8798,25 @@ export type OriPasteResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -8498,6 +9011,25 @@ export type OriMoveManyResponses = {
                     }>;
                     title: string | null;
                 }>;
+                linkDetails?: {
+                    title: string | null;
+                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 owner?: string | null;
                 blocker?: {
                     id: string;
@@ -8728,6 +9260,25 @@ export type OriMoveAndLeaveLinksResponses = {
                     }>;
                     title: string | null;
                 }>;
+                linkDetails?: {
+                    title: string | null;
+                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 owner?: string | null;
                 blocker?: {
                     id: string;
@@ -8971,6 +9522,25 @@ export type OriMoveAndLinkResponses = {
                     }>;
                     title: string | null;
                 }>;
+                linkDetails?: {
+                    title: string | null;
+                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 owner?: string | null;
                 blocker?: {
                     id: string;
@@ -9141,6 +9711,25 @@ export type OriMoveAndLinkResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -9451,6 +10040,25 @@ export type OriReorderResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -9644,6 +10252,25 @@ export type OriReorderManyResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -9870,6 +10497,25 @@ export type OriRenameResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -10138,6 +10784,25 @@ export type OriTodoCompleteResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -10331,6 +10996,25 @@ export type OriTodoCompleteManyResponses = {
                     }>;
                     title: string | null;
                 }>;
+                linkDetails?: {
+                    title: string | null;
+                    state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                    stateLabel?: string;
+                    subtitle?: string;
+                    badges?: Array<{
+                        label: string;
+                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                    }>;
+                    open?: string;
+                    actions?: Array<{
+                        label: string;
+                        url: string;
+                    }>;
+                    provider: string;
+                    uri: string;
+                    updatedAt: string | null;
+                    error: string | null;
+                };
                 owner?: string | null;
                 blocker?: {
                     id: string;
@@ -10933,6 +11617,25 @@ export type OriGetResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -11120,6 +11823,25 @@ export type OriLiveResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -11379,6 +12101,25 @@ export type OriFsReadResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;
@@ -11593,6 +12334,25 @@ export type OriFsWriteResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -11815,6 +12575,25 @@ export type OriFsAddResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -12158,6 +12937,25 @@ export type OriDatabaseCreateResponses = {
             }>;
             title: string | null;
         }>;
+        linkDetails?: {
+            title: string | null;
+            state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+            stateLabel?: string;
+            subtitle?: string;
+            badges?: Array<{
+                label: string;
+                tone?: 'neutral' | 'good' | 'warn' | 'bad';
+            }>;
+            open?: string;
+            actions?: Array<{
+                label: string;
+                url: string;
+            }>;
+            provider: string;
+            uri: string;
+            updatedAt: string | null;
+            error: string | null;
+        };
         owner?: string | null;
         blocker?: {
             id: string;
@@ -12346,6 +13144,25 @@ export type OriSearchResponses = {
                 }>;
                 title: string | null;
             }>;
+            linkDetails?: {
+                title: string | null;
+                state: 'working' | 'attention' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
+                stateLabel?: string;
+                subtitle?: string;
+                badges?: Array<{
+                    label: string;
+                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
+                }>;
+                open?: string;
+                actions?: Array<{
+                    label: string;
+                    url: string;
+                }>;
+                provider: string;
+                uri: string;
+                updatedAt: string | null;
+                error: string | null;
+            };
             owner?: string | null;
             blocker?: {
                 id: string;

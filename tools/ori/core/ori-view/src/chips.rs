@@ -31,6 +31,8 @@ pub enum ChipKind {
     Url,
     Away,
     Agent,
+    /// A link provider's state, badge or action (docs/PLUGINS.md), drawn in its tone.
+    Status,
     Symlink,
     Result,
 }
@@ -71,11 +73,14 @@ pub struct Chip {
     /// An agent whose session is not reachable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unavailable: bool,
+    /// A status chip's tone: `neutral`, `good`, `warn` or `bad`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tone: Option<String>,
 }
 
 impl Chip {
     fn new(kind: ChipKind, text: impl Into<String>, standing: bool) -> Self {
-        Chip { kind, text: text.into(), title: None, standing, label: None, action: None, repeat: false, unavailable: false }
+        Chip { kind, text: text.into(), title: None, standing, label: None, action: None, repeat: false, unavailable: false, tone: None }
     }
 
     fn title(mut self, title: impl Into<String>) -> Self {
@@ -192,9 +197,13 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
     if let Some(url) = text(fields, "url").map(str::trim).filter(|url| todo && http(url)) {
         chips.push(Chip::new(ChipKind::Url, "", false).title(url).acts(format!("Open {url}"), ChipAction::Url { url: url.to_string() }));
     }
+    let details = get(item, "linkDetails");
+    if details.is_object() {
+        chips.extend(link_chips(details));
+    }
     let link = get(item, "link");
     let session = is_session_target(get(link, "target"));
-    let uri = string(link, "uri");
+    let uri = text(details, "open").filter(|_| item_type(item) == "link").unwrap_or(string(link, "uri"));
     if session || (item_type(item) == "link" && (uri.starts_with("http://") || uri.starts_with("https://"))) {
         let title = display_title(item);
         let action = if session { ChipAction::Session { field: "link".into() } } else { ChipAction::Url { url: uri.to_string() } };
@@ -217,6 +226,46 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
     }
     if let Some(parent) = result_parent.filter(|_| !todo && item_type(item) != "decision") {
         chips.push(Chip::new(ChipKind::Result, parent, false).title("Query result"));
+    }
+    chips
+}
+
+/// A link provider's chips (docs/PLUGINS.md): its state in its own words and its badges, standing unless neutral, then its actions and a failed refresh on hover. Each opens where the provider says.
+fn link_chips(details: &Value) -> Vec<Chip> {
+    let open = text(details, "open").unwrap_or(string(details, "uri"));
+    let tooltip = [text(details, "title"), text(details, "subtitle")].into_iter().flatten().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ");
+    let status = |label: &str, tone: &str, url: &str| {
+        let mut chip = Chip::new(ChipKind::Status, label, tone != "neutral").acts(format!("Open {label}"), ChipAction::Url { url: url.to_string() });
+        if !tooltip.is_empty() {
+            chip = chip.title(&tooltip);
+        }
+        chip.tone = Some(tone.to_string());
+        chip
+    };
+    let mut chips = vec![];
+    if let Some(label) = json::filled(get(details, "stateLabel")) {
+        let tone = match text(details, "state") {
+            Some("failed") => "bad",
+            Some("attention") => "warn",
+            Some("done") => "good",
+            _ => "neutral",
+        };
+        chips.push(status(label, tone, open));
+    }
+    for badge in get(details, "badges").as_array().into_iter().flatten() {
+        if let Some(label) = json::filled(get(badge, "label")) {
+            chips.push(status(label, text(badge, "tone").unwrap_or("neutral"), open));
+        }
+    }
+    for action in get(details, "actions").as_array().into_iter().flatten() {
+        if let (Some(label), Some(url)) = (json::filled(get(action, "label")), json::filled(get(action, "url"))) {
+            chips.push(status(label, "neutral", url));
+        }
+    }
+    if let Some(error) = json::filled(get(details, "error")) {
+        let mut chip = Chip::new(ChipKind::Status, "Not refreshed", false).title(error);
+        chip.tone = Some("warn".into());
+        chips.push(chip);
     }
     chips
 }

@@ -406,7 +406,8 @@ pub(crate) fn display_title(item: &Value) -> String {
         let title = text(item, "title").map(str::trim).filter(|title| !title.is_empty()).unwrap_or(string(item, "name"));
         return format!("{title} ({provider})");
     }
-    let uses_title = is_directory(item) || item_type(item) == "comment" || !get(link, "target").is_null();
+    // A link a plugin's provider recognises shows the provider's title (docs/PLUGINS.md).
+    let uses_title = is_directory(item) || item_type(item) == "comment" || !get(link, "target").is_null() || get(item, "linkDetails").is_object();
     let name = string(item, "name");
     let name = if remote_link(string(link, "uri")) { name.strip_suffix(".uri").unwrap_or(name) } else { name };
     let title = text(item, "title").filter(|_| uses_title).map(|title| plain_title_text(title).trim().to_string()).filter(|title| !title.is_empty());

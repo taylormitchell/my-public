@@ -1058,6 +1058,12 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
         ChipKind::Answered => t.todo,
         ChipKind::Reply | ChipKind::Url | ChipKind::Away | ChipKind::Agent | ChipKind::Author => t.accent,
         ChipKind::Review if c.action.is_some() => t.accent,
+        ChipKind::Status => match c.tone.as_deref() {
+            Some("bad") => t.danger,
+            Some("warn") => crate::decision::attention(t),
+            Some("good") => t.todo,
+            _ => t.text_secondary,
+        },
         _ => t.text_secondary,
     };
     let lead = match c.kind {

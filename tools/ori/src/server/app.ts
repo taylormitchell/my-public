@@ -10,7 +10,8 @@ import { OriOpenCodeSessionService, type OpenCodeConnect } from "./opencode-sess
 import { createGoogleCalendar, type OriCalendar } from "./calendar";
 import { OriChangeTracker } from "./change-tracker";
 import { WorkspaceMigrations } from "./migrations";
-import { changeFeedCommand, isSoleWriterWorkspace } from "../sdk/workspace";
+import { changeFeedCommand, configuredPlugins, isSoleWriterWorkspace } from "../sdk/workspace";
+import { OriPlugins, type PluginSpec } from "./plugins";
 import { nativeLibraryPath } from "./rust/native-library";
 import { RustHost, type OriHistoryExecution } from "./rust/host";
 import { RustFiles } from "./rust/files";
@@ -47,6 +48,8 @@ export interface OriServerOptions {
   backgroundLiveDetails?: boolean;
   /** Where running clients report; by default the production service's (NAV-16). */
   runningClients?: OriRunningClients;
+  /** The plugins to load instead of the ones this machine lists (docs/PLUGINS.md). */
+  plugins?: PluginSpec[];
 }
 
 export function createOriDependencies(
@@ -69,6 +72,7 @@ export function createOriDependencies(
     publishChange: (clientId) => changes.publish(clientId),
   });
   const latestHistory = new Map<string, OriHistoryLatest>();
+  const plugins = new OriPlugins(options.root, async () => options.plugins ?? configuredPlugins(), options.backgroundLiveDetails);
   return {
     migrations: new WorkspaceMigrations(options.root),
     repository: new RustFiles(rust.engine),
@@ -103,6 +107,7 @@ export function createOriDependencies(
       uncapturedEffects: [],
     },
     opencodeSessions: new OriOpenCodeSessionService(options.openCode, async () => (await readWorkspaceSettings(options.root)).integrations.opencode.connections, options.backgroundLiveDetails),
+    plugins,
     calendar: options.calendar ?? createGoogleCalendar(),
     runningClients: options.runningClients ?? remoteRunningClients(process.env.ORI_CLIENTS_URL ?? PRODUCTION_CLIENTS_URL),
     config: {
@@ -111,6 +116,7 @@ export function createOriDependencies(
     },
     readSettings: () => readWorkspaceSettings(options.root),
     dispose: async () => {
+      await plugins.dispose();
       await Promise.all([...historySessions].map((clientId) => rust.closeHistory(clientId)));
       historySessions.clear();
       latestHistory.clear();

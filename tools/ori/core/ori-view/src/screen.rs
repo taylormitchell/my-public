@@ -655,6 +655,9 @@ impl Screen<'_> {
         } else {
             node.reveal = Some("hover".into());
         }
+        if let Some(tone) = &chip.tone {
+            node = node.with("tone", tone);
+        }
         if matches!(chip.kind, ChipKind::Schedule | ChipKind::Overdue) {
             node = node.with("format", if chip.text.chars().any(|c| c.is_ascii_digit()) { "absolute" } else { "relative" });
         }

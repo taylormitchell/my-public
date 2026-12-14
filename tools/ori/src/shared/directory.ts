@@ -178,13 +178,16 @@ export interface DisplayEntry {
   title: string | null;
   link: { target: { kind: string } | null; uri?: string } | null;
   targetPath: string | null;
+  linkDetails?: unknown;
 }
 
 export function displayEntryText(entry: DisplayEntry): string {
   const usesTitle =
     entry.entryKind === "directory" ||
     entry.type === "comment" ||
-    entry.link?.target !== null && entry.link?.target !== undefined;
+    entry.link?.target !== null && entry.link?.target !== undefined ||
+    // A link a plugin's provider recognises shows the provider's title (docs/PLUGINS.md).
+    entry.linkDetails !== undefined;
   const name = remoteLinkName(entry.name, entry.link?.uri);
   return (usesTitle && entry.title ? plainTitleText(entry.title).trim() : null) || name || ".";
 }

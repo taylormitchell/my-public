@@ -16,6 +16,8 @@ export function chipParts(chips: Chip[] | undefined, theme: IconTheme): ChipPart
       case "review": return [{ text: chip.title ?? chip.text, color: COLORS.dim, shrink: true }];
       case "blocked": return [{ text: chip.text, color: COLORS.dim, shrink: true }];
       case "waiting": return [{ text: `waiting on ${chip.text}`, color: COLORS.dim, shrink: true }];
+      // A terminal row has no hover, so only standing status chips show; actions stay in the web and phone.
+      case "status": return chip.standing ? [{ text: chip.text, color: chip.tone === "bad" ? COLORS.red : chip.tone === "warn" ? COLORS.amber : chip.tone === "good" ? COLORS.moss : COLORS.dim, shrink: true }] : [];
       case "symlink": return [{ text: `${ICONS[theme].symlink} ${chip.text}`, color: COLORS.dim, shrink: true }];
       case "result": return [{ text: `${ICONS[theme].query} ${chip.text}`, color: COLORS.dim, shrink: true }];
       default: return [];
