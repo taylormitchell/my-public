@@ -41,7 +41,7 @@ impl Tab {
         let lines: Vec<Line> = self.lines.iter().map(|line| Line {
             id: line.uid.to_string(),
             depth: line.row.depth,
-            selectable: line.draft.is_none() && match &line.row.kind { Kind::Text { .. } => true, Kind::Item { comment, .. } => !comment, _ => false },
+            selectable: match &line.row.kind { Kind::Text { .. } => true, Kind::Item { comment, .. } => !comment, _ => false },
             heading: match line.row.kind { Kind::Text { heading, .. } => heading, _ => None },
             blank: matches!(line.row.kind, Kind::Text { .. }) && line.row.text.trim().is_empty(),
             directory: line.row.directory.clone(),

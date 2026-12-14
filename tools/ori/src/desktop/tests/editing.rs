@@ -73,7 +73,7 @@ fn outliner_editing() {
     let before = blanks(&run);
     run.tap(&format!("add:{}", run.uid("Last line")));
     run.settle();
-    let drafted = run.rt.state.tab().focused().is_some_and(|i| run.rt.state.tab().lines[i].draft.is_some());
+    let drafted = run.rt.state.tab().focused().is_some_and(|i| run.rt.state.tab().lines[i].row.is_draft());
     run.press("Escape (empty draft)", Key::Escape, NONE);
     run.settle();
     let after = blanks(&run);
@@ -133,11 +133,11 @@ fn outliner_editing() {
     run.tap(&format!("add:{}", run.uid("Short note")));
     run.settle();
     let tab = run.rt.state.tab();
-    run.check("the gutter's Add opens a draft below the row", tab.focused() == Some(below) && tab.lines[below].draft.is_some(), format!("focused {:?} rows {:?}", tab.focused(), run.texts()));
+    run.check("the gutter's Add opens a draft below the row", tab.focused() == Some(below) && tab.lines[below].row.is_draft(), format!("focused {:?} rows {:?}", tab.focused(), run.texts()));
     let glyph = |run: &Run, key: &str| run.rt.state.tab().focused().is_some_and(|i| run.rt.find(&format!("{key}:{}", run.rt.state.tab().lines[i].uid)).is_some());
     run.check("a text draft has no glyph", !glyph(&run, "check") && !glyph(&run, "glyph") && !glyph(&run, "marker"), format!("rows {:?}", run.texts()));
     run.typed("[] ");
-    let kind = |run: &Run| run.rt.state.tab().focused().and_then(|i| run.rt.state.tab().lines[i].draft.as_ref().map(|draft| draft.kind.clone()));
+    let kind = |run: &Run| run.rt.state.tab().focused().and_then(|i| run.rt.state.tab().lines[i].row.draft_kind().map(str::to_owned));
     run.check("typing `[] ` makes the draft a todo draft", kind(&run).as_deref() == Some("todo") && run.focused().is_some_and(|(text, _)| text.is_empty()), format!("{:?} {:?}", kind(&run), run.focused()));
     run.check("the todo draft shows its todo glyph at once", glyph(&run, "check"), format!("rows {:?}", run.texts()));
     run.typed("Buy milk");
@@ -262,7 +262,7 @@ fn outliner_editing() {
     run.settle();
     let empty = run.rt.state.tab().lines.is_empty();
     run.typed("n");
-    run.check("n starts a draft on an empty page", empty && run.rt.state.tab().lines.iter().filter(|line| line.draft.is_some()).count() == 1, format!("empty {empty} rows {:?} drafts {:?}", run.texts(), run.rt.state.tab().lines.iter().map(|line| line.draft.is_some()).collect::<Vec<_>>()));
+    run.check("n starts a draft on an empty page", empty && run.rt.state.tab().lines.iter().filter(|line| line.row.is_draft()).count() == 1, format!("empty {empty} rows {:?} drafts {:?}", run.texts(), run.rt.state.tab().lines.iter().map(|line| line.row.is_draft()).collect::<Vec<_>>()));
     run.press("Escape", Key::Escape, NONE);
 
     println!("\nkey to committed frame, ms (calls run on the worker):");

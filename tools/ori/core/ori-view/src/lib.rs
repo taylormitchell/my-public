@@ -49,7 +49,18 @@ pub struct View {
     applied: HashMap<u64, predict::Applied>,
     next_applied: u64,
     /// Drafts, pending creations and edits in progress, which `rows` and `screen` place among each page's rows.
-    compose: std::sync::Mutex<compose::Compose>,
+    compose: Arc<std::sync::Mutex<compose::Compose>>,
+}
+
+/// A handle on a view's in-between rows (`View::compose`) for another thread: a window that builds its pages on a worker
+/// sends its events here, in the frame they happen, and the worker's next build places what they made.
+#[derive(Clone)]
+pub struct Composer(Arc<std::sync::Mutex<compose::Compose>>);
+
+impl Composer {
+    pub fn event(&self, event: &str) -> Result<String, String> {
+        self.0.lock().unwrap().event(event)
+    }
 }
 
 #[derive(Serialize)]
@@ -117,6 +128,11 @@ impl View {
     /// an existing row's `edit`, `commit`, `saved`, `edit-failed` and `cancel`; `reloaded` after a page's reload; and `state`.
     pub fn compose(&self, event: &str) -> Result<String, String> {
         self.compose.lock().unwrap().event(event)
+    }
+
+    /// `compose` for another thread, on the same drafts and edits.
+    pub fn composer(&self) -> Composer {
+        Composer(self.compose.clone())
     }
 
     /// What a placement request makes of the page `options` describes (the page's row options plus `crossedSymlink`, `selectionActive` and `selectionRowKeys`), as JSON: `structure` (Move up, down, to top, to bottom, Indent, Outdent), `hosts`, `carried`, `drag-candidates`, `drop`, `dragged` and `drop-paths` (a drag to another pane), `flat-drag` (with `nest`, the rows a flat drag reaches inside expanded rows) and `flat-drop`.

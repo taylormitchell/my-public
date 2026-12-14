@@ -66,7 +66,7 @@ fn marker(tab: &Tab, plan: &Drag, target: &Target) -> Option<(usize, usize)> {
 
 impl Tab {
     pub fn drag_start(&mut self, uid: u64) {
-        let Some(line) = self.lines.iter().find(|line| line.uid == uid).filter(|line| line.draft.is_none() && !line.row.path.is_empty()) else { return };
+        let Some(line) = self.lines.iter().find(|line| line.uid == uid).filter(|line| !line.row.is_draft() && !line.row.path.is_empty()) else { return };
         let (key, depth) = (line.row.key.clone(), line.row.depth);
         let (spec, asked) = (self.spec.clone(), key.clone());
         let selection = if self.is_selected(uid) { self.selection_names() } else { Vec::new() };

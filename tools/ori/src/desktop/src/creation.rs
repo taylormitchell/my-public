@@ -1,11 +1,11 @@
 //! Creation (NEW-01 to NEW-06): New item, the gutter's Add, typed prefixes, the type menu, a draft's type, and Turn into.
 //! Where a draft goes, what type it starts as, what a prefix or the menu makes of it and what Turn into writes are
-//! `ori-view`'s (`View::creation` and `ori_view::draft`); this file asks it and carries the answer out.
+//! `ori-view`'s (`View::creation`, `ori_view::draft` and the drafts' `compose`); this file asks it and carries the answer out.
 
 use crate::client::{Placement, Position, Result};
 use crate::page::{self, Kind, Row, Spec};
 use crate::service::Worker;
-use crate::tab::{Draft, Line, Status, Tab, new_uid};
+use crate::tab::{OpenDraft, Status, Tab};
 use serde_json::{Value, json};
 
 /// One of `ori-view`'s stateless draft rules (`type`, `slash`, `turn-into`, …).
@@ -16,28 +16,6 @@ pub fn rule(request: Value) -> Value {
 /// The level of the heading a text draft's `text` already is, by `ori-view`'s rule.
 pub fn heading_level(text: &str) -> Option<usize> {
     rule(json!({ "event": "heading-level", "text": text })).as_u64().map(|level| level as usize)
-}
-
-/// The draft holding `text`, as `ori-view`'s draft rules take it.
-fn shared(draft: &Draft, text: &str) -> Value {
-    json!({
-        "id": "", "anchor": { "directoryPath": draft.at.parent, "position": "end" }, "depth": 0, "type": draft.kind, "text": text,
-        "replacesTextItem": draft.replaces.as_ref().map(|path| json!({ "path": path })), "untouched": draft.untouched,
-    })
-}
-
-/// What leaving a draft with `text` by any route does (EDT-04, EDT-06), as `ori-view`'s `exit` rule says: `close`, `submit`
-/// (with the draft to create) or `edit`. An empty draft stays as a blank text.
-pub fn exit(draft: &Draft, text: &str, flat: bool) -> Value {
-    rule(json!({ "event": "exit", "draft": shared(draft, text), "policy": { "flat": flat } }))
-}
-
-/// What Enter in a draft with `text` and the caret at byte `caret` does (BLK-03, NEW-04, EDT-06), as `ori-view`'s `enter` rule
-/// says: `edit` (the draft retyped or cleared, or a message), or `submit` with the draft to create and its continuation `next`.
-/// Its carets count UTF-16 units; `byte_at` turns one back into a byte offset.
-pub fn enter(draft: &Draft, text: &str, caret: usize, flat: bool) -> Value {
-    let caret = text[..caret].encode_utf16().count();
-    rule(json!({ "event": "enter", "draft": shared(draft, text), "caret": caret, "policy": { "flat": flat }, "nextId": "next" }))
 }
 
 /// The byte offset in `text` of an `ori-view` caret, which counts UTF-16 units.
@@ -76,116 +54,192 @@ fn position(name: &str) -> Position {
     }
 }
 
+/// What a creation command's insertion opened on the worker: a link chooser, or a draft and the page built with it.
+enum Begun { Nothing, Link(Value), Draft(Value, Box<page::Built>) }
+
+/// Opens a draft where an `insertion` answer says (`compose`'s `start`) and builds the page with it; a link type opens nothing.
+fn begin(worker: &mut Worker, spec: &Spec, insertion: Value) -> Result<Begun> {
+    if !insertion.is_object() { return Ok(Begun::Nothing); }
+    if matches!(insertion["type"].as_str(), Some("symlink" | "session-link")) { return Ok(Begun::Link(insertion)); }
+    let start = json!({ "event": "start", "page": spec.path, "insertion": insertion, "policy": policy(spec) });
+    let started = serde_json::from_str(&worker.store.view().compose(&start.to_string())?).map_err(|error| error.to_string())?;
+    Ok(Begun::Draft(started, Box::new(page::load(worker, spec)?)))
+}
+
+/// What leaving a draft does depends on whether the layout is flat (LAY-10).
+fn policy(spec: &Spec) -> Value { json!({ "flat": spec.layout != "document" }) }
+
+fn placement(at: &Value) -> Placement {
+    Placement { parent: at["directoryPath"].as_str().unwrap_or_default().to_owned(), relative_to: at["relativeTo"].as_str().map(str::to_owned), position: position(at["position"].as_str().unwrap_or("end")) }
+}
+
+fn text_of(draft: &Value, name: &str) -> String { draft[name].as_str().unwrap_or_default().to_owned() }
+
 impl Tab {
-    fn after_contents(&self, i: usize) -> usize {
-        let depth = self.lines[i].row.depth;
-        let mut end = i + 1;
-        while end < self.lines.len() && self.lines[end].row.depth > depth { end += 1; }
-        end
+    pub(crate) fn policy(&self) -> Value { policy(&self.spec) }
+
+    /// Whether line `i` is the draft open in this tab's field.
+    pub fn is_open(&self, i: usize) -> bool { self.open.as_ref().is_some_and(|open| open.id == self.lines[i].ident) }
+
+    /// Leaves the focused field, as any exit does (EDT-04), before a creation command opens a draft elsewhere.
+    fn leave_field(&mut self) {
+        let Some(i) = self.focused() else { return };
+        let field = self.lines[i].field();
+        self.commit_field(&field);
+        self.blur();
     }
 
-    /// Opens a draft where an `insertion` answer says, beside the line `beside`, or at the top of the page or zoomed section.
-    pub(crate) fn start_draft(&mut self, insertion: &Value, beside: Option<u64>) {
-        let Some(directory) = insertion["directoryPath"].as_str() else { return };
-        let where_ = insertion["position"].as_str().unwrap_or("end");
-        let relative_to = insertion["relativeTo"].as_str().map(str::to_owned);
-        if let Some(kind @ ("symlink" | "session-link")) = insertion["type"].as_str() {
-            let (at, session) = (Placement { parent: directory.to_owned(), relative_to, position: position(where_) }, kind == "session-link");
-            let (caption, placeholder) = if session { (format!("Place a session link in /{directory}"), "Search sessions") } else { (format!("Place a link in /{directory}"), "Search items") };
-            self.effects.push(crate::commands::Effect::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at, replaces: None, session } }));
-            return;
+    fn begun(&mut self, begun: Result<Begun>) {
+        match begun {
+            Ok(Begun::Link(insertion)) => self.choose_link_target(&insertion),
+            Ok(Begun::Draft(started, built)) => {
+                self.left(&started["left"]);
+                let (id, draft) = (text_of(&started, "id"), &started["draft"]);
+                self.open = Some(OpenDraft { id: id.clone(), kind: text_of(draft, "type"), text: text_of(draft, "text"), replaces: None });
+                self.focus_on = Some((id, started["caret"].as_u64().unwrap_or(0) as usize));
+                self.apply_built(*built);
+            }
+            Ok(Begun::Nothing) => {}
+            Err(error) => self.status = Status::error(error),
         }
-        let text = insertion["text"].as_str().unwrap_or_default().to_owned();
-        let depth = insertion["depth"].as_u64().unwrap_or(0) as usize;
-        let beside = beside.and_then(|uid| self.index_of_uid(uid));
-        let after = relative_to.as_deref().and_then(|path| self.lines.iter().position(|line| line.row.path == path && line.draft.is_none()));
-        // As `ori-view`'s `place` puts it: a draft that is not a text is saved as a result when the page's query fits it, and results come first.
-        let result_bound = directory == self.spec.path && insertion["type"].as_str().is_some_and(|kind| kind != "text");
-        let first = self.lines.iter().position(|line| line.row.depth == 0 && line.draft.is_none() && if result_bound { matches!(line.row.kind, Kind::Text { .. } | Kind::Item { comment: false, .. }) } else { line.row.directory == directory });
-        let (index, anchor) = match (beside, where_) {
-            (Some(i), "above") => (i, self.lines[i].uid),
-            (Some(i), _) => (self.after_contents(i), self.lines[i].uid),
-            (None, "below") if after.is_some() => { let i = after.unwrap(); (self.after_contents(i), self.lines[i].uid) }
-            (None, _) => (first.unwrap_or(0), first.map_or(0, |i| self.lines[i].uid)),
-        };
-        let uid = new_uid();
-        let row = Row { key: format!("draft:{uid}"), kind: Kind::Text { heading: None, as_file: false }, path: String::new(), directory: directory.to_owned(), depth, text: text.clone(), expandable: false, expanded: false };
-        let mut line = Line::new(uid, row);
-        line.saved = String::new();
-        let above = beside.is_none() && where_ != "below" || where_ == "above";
-        let at = Placement { parent: directory.to_owned(), relative_to, position: position(where_) };
-        line.draft = Some(Draft { at, anchor, above, creating: false, kind: insertion["type"].as_str().unwrap_or("text").to_owned(), replaces: None, untouched: insertion["untouched"].as_bool().unwrap_or(false) });
-        let field = line.field();
-        self.lines.insert(index.min(self.lines.len()), line);
-        self.focus_field(&field, text.len());
     }
 
-    pub(crate) fn insert(&mut self, label: &'static str, request: Value, beside: Option<u64>) {
+    /// A link type's insertion: its target is chosen in the palette, then linked where the draft would have gone.
+    fn choose_link_target(&mut self, insertion: &Value) {
+        let (directory, session) = (insertion["directoryPath"].as_str().unwrap_or_default(), insertion["type"] == "session-link");
+        let (caption, placeholder) = if session { (format!("Place a session link in /{directory}"), "Search sessions") } else { (format!("Place a link in /{directory}"), "Search items") };
+        self.effects.push(crate::commands::Effect::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at: placement(insertion), replaces: None, session } }));
+    }
+
+    pub(crate) fn insert(&mut self, label: &'static str, request: Value) {
+        self.leave_field();
         let spec = self.spec.clone();
-        self.run(label, move |worker| ask(worker, &spec, request), move |tab, answer, _| match answer {
-            Ok(insertion) if insertion.is_object() => tab.start_draft(&insertion, beside),
-            Ok(_) => {}
-            Err(error) => tab.status = Status::error(error),
-        });
+        self.run(label, move |worker| ask(worker, &spec, request).and_then(|insertion| begin(worker, &spec, insertion)), |tab, begun, _| tab.begun(begun));
+    }
+
+    /// Opens a draft where an `insertion` answer says.
+    pub(crate) fn start_draft(&mut self, insertion: Value) {
+        let spec = self.spec.clone();
+        self.run("add", move |worker| begin(worker, &spec, insertion), |tab, begun, _| tab.begun(begun));
     }
 
     /// A creation command (Add inside, Add to section, New todo, …) on `targets`: a draft where `ori-view` says, of the type it
-    /// names, beside the line `beside`; a link type chooses its target in the palette.
-    pub fn create_with(&mut self, command: &str, targets: &crate::commands::Targets, beside: Option<u64>) {
-        let header = targets.keys.first().is_some_and(|key| key.starts_with("header:"));
-        self.insert("add", json!({ "kind": "insertion", "command": command, "keys": targets.keys }), if header { None } else { beside });
+    /// names; a link type chooses its target in the palette.
+    pub fn create_with(&mut self, command: &str, targets: &crate::commands::Targets) {
+        self.insert("add", json!({ "kind": "insertion", "command": command, "keys": targets.keys }));
     }
 
     /// New item: a draft at the top of the page, or of the zoomed section, of the type the page's query names (web's `startDraftAtTop`).
     pub fn new_item(&mut self) {
-        if self.can_add() { self.insert("new item", json!({ "kind": "insertion", "command": "item.create", "keys": [] }), None); }
+        if self.can_add() { self.insert("new item", json!({ "kind": "insertion", "command": "item.create", "keys": [] })); }
     }
 
     /// The gutter's Add: a draft below the row, or above it with Alt; beside a todo row it is a todo draft (NEW-01, NEW-02).
     pub fn gutter_add(&mut self, uid: u64, above: bool, follow: bool) {
         let Some(i) = self.index_of_uid(uid) else { return };
         let (key, name) = (self.lines[i].row.key.clone(), self.lines[i].id());
+        self.leave_field();
         let spec = self.spec.clone();
         let command = if above { "item.insert-above" } else { "item.insert-below" };
         self.run("add", move |worker| {
             let key = crate::placement::current_key(worker, &key, &name);
-            ask(worker, &spec, json!({ "kind": "insertion", "command": command, "keys": [key], "followRow": follow }))
-        }, move |tab, answer, _| match answer {
-            Ok(insertion) if insertion.is_object() => tab.start_draft(&insertion, Some(uid)),
-            Ok(_) => {}
-            Err(error) => tab.status = Status::error(error),
+            let insertion = ask(worker, &spec, json!({ "kind": "insertion", "command": command, "keys": [key], "followRow": follow }))?;
+            begin(worker, &spec, insertion)
+        }, |tab, begun, _| tab.begun(begun));
+    }
+
+    /// What leaving the open draft did (`compose`'s `exit`, `backspace`, or a `start` that left it): it closed, giving back or
+    /// trashing the blank text it would have replaced, or it was submitted and waits to be created; `edit` keeps it open.
+    pub(crate) fn left(&mut self, answer: &Value) {
+        let id = text_of(answer, "id");
+        let restores = self.open.as_ref().filter(|open| open.id == id && answer["restore"] == true).and_then(|open| open.replaces.clone());
+        let at = self.lines.iter().position(|line| line.ident == id);
+        match answer["kind"].as_str() {
+            Some("close") => {
+                if let Some(i) = at { self.lines.remove(i); }
+                if let Some(blank) = answer["trash"].as_str() { self.trash_blank(blank.to_owned()); }
+                if let Some(key) = restores { self.focus_on = Some((key, 0)); }
+            }
+            Some("submit") => {
+                // It is no field once it saves, so nothing else takes its focus away.
+                if let Some(line) = at.map(|i| &mut self.lines[i]) && let Kind::Draft { state, .. } = &mut line.row.kind { *state = "saving".into(); line.edit.focused = false; }
+                self.pump();
+            }
+            Some("edit") => {
+                if let Some(message) = answer["message"].as_str() { self.status = Status::error(message); }
+                return;
+            }
+            _ => return,
+        }
+        if self.open.as_ref().is_some_and(|open| open.id == id) { self.open = None; }
+        self.recompose();
+    }
+
+    /// Sends the next creation the drafts hold, if one is due: one at a time, in the order they were submitted, each placed
+    /// after the entry it follows (EDT-09). Its answer reaches `compose` on the worker, ahead of the build that lists it.
+    pub(crate) fn pump(&mut self) {
+        let job = self.compose(json!({ "event": "next" }));
+        if !job.is_object() { return; }
+        let spec = self.spec.clone();
+        self.run("create", move |worker| {
+            let (at, kind, text) = (placement(&job["placement"]), text_of(&job, "type"), text_of(&job, "text"));
+            let path = match job["replacesTextItem"]["path"].as_str() {
+                Some(blank) => replace_blank(worker, &spec, blank, &kind, named(&kind, &text), &at),
+                None => create(worker, &spec, &kind, &text, &at),
+            };
+            let answer = match &path { Ok(path) => json!({ "event": "created", "id": job["id"], "path": path }), Err(error) => json!({ "event": "failed", "id": job["id"], "error": error }) };
+            let _ = worker.store.view().compose(&answer.to_string());
+            path
+        }, |tab, path, _| {
+            if let Err(error) = path { tab.status = Status::error(error); }
+            tab.pump();
+            tab.reload();
         });
     }
 
-    /// A typed `[] `, `[ ] ` or `> ` at the start of an empty text draft makes it a todo or folder draft, and a heading marker
-    /// or bullet makes a todo, folder or query draft a text draft (NEW-06).
-    pub fn follow_prefix(&mut self, i: usize) {
-        let line = &mut self.lines[i];
-        let Some(draft) = line.draft.as_mut().filter(|draft| !draft.creating) else { return };
-        let typed = rule(json!({ "event": "type", "draft": shared(draft, ""), "text": line.edit.text }));
-        let Some(kind) = typed["type"].as_str().filter(|kind| *kind != draft.kind) else { return };
-        draft.kind = kind.to_owned();
-        line.edit.replace_text(typed["text"].as_str().unwrap_or_default().to_owned());
-        line.edit.set_caret(line.edit.text.len());
+    /// Retry on a failed draft: it is sent again, and the drafts it held back after it.
+    pub fn retry_create(&mut self, id: &str) {
+        self.compose(json!({ "event": "retry", "id": id }));
+        self.pump();
+        self.recompose();
     }
 
-    /// The type menu's choice: the draft becomes that type with the option's text, keeping where it goes; an existing text
-    /// takes Text or Heading's text (NEW-05).
+    /// The open draft's field changed: `compose` takes its text, and a typed prefix retypes it (NEW-06).
+    pub fn follow_draft(&mut self, i: usize) {
+        let Some(open) = self.open.clone().filter(|open| open.id == self.lines[i].ident && open.text != self.lines[i].edit.text) else { return };
+        let typed = self.compose(json!({ "event": "type", "text": self.lines[i].edit.text }));
+        let (kind, text) = (text_of(&typed["draft"], "type"), text_of(&typed["draft"], "text"));
+        let reshaped = typed["retyped"] == true || heading_level(&open.text) != heading_level(&text);
+        self.set_open(i, kind, text, typed["caret"].as_u64().unwrap_or(0) as usize);
+        if reshaped { self.recompose(); }
+    }
+
+    /// The open draft at line `i` is `kind` holding `text`, with the caret at `caret` (UTF-16 units).
+    pub(crate) fn set_open(&mut self, i: usize, kind: String, text: String, caret: usize) {
+        let line = &mut self.lines[i];
+        if line.edit.text != text { line.edit.replace_text(text.clone()); line.edit.set_caret(byte_at(&text, caret)); }
+        if let Kind::Draft { kind: shown, .. } = &mut line.row.kind { shown.clone_from(&kind); }
+        if let Some(open) = self.open.as_mut() { open.kind = kind; open.text = text; }
+    }
+
+    /// The type menu's choice: the open draft becomes that type with the option's text, keeping where it goes (NEW-05).
     pub fn retype_draft(&mut self, field: &str, kind: &str, text: &str) {
-        let Some(i) = self.index_of(field) else { return };
-        let line = &mut self.lines[i];
-        if let Some(draft) = line.draft.as_mut() { draft.kind = kind.to_owned(); draft.untouched = false; }
-        line.edit.replace_text(text.to_owned());
-        line.edit.set_caret(text.len());
+        let Some(i) = self.index_of(field).filter(|&i| self.is_open(i)) else { return };
+        let retyped = self.compose(json!({ "event": "retype", "type": kind, "text": text }));
+        self.set_open(i, text_of(&retyped["draft"], "type"), text_of(&retyped["draft"], "text"), text.encode_utf16().count());
+        self.recompose();
     }
 
-    /// Ends the draft in `field` for a link type's chooser, giving where it was going and the blank text it replaces.
+    /// Ends the open draft in `field` for a link type's chooser, giving where it was going and the blank text it replaces.
     pub fn drop_draft(&mut self, field: &str) -> Option<(Placement, Option<String>)> {
-        let i = self.index_of(field)?;
-        let draft = self.lines[i].draft.as_ref()?;
-        let chosen = (draft.at.clone(), draft.replaces.clone());
+        let i = self.index_of(field).filter(|&i| self.is_open(i))?;
+        let draft = self.compose(json!({ "event": "state" }))["open"]["draft"].clone();
+        let chosen = (placement(&draft["anchor"]), draft["replacesTextItem"]["path"].as_str().map(str::to_owned));
+        self.compose(json!({ "event": "drop" }));
         self.lines.remove(i);
+        self.open = None;
         self.blur();
+        self.recompose();
         Some(chosen)
     }
 
@@ -216,52 +270,43 @@ impl Tab {
     }
 
     /// The type menu's choice on an existing blank text (NEW-05): the line becomes a draft of `kind` that replaces the text
-    /// when it commits; until then the text item stays, hidden.
-    pub fn stage_replacement(&mut self, field: &str, kind: &str) {
+    /// when it commits; until then `ori-view` keeps the text off the page.
+    pub fn stage_replacement(&mut self, field: &str, kind: &str, text: &str) {
         let Some(i) = self.index_of(field) else { return };
-        let (anchor, above) = match (i.checked_sub(1), self.lines.get(i + 1)) {
-            (Some(previous), _) => (self.lines[previous].uid, false),
-            (None, Some(next)) => (next.uid, true),
-            (None, None) => (0, false),
-        };
+        if let Some(key) = self.editing_row.take() { self.compose(json!({ "event": "cancel", "key": key })); }
+        let row = self.lines[i].row.clone();
+        let insertion = json!({ "directoryPath": row.directory, "relativeTo": row.path, "position": "above", "depth": row.depth, "type": kind, "text": text });
+        let started = self.compose(json!({ "event": "start", "page": self.spec.path, "insertion": insertion, "policy": self.policy(), "replacesTextItem": { "path": row.path } }));
+        self.left(&started["left"]);
+        let id = text_of(&started, "id");
+        let Some(i) = self.index_of(field) else { return };
         let line = &mut self.lines[i];
-        let path = line.row.path.clone();
-        let at = Placement { parent: line.row.directory.clone(), relative_to: Some(path.clone()), position: Position::Above };
-        line.draft = Some(Draft { at, anchor, above, creating: false, kind: kind.to_owned(), replaces: Some(path.clone()), untouched: false });
-        line.edit.replace_text(String::new());
-        self.mark_removing(&path);
+        line.ident = id.clone();
+        line.row = Row { key: id.clone(), kind: Kind::Draft { kind: kind.to_owned(), state: "editing".into() }, path: String::new(), text: text.to_owned(), ..row.clone() };
+        line.edit.replace_text(text.to_owned());
+        line.edit.set_caret(text.len());
+        self.open = Some(OpenDraft { id, kind: kind.to_owned(), text: text.to_owned(), replaces: Some(row.key) });
+        self.recompose();
     }
 
     /// Link to item or session on an existing blank text: the text stays as it was saved until the chosen link replaces it.
     pub fn leave_for_link(&mut self, i: usize) -> (Placement, Option<String>) {
+        if let Some(key) = self.editing_row.take() { self.compose(json!({ "event": "cancel", "key": key })); }
         let line = &mut self.lines[i];
-        line.edit.replace_text(line.saved.clone());
+        line.edit.replace_text(line.row.text.clone());
         let path = line.row.path.clone();
         let at = Placement { parent: line.row.directory.clone(), relative_to: Some(path.clone()), position: Position::Above };
         self.blur();
         (at, Some(path))
     }
 
-    /// Ends an uncreated draft: its line goes, and a staged replacement gives its text item back (NEW-05).
-    pub fn forget_draft(&mut self, i: usize) {
-        let line = self.lines.remove(i);
-        if let Some(blank) = line.draft.and_then(|draft| draft.replaces) { self.unmark_removing(&blank); self.reload(); }
-    }
-
-    /// Backspace in an empty draft of another type: it goes back to a text draft (BLK-05), or a staged replacement back to
-    /// the blank text it would replace (NEW-05).
-    pub fn untype_draft(&mut self, i: usize) -> bool {
-        let line = &mut self.lines[i];
-        if let Some(draft) = line.draft.as_ref().filter(|draft| !draft.creating && draft.kind != "text" && draft.replaces.is_some()) && line.edit.text.is_empty() {
-            let blank = draft.replaces.clone().unwrap_or_default();
-            line.draft = None;
-            self.unmark_removing(&blank);
-            return true;
-        }
-        match line.draft.as_mut() {
-            Some(draft) if !draft.creating && draft.kind != "text" && line.edit.text.is_empty() => { draft.kind = "text".into(); true }
-            _ => false,
-        }
+    /// The blank text a closed replacement gives up goes to the trash (BLK-05).
+    fn trash_blank(&mut self, blank: String) {
+        self.mark_removing(&blank);
+        self.run("remove", move |worker| worker.client.remove(std::slice::from_ref(&blank)).map(|()| blank), |tab, removed, _| {
+            match removed { Ok(blank) => tab.unmark_removing(&blank), Err(error) => tab.status = Status::error(error) }
+            tab.reload();
+        });
     }
 
     /// Turn into heading, or back into text (`item.turn-into-heading`): the text item's text as `ori-view` turns it.

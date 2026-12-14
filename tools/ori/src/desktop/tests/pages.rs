@@ -263,7 +263,7 @@ fn query_texts(run: &mut Run) {
     // `n` puts the draft where its todo is saved, above the results, and it does not move when it commits.
     run.typed("n");
     run.settle();
-    let drafted = run.rt.state.tab().lines.iter().position(|line| line.draft.is_some());
+    let drafted = run.rt.state.tab().lines.iter().position(|line| line.row.is_draft());
     run.typed("Zed thing");
     run.press("Enter", Key::Enter, NONE);
     let saved = run.rt.state.tab().lines.iter().position(|line| line.edit.text == "Zed thing");

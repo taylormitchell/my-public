@@ -45,7 +45,7 @@ pub fn current_keys(worker: &Worker, names: &[(String, String)]) -> Vec<String> 
 /// The key `ori-view` gives the row now: `key` is what the window knew, `name` the entry's name when the call was queued.
 pub fn current_key(worker: &Worker, key: &str, name: &str) -> String {
     let path = worker.resolve(name);
-    if key.starts_with("directory:") || key.starts_with("draft:") { return page::row_key_for(&path); }
+    if key.starts_with("directory:") { return page::row_key_for(&path); }
     if name.is_empty() || path == name { key.to_owned() } else { key.replace(name, &path) }
 }
 

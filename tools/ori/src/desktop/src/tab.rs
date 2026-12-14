@@ -1,7 +1,7 @@
 //! A tab: one page of one workspace, with its lines, its Back and Forward, its scroll and the answers that arrive for it from
 //! its workspace's worker. Tabs on the same workspace share its `Conn`. Editing is in `outline.rs`, the window in `app.rs`.
 
-use crate::client::{OriClient, Placement};
+use crate::client::OriClient;
 use crate::live::Live;
 use crate::page::{self, Built, Kind, Row, Spec};
 use crate::panes::TabId;
@@ -16,50 +16,40 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// A row Enter made that the workspace doesn't hold yet: created at `at` once it has text (NEW-04's draft).
+/// The creation draft open in a tab's field (`ori-view`'s compose): its id, which its line and its entry's line keep, what it
+/// becomes, the text compose was last told, and the key of the blank text it replaces (NEW-05), which Backspace gives back.
 #[derive(Clone, Debug)]
-pub struct Draft {
-    pub at: Placement,
-    /// The line it was made beside, which places it while it has no row of its own.
-    pub anchor: u64,
-    pub above: bool,
-    /// Its create call is queued; its name in later calls is `draft:<uid>` until the answer gives its path.
-    pub creating: bool,
-    /// What it becomes (`ori-view`'s draft type): `text`, `todo`, `folder`, `file`, `md` or `query`.
+pub struct OpenDraft {
+    pub id: String,
     pub kind: String,
-    /// The blank text item it replaces when it commits, which stays hidden until then (NEW-05).
+    pub text: String,
     pub replaces: Option<String>,
-    /// Enter started it and its type has not changed since: empty, it leaves nothing on any exit (EDT-06).
-    pub untouched: bool,
 }
 
 pub struct Line {
     /// Stable for the line's life, through renames, moves and its draft's creation, and unique in the window: its field's key
     /// and its calls' handle.
     pub uid: u64,
+    /// What the line is to the page's tree: its node's id, which a draft and the entry it becomes share, else its row's key.
+    /// A build's row takes over the line with the same one.
+    pub ident: String,
     pub row: Row,
     pub edit: TextEdit,
-    /// The text the workspace holds (or will, once the calls in flight land), so a reload leaves an unsaved edit alone.
-    pub saved: String,
-    pub draft: Option<Draft>,
-    /// The draft this line was once its create call answered, drawn as before until a build's row takes the line over (EDT-09).
-    pub created: Option<Draft>,
-    /// Calls about this line that have not answered yet; the line draws dimmed and reloads leave its text alone.
+    /// Calls about this line that have not answered yet; the line draws dimmed while they are slow.
     pub pending: usize,
     pub styled: crate::markdown::Cache,
-    /// What the page's tree says this row draws, as an index into `Tab::nodes`; none for a draft, which the tree does not know.
+    /// What the page's tree says this row draws, as an index into `Tab::nodes`; none for a continuation Enter opened until a
+    /// build places it.
     pub node: Option<usize>,
 }
 
 impl Line {
     pub fn new(uid: u64, row: Row) -> Self {
-        Line { uid, edit: TextEdit::new(row.text.clone()), saved: row.text.clone(), row, draft: None, created: None, pending: 0, styled: Default::default(), node: None }
+        Line { uid, ident: row.key.clone(), edit: TextEdit::new(row.text.clone()), row, pending: 0, styled: Default::default(), node: None }
     }
     pub fn field(&self) -> String { field_key(self.uid) }
-    /// How a queued call names the line's entry: its path, or its draft key before the file exists.
-    pub fn id(&self) -> String {
-        match &self.draft { Some(_) => format!("draft:{}", self.uid), None => self.row.path.clone() }
-    }
+    /// How a queued call names the line's entry: its path.
+    pub fn id(&self) -> String { self.row.path.clone() }
 }
 
 /// Takes the nodes of the page's rows out of its tree (the contents' rows, then the comments section's) and how many are the contents'; the lines
@@ -275,6 +265,13 @@ pub struct Tab {
     pub(crate) field_site: Option<crate::field_gutter::FieldSite>,
     /// The label of the step Redo would redo.
     pub(crate) undone: String,
+    /// The creation draft open in a field, the row whose text a field edits (its key, once `compose` was told), the draft a
+    /// build is to focus once it shows it (with its caret in UTF-16 units), and the compose change the next applied build must
+    /// have seen (`Service::composed`).
+    pub open: Option<OpenDraft>,
+    pub(crate) editing_row: Option<String>,
+    pub(crate) focus_on: Option<(String, usize)>,
+    composed_at: u64,
     /// The file whose editor shows (Edit) instead of its preview: rendered Markdown, a running HTML page, or the text.
     pub editing: Option<String>,
     /// The page's title, edited in place in its header (`header.rs`), and the page and text it last showed there, so only an
@@ -303,7 +300,7 @@ impl Tab {
             redo: Vec::new(), log: Vec::new(), in_flight: 0, busy_since: None, slow: false, hovered: None, removing: HashSet::new(), queued_build: None,
             scroll: Rc::default(), scrolls: HashMap::new(), restore_scroll: None, restore_cursor: None,
             pass_vertical: false, crossing: None, scratch: TextEdit::new(""), notes: Default::default(), drag: None, incoming: None, rects: Default::default(),
-            took_focus: false, wrote: false, opens: Vec::new(), editor: None, saving: HashMap::new(), menu: None, selected: Vec::new(), anchor: None, band: None, press_selects: false, effects: Vec::new(), pending_key: None, palette_answer: None, focus_title: false, pending_field: None, field_drag: None, field_site: None, undone: String::new(), editing: None, title: TextEdit::new(""), title_shown: Default::default(), trash: None, file_over: false,
+            took_focus: false, wrote: false, opens: Vec::new(), editor: None, saving: HashMap::new(), menu: None, selected: Vec::new(), anchor: None, band: None, press_selects: false, effects: Vec::new(), pending_key: None, palette_answer: None, focus_title: false, pending_field: None, field_drag: None, field_site: None, undone: String::new(), open: None, editing_row: None, focus_on: None, composed_at: 0, editing: None, title: TextEdit::new(""), title_shown: Default::default(), trash: None, file_over: false,
         };
         tab.navigate(path, Vec::new());
         tab
@@ -424,16 +421,30 @@ impl Tab {
         if self.queued_build.as_ref().is_some_and(|started| !started.load(Ordering::Relaxed)) { return; }
         let started = Arc::new(AtomicBool::new(false));
         self.queued_build = Some(started.clone());
-        let (shared, id) = (self.shared_spec.clone(), self.id);
+        let (shared, id, composed) = (self.shared_spec.clone(), self.id, self.conn.service.composed.clone());
         self.run("build", move |worker| {
             started.store(true, Ordering::Relaxed);
             let (spec, switching) = shared.lock().unwrap().clone();
             if switching { page::show_held(worker, id, &spec); }
-            page::load(worker, &spec)
+            let seen = composed.load(Ordering::SeqCst);
+            page::load(worker, &spec).and_then(|built| page::reloaded(worker, &spec, built)).map(|built| (seen, built))
         }, |t, built, _| match built {
-            Ok(built) => t.apply_built(built),
+            // A build that read the drafts before the last change to them is dropped; the change queued the one after it.
+            Ok((seen, _)) if seen < t.composed_at && t.pending.is_none() => {}
+            Ok((_, built)) => t.apply_built(built),
             Err(error) => { t.loading = false; t.pending = None; t.status = Status::error(error); }
         });
+    }
+
+    /// One event of the workspace's drafts and edits (`ori-view`'s compose), answered in this frame.
+    pub fn compose(&self, event: Value) -> Value {
+        self.conn.service.composer.event(&event.to_string()).ok().and_then(|answer| serde_json::from_str(&answer).ok()).unwrap_or(Value::Null)
+    }
+
+    /// The drafts or edits changed what the page shows: a build reads them, and builds that read them before are dropped.
+    pub fn recompose(&mut self) {
+        self.composed_at = self.conn.service.composed.fetch_add(1, Ordering::SeqCst) + 1;
+        self.reload();
     }
 
     /// The items this tab shows that name a session, by path, with the sessions they show: what `/live` is asked about.
@@ -482,23 +493,18 @@ impl Tab {
         self.saving.retain(|_, saving| !saving.answered);
         let cursor_uid = self.cursor.and_then(|i| self.lines.get(i)).map(|line| line.uid);
         let tracked: Vec<u64> = self.selected.iter().copied().chain(cursor_uid).collect();
-        let mut old: Vec<Line> = std::mem::take(&mut self.lines);
-        let drafts: Vec<Line> = old.extract_if(.., |line| line.draft.is_some()).collect();
-        let mut old: HashMap<String, Line> = old.into_iter().rev().map(|line| (line.row.key.clone(), line)).collect();
-        // A created draft's line is taken over by its entry's row with its uid, so the drafts beside it keep their place (EDT-09).
-        let created: HashMap<String, String> = old.values().filter(|line| line.row.key.starts_with("draft:")).map(|line| (line.row.path.clone(), line.row.key.clone())).collect();
+        let mut old: HashMap<String, Line> = std::mem::take(&mut self.lines).into_iter().rev().map(|line| (line.ident.clone(), line)).collect();
         let at: HashMap<&str, usize> = nodes.iter().enumerate().filter_map(|(i, node)| Some((node.key.as_deref()?, i))).collect();
-        for row in built.rows {
+        for mut row in built.rows {
             if !row.path.is_empty() && self.removing.contains(&row.path) { continue; }
             let node = at.get(row.key.as_str()).copied();
-            let mut line = match old.remove(&row.key).or_else(|| old.remove(created.get(&row.path)?)) {
+            let ident = node.and_then(|i| nodes[i].id.clone()).unwrap_or_else(|| row.key.clone());
+            // An item's title saving shows the text its editor left with, which the tree's label has until the saved title arrives.
+            if let Some(label) = node.filter(|i| matches!(row.kind, Kind::Item { comment: false, .. }) && matches!(nodes[*i].variants.get("state").map(String::as_str), Some("saving" | "failed"))).and_then(|i| nodes[i].children.iter().find(|part| part.component == Some(ori_view::Component::Label))?.text.clone()) { row.text = label; }
+            let mut line = match old.remove(&ident) {
                 Some(mut line) => {
-                    if !line.edit.focused && line.pending == 0 && line.edit.text == line.saved && line.saved != row.text {
-                        line.edit.replace_text(row.text.clone());
-                        line.saved = row.text.clone();
-                    }
+                    if !line.edit.focused && line.edit.text != row.text { line.edit.replace_text(row.text.clone()); }
                     line.row = row;
-                    line.created = None;
                     line
                 }
                 None => match Self::moved_from(&mut old, &tracked, &row) {
@@ -506,6 +512,7 @@ impl Tab {
                     None => Line::new(new_uid(), row),
                 },
             };
+            line.ident = ident;
             line.node = node;
             self.lines.push(line);
         }
@@ -513,14 +520,11 @@ impl Tab {
         let previous = std::mem::replace(&mut self.nodes, nodes);
         std::thread::spawn(move || drop(previous));
         self.contents_rows = contents_rows;
-        for draft in drafts {
-            let at = draft.draft.as_ref().unwrap();
-            let index = match self.index_of_uid(at.anchor) {
-                Some(i) if at.above => i,
-                Some(i) => i + 1,
-                None => self.lines.len(),
-            };
-            self.lines.insert(index, draft);
+        if let Some((id, caret)) = self.focus_on.take() {
+            match self.lines.iter().find(|line| line.ident == id) {
+                Some(line) => { let (field, at) = (line.field(), crate::creation::byte_at(&line.edit.text, caret)); self.focus_field(&field, at); }
+                None => if self.open.as_ref().is_some_and(|open| open.id == id) { self.focus_on = Some((id, caret)); },
+            }
         }
         if let Some(cursor) = self.cursor {
             self.cursor = (!self.lines.is_empty()).then(|| cursor_uid.and_then(|uid| self.index_of_uid(uid)).unwrap_or(cursor).min(self.lines.len() - 1));
@@ -547,7 +551,7 @@ impl Tab {
         Some(page)
     }
 
-    /// The node the tree gives a line, or none for a draft.
+    /// The node the tree gives a line, or none for a continuation no build has placed yet.
     pub fn node_of(&self, line: &Line) -> Option<&ori_view::Node> { line.node.and_then(|at| self.nodes.get(at)) }
 
     /// Whether the line is in the comments section after the page's contents.
@@ -739,8 +743,7 @@ impl Tab {
             Kind::Filtered { collection, .. } => { if !self.spec.revealed.remove(collection) { self.spec.revealed.insert(collection.clone()); } self.reload(); }
             Kind::Ghost { .. } => {
                 let host = row.key.strip_prefix("ghost:").unwrap_or_default();
-                let beside = self.lines.iter().find(|line| line.row.key == host).map(|line| line.uid);
-                self.insert("add", json!({ "kind": "insertion", "command": "item.add-inside", "keys": [host] }), beside);
+                self.insert("add", json!({ "kind": "insertion", "command": "item.add-inside", "keys": [host] }));
             }
             Kind::CommentsHeading { .. } => { self.spec.comments_open = !self.spec.comments_open; self.reload(); }
             Kind::Text { as_file: true, .. } => self.open_row(&row.path, None, how, physical),

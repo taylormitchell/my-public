@@ -164,6 +164,9 @@ pub enum Kind {
     Text { heading: Option<usize>, as_file: bool },
     /// An entry, a query result or a comment; a todo's title is its text.
     Item { item: Value, todo: Option<Todo>, symlink: bool, comment: bool, content: Option<Content> },
+    /// A creation draft `ori-view` places among the rows (`compose`): what it becomes (`text`, `todo`, `folder`, …) and how far
+    /// it is, `editing`, `saving` or `failed`. Its key is its id, which its entry's row keeps as `node.id`.
+    Draft { kind: String, state: String },
     Group,
     Filtered { collection: String },
     CommentsHeading,
@@ -213,9 +216,16 @@ impl Row {
         match &self.kind {
             Kind::Text { as_file, .. } => !as_file,
             Kind::Item { comment: false, symlink: false, item, .. } => item["type"] != "error",
+            Kind::Draft { state, .. } => state == "editing",
             _ => false,
         }
     }
+
+    /// Whether the row is a creation draft, which has no entry yet.
+    pub fn is_draft(&self) -> bool { matches!(self.kind, Kind::Draft { .. }) }
+
+    /// What a creation draft becomes.
+    pub fn draft_kind(&self) -> Option<&str> { match &self.kind { Kind::Draft { kind, .. } => Some(kind), _ => None } }
 
     /// Whether editing the row's text renames its item rather than writing text.
     pub fn renames(&self) -> bool { matches!(self.kind, Kind::Item { .. }) && self.editable() }
@@ -342,6 +352,17 @@ pub fn show_held(worker: &mut Worker, tab: crate::panes::TabId, spec: &Spec) {
     if let Ok(built) = build(worker, spec) { worker.show(tab, move |t| t.apply_built(built)); }
 }
 
+/// Tells the drafts and edits that `spec`'s page reloaded (`compose`'s `reloaded`), and builds it again when that changed what
+/// they show, as when a created draft's entry is not on the page.
+pub fn reloaded(worker: &mut Worker, spec: &Spec, built: Built) -> Result<Built> {
+    let view = worker.store.view();
+    let state = || view.compose(r#"{"event":"state"}"#);
+    let before = state();
+    let _ = view.compose(&json!({ "event": "reloaded", "page": spec.path }).to_string());
+    if state() == before { return Ok(built); }
+    build(worker, spec)
+}
+
 /// Whether the rows the worker built last are `spec`'s, from what the workspace holds now, so placement and commands can ask
 /// against them without loading.
 pub fn current(worker: &Worker, spec: &Spec) -> bool {
@@ -439,6 +460,12 @@ fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Ro
             if comment { row.directory = String::new(); }
             let content = raw["content"].as_str().filter(|kind| matches!(*kind, "markdown" | "text")).map(|kind| Content { markdown: kind == "markdown", body: store.text(&row.path) });
             Kind::Item { item, todo, symlink: raw["symlink"].as_bool().unwrap_or(false), comment, content }
+        }
+        "draft" => {
+            let state = string("state");
+            row.text = string("text");
+            if raw["headingLevel"].is_u64() && state != "editing" { row.text = row.text.trim_start_matches('#').trim_start().to_owned(); }
+            Kind::Draft { kind: string("type"), state }
         }
         "group" => Kind::Group,
         "filtered" => Kind::Filtered { collection: string("collectionPath") },

@@ -88,32 +88,9 @@ fn tag(node: &Part) -> String {
     std::iter::once(node).chain(parts).map(named).filter(|tag| !tag.is_empty()).collect::<Vec<_>>().join("|")
 }
 
-/// The tree's node for a line, or a local one: the tree does not know a draft.
+/// The tree's node for a line; an empty one for a continuation Enter opened, until the build that places it.
 fn node_of<'a>(tab: &'a Tab, line: &'a Line) -> Cow<'a, Part> {
-    tab.node_of(line).map_or_else(|| Cow::Owned(local_node(line)), Cow::Borrowed)
-}
-
-/// A draft's node: an `item` of its type with a drag handle, the glyph its committed row will have and a label, as the tree gives it.
-fn local_node(line: &Line) -> Part {
-    let Some(draft) = line.draft.as_ref().or(line.created.as_ref()) else { return Part::default() };
-    let made = |component: Component, variants: &[(&str, &str)], action: Option<Action>, children: Vec<Part>| Part {
-        component: Some(component), variants: variants.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect(), action, children, ..Part::default()
-    };
-    let key = || line.row.key.clone();
-    let level = if draft.kind == "text" { crate::creation::heading_level(&line.edit.text) } else { None };
-    let kind = if level.is_some() { "heading" } else { draft.kind.as_str() };
-    let glyph = match draft.kind.as_str() {
-        "todo" => Some(made(Component::Glyph, &[("type", "todo"), ("state", "ready")], None, vec![])),
-        "decision" => Some(made(Component::Glyph, &[("type", "decision"), ("state", "open")], None, vec![])),
-        "folder" | "query" => Some(made(Component::Glyph, &[("type", &draft.kind)], None, vec![])),
-        "file" | "md" => Some(made(Component::Glyph, &[("type", "file")], None, vec![])),
-        "symlink" | "session-link" => Some(made(Component::Glyph, &[("type", "symlink")], None, vec![])),
-        _ => None,
-    };
-    let mut label = made(Component::Label, &[("type", kind)], None, vec![]);
-    label.level = level;
-    let gutter = made(Component::Gutter, &[], None, vec![made(Component::DragHandle, &[], Some(Action::RowMenu { key: key() }), vec![])]);
-    made(Component::Item, &[("type", kind), ("placement", "placed")], Some(Action::EditText { key: key() }), [vec![gutter], glyph.into_iter().collect(), vec![label]].concat())
+    tab.node_of(line).map_or_else(|| Cow::Owned(Part::default()), Cow::Borrowed)
 }
 
 /// What a press on a part runs, from what the tree says it does.
@@ -147,7 +124,8 @@ fn press(part: &Part, at: &At) -> Option<Press> {
         Action::StatusMenu { .. } => Press::Field(true),
         Action::EditField { .. } => Press::Field(false),
         Action::OpenChip { .. } => Press::Chip(part.chip.clone()?),
-        Action::AddComment { .. } | Action::ShowMoreLines { .. } | Action::RetryCreate { .. } => return None,
+        Action::RetryCreate { id } => { let id = id.clone(); Press::Do(Rc::new(move |tab: &mut Tab| tab.retry_create(&id))) }
+        Action::AddComment { .. } | Action::ShowMoreLines { .. } => return None,
     })
 }
 
@@ -1110,7 +1088,7 @@ fn glyph(node: &Part, at: &At, line: &Line, t: &Look) -> El {
     let uid = at.uid;
     let cell = || rune::row().w(GLYPH_W).h(ROW_H).center();
     let kind = node.variants.get("type").map_or("", String::as_str);
-    let drafted = line.draft.as_ref().or(line.created.as_ref()).map(|_| crate::page::Todo { display: "ready".into(), label: String::new(), agent: None, title: String::new(), deferred: false });
+    let drafted = line.row.is_draft().then(|| crate::page::Todo { display: "ready".into(), label: String::new(), agent: None, title: String::new(), deferred: false });
     if let Some(todo) = line.row.todo().or(drafted.as_ref()).filter(|_| kind == "todo") { return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t); }
     if kind == "decision" { return drawn(cell().key(format!("glyph:{uid}")).child(crate::decision::glyph(node.variants.get("state").map_or("open", String::as_str), 16.0, t)), node, at, t); }
     let shape = match kind { "symlink" => &look::CHAIN, "query" => &look::QUERY, "folder" => &look::FOLDER, _ => &look::FILE };
@@ -1194,9 +1172,9 @@ fn line_view(tab: &Tab, i: usize, shown: &Shown, t: &Look) -> El {
             .child(seam(&node, &at, t).grow(1.0))
             .child(component());
     }
-    let entry = matches!(line.row.kind, Kind::Text { .. } | Kind::Item { .. });
+    let entry = matches!(line.row.kind, Kind::Text { .. } | Kind::Item { .. } | Kind::Draft { .. });
     let mut band = match &line.row.kind {
-        Kind::Text { .. } | Kind::Item { .. } => entry_row(tab, i, line, &node, shown, tab.hovered == Some(uid), t),
+        Kind::Text { .. } | Kind::Item { .. } | Kind::Draft { .. } => entry_row(tab, i, line, &node, shown, tab.hovered == Some(uid), t),
         Kind::Field { .. } => row_wrap(field_row(tab, &line.row, &node, t).grow(1.0).shrink(), GLYPH_W + GLYPH_GAP),
         _ => other_row(id, line, &node, t),
     };
@@ -1313,7 +1291,8 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
         (None, Kind::Item { item, todo: None, .. }) if crate::page::is_directory(item) => look::FOLDER_TITLE,
         _ => look::BODY,
     };
-    let editing = matches!(node.action, Some(Action::EditText { .. })) || label.is_some_and(|label| matches!(label.action, Some(Action::Rename { .. })));
+    let open = tab.is_open(i);
+    let editing = open || matches!(node.action, Some(Action::EditText { .. })) || label.is_some_and(|label| matches!(label.action, Some(Action::Rename { .. })));
     let titled = matches!(line.row.kind, Kind::Item { .. });
     let body = if let Kind::Item { item: comment, comment: true, .. } = &line.row.kind {
         activates(comment_body(&line.row.text, comment, t).key(field.clone()).grow(1.0).shrink().min_w(0.0), id, uid)
@@ -1324,7 +1303,7 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
         // An item's title is as wide as its words, so a click beside it opens (INT-15); a text row edits wherever it is pressed.
         let input = text_input(&line.edit, font).key(field.clone()).shrink().color(if dim { t.text_secondary } else { t.text });
         let input = if titled { input.min_w(24.0) } else { input.grow(1.0) };
-        let input = match &line.draft { Some(draft) => input.placeholder(crate::creation::placeholder(&draft.kind), t.faint), None => input };
+        let input = match &line.row.kind { Kind::Draft { kind, .. } => input.placeholder(crate::creation::placeholder(kind), t.faint), _ => input };
         markdown_input(input, styled.spans.clone(), &styled, id, field.clone(), field.clone())
             .on_edit(move |s: &mut State| s.field_edit(id, &edit_key))
             .on_input_key(move |s: &mut State, ev, tx| s.slash_key(ev) || s.link_picker_key(ev) || s.act(id, |tab| field_keys(tab, &key_key, ev, tx, &nav)).unwrap_or(false))
@@ -1351,7 +1330,7 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
     } else if comment {
         item = item.child(rune::row().w(GLYPH_W).h(ROW_H).center().child(icon(&look::COMMENT, 16.0).color(t.text_secondary))).child(el().w(GLYPH_GAP));
     }
-    if let Some(level) = heading.filter(|_| !line.draft.as_ref().is_some_and(|draft| !draft.creating)) {
+    if let Some(level) = heading.filter(|_| !open) {
         let marker = rune::TextStyle::new(font.size * 0.8, 600.0).mono().tracking(-0.12 * font.size * 0.8);
         // The marker zooms into the heading's section, as web's `heading-marker` button.
         item = item.child(row().key(format!("marker:{uid}")).w(GLYPH_W).center().radius(4.0).hover_fill(t.hover)
@@ -1363,6 +1342,12 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
     item = item.child(body);
     if let Some(action) = label.and_then(|label| label.action.as_ref().filter(|_| press(label, &at).is_some())) { item = item.child(action_marker(action.verb(), Some(&field))); }
     if folded { item = item.child(text("⋯").font(rune::TextStyle::new(15.0, 400.0)).color(t.faint).ml(6.0)); }
+    // A draft whose create failed says why, and a press sends it again.
+    if let Some(failure) = node.children.iter().find(|part| matches!(part.action, Some(Action::RetryCreate { .. }))) {
+        let shown = row().key(format!("failure:{uid}")).h(ROW_H).px(8.0).center_y().radius(4.0).hover_fill(t.hover)
+            .child(text(format!("{} · Retry", failure.label.clone().unwrap_or_default())).font(look::SMALL).color(t.danger));
+        item = item.child(drawn(shown, failure, &at, t));
+    }
     if comment { item = item.child(text("›").font(look::BODY).color(t.accent).px(8.0).h(ROW_H)); }
     let chips = |reveal: bool| node.children.iter().filter(|part| is(part, Component::Chip)).enumerate().filter(move |(_, part)| part.reveal.is_some() == reveal);
     let open = part(node, Component::OpenControl);
@@ -1474,7 +1459,7 @@ fn grid(tab: &Tab, t: &Look) -> El {
     for line in &tab.lines {
         let uid = line.uid;
         match &line.row.kind {
-            Kind::Text { .. } | Kind::Item { .. } => {
+            Kind::Text { .. } | Kind::Item { .. } | Kind::Draft { .. } => {
                 let mut tile = col().key(format!("tile:{uid}")).w(if cards { 190.0 } else { 104.0 }).h(if cards { 96.0 } else { 84.0 }).padding(10.0).gap(6.0).radius(8.0)
                     .fill(t.bg).border(1.0, t.border).hover_fill(t.row_hover)
                     .child(if cards { el().child(tile_glyph(tab, line, t)) } else { el().size(38.0, 38.0).radius(8.0).fill(t.bg).center().child(tile_glyph(tab, line, t)) })

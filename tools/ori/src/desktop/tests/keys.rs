@@ -57,7 +57,7 @@ fn keys() {
     run.check("zv switches back to Document", run.rt.state.tab().spec.layout == "document", run.rt.state.tab().spec.layout.clone());
     cursor_on(&mut run, "Plan the trip");
     run.typed("n");
-    run.check("n starts a new item draft on the page", run.rt.state.tab().lines.iter().any(|line| line.draft.is_some()), format!("{:?}", run.texts()));
+    run.check("n starts a new item draft on the page", run.rt.state.tab().lines.iter().any(|line| line.row.is_draft()), format!("{:?}", run.texts()));
 
     run.finish();
 }

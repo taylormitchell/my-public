@@ -122,11 +122,11 @@ impl State {
         let Some(id) = self.active_id() else { self.slash = None; return };
         let Some(tab) = self.tabs.get_mut(&id) else { return };
         let Some(i) = tab.focused() else { self.slash = None; return };
-        tab.follow_prefix(i);
+        tab.follow_field(i);
         let line = &tab.lines[i];
-        let empty_text = match &line.draft {
-            Some(draft) => !draft.creating && draft.kind == "text",
-            None => matches!(line.row.kind, crate::page::Kind::Text { heading: None, as_file: false }) && line.saved.trim().is_empty(),
+        let empty_text = match &tab.open {
+            Some(open) if open.id == line.ident => open.kind == "text",
+            _ => matches!(line.row.kind, crate::page::Kind::Text { heading: None, as_file: false }) && line.row.text.trim().is_empty(),
         };
         let (start, caret) = line.edit.range();
         let (before, after) = line.edit.text.split_at(caret);
@@ -161,7 +161,7 @@ impl State {
         let Some(option) = menu.options.get(i) else { return };
         let (kind, text) = (option["type"].as_str().unwrap_or("text").to_owned(), option["text"].as_str().unwrap_or_default().to_owned());
         let Some(tab) = self.tabs.get_mut(&menu.tab) else { return };
-        let existing = tab.index_of(&menu.field).filter(|&i| tab.lines[i].draft.is_none());
+        let existing = tab.index_of(&menu.field).filter(|&i| !tab.is_open(i));
         if kind == "symlink" || kind == "session-link" {
             let chosen = match existing {
                 Some(i) => Some(tab.leave_for_link(i)),
@@ -174,8 +174,11 @@ impl State {
             self.open_palette(crate::palette::Mode::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at, replaces, session } }));
             return;
         }
-        if existing.is_some() && kind != "text" { tab.stage_replacement(&menu.field, &kind); }
-        tab.retype_draft(&menu.field, &kind, &text);
+        match existing {
+            Some(_) if kind != "text" => tab.stage_replacement(&menu.field, &kind, &text),
+            Some(i) => { tab.lines[i].edit.replace_text(text.clone()); tab.lines[i].edit.set_caret(text.len()); }
+            None => tab.retype_draft(&menu.field, &kind, &text),
+        }
     }
 
     /// Opens, follows or closes the picker for the active tab's focused editor, and asks for what its query matches.

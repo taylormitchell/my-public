@@ -1,7 +1,8 @@
 //! Every call to a workspace runs on its one worker thread, in the order its tabs asked, so the frame never waits on the
 //! service and a write never overtakes the one before it. An answer comes back as a closure the window applies, in `poll`, to
-//! the tab that asked. The worker also keeps what the workspace's tabs loaded (`Worker::store`, `ori-store`) and the aliases that let a queued call name an
-//! entry by what the window knew when it asked: a draft row's key before its file exists, or a path before a rename or move.
+//! the tab that asked. The worker also keeps what the workspace's tabs loaded (`Worker::store`, `ori-store`), whose drafts and
+//! edits the window changes in the frame its keys arrive (`Service::composer`), and the aliases that let a queued call name an
+//! entry by what the window knew when it asked: a path before a rename or move.
 
 use crate::panes::TabId;
 use crate::tab::Tab;
@@ -10,7 +11,7 @@ use crate::live::Live;
 use rune::Waker;
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub struct Worker {
@@ -71,6 +72,10 @@ pub struct Service {
     /// Calls queued whose work has not finished.
     working: Arc<AtomicUsize>,
     waker: Arc<Mutex<Option<Waker>>>,
+    /// The worker's drafts and edits (`ori-view`'s compose), which the window's keys change in the frame they happen, and how
+    /// many changes to them have asked for a build, so a build that read them before the last such change is dropped.
+    pub composer: ori_view::Composer,
+    pub composed: Arc<AtomicU64>,
 }
 
 impl Service {
@@ -81,9 +86,11 @@ impl Service {
         let working = Arc::new(AtomicUsize::new(0));
         let left = working.clone();
         let wake = waker.clone();
+        let (handle, composer) = std::sync::mpsc::sync_channel(1);
         std::thread::spawn(move || {
             let mut worker = Worker::new(client, live, outside);
             worker.early = Some((finished.clone(), waker.clone()));
+            let _ = handle.send(worker.store.view().composer());
             for job in queue {
                 let apply = job(&mut worker);
                 if finished.send(apply).is_err() { return; }
@@ -91,7 +98,8 @@ impl Service {
                 if let Some(waker) = waker.lock().unwrap().as_ref() { waker(); }
             }
         });
-        Service { jobs, done, working, waker: wake }
+        let composer = composer.recv().expect("the worker gives its composer");
+        Service { jobs, done, working, waker: wake, composer, composed: Arc::default() }
     }
 
     /// Wakes the window after `ms`, so a frame can show what only appears once a call has taken that long.

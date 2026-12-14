@@ -160,10 +160,10 @@ fn tabs_and_splits() {
     run.check("an ori://open link opens the file with its folders above it for Back", opened == format!("{PAGE}/short-note.md") && run.rt.state.tab().spec.path == PAGE, format!("{opened} then {}", run.rt.state.tab().spec.path));
     run.rt.update(|s, _| s.open_link(&format!("ori://new/{PAGE}")));
     run.settle();
-    let here = run.rt.state.tab().lines.iter().any(|line| line.draft.is_some());
+    let here = run.rt.state.tab().lines.iter().any(|line| line.row.is_draft());
     run.rt.update(|s, _| s.open_link("ori://new/drawer"));
     run.settle();
-    run.check("an ori://new link starts a draft on the open page, or on the page it opens over Today", here && run.rt.state.tab().spec.path == "drawer" && run.rt.state.tab().lines.iter().any(|line| line.draft.is_some()) && run.rt.state.tab().back.last().map(String::as_str) == Some("views/today"), format!("{here} {:?}", run.rt.state.tab().back));
+    run.check("an ori://new link starts a draft on the open page, or on the page it opens over Today", here && run.rt.state.tab().spec.path == "drawer" && run.rt.state.tab().lines.iter().any(|line| line.row.is_draft()) && run.rt.state.tab().back.last().map(String::as_str) == Some("views/today"), format!("{here} {:?}", run.rt.state.tab().back));
 
     run.press("Cmd-P", Key::Command('p'), CMD);
     run.typed("milk");

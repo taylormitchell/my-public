@@ -553,11 +553,11 @@ impl Tab {
             "item.add-field" => self.choose_field(header, first),
             "item.add-inside" => {
                 if let Some(i) = first && !self.lines[i].row.expanded { self.toggle_expanded(i); }
-                self.create_with(id, targets, first.map(|i| self.lines[i].uid));
+                self.create_with(id, targets);
             }
-            "item.add-to-section" => self.create_with(id, targets, None),
+            "item.add-to-section" => self.create_with(id, targets),
             "item.create-text" | "item.create-heading" | "item.create-todo" | "item.create-folder" | "item.create-file" | "item.create-note" | "query.create" | "directory.item-picker" | "opencode.link-session" =>
-                self.create_with(id, targets, first.map(|i| self.lines[i].uid)),
+                self.create_with(id, targets),
             "item.quick-note" => self.quick_note(),
             "item.rename-file" => if let Some(i) = first { let path = self.lines[i].row.path.clone(); self.open(&path); self.focus_title = true; },
             "selection.row" => if let Some(i) = first { self.toggle_picked(i) },

@@ -147,7 +147,7 @@ fn commands() {
     let listed = run.rt.state.palette.as_ref().is_some_and(|palette| palette.hits().iter().any(|(title, _)| title == "Commands"));
     run.press("Enter", Key::Enter, NONE);
     run.settle();
-    let draft = run.rt.state.tab().lines.iter().find_map(|line| line.draft.as_ref().map(|draft| draft.kind.clone()));
+    let draft = run.rt.state.tab().lines.iter().find_map(|line| line.row.draft_kind().map(str::to_owned));
     run.check("command search lists New todo, and it starts a todo draft", listed && draft.as_deref() == Some("todo"), format!("listed {listed}, draft {draft:?}"));
 
     run.finish();

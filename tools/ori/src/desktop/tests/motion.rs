@@ -1,9 +1,11 @@
 //! Navigation is instant: after a click or a key opens another page, the frames the window draws while the page loads and lands
-//! hold no layout in motion, so no frame differs from the one before it by a spring step or a fade.
+//! hold no layout in motion, so no frame differs from the one before it by a spring step or a fade. A new item and an edited
+//! one are each one row from the first key to the saved entry (ORI-217): the same element in the same place, with its glyph
+//! and the text its editor left with in every frame.
 
 mod harness;
 
-use harness::{CMD, PAGE, Run};
+use harness::{CMD, NONE, PAGE, Run};
 use rune::{Key, KeyEvent};
 use std::time::Instant;
 
@@ -72,5 +74,78 @@ fn navigation_draws_no_intermediate_frames() {
     run.rt.pointer_up(x, y);
     let frames = frames_after(&mut run);
     steady(&mut run, "a breadcrumb", frames);
+    a_new_or_edited_row_is_one_row_until_saved(&mut run);
     run.finish();
+}
+
+/// Sends `keys` a frame apart, then draws until every call has landed and a few frames more; each frame as each line's uid,
+/// edit text, row rect and opacity and whether its todo glyph showed, and whether any element was springing or leaving.
+fn frames_of(run: &mut Run, keys: Vec<Key>) -> Vec<(Vec<(u64, String, [i32; 5], bool)>, bool)> {
+    let shot = |run: &Run| {
+        let elements = run.rt.elements();
+        let element = |key: &str| elements.iter().find(|element| element.key.as_deref() == Some(key));
+        let lines = run.rt.state.tab().lines.iter().filter_map(|line| {
+            let row = element(&format!("row:{}", line.uid))?;
+            let [x, y, w, h] = row.rect.map(|v| (v * 100.0) as i32);
+            Some((line.uid, line.edit.text.clone(), [x, y, w, h, (row.opacity * 1000.0) as i32], element(&format!("check:{}", line.uid)).is_some()))
+        }).collect();
+        let moving = elements.iter().any(|element| element.exiting || element.rect.iter().zip(element.target).any(|(a, b)| (a - b).abs() > 0.01));
+        (lines, moving)
+    };
+    run.rt.pointer_move(2.0, 300.0);
+    let mut frames = Vec::new();
+    for key in keys {
+        run.rt.key(KeyEvent { key, mods: NONE });
+        run.rt.frame(1.0 / 60.0);
+        frames.push(shot(run));
+    }
+    let start = Instant::now();
+    while run.rt.state.in_flight() > 0 && start.elapsed().as_secs_f64() < 5.0 {
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        run.rt.frame(1.0 / 60.0);
+        frames.push(shot(run));
+    }
+    for _ in 0..20 { run.rt.frame(1.0 / 60.0); frames.push(shot(run)); }
+    frames
+}
+
+/// What drew `uid` differently from the frame before, from the frame it first showed in: it went, moved, lost or gained its
+/// glyph, or showed a text other than one of `texts`.
+fn changes(frames: &[(Vec<(u64, String, [i32; 5], bool)>, bool)], uid: u64, texts: &[&str]) -> Vec<String> {
+    let shown: Vec<Option<&(u64, String, [i32; 5], bool)>> = frames.iter().map(|(lines, _)| lines.iter().find(|line| line.0 == uid)).collect();
+    let first = shown.iter().position(Option::is_some).unwrap_or(shown.len());
+    let mut changes = Vec::new();
+    for (i, pair) in shown[first..].windows(2).enumerate() {
+        match pair {
+            [Some(a), Some(b)] if a.2 != b.2 || a.3 != b.3 => changes.push(format!("frame {}: {:?} -> {:?}", first + i + 1, (a.2, a.3), (b.2, b.3))),
+            [Some(_), None] => changes.push(format!("frame {}: gone", first + i + 1)),
+            _ => {}
+        }
+    }
+    changes.extend(shown.iter().enumerate().skip(first).filter_map(|(i, line)| line.filter(|line| !texts.contains(&line.1.as_str())).map(|line| format!("frame {i}: text {:?}", line.1))));
+    changes
+}
+
+/// The checks share the navigation check's run: a test binary's checks run on threads of one process, which share the
+/// harness's workspace.
+fn a_new_or_edited_row_is_one_row_until_saved(run: &mut Run) {
+    // Two todos made with Enter between them: each draft's element becomes its entry's, its glyph never drops and it never moves.
+    run.tap(&format!("add:{}", run.uid("Call the bank")));
+    let first = run.rt.state.tab().focused().map(|i| run.rt.state.tab().lines[i].uid).unwrap_or_default();
+    let frames = frames_of(run, vec![Key::Text("Alpha".into()), Key::Enter, Key::Text("Beta".into()), Key::Escape]);
+    let (alpha, beta) = (run.uid("Alpha"), run.uid("Beta"));
+    let moved = frames.iter().filter(|(_, moving)| *moving).count();
+    let (alpha_changes, beta_changes) = (changes(&frames, alpha, &["", "A", "Alpha"]), changes(&frames, beta, &["", "Beta"]));
+    let made = std::fs::metadata(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/alpha", run.port)).is_ok() && std::fs::metadata(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/beta", run.port)).is_ok();
+    run.check("Enter, Enter, typing and leaving keep each new todo's row from the first key to the saved entry", made && alpha == first && alpha_changes.is_empty() && beta_changes.is_empty() && moved == 0,
+        format!("made {made}, draft {first} entry {alpha}, Alpha {alpha_changes:?}, Beta {beta_changes:?}, {moved} frames in motion of {}, rows {:?}", frames.len(), run.texts()));
+
+    // Leaving a title's editor shows the text it left with in every frame, through the rename and the reload, in the same row.
+    run.click("Plan the trip", 13);
+    let uid = run.uid("Plan the trip");
+    let frames = frames_of(run, vec![Key::Text(" soon".into()), Key::Escape]);
+    let changed = changes(&frames, uid, &["Plan the trip soon"]);
+    let title = std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/plan-the-trip/.ori.json", run.port)).unwrap_or_default();
+    run.check("leaving an edited title shows its new text until the saved title arrives, in the same row", changed.is_empty() && title.contains("Plan the trip soon"),
+        format!("{changed:?} of {} frames, rows {:?}", frames.len(), run.texts()));
 }
