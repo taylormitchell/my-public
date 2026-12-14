@@ -1,10 +1,10 @@
 {
   "native": {
-    "ranAt": "2026-12-14T17:59:11.164Z",
+    "ranAt": "2026-12-14T18:41:20.898Z",
     "host": "my-macbook",
-    "changeset": 26738,
-    "commit": "d6b233d82d",
-    "inputs": "8da013d984e71c39",
+    "changeset": 26755,
+    "commit": "29434d0a9c",
+    "inputs": "b32faea9dd4b0246",
     "results": [
       {
         "client": "desktop",
@@ -219,8 +219,7 @@
       {
         "client": "desktop",
         "subject": "tree:title-edit-saving",
-        "status": "diff",
-        "diff": "--- expected design/parity/trees/desktop/title-edit-saving.txt\n+++ actual desktop\n@@ -92,3 +92,4 @@\n           - label [type:text]\n           - open-control (item.open)\n         - filtered-row (toggle)\n+- selection-pill\n"
+        "status": "ok"
       },
       {
         "client": "web-desktop",
