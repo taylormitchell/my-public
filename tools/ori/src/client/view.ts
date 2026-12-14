@@ -1,4 +1,4 @@
-import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, markdownBlocks as wasmMarkdownBlocks, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, stateLabels } from "./view-wasm/ori_view.js";
+import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, markdownBlocks as wasmMarkdownBlocks, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, select as wasmSelect, stateLabels } from "./view-wasm/ori_view.js";
 import { todayLocalDate, type TodoSchedule } from "../shared/todo";
 import { commentItem } from "./comments";
 import type { FieldBlockRow, FieldName, FieldRow, FieldState, FieldValueRow } from "./fields";
@@ -501,6 +501,12 @@ export function viewContext(state: PlacementState, directoryPath: string, relati
 export function draftRule<T>(request: { event: string } & Record<string, unknown>): T {
   ready();
   return JSON.parse(wasmDraft(JSON.stringify(request))) as T;
+}
+
+/** One selection event and the rows and state it applies to (`selection.rs`). */
+export function select<T>(request: object): T {
+  ready();
+  return JSON.parse(wasmSelect(JSON.stringify(request))) as T;
 }
 
 /** One event of the pages' in-between rows (`compose.rs`): drafts, the creation queue and edits of existing rows, which the next build places among the rows. */

@@ -172,7 +172,11 @@ export function runDesktop(binary: string, story: Story, api: string, out: strin
     return { type: "key", name: parts.at(-1)!, ...mods };
   };
   for (const step of story.steps) {
-    if ("hover" in step) at({ type: "move", key: `row:${uid(step.hover)}` });
+    if ("hold" in step) {
+      const held = Bun.spawnSync(["curl", "-sf", "--get", "--data-urlencode", `route=${step.hold}`, `${api.replace(/\/api$/, "")}/hold`]);
+      if (held.exitCode) throw new Error(`${story.id}: the look server did not hold ${step.hold}`);
+    }
+    else if ("hover" in step) at({ type: "move", key: `row:${uid(step.hover)}` });
     else if ("expand" in step) { const id = uid(step.expand); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `disclose:${id}` }, 1); }
     else if ("fold" in step) { const id = uid(step.fold); at({ type: "move", key: `row:${id}` }, 0.2); at({ type: "click", key: `fold:${id}` }, 1); }
     else if ("edit" in step) { const id = uid(step.edit); at({ type: "click", key: `f:${id}` }, 0.6); }

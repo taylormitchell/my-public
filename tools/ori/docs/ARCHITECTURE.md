@@ -405,16 +405,23 @@ view and query commands (filter, hidden items, layout toggle, the opened
 query's expression, filters, and manual order, and the opened folder's sort
 and group) act on the view and
 open the client's form. The selection commands (Select all rows of a host,
-Select section, Select or Deselect, Select through here, Clear selection) set
-the store's one selection, a host and its row keys, over the view's selectable
-rows: the shared rows' own (`selectionRowsOf` in `src/client/rows.ts` decides
-which rows a host can select) plus the lines of files the TUI lists
-(`ClientUi.fileLines`, a host per file); only the web picks single rows, as
-the TUI selects runs only, and the TUI then moves its cursor to the run's end.
+Select section, Select or Deselect, Select through here, Clear selection) and
+the web's every selecting gesture (a click or Shift-click, the drag handle, a
+rubber band, Escape from an editor, Shift+Up and Down, and the phone's taps)
+send one event to `ori-view`'s selection machine (`selection.rs`, `select` in
+`src/client/view.ts`) through `selectionEvent` in `src/client/selection.ts`. It
+sends the page's rows (their depth, which are selectable, a heading's level; a
+page's Comments section sits one level down, so it is a host of its own) with
+the store's selection and one event, and keeps the answer: the selected row keys,
+their host and the anchor of the next Shift-click, which `selectionPickAnchor`
+holds even when nothing is selected. `ClientUi.fileLines` adds the TUI's file
+lines, a host per file. The web's row cursor is the DOM focus, so it sends the
+focused row with an event and focuses the row the answer names. The TUI still
+selects runs with the store's `extendRun`, `toggleSelectionRow` and
+`extendRowSelection`, which the web no longer calls.
 The row cursor (`selectedRowKey`) is focus, not selection: `selectRow` moves it
 and ends the selection, as a plain move does, and `placeCursor` moves it with
-the selection, as after extending a run. Both clients extend a run from the
-pick anchor with the store's `extendRun`, and `actionTargetRows` in
+the selection, as after extending a run. `actionTargetRows` in
 `src/client/interaction.ts` gives a command's target rows: the selection, else
 the row used.
 Command search, Item search, and Find in view open each client's own bar. Every

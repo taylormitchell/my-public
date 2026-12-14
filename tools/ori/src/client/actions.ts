@@ -9,7 +9,7 @@
  */
 import { COMMANDS, commandName, commandSlash, type CommandId } from "./commands";
 import { commandTarget, recordCommandUse, type CommandOrigin } from "./command-usage";
-import { captureTarget, sameSelectionHost, type CapturedTarget, type SelectionRow } from "./interaction";
+import { captureTarget, type CapturedTarget, type SelectionRow } from "./interaction";
 import { agentActionIds, agentLink, } from "./agent-actions";
 import { createQuickNote } from "./quick-note";
 import { ADD_LABELS, FIELD_LABELS, addableFields, canEditField, fieldBase, fieldText, fieldTitle, isFieldRow, linkRowKey, linksMoved, linksWith, movedFieldOrder, openedAway, placedFieldOrder, sessionIdOf, shownAway, stringFields, type FieldBlockRow, type FieldName, type FieldValueRow, type LinkEdit } from "./fields";
@@ -24,7 +24,8 @@ import { isFlatLayout } from "../shared/layout";
 import { EXPAND_MAX_LAYERS, EXPAND_MAX_ROWS, LAYER_COUNTS, type LayerCount } from "./disclosure";
 import { pageGroup } from "./view";
 import { arrange, viewRows as placementRows, type Structure } from "./view";
-import { entryRowKey, selectionRowsOf, type PlacedRow } from "./rows";
+import { entryRowKey, type PlacedRow } from "./rows";
+import { selectionEvent, type SelectionEvent } from "./selection";
 import { creationInsertion, draftRule, fieldBlock, itemState, rowCommands, type CommandAnswer, type CommandsClient, type CreationInsertion, type MovePlanRow, type RemovePlan, type RowCommands } from "./view";
 import { commentDirectoryPath } from "../shared/storage-paths";
 import { getStatusCategory, } from "../shared/todo";
@@ -1230,45 +1231,10 @@ function settingsFacets(target: "filter" | "hidden"): Action {
 }
 
 /** The view's selectable rows in display order with their hosts, built from the store as it is now. */
-function selectionRows(context: ActionContext): SelectionRow[] {
+/** Sends a selection event to the machine (`selection.ts`) with the rows the context shows, and a command's first target as the row cursor. */
+function selectWith(context: ActionContext, event: SelectionEvent): void {
   const state = context.store.getState();
-  return [...selectionRowsOf(placementRows(state), state.zoomStack.at(-1)), ...context.ui.fileLines?.() ?? []];
-}
-
-/** The selectable row the one target stands for. */
-function selectionRow(context: ActionContext): SelectionRow | null {
-  const target = single(context);
-  return target ? selectionRows(context).find((row) => row.key === target.key) ?? null : null;
-}
-
-/** The selectable rows of the host the first target sits in. */
-function hostRows(context: ActionContext): SelectionRow[] {
-  const rows = selectionRows(context);
-  const first = rows.find((row) => row.key === context.targets[0]?.key);
-  return first ? rows.filter((row) => sameSelectionHost(row.host, first.host)) : [];
-}
-
-/** Selects `rows` of one host as a run from the first (INT-05). */
-function selectRun(context: ActionContext, rows: SelectionRow[]): void {
-  const state = context.store.getState();
-  if (!rows.length) return;
-  state.setRowSelection(rows[0]!.host, rows.map((row) => row.key), rows[0]!.key);
-  state.setStatus(`${rows.length} selected`);
-}
-
-/** The heading's section in the view: up to the next heading of its level or higher in its directory (BLK-09). */
-function sectionKeys(context: ActionContext, heading: TextTarget): Set<string> {
-  const rows = viewRows(context);
-  const start = rows.findIndex((row) => row.key === heading.key);
-  const boundary = rows.findIndex((row, index) => index > start && row.kind === "text-item" && row.directoryPath === heading.directoryPath && row.depth === heading.depth && row.headingLevel !== null && row.headingLevel <= heading.headingLevel!);
-  let end = boundary < 0 ? rows.length : boundary;
-  while (end > start + 1 && isBlankText(rows[end - 1]!, heading)) end--;
-  return new Set(rows.slice(start, end).map((row) => row.key));
-}
-
-/** A blank text of the heading's own directory, which a section leaves out at its end (MOD-09). */
-function isBlankText(row: PlacedRow, heading: TextTarget): boolean {
-  return row.kind === "text-item" && row.directoryPath === heading.directoryPath && row.depth === heading.depth && row.rawText.trim() === "";
+  selectionEvent(context.store, placementRows(state), event, { cursor: context.targets[0]?.key, extra: context.ui.fileLines?.() });
 }
 
 const ACTIONS = {
@@ -1655,25 +1621,28 @@ const ACTIONS = {
   },
   "settings.hidden": settingsFacets("hidden"),
   "selection.all": {
-    run: (context) => selectRun(context, hostRows(context)),
+    run: (context) => {
+      selectWith(context, { kind: "select-all" });
+      const { selectionRowKeys, setStatus } = context.store.getState();
+      if (selectionRowKeys.length) setStatus(`${selectionRowKeys.length} selected`);
+    },
   },
   "selection.section": {
     run: (context) => {
       const heading = single(context) as TextTarget;
       if (heading.collapsed) context.store.getState().toggleHeading(heading.key);
-      const section = sectionKeys(context, heading);
-      selectRun(context, hostRows(context).filter((row) => section.has(row.key)));
+      selectWith(context, { kind: "section", id: heading.key });
     },
   },
   "selection.row": {
-    run: (context) => context.store.getState().toggleSelectionRow(selectionRow(context)!),
+    run: (context) => selectWith(context, { kind: "toggle", id: single(context)!.key }),
   },
   "selection.through": {
-    run: (context) => context.store.getState().extendRowSelection(selectionRow(context)!, selectionRows(context)),
+    run: (context) => selectWith(context, { kind: "through", id: single(context)!.key }),
   },
   "selection.clear": {
     run: (context) => {
-      context.store.getState().clearRowSelection();
+      selectWith(context, { kind: "clear" });
       context.store.getState().setStatus("Selection cleared");
     },
   },

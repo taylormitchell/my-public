@@ -1,10 +1,10 @@
 {
   "native": {
-    "ranAt": "2026-12-14T16:11:24.348Z",
+    "ranAt": "2026-12-14T17:59:11.164Z",
     "host": "my-macbook",
-    "changeset": 26693,
-    "commit": "aa7171f9bb",
-    "inputs": "f0fcbc1846e0f954",
+    "changeset": 26738,
+    "commit": "d6b233d82d",
+    "inputs": "8da013d984e71c39",
     "results": [
       {
         "client": "desktop",
@@ -209,8 +209,7 @@
       {
         "client": "desktop",
         "subject": "tree:draft-saving",
-        "status": "error",
-        "error": "Error: draft-saving: the macOS app cannot carry out {\"hold\":\"/todo/create\"} yet; give the story a desktop.scene\n    at runDesktop (/Users/taylormitchell/forks/my/desktop-compose/tools/ori/scripts/parity-lib.ts:188:20)\n    at desktop (/Users/taylormitchell/forks/my/desktop-compose/tools/ori/scripts/parity-trees.ts:401:17)\n    at async tree (/private/tmp/parity-native-only.ts:40:47)\n    at async native (/private/tmp/parity-native-only.ts:78:35)\n    at processTicksAndRejections (native:7:39)"
+        "status": "ok"
       },
       {
         "client": "web-desktop",
@@ -220,8 +219,8 @@
       {
         "client": "desktop",
         "subject": "tree:title-edit-saving",
-        "status": "error",
-        "error": "Error: title-edit-saving: the macOS app cannot carry out {\"hold\":\"/rename\"} yet; give the story a desktop.scene\n    at runDesktop (/Users/taylormitchell/forks/my/desktop-compose/tools/ori/scripts/parity-lib.ts:188:20)\n    at desktop (/Users/taylormitchell/forks/my/desktop-compose/tools/ori/scripts/parity-trees.ts:401:17)\n    at async tree (/private/tmp/parity-native-only.ts:40:47)\n    at async native (/private/tmp/parity-native-only.ts:78:35)\n    at processTicksAndRejections (native:7:39)"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/desktop/title-edit-saving.txt\n+++ actual desktop\n@@ -92,3 +92,4 @@\n           - label [type:text]\n           - open-control (item.open)\n         - filtered-row (toggle)\n+- selection-pill\n"
       },
       {
         "client": "web-desktop",

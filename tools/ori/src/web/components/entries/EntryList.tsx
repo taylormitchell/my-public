@@ -3,6 +3,7 @@ import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, ty
 import { useShallow } from "zustand/react/shallow";
 import { commandName } from "../../../client/commands";
 import { sameSelectionHost, type SelectionRow } from "../../../client/interaction";
+import { selectionEvent } from "../../../client/selection";
 import { useOriStore } from "../../../client/store";
 import { isGridLayout } from "../../../shared/layout";
 import { store } from "../../lib/api";
@@ -19,7 +20,7 @@ import { SelectionToolbar, type ToolbarAction } from "../ui/SelectionToolbar";
 import { isCommentSectionRow, reuseRows, selectionRowFor, type Row, type RowState } from "../../../client/rows";
 import { nodesByKey } from "./ScreenRow";
 import { ScreenRowView } from "./ScreenRows";
-import { ListRowsContext } from "./list";
+import { ListRowsContext, useListRows } from "./list";
 import { arriveAtRowCursor, MOUNT_ROW_EVENT, rowAtViewportY } from "../../lib/row-cursor";
 import { canOpenRow, linksAway } from "../../lib/item";
 import { intendOpen, panesEnabled } from "../../lib/panes";
@@ -86,7 +87,6 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
   const editingKey = useCompose((state) => state.editing?.key);
   const selectionHost = useOriStore((state) => state.selectionHost);
   const selectionRowKeys = useOriStore((state) => state.selectionRowKeys);
-  const pointerAnchor = useRef<SelectionRow | null>(null);
 
   const rowsByKey = useRef(new Map<string, Row>());
   const rows = useMemo(() => {
@@ -106,8 +106,6 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
     const selection = selectionRowFor(row, zoomStack.at(-1));
     return selection ? [selection] : [];
   }), [rows, zoomStack]);
-  const latestSelectionRows = useRef(selectionRows);
-  latestSelectionRows.current = selectionRows;
   const pickedRows = useMemo(() => rows.filter((row): row is Row => row.kind !== "draft" && selectionRowKeys.includes(row.key) && selectionHost !== null && (() => {
     const selection = selectionRowFor(row, zoomStack.at(-1));
     return selection !== null && sameSelectionHost(selection.host, selectionHost);
@@ -116,17 +114,7 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
   useEffect(() => {
     if (mirror) return;
     store.getState().reconcileRowSelection(selectionRows);
-    const anchor = pointerAnchor.current;
-    if (anchor && !selectionRows.some((row) => row.key === anchor.key && sameSelectionHost(row.host, anchor.host))) pointerAnchor.current = null;
   }, [selectionRows, mirror]);
-
-  useEffect(() => {
-    pointerAnchor.current = null;
-  }, [pagePath, zoomStack.at(-1)?.entryPath]);
-
-  useEffect(() => store.subscribe((state, previous) => {
-    if (previous.selectionHost && !state.selectionHost) pointerAnchor.current = null;
-  }), []);
 
   useEffect(() => {
     if (mirror || !selectionRowKeys.length) return;
@@ -177,17 +165,8 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
     if (!element || mirror) return;
     const band = new RubberBand(element, {
       enabled: isDesktop,
-      clear: () => store.getState().clearRowSelection(),
-      select: (elements) => {
-        const picked = elements.flatMap((element) => latestSelectionRows.current.filter((row) => row.key === element.dataset.rowKey));
-        const first = picked[0];
-        if (!first) {
-          store.getState().clearRowSelection();
-          return;
-        }
-        const hostKeys = picked.filter((row) => sameSelectionHost(row.host, first.host)).map((row) => row.key);
-        store.getState().setRowSelection(first.host, hostKeys, first.key);
-      },
+      clear: () => selectionEvent(store, latestRows.current, { kind: "clear" }),
+      select: (elements) => selectionEvent(store, latestRows.current, { kind: "band", ids: elements.flatMap((element) => element.dataset.rowKey ?? []) }),
     });
     return () => band.destroy();
   }, [mirror]);
@@ -260,38 +239,28 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
     const element = target instanceof Element ? target : null;
     if (element?.closest(".todo-box, .disclosure, .heading-marker, input, textarea, select, [contenteditable=true], [data-no-select]")) return;
     const state = store.getState();
+    const press = (shift: boolean, cmd: boolean) => selectionEvent(store, latestRows.current, { kind: "click", id: selection.key, shift, cmd });
     if (isDesktop() && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey) {
       const row = latestEntryRows.current.find((candidate) => candidate.key === selection.key);
       if (!row || (row.kind !== "item" && row.kind !== "text-item") || !canOpenRow(row)) return;
       event.preventDefault();
       event.stopPropagation();
-      if (state.selectionHost) state.clearRowSelection();
+      press(false, true);
       openInNewTab(row);
       return;
     }
     if (state.selectionHost || event.shiftKey) {
       if (element?.closest("button") && !element.closest(".item-main")) return;
       if (state.selectionHost && !event.shiftKey && isDesktop()) {
-        state.clearRowSelection();
-        pointerAnchor.current = selection;
+        press(false, false);
         return;
       }
       event.preventDefault();
       event.stopPropagation();
-      if (event.shiftKey) {
-        const selectionRows = latestSelectionRows.current;
-        const anchor = selectionRows.find((row) => row.key === pointerAnchor.current?.key && sameSelectionHost(row.host, selection.host));
-        if (!state.selectionHost) {
-          const start = anchor && sameSelectionHost(anchor.host, selection.host) ? anchor : selection;
-          state.setRowSelection(start.host, [start.key], start.key);
-        } else if (sameSelectionHost(state.selectionHost, selection.host) && !selectionRows.some((row) => row.key === state.selectionPickAnchor && state.selectionRowKeys.includes(row.key) && sameSelectionHost(row.host, selection.host))) {
-          state.setRowSelection(selection.host, [selection.key], selection.key);
-        }
-        store.getState().extendRowSelection(selection, selectionRows);
-      }
-      else state.toggleSelectionRow(selection);
+      if (event.shiftKey) press(true, false);
+      else selectionEvent(store, latestRows.current, { kind: "toggle", id: selection.key });
     } else {
-      pointerAnchor.current = selection;
+      press(false, false);
     }
   }, []);
   useEffect(() => {
@@ -344,6 +313,7 @@ const EntryRow = memo(function EntryRow({ row, mounted, selected, checkbox, cell
   activate: (event: MouseEvent<HTMLDivElement>, selection: SelectionRow | null) => void;
   node: ScreenNode | undefined;
 }) {
+  const rows = useListRows();
   const entryPath = row.kind === "draft" ? undefined : row.entryPath;
   if (!mounted) return <div className={`row-with-actions row-unmounted${cell ? " grid-cell" : ""}`} data-entry-path={entryPath} data-placeholder-key={row.key} />;
   const selection = row.kind === "draft" ? null : selectionRowFor(row, zoom);
@@ -356,7 +326,7 @@ const EntryRow = memo(function EntryRow({ row, mounted, selected, checkbox, cell
             type="checkbox"
             checked={selected}
             aria-label={`Select ${row.kind === "draft" ? row.text : rowLabel(row)}`}
-            onChange={() => store.getState().toggleSelectionRow(selection)}
+            onChange={() => selectionEvent(store, rows(), { kind: "toggle", id: selection.key })}
           />
         </label>
       ) : null}

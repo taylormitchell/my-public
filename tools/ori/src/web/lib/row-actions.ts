@@ -1,6 +1,7 @@
 import { carriedPaths, creationInsertion, dropPlan, type DropTarget, flatDrag, flatDrop, itemExpandable, viewRows, type MenuEntry, type PhoneEntry } from "../../client/view";
 import { displayTitle, parentItemPath, type DirectoryZoom, type OriItem } from "../../client/types";
 import { captureTarget, type SelectionRow } from "../../client/interaction";
+import { selectionEvent } from "../../client/selection";
 import { headingLinkTarget, heldLinkTargets, planDropInto, type DroppedRow } from "../../client/drop-into";
 import { parseDirectoryText } from "../../shared/directory";
 import { store } from "./api";
@@ -146,7 +147,7 @@ export function selectAndOpenRowActions(row: Row, rows: Row[]): void {
   const state = store.getState();
   const selection = selectionRowFor(row, state.zoomStack.at(-1));
   if (!selection || state.selectionRowKeys.includes(row.key)) return openRowActions(row, rows);
-  state.setRowSelection(selection.host, [selection.key], selection.key);
+  selectionEvent(store, rows, { kind: "handle-click", id: row.key });
   const menu = singleRowMenu(row);
   if (menu) useSheet.getState().open({ kind: "actions", ...menu });
 }

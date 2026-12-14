@@ -163,7 +163,9 @@ impl Tab {
             Some("submit") => {
                 // It is no field once it saves, so nothing else takes its focus away.
                 if let Some(line) = at.map(|i| &mut self.lines[i]) && let Kind::Draft { state, .. } = &mut line.row.kind { *state = "saving".into(); line.edit.focused = false; }
+                if self.open.as_ref().is_some_and(|open| open.id == id) { self.open = None; }
                 self.pump();
+                return;
             }
             Some("edit") => {
                 if let Some(message) = answer["message"].as_str() { self.status = Status::error(message); }
@@ -176,9 +178,11 @@ impl Tab {
     }
 
     /// Sends the next creation the drafts hold, if one is due: one at a time, in the order they were submitted, each placed
-    /// after the entry it follows (EDT-09). Its answer reaches `compose` on the worker, ahead of the build that lists it.
+    /// after the entry it follows (EDT-09). The build that shows it saving is queued ahead of the write, which holds the worker until it
+    /// answers; its answer reaches `compose` on the worker, ahead of the build that lists the entry.
     pub(crate) fn pump(&mut self) {
         let job = self.compose(json!({ "event": "next" }));
+        self.recompose();
         if !job.is_object() { return; }
         let spec = self.spec.clone();
         self.run("create", move |worker| {
@@ -193,7 +197,6 @@ impl Tab {
         }, |tab, path, _| {
             if let Err(error) = path { tab.status = Status::error(error); }
             tab.pump();
-            tab.reload();
         });
     }
 
@@ -201,7 +204,6 @@ impl Tab {
     pub fn retry_create(&mut self, id: &str) {
         self.compose(json!({ "event": "retry", "id": id }));
         self.pump();
-        self.recompose();
     }
 
     /// The open draft's field changed: `compose` takes its text, and a typed prefix retypes it (NEW-06).

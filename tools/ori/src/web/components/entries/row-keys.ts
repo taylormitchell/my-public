@@ -1,5 +1,6 @@
 import { ARROW_LETTERS, commandsByKey, isKeySequence, type CommandId } from "../../../client/commands";
 import { actionTargetRows, type SelectionRow } from "../../../client/interaction";
+import { selectionEvent } from "../../../client/selection";
 import { displayTitle } from "../../../client/types";
 import { isFlatLayout, isGridLayout } from "../../../shared/layout";
 import { store } from "../../lib/api";
@@ -399,11 +400,9 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
   };
 
   const extendSelection = (row: CursorRow, next: CursorRow | undefined) => {
-    const all = selectionRows();
-    const current = all.find((candidate) => candidate.key === row.key);
-    const target = next ? all.find((candidate) => candidate.key === next.key) : undefined;
-    if (!current || !next || !target) return;
-    if (store.getState().extendRun(current, target, all)) focusRow(next.key);
+    if (!next) return;
+    const answer = selectionEvent(store, source.rows(), { kind: "extend-to", id: next.key }, { cursor: row.key });
+    if (answer.focus) focusRow(answer.focus);
   };
 
   /** Runs a disclosure command on the cursor row; false when it does not apply there. */
@@ -803,8 +802,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
   const selectRowFromEditor = (row: CursorRow) => {
     void commitEditorsBeforeLeave().then((ok) => {
       if (!ok) return;
-      const current = selectionRows().find((candidate) => candidate.key === row.key);
-      if (current) store.getState().setRowSelection(current.host, [row.key], row.key);
+      selectionEvent(store, source.rows(), { kind: "escape" }, { editing: row.key });
       focusRow(row.key);
     });
   };

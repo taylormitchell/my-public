@@ -326,6 +326,11 @@ mod wasm {
         super::draft(request).map_err(error)
     }
 
+    #[wasm_bindgen]
+    pub fn select(request: &str) -> Result<String, JsError> {
+        super::select(request).map_err(error)
+    }
+
     #[wasm_bindgen(js_name = phoneMenu)]
     pub fn phone_menu(kind: &str, entries: &str) -> Result<String, JsError> {
         super::phone_menu(kind, entries).map_err(error)

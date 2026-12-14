@@ -46,6 +46,10 @@ pub enum Event {
     Escape,
     /// Shift-Up (`-1`) or Shift-Down (`1`) on the row cursor; with no row cursor nothing happens.
     Extend { step: i32 },
+    /// Shift-Up or Down to a row `id` the client chose, as in a grid where the next line is by position: the run from the anchor to it, within the cursor's host.
+    ExtendTo { id: String },
+    /// Select through here: the rows from the anchor (or only `id`, with none) join the selection, within `id`'s host.
+    Through { id: String },
     /// Cmd-A on the row cursor: every row of its host.
     SelectAll,
     /// A plain cursor move to `id`.
@@ -53,7 +57,7 @@ pub enum Event {
     /// The row `id` starts being edited.
     Edit { id: String },
     StopEditing,
-    /// Select or Deselect (`selection.row`).
+    /// Select or Deselect (`selection.row`); a row of another host leaves the selection as it is and answers an error.
     Toggle { id: String },
     /// Select section (`selection.section`), on a heading already unfolded.
     Section { id: String },
@@ -79,6 +83,8 @@ pub struct Answer {
     pub blur: bool,
     pub message: Option<String>,
 }
+
+const ONE_HOST: &str = "Selection must stay in one host";
 
 struct Machine<'a> {
     lines: &'a [Line],
@@ -137,6 +143,38 @@ impl Machine<'_> {
         self.state.cursor = Some(self.id_of(i));
     }
 
+    fn same_host(&self, a: usize, b: usize) -> bool {
+        self.lines[a].depth == self.lines[b].depth && self.host_of(a) == self.host_of(b)
+    }
+
+    fn extend_to(&mut self, id: &str) {
+        let Some(cursor) = self.state.cursor.as_deref().and_then(|id| self.index(id)) else { return };
+        let Some(i) = self.index(id) else { return };
+        if !self.is_selected(&self.lines[cursor].id) {
+            self.select_only(cursor);
+            if self.state.selected.is_empty() { return; }
+        }
+        if self.same_host(cursor, i) {
+            self.select_to(i);
+            self.answer.message = Some(format!("{} selected", self.state.selected.len()));
+        } else {
+            self.answer.error = Some(ONE_HOST.into());
+        }
+        self.answer.focus = self.state.cursor.clone();
+    }
+
+    fn through(&mut self, i: usize) {
+        if !self.selectable(i) { return; }
+        if self.state.selected.first().and_then(|first| self.index(first)).is_some_and(|first| !self.same_host(first, i)) { return self.answer.error = Some(ONE_HOST.into()); }
+        let from = self.state.anchor.as_deref().and_then(|id| self.index(id)).filter(|from| self.selectable(*from) && self.same_host(*from, i)).unwrap_or(i);
+        let depth = self.lines[i].depth;
+        let mut picked = self.state.selected.clone();
+        picked.extend(self.ids((from.min(i)..=from.max(i)).filter(|j| self.lines[*j].depth == depth && self.selectable(*j))));
+        self.state.selected = self.lines.iter().filter(|line| picked.contains(&line.id)).map(|line| line.id.clone()).collect();
+        self.state.anchor = Some(self.id_of(from));
+        self.state.cursor = Some(self.id_of(i));
+    }
+
     fn extend(&mut self, step: i32) {
         let Some(cursor) = self.state.cursor.as_deref().and_then(|id| self.index(id)) else { return };
         if !self.is_selected(&self.lines[cursor].id) {
@@ -147,7 +185,7 @@ impl Machine<'_> {
         let mut j = cursor as isize + step as isize;
         while j >= 0 && (j as usize) < self.lines.len() {
             let line = &self.lines[j as usize];
-            if line.depth < depth { self.answer.error = Some("Selection must stay in one host".into()); break; }
+            if line.depth < depth { self.answer.error = Some(ONE_HOST.into()); break; }
             if line.depth == depth && line.selectable { self.select_to(j as usize); break; }
             j += step as isize;
         }
@@ -158,8 +196,7 @@ impl Machine<'_> {
         if !self.selectable(i) { return; }
         let id = self.id_of(i);
         if self.is_selected(&id) { self.state.selected.retain(|picked| *picked != id); return; }
-        let same_host = self.state.selected.first().and_then(|first| self.index(first)).is_some_and(|first| self.host_of(first) == self.host_of(i) && self.lines[first].depth == self.lines[i].depth);
-        if !same_host { return self.select_only(i); }
+        if self.state.selected.first().and_then(|first| self.index(first)).is_some_and(|first| !self.same_host(first, i)) { return self.answer.error = Some(ONE_HOST.into()); }
         self.state.selected.push(id.clone());
         let picked = self.state.selected.clone();
         self.state.selected = self.lines.iter().filter(|line| picked.contains(&line.id)).map(|line| line.id.clone()).collect();
@@ -224,6 +261,8 @@ impl Machine<'_> {
                 None => self.end_selection(),
             },
             Event::Extend { step } => self.extend(step),
+            Event::ExtendTo { id } => self.extend_to(&id),
+            Event::Through { id } => if let Some(i) = self.index(&id) { self.through(i) },
             Event::SelectAll => self.select_all(),
             Event::Move { id } => {
                 if self.index(&id).is_none() { return; }
@@ -375,6 +414,23 @@ mod tests {
     }
 
     #[test]
+    fn through_adds_a_run_and_extend_to_follows_the_client_s_row() {
+        let from = json!({ "cursor": "a", "selected": ["a", "f"], "anchor": "f" });
+        let added = ask(from.clone(), json!({ "kind": "through", "id": "g" }));
+        assert_eq!(added["state"], json!({ "cursor": "g", "selected": ["a", "f", "g"], "anchor": "f", "editing": null }));
+        let alone = ask(json!({}), json!({ "kind": "through", "id": "f" }));
+        assert_eq!(alone["state"]["selected"], json!(["f"]));
+        let across = ask(from, json!({ "kind": "through", "id": "d" }));
+        assert_eq!(across["state"]["selected"], json!(["a", "f"]));
+        assert_eq!(across["error"], "Selection must stay in one host");
+        let grid = ask(json!({ "cursor": "a" }), json!({ "kind": "extend-to", "id": "f" }));
+        assert_eq!(grid["state"]["selected"], json!(["a", "b", "f"]));
+        assert_eq!(grid["focus"], "f");
+        let out = ask(json!({ "cursor": "a" }), json!({ "kind": "extend-to", "id": "d" }));
+        assert_eq!(out["error"], "Selection must stay in one host");
+    }
+
+    #[test]
     fn band_toggle_and_section() {
         let band = ask(json!({}), json!({ "kind": "band", "ids": ["d", "e", "f"] }));
         assert_eq!(band["state"], json!({ "cursor": "d", "selected": ["d", "e"], "anchor": "d", "editing": null }));
@@ -384,6 +440,9 @@ mod tests {
         assert_eq!(picked["state"]["selected"], json!(["a", "g"]));
         let dropped = ask(picked["state"].clone(), json!({ "kind": "toggle", "id": "g" }));
         assert_eq!(dropped["state"]["selected"], json!(["a"]));
+        let across = ask(json!({ "cursor": "g", "selected": ["g"], "anchor": "g" }), json!({ "kind": "toggle", "id": "d" }));
+        assert_eq!(across["state"]["selected"], json!(["g"]));
+        assert_eq!(across["error"], "Selection must stay in one host");
         let lines = json!([
             { "id": "h1", "depth": 0, "selectable": true, "heading": 1, "directory": "x" },
             { "id": "t", "depth": 0, "selectable": true, "directory": "x" },

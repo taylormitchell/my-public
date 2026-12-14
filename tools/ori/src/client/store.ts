@@ -423,6 +423,8 @@ export interface OriStoreState {
   extendRowSelection(row: SelectionRow, rows: SelectionRow[]): boolean;
   extendRun(from: SelectionRow, to: SelectionRow, rows: SelectionRow[]): boolean;
   setRowSelection(host: SelectionHost, keys: string[], anchor?: string): void;
+  /** Keeps what the selection machine answered (`selection.ts`): the anchor outlives an ended selection until the next press. */
+  applySelection(host: SelectionHost | null, keys: string[], anchor: string | null): void;
   clearRowSelection(): void;
   reconcileRowSelection(rows: SelectionRow[]): void;
   selectedRows(rows: SelectionRow[]): SelectionRow[];
@@ -1874,6 +1876,10 @@ export function createOriStore(
           selectionPickAnchor: selected.length ? anchor && selected.includes(anchor) ? anchor : selected.at(-1)! : null,
           pendingRemovalKey: null,
         });
+        if (deferredDisclosure) applySharedDisclosure(deferredDisclosure);
+      },
+      applySelection: (selectionHost, selectionRowKeys, selectionPickAnchor) => {
+        set({ selectionHost, selectionRowKeys, selectionPickAnchor, pendingRemovalKey: null });
         if (deferredDisclosure) applySharedDisclosure(deferredDisclosure);
       },
       clearRowSelection: () => {

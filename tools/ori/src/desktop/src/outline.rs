@@ -165,7 +165,6 @@ impl Tab {
             self.open = None;
             if next.is_object() { self.continue_at(i, above, next, entered["caret"].as_u64().unwrap_or(0) as usize); } else { self.blur(); }
             self.pump();
-            self.recompose();
             return;
         }
         if self.lines[i].row.renames() {
