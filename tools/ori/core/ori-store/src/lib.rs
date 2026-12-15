@@ -251,7 +251,7 @@ impl Store {
                 Change::Own(written) => written.as_ref(),
                 Change::Other => None,
             };
-            match written.map(|written| written.effect(resource)) {
+            match written.map(|written| written.effect(resource, held.answer.as_ref().unwrap_or(&Value::Null))) {
                 None | Some(Effect::Whole) => return Effect::Whole,
                 Some(Effect::Entries(paths)) => named.extend(paths),
                 Some(Effect::None) => {}

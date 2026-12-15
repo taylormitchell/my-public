@@ -48,10 +48,17 @@ impl Written {
         self.paths.iter().map(String::as_str).chain(self.replaces.iter().flat_map(|(old, new)| [old.as_str(), new.as_str()]))
     }
 
-    /// What this write did to an answer held for `resource`. An item is stale when it or a child was written (its folder's
-    /// summary), a listing's entries are those written in it or holding what was written, and a query's are every written
-    /// path, since any may have joined or left its results; a rename or move reads a query whole.
-    pub(crate) fn effect(&self, resource: &Resource) -> Effect {
+    /// The entries of `held` (a listing's or query's own entries) that link to a written path, whose rows show what was written.
+    fn links(&self, held: &Value) -> Vec<String> {
+        let held = held.as_array().into_iter().flatten();
+        held.filter(|entry| entry["target"]["path"].as_str().is_some_and(|target| self.touched().any(|touched| touched == target))).filter_map(|entry| Some(entry["path"].as_str()?.to_owned())).collect()
+    }
+
+    /// What this write did to `held`, an answer held for `resource`. An item is stale when it or a child was written (its
+    /// folder's summary), a listing's entries are those written in it, holding what was written or linking to it, and a
+    /// query's are every written path, since any may have joined or left its results, and its entries linking to one; a
+    /// rename or move reads a query whole.
+    pub(crate) fn effect(&self, resource: &Resource, held: &Value) -> Effect {
         let wrote = |path: &str| self.touched().any(|touched| touched == path);
         match resource {
             Resource::Item(path) => if self.touched().any(|touched| touched == path || parent(touched) == path) { Effect::Whole } else { Effect::None },
@@ -61,6 +68,7 @@ impl Written {
                     return Effect::Whole;
                 }
                 let mut named: Vec<String> = self.touched().flat_map(|touched| [touched, parent(touched)]).filter(|entry| !entry.is_empty() && parent(entry) == path).map(str::to_owned).collect();
+                named.extend(self.links(&held["entries"]));
                 named.sort();
                 named.dedup();
                 if named.is_empty() { Effect::None } else { Effect::Entries(named) }
@@ -71,7 +79,7 @@ impl Written {
                 } else if self.paths.is_empty() {
                     Effect::None
                 } else {
-                    Effect::Entries(self.paths.clone())
+                    Effect::Entries(self.paths.iter().cloned().chain(self.links(&held["children"])).collect())
                 }
             }
             Resource::Comments(path) => if self.touched().any(|touched| path.is_empty() || touched == path || touched.starts_with(&format!("{path}/"))) { Effect::Whole } else { Effect::None },
