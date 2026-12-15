@@ -39,7 +39,7 @@ A source that no longer exists, including a cut entry deleted permanently, is sk
 
 **CLP-09 External text wins when newer.** When the client can read the system clipboard and its text differs from the plain-text form of the Ori clipboard, Paste uses the system text, one text per nonblank line. Otherwise Paste uses the Ori clipboard.
 
-**CLP-10 Value copies.** Copy URL, Copy session title, Copy session ID, Copy session URI, Copy agent title, and a comment's Copy link (COM-08) copy a single value as text. Copy URL copies a todo's URL, or its only link, and opens the URL chooser when there are several (TDO-08).
+**CLP-10 Value copies.** Copy URL, Copy link, Copy agent title, and a comment's Copy link (COM-08) copy a single value as text. Copy URL copies a todo's URL, or its only link, and opens the URL chooser when there are several (TDO-08).
 
 **CLP-11 Paste inside editors is text.** Inside a text editor, paste is the platform's native text paste. Entry references are never pasted into text; item links come from Insert item link (BLK-12). Multi-line paste into an empty draft follows BLK-13.
 

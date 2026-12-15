@@ -88,7 +88,7 @@ export function fileGlyph(theme: IconTheme): string {
 export function draftGlyph(type: Exclude<DraftType, "text">, theme: IconTheme): { glyph: string; color: ReturnType<typeof itemIconColor> } {
   if (type === "todo") return { glyph: TODO_GLYPHS.ready, color: COLORS.moss };
   if (type === "folder" || type === "query") return { glyph: ICONS[theme].folder, color: COLORS.amber };
-  if (type === "session-link") return { glyph: ICONS[theme].link, color: COLORS.blue };
+  if (type === "provider-link") return { glyph: ICONS[theme].link, color: COLORS.blue };
   return { glyph: ICONS[theme][type === "symlink" ? "symlink" : "file"], color: COLORS.dim };
 }
 

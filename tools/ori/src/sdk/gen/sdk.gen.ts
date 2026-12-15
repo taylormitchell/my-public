@@ -2,7 +2,7 @@
 
 import { buildClientParams, type Client, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { HealthCheckResponses, OriChangesPollResponses, OriClientsListResponses, OriClientsOpenErrors, OriClientsOpenResponses, OriClientsReportResponses, OriCommentsAddResponses, OriCommentsGetResponses, OriCommentsListResponses, OriCommentsUpdateResponses, OriConfigGetResponses, OriCopyErrors, OriCopyResponses, OriDatabaseCreateErrors, OriDatabaseCreateResponses, OriDatabaseSqlErrors, OriDatabaseSqlResponses, OriDecisionsCreateResponses, OriDecisionsGetResponses, OriDecisionsUpdateErrors, OriDecisionsUpdateResponses, OriDecisionsWithdrawResponses, OriDirectoryCreateErrors, OriDirectoryCreateResponses, OriDisplaySetDefaultErrors, OriDisplaySetDefaultResponses, OriDisplaySetErrors, OriDisplaySetResponses, OriDocumentPatchErrors, OriDocumentPatchResponses, OriDocumentReadErrors, OriDocumentReadResponses, OriDocumentWriteErrors, OriDocumentWriteResponses, OriFacetsResponses, OriFieldOrderSetErrors, OriFieldOrderSetResponses, OriFileConvertToTodosErrors, OriFileConvertToTodosResponses, OriFileCreateErrors, OriFileCreateManyErrors, OriFileCreateManyResponses, OriFileCreateResponses, OriFileReplaceBlankErrors, OriFileReplaceBlankResponses, OriFileShiftManyErrors, OriFileShiftManyResponses, OriFsAddErrors, OriFsAddResponses, OriFsImageErrors, OriFsImageResponses, OriFsLocalErrors, OriFsLocalResponses, OriFsReadErrors, OriFsReadResponses, OriFsWriteErrors, OriFsWriteResponses, OriGetErrors, OriGetResponses, OriHistoryCloseResponses, OriHistoryLatestErrors, OriHistoryLatestResponses, OriHistoryOpenResponses, OriHistoryRedoErrors, OriHistoryRedoResponses, OriHistoryReleaseErrors, OriHistoryReleaseResponses, OriHistoryUndoErrors, OriHistoryUndoResponses, OriIndexRebuildResponses, OriIndexRefreshResponses, OriIndexStatusResponses, OriLinkClipErrors, OriLinkClipPageErrors, OriLinkClipPageResponses, OriLinkClipResponses, OriLinkMarkReadErrors, OriLinkMarkReadResponses, OriLinkSearchErrors, OriLinkSearchResponses, OriLinkSendErrors, OriLinkSendResponses, OriListErrors, OriListingUpdateResponses, OriListResponses, OriLiveResponses, OriMigrationsPreviewResponses, OriMigrationsRunResponses, OriMigrationsStatusResponses, OriMoveAndLeaveLinksErrors, OriMoveAndLeaveLinksResponses, OriMoveAndLinkErrors, OriMoveAndLinkResponses, OriMoveErrors, OriMoveManyResponses, OriMoveResponses, OriOpencodeAgentsErrors, OriOpencodeAgentsResponses, OriOpencodeMessageAgentErrors, OriOpencodeMessageAgentResponses, OriOpencodeSessionsSearchResponses, OriOpencodeSessionsViewErrors, OriOpencodeSessionsViewResponses, OriPasteErrors, OriPasteResponses, OriPluginsCommandOptionsErrors, OriPluginsCommandOptionsResponses, OriPluginsCommandRunErrors, OriPluginsCommandRunResponses, OriPluginsCommandsResponses, OriQueryClearOrderErrors, OriQueryClearOrderResponses, OriQueryCreateErrors, OriQueryCreateResponses, OriQueryEvaluateResponses, OriQueryGetErrors, OriQueryGetResponses, OriQueryRemoveErrors, OriQueryRemoveResponses, OriRemoveErrors, OriRemoveResponses, OriRenameErrors, OriRenameResponses, OriReorderErrors, OriReorderManyResponses, OriReorderResponses, OriSearchResponses, OriSettingsUpdateErrors, OriSettingsUpdateResponses, OriSymlinkCreateErrors, OriSymlinkCreateResponses, OriTelemetryCommandsResponses, OriTelemetryInteractionsResponses, OriTodoAssignErrors, OriTodoAssignResponses, OriTodoBlockTimeResponses, OriTodoCompleteErrors, OriTodoCompleteManyResponses, OriTodoCompleteResponses, OriTodoCreateResponses, OriTodoGetErrors, OriTodoGetResponses, OriTodoLinkEventResponses, OriTodoLogsAppendResponses, OriTodoLogsListResponses, OriTodoScheduleLaterResponses, OriTodoScheduleManyErrors, OriTodoScheduleManyResponses, OriTodoStartAgentErrors, OriTodoStartAgentResponses, OriTodoStatusesResponses, OriTodoUpdateManyResponses, OriTodoUpdateResponses, OriTrashDeletePermanentlyErrors, OriTrashDeletePermanentlyResponses, OriTrashListResponses, OriTrashPasteCutErrors, OriTrashPasteCutManyErrors, OriTrashPasteCutManyResponses, OriTrashPasteCutResponses, OriTrashPreviewErrors, OriTrashPreviewResponses, OriTrashRestoreResponses, OriViewDropErrors, OriViewDropResponses, OriViewMoveErrors, OriViewMoveResponses, OriViewRemoveErrors, OriViewRemoveResponses, OriViewStateGetResponses, OriViewStateUpdateErrors, OriViewStateUpdateResponses } from './types.gen';
+import type { HealthCheckResponses, OriChangesPollResponses, OriClientsListResponses, OriClientsOpenErrors, OriClientsOpenResponses, OriClientsReportResponses, OriCommentsAddResponses, OriCommentsGetResponses, OriCommentsListResponses, OriCommentsUpdateResponses, OriConfigGetResponses, OriCopyErrors, OriCopyResponses, OriDatabaseCreateErrors, OriDatabaseCreateResponses, OriDatabaseSqlErrors, OriDatabaseSqlResponses, OriDecisionsCreateResponses, OriDecisionsGetResponses, OriDecisionsUpdateErrors, OriDecisionsUpdateResponses, OriDecisionsWithdrawResponses, OriDirectoryCreateErrors, OriDirectoryCreateResponses, OriDisplaySetDefaultErrors, OriDisplaySetDefaultResponses, OriDisplaySetErrors, OriDisplaySetResponses, OriDocumentPatchErrors, OriDocumentPatchResponses, OriDocumentReadErrors, OriDocumentReadResponses, OriDocumentWriteErrors, OriDocumentWriteResponses, OriFacetsResponses, OriFieldOrderSetErrors, OriFieldOrderSetResponses, OriFileConvertToTodosErrors, OriFileConvertToTodosResponses, OriFileCreateErrors, OriFileCreateManyErrors, OriFileCreateManyResponses, OriFileCreateResponses, OriFileReplaceBlankErrors, OriFileReplaceBlankResponses, OriFileShiftManyErrors, OriFileShiftManyResponses, OriFsAddErrors, OriFsAddResponses, OriFsImageErrors, OriFsImageResponses, OriFsLocalErrors, OriFsLocalResponses, OriFsReadErrors, OriFsReadResponses, OriFsWriteErrors, OriFsWriteResponses, OriGetErrors, OriGetResponses, OriHistoryCloseResponses, OriHistoryLatestErrors, OriHistoryLatestResponses, OriHistoryOpenResponses, OriHistoryRedoErrors, OriHistoryRedoResponses, OriHistoryReleaseErrors, OriHistoryReleaseResponses, OriHistoryUndoErrors, OriHistoryUndoResponses, OriIndexRebuildResponses, OriIndexRefreshResponses, OriIndexStatusResponses, OriLinkClipErrors, OriLinkClipPageErrors, OriLinkClipPageResponses, OriLinkClipResponses, OriLinkMarkReadErrors, OriLinkMarkReadResponses, OriLinkSearchErrors, OriLinkSearchResponses, OriLinkSendErrors, OriLinkSendResponses, OriListErrors, OriListingUpdateResponses, OriListResponses, OriLiveResponses, OriMigrationsPreviewResponses, OriMigrationsRunResponses, OriMigrationsStatusResponses, OriMoveAndLeaveLinksErrors, OriMoveAndLeaveLinksResponses, OriMoveAndLinkErrors, OriMoveAndLinkResponses, OriMoveErrors, OriMoveManyResponses, OriMoveResponses, OriPasteErrors, OriPasteResponses, OriPluginsCommandOptionsErrors, OriPluginsCommandOptionsResponses, OriPluginsCommandRunErrors, OriPluginsCommandRunResponses, OriPluginsCommandsResponses, OriQueryClearOrderErrors, OriQueryClearOrderResponses, OriQueryCreateErrors, OriQueryCreateResponses, OriQueryEvaluateResponses, OriQueryGetErrors, OriQueryGetResponses, OriQueryRemoveErrors, OriQueryRemoveResponses, OriRemoveErrors, OriRemoveResponses, OriRenameErrors, OriRenameResponses, OriReorderErrors, OriReorderManyResponses, OriReorderResponses, OriSearchResponses, OriSettingsUpdateErrors, OriSettingsUpdateResponses, OriSymlinkCreateErrors, OriSymlinkCreateResponses, OriTelemetryCommandsResponses, OriTelemetryInteractionsResponses, OriTodoAssignErrors, OriTodoAssignResponses, OriTodoBlockTimeResponses, OriTodoCompleteErrors, OriTodoCompleteManyResponses, OriTodoCompleteResponses, OriTodoCreateResponses, OriTodoGetErrors, OriTodoGetResponses, OriTodoLinkEventResponses, OriTodoLogsAppendResponses, OriTodoLogsListResponses, OriTodoScheduleLaterResponses, OriTodoScheduleManyErrors, OriTodoScheduleManyResponses, OriTodoStatusesResponses, OriTodoUpdateManyResponses, OriTodoUpdateResponses, OriTrashDeletePermanentlyErrors, OriTrashDeletePermanentlyResponses, OriTrashListResponses, OriTrashPasteCutErrors, OriTrashPasteCutManyErrors, OriTrashPasteCutManyResponses, OriTrashPasteCutResponses, OriTrashPreviewErrors, OriTrashPreviewResponses, OriTrashRestoreResponses, OriViewDropErrors, OriViewDropResponses, OriViewMoveErrors, OriViewMoveResponses, OriViewRemoveErrors, OriViewRemoveResponses, OriViewStateGetResponses, OriViewStateUpdateErrors, OriViewStateUpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -455,119 +455,6 @@ export class Clients extends HeyApiClient {
     }
 }
 
-export class Sessions extends HeyApiClient {
-    /**
-     * Search configured OpenCode sessions
-     */
-    public search<ThrowOnError extends boolean = true>(parameters?: {
-        query?: string;
-        limit?: number;
-    }, options?: Options<never, ThrowOnError>) {
-        const params = buildClientParams([parameters], [{ args: [{ in: 'body', key: 'query' }, { in: 'body', key: 'limit' }] }]);
-        return (options?.client ?? this.client).post<OriOpencodeSessionsSearchResponses, unknown, ThrowOnError, 'data'>({
-            responseStyle: 'data',
-            url: '/opencode/sessions/search',
-            ...options,
-            ...params,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options?.headers,
-                ...params.headers
-            }
-        });
-    }
-
-    /**
-     * Mark an OpenCode session's reply read
-     *
-     * Records in OpenCode that the owner has seen the reply the session went idle with at `idle`, as the OpenCode apps do when it is on screen, so it stops showing as replied there and in Ori. Nothing in the workspace changes.
-     */
-    public view<ThrowOnError extends boolean = true>(parameters?: {
-        serverId?: string;
-        sessionId?: string;
-        idle?: number;
-    }, options?: Options<never, ThrowOnError>) {
-        const params = buildClientParams([parameters], [{ args: [
-                    { in: 'body', key: 'serverId' },
-                    { in: 'body', key: 'sessionId' },
-                    { in: 'body', key: 'idle' }
-                ] }]);
-        return (options?.client ?? this.client).post<OriOpencodeSessionsViewResponses, OriOpencodeSessionsViewErrors, ThrowOnError, 'data'>({
-            responseStyle: 'data',
-            url: '/opencode/sessions/view',
-            ...options,
-            ...params,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options?.headers,
-                ...params.headers
-            }
-        });
-    }
-}
-
-export class Opencode extends HeyApiClient {
-    /**
-     * List the agents a configured OpenCode server can start
-     */
-    public agents<ThrowOnError extends boolean = true>(parameters?: {
-        serverId?: string;
-    }, options?: Options<never, ThrowOnError>) {
-        const params = buildClientParams([parameters], [{ args: [{ in: 'body', key: 'serverId' }] }]);
-        return (options?.client ?? this.client).post<OriOpencodeAgentsResponses, OriOpencodeAgentsErrors, ThrowOnError, 'data'>({
-            responseStyle: 'data',
-            url: '/opencode/agents',
-            ...options,
-            ...params,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options?.headers,
-                ...params.headers
-            }
-        });
-    }
-
-    /**
-     * Send a message to an agent session about an item
-     *
-     * Sends the message to an existing session or starts a new one with it. A todo with no assignee is assigned to the session that receives the message; an assigned todo keeps its assignee. Any other item is never assigned.
-     */
-    public messageAgent<ThrowOnError extends boolean = true>(parameters?: {
-        path?: string;
-        text?: string;
-        target?: {
-            kind: 'session';
-            serverId: string;
-            sessionId: string;
-        } | {
-            kind: 'new';
-            serverId: string;
-        };
-    }, options?: Options<never, ThrowOnError>) {
-        const params = buildClientParams([parameters], [{ args: [
-                    { in: 'body', key: 'path' },
-                    { in: 'body', key: 'text' },
-                    { in: 'body', key: 'target' }
-                ] }]);
-        return (options?.client ?? this.client).post<OriOpencodeMessageAgentResponses, OriOpencodeMessageAgentErrors, ThrowOnError, 'data'>({
-            responseStyle: 'data',
-            url: '/opencode/message-agent',
-            ...options,
-            ...params,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options?.headers,
-                ...params.headers
-            }
-        });
-    }
-
-    private _sessions?: Sessions;
-    get sessions(): Sessions {
-        return this._sessions ??= new Sessions({ client: this.client });
-    }
-}
-
 export class Link extends HeyApiClient {
     /**
      * Mark a link's unread update read
@@ -595,15 +482,17 @@ export class Link extends HeyApiClient {
     /**
      * Search the things link providers can find
      *
-     * Asks one link provider, or every provider that can search, for things matching `query` that can be linked or assigned, best matches first. Nothing in the workspace changes.
+     * Asks one link provider, or every provider that can search (and send, with `send`), for things matching `query` that can be linked or assigned, best matches first. Nothing in the workspace changes.
      */
     public search<ThrowOnError extends boolean = true>(parameters?: {
         provider?: string;
+        send?: boolean;
         query?: string;
         limit?: number;
     }, options?: Options<never, ThrowOnError>) {
         const params = buildClientParams([parameters], [{ args: [
                     { in: 'body', key: 'provider' },
+                    { in: 'body', key: 'send' },
                     { in: 'body', key: 'query' },
                     { in: 'body', key: 'limit' }
                 ] }]);
@@ -1117,34 +1006,6 @@ export class Todo extends HeyApiClient {
         return (options?.client ?? this.client).post<OriTodoAssignResponses, OriTodoAssignErrors, ThrowOnError, 'data'>({
             responseStyle: 'data',
             url: '/todo/assign',
-            ...options,
-            ...params,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options?.headers,
-                ...params.headers
-            }
-        });
-    }
-
-    /**
-     * Start an agent and assign it to a todo
-     *
-     * Creates an OpenCode session using the selected agent configuration, assigns its URI to the todo, and sends the handoff prompt.
-     */
-    public startAgent<ThrowOnError extends boolean = true>(parameters?: {
-        path?: string;
-        serverId?: string;
-        agent?: string;
-    }, options?: Options<never, ThrowOnError>) {
-        const params = buildClientParams([parameters], [{ args: [
-                    { in: 'body', key: 'path' },
-                    { in: 'body', key: 'serverId' },
-                    { in: 'body', key: 'agent' }
-                ] }]);
-        return (options?.client ?? this.client).post<OriTodoStartAgentResponses, OriTodoStartAgentErrors, ThrowOnError, 'data'>({
-            responseStyle: 'data',
-            url: '/todo/start-agent',
             ...options,
             ...params,
             headers: {
@@ -1997,9 +1858,9 @@ export class File extends HeyApiClient {
             directoryPath: string;
             asOf: string;
             timeZone: string;
-            type: 'session-link';
+            type: 'provider-link';
             title: string;
-            sessionUri: string;
+            uri: string;
         };
     }, options?: Options<never, ThrowOnError>) {
         const params = buildClientParams([parameters], [{ args: [{ key: 'body', map: 'body' }] }]);
@@ -3132,11 +2993,6 @@ export class Ori extends HeyApiClient {
     private _clients?: Clients;
     get clients(): Clients {
         return this._clients ??= new Clients({ client: this.client });
-    }
-
-    private _opencode?: Opencode;
-    get opencode(): Opencode {
-        return this._opencode ??= new Opencode({ client: this.client });
     }
 
     private _link?: Link;

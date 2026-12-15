@@ -39,7 +39,7 @@ pub fn multiline(name: &str) -> bool { matches!(name, "description" | "links") }
 pub fn placeholder(name: &str) -> &'static str {
     match name {
         "reminder" => "2026-12-01 09:00",
-        "assignee" => "opencode://session/ses_…",
+        "assignee" => "https://…",
         "links" => "One link per line",
         _ => "",
     }

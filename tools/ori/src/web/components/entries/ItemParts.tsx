@@ -10,7 +10,7 @@ import { useSheet } from "../../lib/sheet";
 import { longPress } from "../../lib/gestures";
 import { Icon } from "../ui/Icon";
 import { TypeIcon } from "../ui/ItemShape";
-import { SessionStateShape } from "../ui/SessionStateShape";
+import { LinkStateShape } from "../ui/LinkStateShape";
 import { TodoStateShape } from "../ui/TodoStateShape";
 import { itemState } from "../../../client/view";
 import { remoteFilePath } from "../../../shared/remote-file";
@@ -90,7 +90,7 @@ export function ItemGlyph({ row, opens, stamp, press }: { row: ItemRow; opens: b
         ? "link"
         : "file";
   const { signal, activity, decision } = itemState(item);
-  const shape = signal ? <SessionStateShape signal={signal} /> : decision ? <DecisionGlyph status={decision} size={15} /> : <TypeIcon item={item} name={icon} size={17} />;
+  const shape = signal ? <LinkStateShape signal={signal} /> : decision ? <DecisionGlyph status={decision} size={15} /> : <TypeIcon item={item} name={icon} size={17} />;
   if (opens) {
     return (
       <button
@@ -127,7 +127,7 @@ type ItemChips = { standing: ReactNode[]; quiet: ReactNode[] };
 export function runChip(item: OriItem, action: ChipAction): void {
   switch (action.kind) {
     case "url": return openExternalUri(action.url);
-    case "session": {
+    case "link": {
       const link = item[action.field];
       if (link) openProvided(link);
       return;

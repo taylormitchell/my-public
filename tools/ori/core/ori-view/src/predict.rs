@@ -266,18 +266,15 @@ fn query_placed(host: &str, query: &Query, paths: &[String], relative_to: Option
     PredictedQuery { path: host.into(), children: children.into_iter().map(str::to_string).collect(), order }
 }
 
-/// Marks a link's unread update read on every item that links to it with an update no newer than this one (`sessionWithReplyRead`).
+/// Marks a link's unread update read on every item that links to it with an update no newer than this one (`linkWithUpdateRead`).
 fn mark_read(store: &Store, link: &Value, prediction: &mut Prediction) {
     if !get(get(link, "details"), "unread").is_object() {
         return;
     }
-    let target = get(link, "target");
     let read_at = get(get(get(link, "details"), "unread"), "at").as_f64().unwrap_or(f64::INFINITY);
     let same = |other: &Value| {
-        let other_target = get(other, "target");
         let unread = get(get(other, "details"), "unread");
-        let same_link = text(other, "uri").is_some_and(|uri| Some(uri) == text(link, "uri"))
-            || (other_target.is_object() && text(other_target, "kind") == text(target, "kind") && get(other_target, "sessionId") == get(target, "sessionId"));
+        let same_link = text(other, "uri").is_some_and(|uri| Some(uri) == text(link, "uri"));
         same_link && unread.is_object() && get(unread, "at").as_f64().unwrap_or(read_at) <= read_at
     };
     let read = |other: &mut Value| {
@@ -286,7 +283,7 @@ fn mark_read(store: &Store, link: &Value, prediction: &mut Prediction) {
         }
     };
     let mut visit = |item: &Value| {
-        let links = ["link", "assignee", "reviewLink"].iter().any(|key| same(get(item, key))) || get(item, "sessionLinks").as_array().is_some_and(|links| links.iter().any(same));
+        let links = ["link", "assignee", "reviewLink"].iter().any(|key| same(get(item, key))) || get(item, "linkItems").as_array().is_some_and(|links| links.iter().any(same));
         if !links {
             return;
         }
@@ -296,7 +293,7 @@ fn mark_read(store: &Store, link: &Value, prediction: &mut Prediction) {
                 read(other);
             }
         }
-        if let Some(Value::Array(links)) = next.get_mut("sessionLinks") {
+        if let Some(Value::Array(links)) = next.get_mut("linkItems") {
             links.iter_mut().for_each(read);
         }
         prediction.items.push(PredictedItem { path: crate::json::path(item).into(), item: next });

@@ -69,7 +69,7 @@ const creating: composer.Creating = {
 const placementSchema = z.object({ directoryPath: z.string(), relativeTo: z.string().optional(), position: z.enum(["top", "above", "below", "end"]) });
 const recoverySchema = z.object({
   page: z.string(),
-  draft: z.object({ anchor: z.union([placementSchema, z.object({ directoryPath: z.string(), pending: z.string(), position: z.enum(["above", "below"]) })]), depth: z.number(), type: z.enum(["text", "todo", "folder", "file", "md", "query", "symlink", "session-link"]), text: z.string(), replacesTextItem: z.object({ path: z.string(), expectedHash: z.string(), rowKey: z.string().optional() }).optional() }),
+  draft: z.object({ anchor: z.union([placementSchema, z.object({ directoryPath: z.string(), pending: z.string(), position: z.enum(["above", "below"]) })]), depth: z.number(), type: z.enum(["text", "todo", "folder", "file", "md", "query", "symlink", "provider-link"]), text: z.string(), replacesTextItem: z.object({ path: z.string(), expectedHash: z.string(), rowKey: z.string().optional() }).optional() }),
 });
 const recovered = (() => {
   const record = readRecovery("creation");
@@ -208,7 +208,7 @@ export const useCompose = create<ComposeState>((set, get) => {
     },
     chooseReplacementTarget: (choice, displayText) => {
       const draft = get().draft;
-      if (!draft || draft.type !== choice.type || (!draft.replacesTextItem && choice.type !== "symlink" && choice.type !== "session-link")) return;
+      if (!draft || draft.type !== choice.type || (!draft.replacesTextItem && choice.type !== "symlink" && choice.type !== "provider-link")) return;
       composer.chooseDraft(choice, displayText);
       get().exitDraft();
     },

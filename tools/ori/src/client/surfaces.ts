@@ -124,5 +124,5 @@ export const PLACED: Partial<Record<CommandId, HandPlaced[]>> = {
   "item.toggle-contents": [
     { surface: "glyph", evidence: { "web-desktop": { path: "src/web/components/entries/ScreenRow.tsx", text: "function Disclosure(" }, "web-phone": { path: "src/web/components/entries/ScreenRow.tsx", text: "function Disclosure(" }, desktop: { path: "src/desktop/src/view.rs", text: "disclose:{uid}" }, ios: { path: "src/ios/app/Sources/Ori/Chrome.swift", text: "struct Disclosure" } } },
   ],
-  "session.open": [{ surface: "glyph", evidence: { "web-desktop": { path: "src/web/components", text: 'data-component="glyph"' }, "web-phone": { path: "src/web/components", text: 'data-component="glyph"' }, ios: { path: "src/ios/app/Sources/Ori/OriRoot.swift", text: "item.resolved.opensSession" } } }],
+  "agent.open": [{ surface: "glyph", evidence: { "web-desktop": { path: "src/web/components", text: 'data-component="glyph"' }, "web-phone": { path: "src/web/components", text: 'data-component="glyph"' }, ios: { path: "src/ios/app/Sources/Ori/OriRoot.swift", text: "item.resolved.opensSession" } } }],
 };

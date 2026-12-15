@@ -3,6 +3,7 @@ import SwiftUI
 /// What a provider's search finds, searchable, for Link from… and Assign…: any provider that can search, or one.
 struct LinkChooser: View {
     var provider: String? = nil
+    var send = false
     var title = "Link from"
     let choose: (OriLinkResult) -> Void
     @EnvironmentObject private var store: OriStore
@@ -36,7 +37,7 @@ struct LinkChooser: View {
             try? await Task.sleep(for: .milliseconds(200))
             if !Task.isCancelled {
                 do {
-                    results = try await store.api.searchLinks(query, provider: provider)
+                    results = try await store.api.searchLinks(query, provider: provider, send: send)
                     failure = nil
                 } catch where !error.isCancellation {
                     results = []
@@ -56,7 +57,7 @@ struct OriAssignSheet: View {
 
     var body: some View {
         NavigationStack {
-            LinkChooser(title: "Assign") { result in
+            LinkChooser(send: true, title: "Assign") { result in
                 Task {
                     _ = await store.predicting(nil, failure: "Could not assign") { try await store.api.updateTodos(paths, ["assignee": .string(result.uri)]) }
                     dismiss()

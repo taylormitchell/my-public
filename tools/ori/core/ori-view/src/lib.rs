@@ -236,7 +236,7 @@ pub fn state_labels() -> String {
     Value::Object(labels).to_string()
 }
 
-/// The display state of each item (a todo's state, agent state and dimming, a session link's signal, an unread reply), for items outside a page.
+/// The display state of each item (a todo's state, agent state and dimming, a link's signal, an unread reply), for items outside a page.
 pub fn item_states(items: &str, today: &str) -> Result<String, String> {
     let items: Vec<Value> = serde_json::from_str(items).map_err(|error| error.to_string())?;
     to_json(&items.iter().map(|item| todo::item_state(item, today)).collect::<Vec<_>>())

@@ -4,7 +4,7 @@ import { assertKnownInput, guideTopics, isRecord, readAgentOperations, readGuide
 import { connectOriClient, disposeOriClient } from "../../sdk/runtime";
 import { invokeOriOperation, oriErrorMessage } from "../../sdk/operation";
 import { resolveWorkspaceRoot } from "../../sdk/workspace";
-import { openCodeSessionUri } from "../../server/link";
+import { openCodeSessionUri } from "./uri";
 
 /**
  * The OpenCode plugin's tools, run as `ori opencode-tools` in a fresh process

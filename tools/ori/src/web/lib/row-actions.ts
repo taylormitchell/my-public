@@ -131,7 +131,7 @@ const TODO_LINKS: ActionId[] = ["todo.open-url", "todo.copy-url"];
  * hold. Its menus leave them to the Assignee field; command search lists them
  * and Copy agent title keeps its key (CMD-02, ORI-132).
  */
-const TODO_AGENT: ActionId[] = ["todo.assign", "link.details", "todo.copy-agent-title", "todo.clear-assignee", "session.open", "session.copy-link"];
+const TODO_AGENT: ActionId[] = ["todo.assign", "link.details", "todo.copy-agent-title", "todo.clear-assignee", "agent.open", "link.copy"];
 
 export function openFieldActions(row: FieldBlockRow): void {
   useSheet.getState().open({ kind: "actions", ...fieldRowMenu(row) });
@@ -166,8 +166,8 @@ export function fieldRowMenu(row: FieldBlockRow): Menu {
 const SLOTS = {
   "link-item-above": (row: EntryRow) => openPlaceItemSheet(row, "above"),
   "link-item-below": (row: EntryRow) => openPlaceItemSheet(row, "below"),
-  "link-session-above": (row: EntryRow) => insertDraft(row, "above", "session-link"),
-  "link-session-below": (row: EntryRow) => insertDraft(row, "below", "session-link"),
+  "link-from-above": (row: EntryRow) => insertDraft(row, "above", "provider-link"),
+  "link-from-below": (row: EntryRow) => insertDraft(row, "below", "provider-link"),
 } as const;
 
 /**

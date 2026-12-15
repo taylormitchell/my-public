@@ -379,14 +379,13 @@ export const ACTIONS: ActionDefinition[] = [
     run: editInPlace,
   }),
   sharedAction("item.edit-source"),
-  sharedAction("opencode.link-session", { keepsCommandBarOpen: true, placed: true }),
   sharedAction("directory.link-from", { keepsCommandBarOpen: true, placed: true }),
   sharedAction("link.open"),
   sharedAction("link.mark-read"),
   sharedAction("link.details"),
   sharedAction("todo.assign", { keepsCommandBarOpen: true }),
   sharedAction("item.message-assignee"),
-  sharedAction("session.open"),
+  sharedAction("agent.open"),
   sharedAction("todo.clear-assignee"),
   sharedAction("item.complete"),
   sharedAction("todo.status"),
@@ -601,7 +600,6 @@ function makeSharedContext(context: ActionContext, rowTarget: (context: ActionCo
     ui: {
       platform: "tui",
       input: () => "keyboard",
-      opensSessions: "terminal",
       // The filter and hidden items pickers save to the workspace settings file on this machine.
       shows: (kind) => kind !== "settings" && (kind !== "facets" || Boolean(context.state.workspaceSettingsPath)),
       open: (form) => openForm(context, form),
@@ -635,7 +633,6 @@ function makeSharedContext(context: ActionContext, rowTarget: (context: ActionCo
         void context.store.getState().refreshLiveItems();
         return true;
       },
-      reachesLocalServers: true,
       clipboard: () => context.store.getState().clipboard ?? sharedClipboard(context.clipboardScope),
       setClipboard: (clipboard) => setClipboard(context, clipboard),
       readClipboard: async () => clipboardForPaste(context.store.getState().clipboard, context.clipboardScope),
@@ -907,7 +904,7 @@ function startDraft(context: ActionContext, { type, text, caret: _, rowKey, dept
       return context.openCommandBar("Query ");
     case "symlink":
       return context.openItemPicker(placement);
-    case "session-link":
+    case "provider-link":
       return context.openForm(linkFromForm(context, { parentPath: directoryPath, relativeTo, position: position === "end" || position === "top" ? position : "below" }));
     default:
       return context.startDraft({ placement, relativeRowKey: rowKey, depth }, type);

@@ -145,7 +145,7 @@ struct HistoryTransport: OriTransport {
     private static let hold = UserDefaults.standard.string(forKey: "oriHold")
 
     func call(_ operation: String, body: Data) async throws -> Data {
-        let writes = !Self.reads.contains(operation) && !["/history/", "/opencode/", "/telemetry/", "/database/", "/plugins/", "/link/"].contains(where: operation.hasPrefix)
+        let writes = !Self.reads.contains(operation) && !["/history/", "/telemetry/", "/database/", "/plugins/", "/link/"].contains(where: operation.hasPrefix)
         if writes, Self.writeDelay > 0 { try await Task.sleep(for: .seconds(Self.writeDelay)) }
         if operation == Self.hold { try await Task.sleep(for: .seconds(86_400)) }
         let answer = try await inner.call(operation, body: body)

@@ -160,10 +160,9 @@ export type Place =
 
 /** What only a client can do for a command. */
 export type ClientUi = {
-  /** What the client is, for the command rules: its platform, how it is operated (the web's depends on the screen), and how it opens a session in OpenCode's own interface. */
+  /** What the client is, for the command rules: its platform, how it is operated (the web's depends on the screen). */
   platform: CommandsClient["platform"];
   input(): CommandsClient["input"];
-  opensSessions: CommandsClient["opensSessions"];
   /**
    * Whether the client has this form. The web edits a todo's text fields in
    * place in its drawer rather than in a form (PA-43).
@@ -176,8 +175,6 @@ export type ClientUi = {
   openUrl(url: string): void;
   /** Runs a command in the user's terminal, as a plugin's `terminal` effect asks, and resolves to whether it did; null where the client has no terminal (the TUI suspends itself to run it). */
   runTerminal: ((argv: string[]) => boolean) | null;
-  /** Runs on the user's machine, so it can reach a session server's web interface (EDT-10). */
-  reachesLocalServers: boolean;
   /** The Ori clipboard, which the TUI shares among its processes on one machine (CLP-01). */
   clipboard(): OriClipboard | null;
   /** Replaces the Ori clipboard and writes its plain-text form to the system clipboard (CLP-05). */
@@ -376,15 +373,15 @@ function messageAssigneeForm(context: ActionContext): FormSpec {
   };
 }
 
-/** The picker of Assign…: searches every provider that can, and assigns the chosen thing. */
+/** The picker of Assign…: searches every provider that can search and send, since an assignee is something you can message, and assigns the chosen thing. */
 function assignForm(context: ActionContext): FormSpec {
   const item = todo(context)!;
   return {
     title: "Assign",
     summary: [displayTitle(item)],
     submitLabel: "Assign",
-    fields: [{ name: "assignee", label: "Assignee", required: true, kind: "link" }],
-    search: (provider, query) => context.store.getState().searchLinks(provider, query),
+    fields: [{ name: "assignee", label: "Assignee", required: true, kind: "link", send: true }],
+    search: (provider, query, send) => context.store.getState().searchLinks(provider, query, send),
     submit: async ({ assignee }) => {
       if (!await context.store.getState().assignTodo(item.path, assignee!)) throw new Error(context.store.getState().error ?? "Could not assign");
     },
@@ -919,7 +916,7 @@ function fieldSite(context: ActionContext, position: "above" | "below"): FieldSi
 
 /** The fields a site can still add: those the item has no value for, and an agent only where a server is configured. */
 function addableOf(context: ActionContext, site: FieldSite): FieldName[] {
-  return addableFields(blockFor(context, site.item, site.base, site.away).block.unset, Boolean(context.store.getState().plugins?.providers.some((provider) => provider.search)));
+  return addableFields(blockFor(context, site.item, site.base, site.away).block.unset, Boolean(context.store.getState().plugins?.providers.some((provider) => provider.search && provider.send)));
 }
 
 async function writeFieldOrder(store: OriStore, item: OriItem, names: string[]): Promise<boolean> {
@@ -1334,8 +1331,8 @@ const ACTIONS = {
     },
   },
   // An agent's own actions, which its menu lists with the main one first (AGT-13).
-  "session.open": openAgent,
-  "session.copy-link": {
+  "agent.open": openAgent,
+  "link.copy": {
     run: (context) => context.ui.copy(providerLink(context)!.uri, "link"),
   },
   "comment.add": {
@@ -1489,7 +1486,6 @@ const ACTIONS = {
   "query.create": insertAction("query.create"),
   "directory.item-picker": insertAction("directory.item-picker"),
   "directory.link-from": insertAction("directory.link-from"),
-  "opencode.link-session": insertAction("opencode.link-session"),
   "item.quick-note": {
     run: async (context) => {
       const item = await createQuickNote(context.store.getState());
@@ -1700,8 +1696,6 @@ export function commandsClient(context: ActionContext): CommandsClient {
     forms: FORMS.filter((kind) => ui.shows(kind)),
     picksRows: ui.picksRows,
     opensToSide: ui.opensToSide,
-    reachesLocalServers: ui.reachesLocalServers,
-    opensSessions: ui.opensSessions,
     editsSource: ui.editSource !== null,
     editsSettings: ui.editSettings !== null,
     quits: ui.quit !== null,
@@ -1709,7 +1703,7 @@ export function commandsClient(context: ActionContext): CommandsClient {
     fieldDisclosure,
     clipboard: ui.clipboard()?.entries ?? [],
     history: { open: state.historyOpen, undo: state.undoSteps.at(-1)?.label ?? null, redo: state.redoSteps.at(-1)?.label ?? null },
-    config: config ? { favourites: config.favourites ?? [], opencodeServers: config.opencodeServers?.length ?? 0, filter: Boolean(config.filter), todoParent: config.todoParent !== undefined, viewParent: config.viewParent !== undefined, notesParent: config.notesParent !== undefined } : null,
+    config: config ? { favourites: config.favourites ?? [], filter: Boolean(config.filter), todoParent: config.todoParent !== undefined, viewParent: config.viewParent !== undefined, notesParent: config.notesParent !== undefined } : null,
     canStep: { back: ui.canStep("back"), forward: ui.canStep("forward") },
     routeLevels: state.routeLevels.length,
     pickAnchor: state.selectionPickAnchor,

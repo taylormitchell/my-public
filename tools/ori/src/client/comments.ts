@@ -42,11 +42,12 @@ export function commentFields(item: OriItem): { createdAt: string | null; author
   return { createdAt: text(frontmatter.createdAt), author: text(frontmatter.author), authorTitle: item.authorTitle ?? null, tag: text(frontmatter.tag), about: text(frontmatter.about) };
 }
 
+/** An author that is a URI is an agent a link provider can name. */
 export function isAgentAuthor(author: string | null): boolean {
-  return author !== null && /^opencode:\/\//.test(author);
+  return author !== null && /^[a-z][a-z0-9+.-]*:\/\//i.test(author);
 }
 
-/** A comment's author for display (AGT-09): no author shows nothing, a session its live title when known, anything else as written. */
+/** A comment's author for display (AGT-09): no author shows nothing, an agent its live title when known, anything else as written. */
 export function commentAuthorLabel(author: string | null, authorTitle?: string | null): string {
   if (!author) return "";
   return isAgentAuthor(author) && authorTitle ? authorTitle : author;

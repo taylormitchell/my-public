@@ -59,7 +59,7 @@ export async function deliverDecisions(input: { ori: OriClient; links: JobLinks;
       }
       if (!target) {
         // A provider that did not answer may hold the thing, and another host may own it; try again on the next pass.
-        if (!unknown && !foreign) await ori.ori.decisions.update({ path: decision.path, change: { action: "delivery-failed", error: "The asking session is gone and the todo has no agent assigned; send it to a session yourself" } });
+        if (!unknown && !foreign) await ori.ori.decisions.update({ path: decision.path, change: { action: "delivery-failed", error: "The asking agent is gone and the todo has no agent assigned; send it to a session yourself" } });
         continue;
       }
       const text = (await ori.ori.decisions.get({ path: decision.path })).answer ?? "";

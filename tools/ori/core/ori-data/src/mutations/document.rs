@@ -90,7 +90,7 @@ pub struct ReplaceBlank {
     pub title: Option<String>,
     pub name: Option<String>,
     pub target_path: Option<String>,
-    pub session_uri: Option<String>,
+    pub uri: Option<String>,
     pub as_of: Option<String>,
     pub time_zone: Option<String>,
     pub view: Option<ViewContext>,
@@ -894,10 +894,10 @@ impl Engine {
                 link.target_path = Some(target_path);
                 self.create(link)
             }
-            "session-link" => {
-                let (title, uri) = (required(&input.title, "Session title and URI are required"), required(&input.session_uri, "Session title and URI are required"));
+            "provider-link" => {
+                let (title, uri) = (required(&input.title, "Link title and URI are required"), required(&input.uri, "Link title and URI are required"));
                 let (title, uri) = (title?, uri?);
-                let link = crate::text::parse_link(&uri).filter(|link| matches!(link.target, Some(LinkTarget::OpencodeSession { .. }))).ok_or_else(|| invalid("Invalid agent session URI"))?;
+                let link = crate::text::parse_link(&uri).filter(|link| link.target.is_none()).ok_or_else(|| invalid("Invalid link URI"))?;
                 let name = format!("{title}.uri");
                 let mut file = create(CreateKind::File, title);
                 file.name = Some(name);

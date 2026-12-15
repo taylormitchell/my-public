@@ -215,7 +215,7 @@ fn candidate_todo(folder: &str, title: &str, values: &FillValues) -> Item {
         link: None,
         assignee: values.assignee.as_ref().map(|uri| LinkedItem { uri: uri.clone(), target: None, title: None }),
         review_link: None,
-        session_links: vec![],
+        link_items: vec![],
         owner: values.owner.clone(),
         activity_at: Some(Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true))),
         touched_at: Some(Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true))),

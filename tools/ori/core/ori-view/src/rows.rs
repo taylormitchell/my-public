@@ -309,7 +309,7 @@ fn is_text_file(item: &Value) -> bool {
 }
 
 pub(crate) fn is_expandable(item: &Value) -> bool {
-    (is_directory(item) && item_type(item) != "error") || is_text_file(item) || todo::has_session_link(item) || !link_metadata(item).is_empty() || (item_type(item) != "error" && get(item, "hasChildren").as_bool().unwrap_or(false))
+    (is_directory(item) && item_type(item) != "error") || is_text_file(item) || todo::has_link_details(item) || !link_metadata(item).is_empty() || (item_type(item) != "error" && get(item, "hasChildren").as_bool().unwrap_or(false))
 }
 
 /// A link file's `# key: value` metadata (LNK-12), in file order.
@@ -402,13 +402,12 @@ pub(crate) fn display_title(item: &Value) -> String {
     let link = get(item, "link");
     let details = get(link, "details");
     let source = filled(get(details, "source"));
-    if source.is_some() || matches!(text(get(link, "target"), "kind"), Some("opencode-session")) {
-        let source = source.or(filled(get(details, "provider"))).unwrap_or("opencode");
+    if let Some(source) = source {
         let title = text(item, "title").map(str::trim).filter(|title| !title.is_empty()).unwrap_or(string(item, "name"));
         return format!("{title} ({source})");
     }
     // A link a plugin's provider recognises shows the provider's title (docs/PLUGINS.md).
-    let uses_title = is_directory(item) || item_type(item) == "comment" || !get(link, "target").is_null() || get(item, "linkDetails").is_object();
+    let uses_title = is_directory(item) || item_type(item) == "comment" || !get(link, "target").is_null() || details.is_object() || get(item, "linkDetails").is_object();
     let name = string(item, "name");
     let name = if remote_link(string(link, "uri")) { name.strip_suffix(".uri").unwrap_or(name) } else { name };
     let title = text(item, "title").filter(|_| uses_title).map(|title| plain_title_text(title).trim().to_string()).filter(|title| !title.is_empty());
@@ -652,8 +651,8 @@ fn expansion_content_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref:
     if is_text_file(item) {
         return file_preview_rows(ctx, row_key, path, depth);
     }
-    if get(get(item, "link"), "details").is_object() && todo::has_session_link(item) {
-        return session_rows(item, depth + 1).into_iter().chain(link_metadata_rows(item, depth + 1)).collect();
+    if todo::has_link_details(item) {
+        return details_rows(item, depth + 1).into_iter().chain(link_metadata_rows(item, depth + 1)).collect();
     }
     if !link_metadata(item).is_empty() {
         return link_metadata_rows(item, depth + 1);
@@ -692,25 +691,20 @@ fn file_preview_rows(ctx: &Ctx, row_key: &str, path: &str, depth: usize) -> Vec<
     rows
 }
 
-fn session_rows(item: &Value, depth: usize) -> Vec<Row> {
-    let link = get(item, "link");
-    let details = get(link, "details");
-    let data = get(details, "data");
+fn details_rows(item: &Value, depth: usize) -> Vec<Row> {
+    let details = get(get(item, "link"), "details");
     let path = json::path(item);
     let detail = |key: &str, label: &str, value: &str| Row::Detail { key: format!("{key}:{path}"), label: label.into(), value: value.into(), depth };
     let state = if get(details, "unread").is_object() { "replied" } else { string(details, "state") };
-    let mut rows = vec![detail("session-state", "State", state)];
+    let mut rows = vec![detail("link-state", "State", state)];
     if let Some(activity) = filled(get(details, "stateLabel")) {
-        rows.push(detail("session-activity", "Activity", activity));
+        rows.push(detail("link-activity", "Activity", activity));
     }
-    if let Some(directory) = filled(get(data, "directory")) {
-        rows.push(detail("session-directory", "Working directory", directory));
+    if let Some(subtitle) = filled(get(details, "subtitle")) {
+        rows.push(detail("link-subtitle", "Details", subtitle));
     }
-    if let Some(session_id) = text(get(link, "target"), "sessionId").filter(|_| todo::has_session_link(item)) {
-        if let Some(server) = filled(get(data, "serverId")) {
-            rows.push(detail("session-server", "Server", server));
-        }
-        rows.push(detail("session-id", "Session", session_id));
+    if let Some(source) = filled(get(details, "source")) {
+        rows.push(detail("link-source", "Source", source));
     }
     rows
 }

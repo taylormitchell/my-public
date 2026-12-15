@@ -43,7 +43,7 @@ test("a container's held link targets are its symlinks' targets and its heading 
   const targets = heldLinkTargets([
     { entryKind: "symlink", targetPath: "todo/trip", link: null },
     { entryKind: "file", targetPath: null, link: { target: { kind: "ori-heading", entryPath: "notes/now.md" } } },
-    { entryKind: "file", targetPath: null, link: { target: { kind: "opencode-session" } } },
+    { entryKind: "file", targetPath: null, link: { target: null } },
     { entryKind: "directory", targetPath: null, link: null },
   ]);
   expect([...targets]).toEqual(["todo/trip", headingLinkTarget("notes/now.md")]);

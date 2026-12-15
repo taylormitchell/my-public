@@ -3,7 +3,7 @@ import type { SelectionRow } from "./interaction";
 import { isDirectoryItem, type OriDirectory, type OriItem } from "./types";
 import type { DisplayKind } from "../shared/item-display";
 import type { FieldRow, FieldValueRow } from "./fields";
-import type { AgentGlyphState, SessionSignal, TodoDisplayState } from "./todo-state";
+import type { AgentGlyphState, LinkSignal, TodoDisplayState } from "./todo-state";
 import type { DraftType } from "./drafts";
 
 export type { FieldRow, FieldValueRow };
@@ -26,7 +26,7 @@ export type TextItemRow = {
 /** What a row shows about its item's state, decided by `ori-view`: a todo's display state with its agent's state and dimming, a session link's signal, and an unread reply. */
 export type TodoRowState = {
   todo?: { display: TodoDisplayState; label: string; agent: AgentGlyphState | null; agentLabel: string | null; title: string; deferred: boolean };
-  signal?: SessionSignal;
+  signal?: LinkSignal;
   activity?: string;
   reply: boolean;
   /** A decision's status, which its glyph shows (DCN-05). */
@@ -34,7 +34,7 @@ export type TodoRowState = {
 };
 
 /** What clicking a chip does, decided by `ori-view`: open a URL, open the session the item's `link` or `assignee` names, the assignee's main action (`url` where a client without agent actions opens), or reveal a symlink's target. */
-export type ChipAction = { kind: "url"; url: string } | { kind: "session"; field: "link" | "assignee" } | { kind: "agent"; url: string } | { kind: "reveal"; path: string };
+export type ChipAction = { kind: "url"; url: string } | { kind: "link"; field: "link" | "assignee" } | { kind: "agent"; url: string } | { kind: "reveal"; path: string };
 export type ChipKind = "error" | "reply" | "review" | "decisions" | "questions" | "answered" | "withdrawn" | "author" | "overdue" | "schedule" | "blocked" | "waiting" | "url" | "away" | "agent" | "status" | "symlink" | "result";
 
 /** One of a row's chips (PRE-04), from `ori-view`: what it reads (empty for an icon-only chip), its tooltip, whether it shows without hover, and what a click does with its accessible name. */

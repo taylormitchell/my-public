@@ -264,7 +264,7 @@ pub struct Built {
     pub screen: Option<ori_view::Node>,
 }
 
-const SESSION_FIELDS: [&str; 4] = ["link", "assignee", "reviewLink", "sessionLinks"];
+const SESSION_FIELDS: [&str; 4] = ["link", "assignee", "reviewLink", "linkItems"];
 
 /// What a provider's details say that a viewer sees: its state, labels and unread update, not when it was fetched.
 fn signal(details: &Value) -> Value {
@@ -272,13 +272,13 @@ fn signal(details: &Value) -> Value {
 }
 
 /// Whether an item has a link a provider describes, whose live details are worth asking `/live` for (web's `hasLiveSession`).
-pub fn has_live_session(item: &Value) -> bool {
-    ["link", "assignee", "reviewLink"].iter().any(|key| item[*key]["details"].is_object()) || item["sessionLinks"].as_array().is_some_and(|links| !links.is_empty())
+pub fn has_live_link(item: &Value) -> bool {
+    ["link", "assignee", "reviewLink"].iter().any(|key| item[*key]["details"].is_object()) || item["linkItems"].as_array().is_some_and(|links| !links.is_empty())
 }
 
 /// The details an item shows, which a `/live` answer may change.
-pub fn live_sessions(item: &Value) -> Value {
-    Value::Array(SESSION_FIELDS.iter().map(|key| if *key == "sessionLinks" { Value::Array(item[*key].as_array().into_iter().flatten().map(|link| signal(&link["details"])).collect()) } else { signal(&item[*key]["details"]) }).collect())
+pub fn live_links(item: &Value) -> Value {
+    Value::Array(SESSION_FIELDS.iter().map(|key| if *key == "linkItems" { Value::Array(item[*key].as_array().into_iter().flatten().map(|link| signal(&link["details"])).collect()) } else { signal(&item[*key]["details"]) }).collect())
 }
 
 /// Puts a `/live` answer's details into an item: those of each link, and the session links whole; true when it changed.
@@ -286,7 +286,7 @@ fn merge_live(item: &mut Value, fresh: &Value) -> bool {
     let mut changed = false;
     for key in SESSION_FIELDS {
         if fresh[key].is_null() { continue; }
-        if key != "sessionLinks" && item[key].is_object() {
+        if key != "linkItems" && item[key].is_object() {
             let from = fresh[key]["details"].clone();
             if item[key]["details"] != from { item[key]["details"] = from; changed = true; }
         } else if item[key] != fresh[key] {
@@ -489,7 +489,7 @@ fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Ro
         }
         "field-value" if raw["name"] == "links" => {
             let item = store.resolve(&raw["item"], given).unwrap_or_default();
-            let link = ori_view::field_link(&string("value"), &item["sessionLinks"].as_array().into_iter().flatten().filter_map(|link| Some((link["uri"].as_str()?, link["title"].as_str().unwrap_or_default()))).collect::<Vec<_>>());
+            let link = ori_view::field_link(&string("value"), &item["linkItems"].as_array().into_iter().flatten().filter_map(|link| Some((link["uri"].as_str()?, link["title"].as_str().unwrap_or_default()))).collect::<Vec<_>>());
             Kind::FieldValue { label: string("label"), value: link.label, open: link.open }
         }
         "field-value" => Kind::FieldValue { label: string("label"), value: string("value"), open: String::new() },

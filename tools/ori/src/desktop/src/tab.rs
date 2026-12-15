@@ -450,7 +450,7 @@ impl Tab {
     /// The items this tab shows that name a session, by path, with the sessions they show: what `/live` is asked about.
     pub fn live_shown(&self) -> Vec<(String, Value)> {
         let items = self.lines.iter().filter_map(|line| line.row.item()).chain(std::iter::once(&self.header.item));
-        items.filter(|item| page::has_live_session(item)).filter_map(|item| Some((item["path"].as_str()?.to_owned(), page::live_sessions(item)))).collect()
+        items.filter(|item| page::has_live_link(item)).filter_map(|item| Some((item["path"].as_str()?.to_owned(), page::live_links(item)))).collect()
     }
 
     /// The tab is drawn: its first build starts if it was waiting for that.

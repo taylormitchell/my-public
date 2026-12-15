@@ -36,8 +36,6 @@
     "bench:interactions": "bun scripts/bench-interactions.ts",
     "bench:workspace": "bun scripts/bench-workspace.ts",
     "bench:web-load": "bun scripts/bench-web-load.ts",
-    "migrate:assignees": "bun scripts/migrate-todo-assignees.ts",
-    "migrate:session-uris": "bun scripts/migrate-session-uris.ts",
     "migrate:review": "bun scripts/migrate-todo-review.ts",
     "start": "bun run src/tui/main.tsx",
     "ios:sim": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts sim",

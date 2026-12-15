@@ -234,7 +234,7 @@ pub enum Change {
     AcceptRecommendations { #[serde(default)] now: Option<String> },
     Reopen,
     Withdraw { #[serde(default)] reason: Option<String>, #[serde(default)] superseded_by: Option<String> },
-    /// The delivery job's record that the asking session received the answer.
+    /// The delivery job's record that the asking agent received the answer.
     Delivered { at: String },
     DeliveryFailed { error: String },
 }
@@ -540,7 +540,7 @@ pub fn render(input: &NewDecision, id: &str, author: Option<&str>, created_at: &
     Ok(format!("{}\n", out.join("\n")))
 }
 
-/// The message the asking session receives once Taylor answers.
+/// The message the asking agent receives once Taylor answers.
 pub fn prompt(title: &str, path: &str, decision: &Decision) -> String {
     let mut out = format!("Taylor answered your decision \"{title}\"\n({path}):");
     for (index, question) in decision.questions.iter().enumerate() {
@@ -561,7 +561,7 @@ pub fn prompt(title: &str, path: &str, decision: &Decision) -> String {
 mod tests {
     use super::*;
 
-    const FILE: &str = "---\nid: d1\ntitle: Fun money fund setup\nstatus: open\nauthor: opencode://session/ses_1\ncreatedAt: 2026-12-07T21:04:00Z\nlinks:\n  - https://example.com\n---\nA monthly fund.\n\n## Start month\n- [ ] January (recommended)\n- [ ] December\n\n## Amount per month\n- [ ] $200 (recommended)\n  The usual.\n- [ ] $150\n\n## Which shops? (choose any)\n- [ ] Groceries (recommended)\n- [ ] Dining\n\n## Anything else?\n";
+    const FILE: &str = "---\nid: d1\ntitle: Fun money fund setup\nstatus: open\nauthor: https://agent.test/1\ncreatedAt: 2026-12-07T21:04:00Z\nlinks:\n  - https://example.com\n---\nA monthly fund.\n\n## Start month\n- [ ] January (recommended)\n- [ ] December\n\n## Amount per month\n- [ ] $200 (recommended)\n  The usual.\n- [ ] $150\n\n## Which shops? (choose any)\n- [ ] Groceries (recommended)\n- [ ] Dining\n\n## Anything else?\n";
 
     #[test]
     fn parses_the_checklist() {
@@ -619,8 +619,8 @@ mod tests {
             "questions": [{ "title": "Backfill", "options": ["Going forward only", { "label": "Backfill now", "description": "Slow" }] }, { "title": "Notes" }]
         }))
         .unwrap();
-        let text = render(&input, "d2", Some("opencode://session/ses_2"), "2026-12-10T00:00:00Z").unwrap();
-        assert_eq!(text, "---\nid: d2\ntitle: \"Backfill: old items?\"\nstatus: open\nauthor: opencode://session/ses_2\ncreatedAt: 2026-12-10T00:00:00Z\nlinks:\n  - https://x.test/a\n---\nShared albums.\n\n## Backfill\n- [ ] Going forward only (recommended)\n- [ ] Backfill now\n  Slow\n\n## Notes\n");
+        let text = render(&input, "d2", Some("https://agent.test/2"), "2026-12-10T00:00:00Z").unwrap();
+        assert_eq!(text, "---\nid: d2\ntitle: \"Backfill: old items?\"\nstatus: open\nauthor: https://agent.test/2\ncreatedAt: 2026-12-10T00:00:00Z\nlinks:\n  - https://x.test/a\n---\nShared albums.\n\n## Backfill\n- [ ] Going forward only (recommended)\n- [ ] Backfill now\n  Slow\n\n## Notes\n");
         assert_eq!(frontmatter_value(&text, "title").as_deref(), Some("Backfill: old items?"));
         let withdrawn = apply(&text, &Change::Withdraw { reason: Some("Merged".into()), superseded_by: Some("a/b.decision.md".into()) }).unwrap();
         assert!(withdrawn.contains("status: withdrawn\n") && withdrawn.contains("withdrawnReason: Merged\nsupersededBy: a/b.decision.md\n---"));

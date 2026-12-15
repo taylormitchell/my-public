@@ -4,16 +4,13 @@
  */
 import { createHash } from "node:crypto";
 import { definePlugin, type CommandOption, type LinkDetails, type LinkSearchResult, type LinkState } from "../../plugin";
-import type { OriItem } from "../../server/contracts";
-import { normalizeLinkUri, parseLinkFile } from "../../server/link";
 import { buildSessionPrompt } from "../../shared/session-prompt";
 import { connectOpenCodeServer } from "./connection";
-import { OriOpenCodeSessionService, type OpenCodeConnect, type SessionAnswer } from "./session";
+import { OriOpenCodeSessionService, type OpenCodeConnect, type SessionAnswer, type SessionState } from "./session";
 import { parseOpenCodeSettings } from "./settings";
+import { canonicalSessionUri, parseSessionUri } from "./uri";
 
-type Session = NonNullable<NonNullable<OriItem["link"]>["session"]>;
-
-const STATES: Record<Session["state"], LinkState> = {
+const STATES: Record<SessionState, LinkState> = {
   working: "working",
   watching: "watching",
   permission: "attention",
@@ -58,10 +55,10 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
       const provider = ctx.links.provide({
         id: "opencode",
         match: (uri) => {
-          const target = parseLinkFile(uri)?.target;
-          return target?.kind === "opencode-session" ? { key: target.sessionId } : null;
+          const sessionId = parseSessionUri(uri);
+          return sessionId ? { key: sessionId } : null;
         },
-        canonicalize: normalizeLinkUri,
+        canonicalize: canonicalSessionUri,
         peek: (ref) => (lastServers?.length === 0 ? detailsFor(ref.key, "unavailable") : null),
         fetch: async (refs) => {
           const answers = await service.lookup(refs.map((ref) => ref.key), await servers());
@@ -182,17 +179,13 @@ function terminalArgv({ serverUrl, sessionId, directory }: { serverUrl: string; 
 
 function detailsFor(sessionId: string, answer: SessionAnswer): LinkDetails {
   if (typeof answer === "string") {
-    const availability = answer === "missing" ? "missing" : "unavailable";
     const activity = answer === "missing" ? "Session missing" : "Server unavailable";
     return {
       title: sessionId,
       state: "unknown",
       stateLabel: activity,
       unavailable: answer === "missing" ? "missing" : "unreachable",
-      data: {
-        sessionId,
-        session: JSON.stringify({ availability, state: "unknown", activity, directory: null, serverId: null, serverUrl: null, webUrl: null, updatedAt: null }),
-      },
+      data: { sessionId },
     };
   }
   const { session } = answer;
@@ -211,7 +204,6 @@ function detailsFor(sessionId: string, answer: SessionAnswer): LinkDetails {
       ...(session.serverUrl ? { serverUrl: session.serverUrl } : {}),
       ...(session.directory ? { directory: session.directory } : {}),
       ...(session.updatedAt !== null ? { updatedAt: String(session.updatedAt) } : {}),
-      session: JSON.stringify(session),
     },
     ...(session.updatedAt !== null ? { activityAt: session.updatedAt } : {}),
   };

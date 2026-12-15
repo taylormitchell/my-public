@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { headingLinkUri, openCodeSessionUri, parseLinkFile, parseLinkFileText } from "./link";
+import { headingLinkUri, parseLinkFile, parseLinkFileText } from "./link";
 
 test("round-trips a heading link at the workspace root", () => {
   const uri = headingLinkUri({
@@ -15,7 +15,6 @@ test("round-trips a heading link at the workspace root", () => {
       directoryPath: "",
       entryPath: "11111111-1111-4111-8111-111111111111.md",
     },
-    session: null,
   });
 });
 
@@ -37,35 +36,9 @@ test("does not accept a link to a non-heading file", () => {
   expect(parseLinkFile("ori:/notes#other/heading.md")).toBeNull();
 });
 
-test("parses OpenCode session links", () => {
-  expect(parseLinkFile("opencode-session://my-pc/ses_example")).toEqual({
-    uri: "opencode://session/ses_example",
-    target: {
-      kind: "opencode-session",
-      sessionId: "ses_example",
-    },
-    session: null,
-  });
-});
-
-test("every OpenCode session URI form has the same identity", () => {
-  const current = parseLinkFile("opencode://session/ses_example");
-  expect(current).toEqual(parseLinkFile("opencode://session/ses_example"));
-  expect(current).toEqual(parseLinkFile("opencode-session://my-pc/ses_example"));
-  expect(current?.uri).toBe(openCodeSessionUri("ses_example"));
-});
-
-test("rejects malformed OpenCode identities in either scheme", () => {
-  for (const uri of [
-    "opencode://my-pc/ses_example",
-    "opencode://session/notasession",
-    "opencode://session/ses_example/extra",
-    "opencode-session://my-pc/session/ses_example",
-    "opencode://user@my-pc/session/ses_example",
-    "opencode://my-pc:4098/session/ses_example",
-    "opencode://session/ses_example?foo=bar",
-    "opencode-session://my-pc/ses_example#part",
-  ]) expect(parseLinkFile(uri)).toBeNull();
+test("any other URI is a link with no target", () => {
+  expect(parseLinkFile("https://example.com/a")).toEqual({ uri: "https://example.com/a", target: null });
+  expect(parseLinkFile("opencode://session/ses_example")).toEqual({ uri: "opencode://session/ses_example", target: null });
 });
 
 test("reads a link file as text/uri-list", () => {

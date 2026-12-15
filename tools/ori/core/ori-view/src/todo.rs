@@ -1,4 +1,4 @@
-//! What a todo or session item looks like: its display state (TDO-02), the agent's state when it shows in place of it, dimming, and their labels.
+//! What a todo or link item looks like: its display state (TDO-02), the agent's state when it shows in place of it, dimming, and their labels.
 
 use crate::json::{filled, frontmatter, get, item_type, text};
 use serde::Serialize;
@@ -116,12 +116,9 @@ pub fn display_state(item: &Value, today: &str) -> &'static str {
     visual_state(item, today).unwrap_or("ready")
 }
 
-fn is_session_target(target: &Value) -> bool {
-    matches!(text(target, "kind"), Some("opencode-session"))
-}
-
-pub fn has_session_link(item: &Value) -> bool {
-    is_session_target(get(get(item, "link"), "target"))
+/// Whether the item is a link file that a provider recognises.
+pub fn has_link_details(item: &Value) -> bool {
+    get(get(item, "link"), "details").is_object()
 }
 
 /// Whether a provider can reach what the details describe.
@@ -167,8 +164,7 @@ fn assigned_state(item: &Value) -> Option<&'static str> {
 /// The Agent grouping's group for an item: its link's or assignee's details, whatever the todo's own state.
 pub fn agent_group(item: &Value, today: &str) -> &'static str {
     let Some((_, details)) = detailed(item) else {
-        let session = has_session_link(item) || (item_type(item) == "todo" && is_session_target(get(get(item, "assignee"), "target")));
-        return if session { "unknown" } else { "none" };
+        return if item_type(item) == "todo" && get(item, "assignee").is_object() { "unknown" } else { "none" };
     };
     match text(details, "unavailable") {
         Some("missing") => return "none",
@@ -208,7 +204,7 @@ fn link_title(details: &Value, state: &str) -> String {
     [filled(get(details, "title")), filled(get(details, "stateLabel")).or(Some(link_label(state)).filter(|label| !label.is_empty()))].into_iter().flatten().collect::<Vec<_>>().join(": ")
 }
 
-/// What a reachable link is doing that is worth showing, in the session links' vocabulary.
+/// What a reachable link is doing that is worth showing.
 fn link_signal(details: &Value) -> Option<&'static str> {
     if !reachable(details) {
         return None;
@@ -295,11 +291,11 @@ mod tests {
     use serde_json::json;
 
     fn todo_assigned(details: Value) -> Value {
-        json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready" }, "assignee": { "uri": "opencode://session/ses_a", "target": { "kind": "opencode-session", "sessionId": "ses_a" }, "title": "Fix login", "details": details } })
+        json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready" }, "assignee": { "uri": "https://agent.test/a", "target": null, "title": "Fix login", "details": details } })
     }
 
     fn details(state: &str, extra: Value) -> Value {
-        let mut details = json!({ "provider": "opencode", "uri": "opencode://session/ses_a", "title": "Fix login", "state": state, "updatedAt": null, "error": null });
+        let mut details = json!({ "provider": "agents", "uri": "https://agent.test/a", "title": "Fix login", "state": state, "updatedAt": null, "error": null });
         details.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
         details
     }
@@ -334,13 +330,15 @@ mod tests {
         assert_eq!(group(details("idle", json!({}))), "idle");
         assert_eq!(group(details("unknown", json!({ "unavailable": "missing" }))), "none");
         assert_eq!(group(details("unknown", json!({ "unavailable": "unreachable" }))), "unknown");
-        let plain = json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": {}, "assignee": { "uri": "https://example.com/pr/1", "target": null } });
-        assert_eq!(agent_group(&plain, "2026-12-14"), "none");
+        let unknown = json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": {}, "assignee": { "uri": "https://example.com/pr/1", "target": null } });
+        assert_eq!(agent_group(&unknown, "2026-12-14"), "unknown");
+        let unassigned = json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": {}, "assignee": null });
+        assert_eq!(agent_group(&unassigned, "2026-12-14"), "none");
     }
 
     #[test]
     fn a_link_signals_from_its_details() {
-        let link = |state: &str, extra: Value| json!({ "path": "l", "type": "link", "entryKind": "file", "link": { "uri": "opencode://session/ses_a", "target": { "kind": "opencode-session", "sessionId": "ses_a" }, "details": details(state, extra) } });
+        let link = |state: &str, extra: Value| json!({ "path": "l", "type": "link", "entryKind": "file", "link": { "uri": "https://agent.test/a", "target": null, "details": details(state, extra) } });
         assert_eq!(item_state(&link("working", json!({ "stateLabel": "Running tests" })), "2026-12-14").signal, Some("working"));
         assert_eq!(item_state(&link("question", json!({})), "2026-12-14").signal, Some("attention"));
         assert_eq!(item_state(&link("watching", json!({})), "2026-12-14").signal, None);

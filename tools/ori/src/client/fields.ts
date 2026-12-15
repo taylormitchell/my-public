@@ -175,12 +175,6 @@ export function addableFields(unset: FieldName[], agentServers: boolean): FieldN
 /** What an addable field is called in the chooser. */
 export const ADD_LABELS: Partial<Record<FieldName, string>> = { blocked: "Blocker", assignee: "Agent" };
 
-/** The session a link names: an OpenCode session in the current or an older URI form. */
-export function sessionIdOf(link: string): string | null {
-  return /^(?:opencode:\/\/(?:[^/]+\/)?session\/|opencode-session:\/\/[^/]+\/)(ses_[A-Za-z0-9]+)$/.exec(link)?.[1]
-    ?? null;
-}
-
 /** Fields whose value is computed or stored apart from the item, so Clear has nothing to take away. */
 const KEPT: ReadonlySet<FieldName> = new Set(["location", "status", "upvotes", "expression", "order", "filters"]);
 

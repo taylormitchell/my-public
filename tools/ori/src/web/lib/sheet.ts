@@ -90,18 +90,24 @@ export type Sheet = (
 export type Point = { x: number; y: number };
 
 let menuTrigger: HTMLElement | undefined;
+
+/** The focused element, unless nothing is focused and the page body is: a sheet anchored to the body would sit in the page's top-left corner. */
+function focusedControl(): HTMLElement | undefined {
+  const focused = document.activeElement;
+  return focused instanceof HTMLElement && focused !== document.body ? focused : undefined;
+}
 let menuPoint: Point | undefined;
 let keyboardInput = false;
 let menuPlacement: { at: Point; time: number } | undefined;
 
 export function captureMenuTrigger(event: Event) {
   if (event.type === "keydown") {
-    menuTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    menuTrigger = focusedControl();
     menuPoint = undefined;
     keyboardInput = true;
   } else if (event.target instanceof Element) {
     menuTrigger = event.target.closest<HTMLElement>("button, [tabindex], a")
-      ?? (event.target instanceof HTMLElement ? event.target : undefined);
+      ?? (event.target instanceof HTMLElement && event.target !== document.body ? event.target : undefined);
     const pointer = event instanceof MouseEvent && (event.type !== "click" || event.detail > 0);
     if (event.type === "contextmenu" && event instanceof MouseEvent && (event as PointerEvent).pointerType === "mouse") {
       menuPoint = { x: event.clientX, y: event.clientY };
@@ -131,11 +137,11 @@ function takeMenuPlacement(): Point | undefined {
 
 /**
  * The control a form should anchor to on desktop: the last pressed control,
- * unless it sits inside a sheet that is about to close.
+ * unless it sits inside a sheet or the command palette, which are about to close.
  */
 export function formAnchor(): HTMLElement | undefined {
-  const trigger = menuTrigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
-  return trigger?.isConnected && !trigger.closest(".sheet") ? trigger : undefined;
+  const trigger = menuTrigger ?? focusedControl();
+  return trigger?.isConnected && !trigger.closest(".sheet, .search-layer") ? trigger : undefined;
 }
 
 /** The one sheet or menu that can be open at a time. */
@@ -147,7 +153,7 @@ export const useSheet = create<{
   sheet: null,
   open: (sheet) => {
     const anchor = sheet.anchor ?? (sheet.kind === "actions"
-      ? menuTrigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : undefined)
+      ? menuTrigger ?? focusedControl()
       : formAnchor());
     const placement = takeMenuPlacement();
     set({ sheet: { ...sheet, anchor, at: sheet.at ?? menuPoint ?? (anchor && sheet.kind !== "actions" ? undefined : placement) } });

@@ -329,6 +329,7 @@
           "overdue",
           "review",
           "schedule",
+          "status",
           "url"
         ],
         "presence": [
@@ -421,6 +422,7 @@
           "overdue",
           "review",
           "schedule",
+          "status",
           "url"
         ],
         "presence": [

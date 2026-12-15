@@ -695,7 +695,7 @@ impl Sim {
                 let key = row["key"].as_str().unwrap().to_string();
                 let command = if *below { "item.insert-below" } else { "item.insert-above" };
                 let spot = self.creation(json!({"kind": "insertion", "command": command, "keys": [key]}));
-                if spot.is_null() || matches!(spot["type"].as_str(), Some("symlink" | "session-link")) {
+                if spot.is_null() || matches!(spot["type"].as_str(), Some("symlink" | "provider-link")) {
                     return Ok(());
                 }
                 let page = self.page_path();

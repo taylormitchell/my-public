@@ -178,7 +178,7 @@ final class OriComposer: ObservableObject {
     func choose(_ option: SlashOption) {
         guard let draft else { return }
         switch option.creates {
-        case "symlink", "session-link": link(option.creates == "symlink" ? .item : .linked)
+        case "symlink", "provider-link": link(option.creates == "symlink" ? .item : .linked)
         default: mirror((send(["event": "retype", "type": option.type, "text": option.text]) as? [String: Any])?["draft"], page: draft.page)
         }
     }
@@ -186,11 +186,11 @@ final class OriComposer: ObservableObject {
     /// Link to item and Link from… (LNK-04): the draft becomes a link and the chooser opens; what is picked is created where the draft is, and a dismissed chooser drops it.
     func link(_ choice: OriTyping.Choice) {
         guard let draft else { return }
-        mirror((send(["event": "retype", "type": choice == .item ? "symlink" : "session-link", "text": ""]) as? [String: Any])?["draft"], page: draft.page)
+        mirror((send(["event": "retype", "type": choice == .item ? "symlink" : "provider-link", "text": ""]) as? [String: Any])?["draft"], page: draft.page)
         OriTyping.shared.choose(choice) { [self] pick in
             switch pick {
             case .item(let item): send(["event": "choose", "choice": ["type": "symlink", "targetPath": item.resolved.path], "text": item.label])
-            case .linked(let found): send(["event": "choose", "choice": ["type": "session-link", "title": found.title, "sessionUri": found.uri], "text": found.title])
+            case .linked(let found): send(["event": "choose", "choice": ["type": "provider-link", "title": found.title, "uri": found.uri], "text": found.title])
             case nil:
                 send(["event": "drop"])
                 resume = self.draft?.replaces
@@ -218,7 +218,7 @@ final class OriComposer: ObservableObject {
     /// A type menu entry chosen on the blank text item `item` edited in place (NEW-05): the item gives way to a draft of that type, which replaces it when it commits, and a link opens its chooser first.
     func replace(_ item: OriItem, row key: String, depth: Int, with option: SlashOption, page: String, store: OriStore) {
         let insertion: [String: Any] = ["directoryPath": (item.path as NSString).deletingLastPathComponent, "relativeTo": item.path, "position": "above", "depth": depth]
-        let link = option.creates == "symlink" ? OriTyping.Choice.item : option.creates == "session-link" ? .linked : nil
+        let link = option.creates == "symlink" ? OriTyping.Choice.item : option.creates == "provider-link" ? .linked : nil
         start(link == nil ? option.kind : .text, on: page, at: insertion, replacing: ["path": item.path, "rowKey": key], store: store)
         if let link { self.link(link) }
     }
@@ -304,8 +304,8 @@ final class OriComposer: ObservableObject {
         switch job["type"] as? String ?? "text" {
         case "symlink":
             return try await store.api.createSymlink(parent: parent, target: choice["targetPath"] as? String ?? "", relativeTo: relativeTo, position: position)
-        case "session-link":
-            return try await store.api.createSessionLink(parent: parent, title: choice["title"] as? String ?? text, uri: choice["sessionUri"] as? String ?? "", relativeTo: relativeTo, position: position)
+        case "provider-link":
+            return try await store.api.createProviderLink(parent: parent, title: choice["title"] as? String ?? text, uri: choice["uri"] as? String ?? "", relativeTo: relativeTo, position: position)
         case "todo":
             // A todo made on a query page or in a group gets the view's fields, and lands in the Todos destination (QRY-13, QRY-14).
             let view = store.source.creation(RowPage(path: job["page"] as? String ?? parent, zoom: nil), data: store.rowData(), ["kind": "view", "directoryPath": parent, "relativeTo": relativeTo ?? NSNull()])
@@ -414,7 +414,7 @@ extension OriAPI {
         return try JSONDecoder().decode(Created.self, from: try await transport.call("/symlink/create", body: JSONEncoder().encode(request))).path
     }
 
-    func createSessionLink(parent: String, title: String, uri: String, relativeTo: String?, position: String) async throws -> String {
+    func createProviderLink(parent: String, title: String, uri: String, relativeTo: String?, position: String) async throws -> String {
         let request = CreateRequest(parentPath: parent, name: "\(title).uri", body: "\(uri)\n", relativeTo: relativeTo, position: position)
         return try JSONDecoder().decode(Created.self, from: try await transport.call("/file/create", body: JSONEncoder().encode(request))).path
     }
@@ -668,7 +668,7 @@ extension ItemKind {
         switch draftType {
         case "todo": self = .todo
         case "folder", "query": self = .folder
-        case "symlink", "session-link": self = .link
+        case "symlink", "provider-link": self = .link
         case "file": self = .file
         default: self = .markdown
         }

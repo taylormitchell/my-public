@@ -178,7 +178,7 @@ struct SlashOption: Identifiable {
     var symbol: String {
         switch creates {
         case "symlink": "link"
-        case "session-link": "terminal"
+        case "provider-link": "terminal"
         default: kind.symbol
         }
     }
@@ -314,7 +314,7 @@ struct InlineTextRow: View {
     }
 
     private func choose(_ option: SlashOption) {
-        if ["symlink", "session-link"].contains(option.creates) || (option.kind != .text && option.kind != .heading) { return replace(with: option) }
+        if ["symlink", "provider-link"].contains(option.creates) || (option.kind != .text && option.kind != .heading) { return replace(with: option) }
         text = option.text
         selection = TextSelection(insertionPoint: option.text.endIndex)
     }
@@ -348,7 +348,7 @@ extension OriAPI {
         let title: String?
         let name: String?
         let targetPath: String?
-        let sessionUri: String?
+        let uri: String?
         let asOf: String
         let timeZone: String
         let view: JSONValue?
@@ -357,7 +357,7 @@ extension OriAPI {
     /// Replaces a blank text item with what its type menu chose, against the version read now (NEW-05).
     func replaceBlank(_ path: String, directory: String, choice: [String: String], view: JSONValue?) async throws -> String {
         guard let version = try await readSource(path).contentHash, let type = choice["type"] else { throw OriError(message: "Could not verify /\(path)") }
-        let request = ReplaceBlankRequest(path: path, baseVersion: version, directoryPath: directory, type: type, title: choice["title"], name: choice["name"], targetPath: choice["targetPath"], sessionUri: choice["sessionUri"], asOf: Self.today, timeZone: Self.timeZone, view: view == .null ? nil : view)
+        let request = ReplaceBlankRequest(path: path, baseVersion: version, directoryPath: directory, type: type, title: choice["title"], name: choice["name"], targetPath: choice["targetPath"], uri: choice["uri"], asOf: Self.today, timeZone: Self.timeZone, view: view == .null ? nil : view)
         struct Replaced: Decodable { let path: String }
         return try JSONDecoder().decode(Replaced.self, from: try await transport.call("/file/replace-blank", body: JSONEncoder().encode(request))).path
     }

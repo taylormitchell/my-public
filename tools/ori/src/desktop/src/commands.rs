@@ -182,10 +182,10 @@ pub fn client(tab: &Tab, keyboard: bool) -> Value {
     let destination = |name: &str| tab.conn.destination(name).is_some();
     let anchor = tab.anchor.and_then(|uid| tab.index_of_uid(uid)).map(|i| tab.lines[i].row.key.clone());
     json!({
-        "platform": "desktop", "input": if keyboard { "keyboard" } else { "pointer" }, "opensSessions": "app", "handles": HANDLES, "forms": FORMS,
+        "platform": "desktop", "input": if keyboard { "keyboard" } else { "pointer" }, "handles": HANDLES, "forms": FORMS,
         "editsSettings": false, "reachesLocalServers": true, "clipboard": *tab.conn.clipboard.borrow(), "picksRows": true, "opensToSide": true, "pickAnchor": anchor,
         "history": { "open": true, "redo": tab.redo_label() },
-        "config": { "favourites": *tab.conn.favourites.borrow(), "opencodeServers": usize::from(tab.conn.agents.get()), "filter": tab.conn.config.borrow()["filter"].as_str().is_some_and(|filter| !filter.is_empty()),
+        "config": { "favourites": *tab.conn.favourites.borrow(), "filter": tab.conn.config.borrow()["filter"].as_str().is_some_and(|filter| !filter.is_empty()),
             "todoParent": destination("todoParent"), "viewParent": destination("viewParent"), "notesParent": destination("notesParent") },
         "canStep": { "back": !tab.back.is_empty(), "forward": !tab.forward.is_empty() },
         "routeLevels": tab.target().route.len(),

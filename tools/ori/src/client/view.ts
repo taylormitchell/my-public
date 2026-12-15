@@ -351,9 +351,6 @@ export type CommandsClient = {
   forms: string[];
   picksRows: boolean;
   opensToSide: boolean;
-  reachesLocalServers: boolean;
-  /** `app` hands an `opencode://` link to the app, `terminal` attaches the terminal app, which needs the session's server and directory. */
-  opensSessions: "app" | "terminal" | "none";
   editsSource: boolean;
   editsSettings: boolean;
   quits: boolean;
@@ -364,7 +361,7 @@ export type CommandsClient = {
   history: { open: boolean; undo: string | null; redo: string | null };
   /** The commands the client runs, which `ori-view` offers and no others (`ACTIONS`); every command when absent. */
   handles?: string[];
-  config: { favourites: string[]; opencodeServers: number; filter: boolean; todoParent: boolean; viewParent: boolean; notesParent: boolean } | null;
+  config: { favourites: string[]; filter: boolean; todoParent: boolean; viewParent: boolean; notesParent: boolean } | null;
   canStep: { back: boolean; forward: boolean };
   routeLevels: number;
   pickAnchor: string | null;
@@ -458,7 +455,7 @@ export function stateLabel(state: TodoDisplayState): string {
 
 const itemStateCache = new WeakMap<object, { today: string; state: TodoRowState }>();
 
-/** An item's display state outside a page's rows: a todo's state, its agent's state and dimming, a session link's signal, and whether a reply is unread. */
+/** An item's display state outside a page's rows: a todo's state, its agent's state and dimming, a link's signal, and whether a reply is unread. */
 export function itemState(item: OriItem): TodoRowState {
   ready();
   const today = todayLocalDate();

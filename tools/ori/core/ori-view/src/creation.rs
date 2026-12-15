@@ -85,7 +85,7 @@ pub struct Policy {
 }
 
 fn is_link(kind: &str) -> bool {
-    matches!(kind, "symlink" | "session-link")
+    matches!(kind, "symlink" | "provider-link")
 }
 
 fn is_heading_marker_only(text: &str) -> bool {
@@ -107,7 +107,7 @@ pub fn replacement_choice(draft: &Draft) -> Option<Value> {
     match draft.kind.as_str() {
         "todo" | "query" if titled => Some(json!({ "type": draft.kind, "title": draft.text })),
         "folder" | "file" | "md" if titled => Some(json!({ "type": draft.kind, "name": draft.text })),
-        "symlink" | "session-link" => draft.replacement_choice.clone().filter(|choice| choice.get("type").and_then(Value::as_str) == Some(&draft.kind)),
+        "symlink" | "provider-link" => draft.replacement_choice.clone().filter(|choice| choice.get("type").and_then(Value::as_str) == Some(&draft.kind)),
         _ => None,
     }
 }
@@ -635,12 +635,12 @@ const SLASH: [(&str, &str, &str, &str, &str); 9] = [
     ("item.create-note", "Markdown", "Markdown note", "md note", "md"),
     ("query.create", "Query", "Saved query", "saved view search", "query"),
     ("directory.item-picker", "Link to item", "Link to an existing item", "symlink alias existing", "symlink"),
-    ("opencode.link-session", "Link to session", "Link to an agent session", "opencode agent", "session-link"),
+    ("directory.link-from", "Link from…", "Link to something a provider finds", "provider agent pr", "provider-link"),
 ];
 
 /// What a creation command creates, for the commands that start a draft of a chosen type.
 pub(crate) fn creates(command: &str) -> Option<&'static str> {
-    SLASH.iter().find(|entry| entry.0 == command).map(|entry| entry.4).or((command == "directory.link-from").then_some("session-link"))
+    SLASH.iter().find(|entry| entry.0 == command).map(|entry| entry.4)
 }
 
 /// A draft of what a creation command makes: a heading is a text draft that starts with its marker.

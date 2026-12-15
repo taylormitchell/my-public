@@ -1,5 +1,4 @@
-import type { OriItem, OriOpenCodeSessionSummary } from "../../server/contracts";
-import { openCodeSessionUri } from "../../server/link";
+import { openCodeSessionUri } from "./uri";
 import type { OpenCodeServerSettings } from "./settings";
 
 const REQUEST_TIMEOUT_MS = 1_500;
@@ -48,7 +47,35 @@ class ServerAnswers {
   readonly activity = new Recent<string | null>();
 }
 
-export type SessionDetails = { title: string | null; session: NonNullable<NonNullable<OriItem["link"]>["session"]> };
+export type SessionState = "working" | "watching" | "blocked" | "permission" | "question" | "replied" | "failed" | "idle" | "unknown";
+
+/** What the service knows about one session on a server that answers. */
+export interface SessionInfo {
+  availability: "available";
+  state: SessionState;
+  activity: string | null;
+  directory: string | null;
+  serverId: string | null;
+  serverUrl: string | null;
+  webUrl: string | null;
+  updatedAt: number | null;
+  /** While the state is replied: when the session went idle with the unread reply, and the state and activity it shows once that is read. */
+  reply?: { at: number; state: "idle" | "watching"; activity: string } | null;
+}
+
+export interface OriOpenCodeSessionSummary {
+  serverId: string;
+  sessionId: string;
+  uri: string;
+  title: string;
+  directory: string;
+  state: SessionState;
+  activity: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type SessionDetails = { title: string | null; session: SessionInfo };
 export type SessionAnswer = SessionDetails | "missing" | "unavailable";
 
 export class OriOpenCodeSessionService {

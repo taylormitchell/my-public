@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createEmbeddedOriClient } from "@my/ori/sdk/runtime";
 import { placeQueryOrder, queryOrderKey } from "@my/ori/shared/query-order";
-import { sessionWithReplyRead, type OriItem } from "@my/ori/client/types";
+import type { OriItem } from "@my/ori/client/types";
 import { initSync, View } from "@my/ori/client/view-wasm/ori_view.js";
 import { viewWasmBytes } from "@my/ori/client/view-wasm/node";
 import { copyWorkspace } from "./copy-workspace";
@@ -158,26 +158,32 @@ for (const [source, listing] of listings) {
   check("move to unloaded", entry.path, [entry.path.split("/").slice(0, -1).join("/")], actual.listings.map((predicted) => predicted.path));
 }
 
-// Mark a reply read: injected replied sessions on links, assignees, review links and session links, with older and newer replies.
+// Mark read: injected unread details on links, assignees, review links and `links` items, with older and newer updates.
 const linked = Object.values(itemsByPath).filter((item) => item.link || item.assignee || item.type === "todo").slice(0, 400);
-const sessionFor = (id: string, at: number) => ({ state: "replied", activity: "Replied", serverId: "s", reply: { at, state: "idle", activity: "Idle" } });
+type LinkObject = NonNullable<OriItem["link"]>;
+const detailsFor = (uri: string, at: number | undefined) => ({ provider: "agents", uri, title: "T", state: "idle", updatedAt: null, error: null, ...(at === undefined ? {} : { unread: { at, label: "Replied" } }) });
+const unreadLink = (id: string, at: number | undefined, uri = `https://agent.test/${id}`) => ({ uri, target: null, details: detailsFor(uri, at) }) as unknown as LinkObject;
 const marked: Record<string, OriItem> = {};
 linked.forEach((item, index) => {
-  const id = `ses_${index % 7}`;
-  const link = { uri: `opencode://session/${id}`, target: { kind: "opencode-session", sessionId: id }, session: sessionFor(id, 1000 + (index % 5) * 10) };
-  marked[item.path] = index % 3 === 0 ? { ...item, link: link as never } : index % 3 === 1 ? { ...item, assignee: link as never } : { ...item, sessionLinks: [link as never, { ...link, target: { kind: "opencode-session", sessionId: "other" } } as never] };
+  const id = `a${index % 7}`;
+  const link = unreadLink(id, 1000 + (index % 5) * 10);
+  marked[item.path] = index % 3 === 0 ? { ...item, link } : index % 3 === 1 ? { ...item, assignee: { ...link, title: null } } : { ...item, linkItems: [{ ...link, title: null }, { ...link, uri: "https://agent.test/other", title: null }] };
 });
 for (const [path, item] of Object.entries(marked)) view.put("item", path, JSON.stringify(item));
 for (let session = 0; session < 7; session++) for (const at of [1010, 1030, undefined]) {
-  const id = `ses_${session}`;
-  const link = { uri: `opencode://session/${id}`, target: { kind: "opencode-session", sessionId: id }, session: { ...sessionFor(id, at ?? 0), reply: at === undefined ? null : { at, state: "idle", activity: "Idle" } } } as unknown as NonNullable<OriItem["link"]>;
-  const readAt = link.session?.reply?.at ?? Number.POSITIVE_INFINITY;
-  const same = (other: OriItem["link"] | undefined) => other?.target?.kind === link.target!.kind && (other.target as { sessionId?: string }).sessionId === (link.target as { sessionId?: string }).sessionId && other.session?.state === "replied" && (other.session.reply?.at ?? readAt) <= readAt;
-  const read = <Link extends NonNullable<OriItem["link"]>>(other: Link): Link => same(other) ? { ...other, session: sessionWithReplyRead(other.session!) } : other;
+  const id = `a${session}`;
+  const link = unreadLink(id, at);
+  const readAt = at ?? Number.POSITIVE_INFINITY;
+  const same = (other: LinkObject | undefined) => other?.uri === link.uri && !!other.details?.unread && other.details.unread.at <= readAt;
+  const read = <Linked extends LinkObject>(other: Linked): Linked => {
+    if (!same(other)) return other;
+    const { unread: _unread, ...details } = other.details!;
+    return { ...other, details };
+  };
   const expected: Record<string, OriItem> = {};
   for (const [path, item] of Object.entries({ ...itemsByPath, ...marked })) {
-    if (!same(item.link) && !same(item.assignee) && !same(item.reviewLink) && !item.sessionLinks?.some(same)) continue;
-    expected[path] = { ...item, link: item.link ? read(item.link) : item.link, assignee: item.assignee ? read(item.assignee) : item.assignee, ...(item.reviewLink ? { reviewLink: read(item.reviewLink) } : {}), ...(item.sessionLinks ? { sessionLinks: item.sessionLinks.map(read) } : {}) };
+    if (!same(item.link) && !same(item.assignee) && !same(item.reviewLink) && !item.linkItems?.some(same)) continue;
+    expected[path] = { ...item, link: item.link ? read(item.link) : item.link, assignee: item.assignee ? read(item.assignee) : item.assignee, ...(item.reviewLink ? { reviewLink: read(item.reviewLink) } : {}), ...(item.linkItems ? { linkItems: item.linkItems.map(read) } : {}) };
   }
   const actual = predict({ kind: "mark-read", link });
   check("mark read", `${id} ${at}`, expected, Object.fromEntries(actual.items.map((predicted) => [predicted.path, predicted.item])));

@@ -26,6 +26,8 @@ export type FormField = {
   dynamic?: boolean;
   /** The provider a `link` field searches; every provider that can search when absent. */
   provider?: string;
+  /** Whether the field only offers providers that can send, as an assignee must. */
+  send?: boolean;
 };
 
 /** A form a client draws: what it is for, its fields, how a choice or a link field gets its options, and what submitting does. */
@@ -36,7 +38,7 @@ export type FormSpec = {
   submitLabel: string;
   fields: FormField[];
   options?(field: string, values: Record<string, string>): Promise<FormOption[]>;
-  search?(provider: string | undefined, query: string): Promise<LinkResult[]>;
+  search?(provider: string | undefined, query: string, send?: boolean): Promise<LinkResult[]>;
   /** Throws a message when it fails, which the form shows and stays open on. */
   submit(values: Record<string, string>, labels: Record<string, string>): Promise<void>;
 };
@@ -113,7 +115,7 @@ export function createForm(spec: FormSpec): FormController {
       const index = spec.fields.findIndex((field) => field.name === name);
       if (spec.fields.slice(index + 1).some((field) => field.kind === "choice" && field.dynamic)) void resolveFrom(index + 1);
     },
-    search: (field, query) => spec.search!(field.provider, query),
+    search: (field, query) => spec.search!(field.provider, query, field.send),
     canSubmit: (state) => spec.fields.every((field) => !field.required || state.values[field.name]!.trim() !== ""),
     submit: async () => {
       const state = store.getState();

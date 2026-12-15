@@ -119,7 +119,7 @@ test("writing notes: split and merge text items, change types with slash, search
   await page.getByRole("button", { name: "New item" }).tap();
   await page.keyboard.type("/lin");
   await expect(page.getByRole("option", { name: /Link to item/ })).toBeVisible();
-  await expect(page.getByRole("option", { name: /Link to session/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Link from/ })).toBeVisible();
   await page.keyboard.press("Enter");
   const chooser = page.getByRole("dialog", { name: "Link to item" });
   await chooser.getByPlaceholder("Search items").fill("call the bank");
@@ -446,9 +446,8 @@ test.describe("todo fields", () => {
       });
       const assignee = {
         uri: sessionUri,
-        target: { kind: "opencode-session", sessionId: "ses_aaaa" },
+        target: null,
         title: "Agent session",
-        session: { availability: "available", state: "idle", activity: "Idle", directory: null, serverId: "test", serverUrl: "https://test.example.com", webUrl: "https://test.example.com/s/ses_aaaa", updatedAt: 1 },
         details: fakeSessionDetails(sessionUri, "Agent session", { state: "idle", activity: "Idle", serverId: "test", serverUrl: "https://test.example.com", webUrl: "https://test.example.com/s/ses_aaaa" }),
       };
       const withAssignee = (value: unknown): void => {
@@ -1225,14 +1224,13 @@ test.describe("navigation", () => {
           const session = sessions[entry.path];
           if (!session) continue;
           if (entry.path === sessionLink.path) {
-            entry.link = { ...entry.link as object, session: live(session), details: fakeSessionDetails("opencode://session/ses_link", "demo", live(session)) };
+            entry.link = { ...entry.link as object, details: fakeSessionDetails("opencode://session/ses_link", "demo", live(session)) };
             continue;
           }
           entry.assignee = {
             uri: "opencode://session/ses_demo",
-            target: { kind: "opencode-session", sessionId: "ses_demo" },
+            target: null,
             title: "Demo session",
-            session: live(session),
             details: fakeSessionDetails("opencode://session/ses_demo", "Demo session", live(session)),
           };
         }
@@ -1279,7 +1277,7 @@ test.describe("navigation", () => {
       await expect(replyChip).toHaveAttribute("role", "link");
       const linkChip = entryRow(page, sessionLink.path).locator(".item-meta .chip.reply");
       await expect(linkChip).toBeVisible();
-      await expect(entryRow(page, sessionLink.path).locator(".session-shape")).toHaveCount(0);
+      await expect(entryRow(page, sessionLink.path).locator(".link-shape")).toHaveCount(0);
       await expect(page.locator(".chip.reply")).toHaveCount(2);
       await expect(box(waiting.path)).toHaveClass(/state-blocked/);
       await expect(box(waiting.path)).not.toHaveClass(/agent-/);
@@ -1761,7 +1759,7 @@ test.describe("row cursor keys", () => {
     await poll(listedLinks).toEqual(["https://example.com/inline", "https://example.com/c", "https://example.com/a", "https://example.com/b"]);
 
     const full = await api.todo.create({ parentPath: host.path, title: "Full todo", position: "end" }, options);
-    await api.todo.update({ path: full.path, patch: { description: "All", next: "Next", url: "https://example.com", links: ["https://example.com/a"], reminder: { at: "2099-01-02T09:00:00Z" }, schedule: { from: "2099-01-02", by: "2099-01-02" }, review: { ask: "Look" }, blocked: { reason: "Waiting" } } }, options);
+    await api.todo.update({ path: full.path, patch: { assignee: "https://agent.test/a", description: "All", next: "Next", url: "https://example.com", links: ["https://example.com/a"], reminder: { at: "2099-01-02T09:00:00Z" }, schedule: { from: "2099-01-02", by: "2099-01-02" }, review: { ask: "Look" }, blocked: { reason: "Waiting" } } }, options);
     await api.listing.update({ path: full.path, field: "sort", value: "name" }, options);
     await api.listing.update({ path: full.path, field: "group", value: "status" }, options);
     await page.goto(addressUrl(full.path));

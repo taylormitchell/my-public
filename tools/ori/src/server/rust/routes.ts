@@ -47,7 +47,7 @@ interface RustListing {
   notices: string[];
 }
 
-/** The read routes the Rust engine answers; the engine's items get the live session details laid over them here. */
+/** The read routes the Rust engine answers; the engine's items get link providers' details laid over them here. */
 export function createRustReadHandlers({ host, hydrate, hydrateItems, hydrateComments }: RustReadDependencies): Record<string, RustReadHandler> {
   const engine = host.engine;
   const handle = <Input>(schema: ZodType<Input, ZodTypeDef, unknown>, answer: (input: Input, context: Context) => Promise<unknown>): RustReadHandler =>

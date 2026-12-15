@@ -145,8 +145,8 @@ export class OriPlugins {
   }
 
   /**
-   * Adds `details` to every link of every item that a provider recognises (the item's own link, its assignee, review link and session
-   * links), `linkDetails` to an item with a plain link file or a todo's `url` or `links` a provider recognises, and a link file's
+   * Adds `details` to every link of every item that a provider recognises (the item's own link, its assignee, review link and
+   * `links`), `linkDetails` to an item with a plain link file or a todo's `url` a provider recognises, and a link file's
    * title from them.
    */
   async attach(items: OriItem[], live = false): Promise<OriItem[]> {
@@ -159,12 +159,9 @@ export class OriPlugins {
     const withDetails = <T extends Link & { title?: string | null }>(link: T, titled = true): T => {
       const details = link.target?.kind === "ori-heading" ? undefined : detailsOf(link.uri);
       if (!details) return link;
-      const { session, ...data } = details.data ?? {};
-      const legacy = legacySession(session);
       return {
         ...link,
-        details: details.data ? { ...details, data } : details,
-        ...(legacy ? { session: legacy } : {}),
+        details,
         ...(titled && details.title && !details.unavailable ? { title: details.title } : {}),
       };
     };
@@ -180,7 +177,7 @@ export class OriPlugins {
         link: link ?? item.link,
         ...(item.assignee ? { assignee: withDetails(item.assignee) } : {}),
         ...(item.reviewLink ? { reviewLink: withDetails(item.reviewLink) } : {}),
-        ...(item.sessionLinks ? { sessionLinks: item.sessionLinks.map((link) => withDetails(link)) } : {}),
+        ...(item.linkItems ? { linkItems: item.linkItems.map((link) => withDetails(link)) } : {}),
         ...(linkDetails ? { linkDetails } : {}),
       };
     });
@@ -247,9 +244,9 @@ export class OriPlugins {
     if (known) known.fetchedAt = 0;
   }
 
-  async search(query: string, providerId?: string, limit?: number): Promise<Array<{ provider: string; uri: string; title: string; subtitle?: string; state?: LinkState; stateLabel?: string; data?: Record<string, string> }>> {
+  async search(query: string, providerId?: string, limit?: number, send?: boolean): Promise<Array<{ provider: string; uri: string; title: string; subtitle?: string; state?: LinkState; stateLabel?: string; data?: Record<string, string> }>> {
     await this.load();
-    const searchable = this.providers.filter(({ provider }) => provider.search && (!providerId || provider.id === providerId));
+    const searchable = this.providers.filter(({ provider }) => provider.search && (!send || provider.send) && (!providerId || provider.id === providerId));
     if (providerId && searchable.length === 0) throw new OriRepositoryError(`No link provider can search: ${providerId}`);
     const answers = await Promise.allSettled(searchable.map(async ({ plugin, provider }) => {
       const results = await provider.search!(query, AbortSignal.timeout(SEARCH_TIMEOUT_MS), limit);
@@ -621,24 +618,16 @@ async function userFacing<Value>(run: () => Promise<Value>): Promise<Value> {
   }
 }
 
-const LegacySessionSchema = OriLinkSchema.unwrap().shape.session;
-
-/** The `session` object a provider that predates link details keeps in `details.data.session` as JSON, until the clients that read `session` are gone. */
-function legacySession(text: string | undefined): Link["session"] | null {
-  if (!text) return null;
-  const parsed = LegacySessionSchema.safeParse(JSON.parse(text));
-  return parsed.success ? parsed.data : null;
-}
-
-/** Every link object of an item that can have details: its own link, assignee, review link and session links, but not links to Ori headings. */
+/** Every link object of an item that can have details: its own link, assignee, review link and `links`, but not links to Ori headings. */
 function linksOf(item: OriItem): Link[] {
-  return [item.link, item.assignee, item.reviewLink, ...(item.sessionLinks ?? [])].filter((link): link is Link => !!link && link.target?.kind !== "ori-heading");
+  return [item.link, item.assignee, item.reviewLink, ...(item.linkItems ?? [])].filter((link): link is Link => !!link && link.target?.kind !== "ori-heading");
 }
 
-/** The URIs that can give an item `linkDetails`: a link file's, else a todo's `url` and `links`, leaving out links whose target Ori itself knows (sessions, headings). */
+/**
+ * The URIs that can give an item `linkDetails`: a link file's, else a todo's `url`, leaving out links to Ori headings.
+ * A todo's `links` show their own details in its links field but never its state, since one long-lived thing linked from many todos would move them all.
+ */
 function itemCandidates(item: OriItem): string[] {
-  const uris = item.type === "todo"
-    ? [item.frontmatter.url, ...(Array.isArray(item.frontmatter.links) ? item.frontmatter.links : [])]
-    : item.link && !item.link.target ? [item.link.uri] : [];
+  const uris = item.type === "todo" ? [item.frontmatter.url] : item.link && !item.link.target ? [item.link.uri] : [];
   return uris.flatMap((uri) => typeof uri === "string" && uri.trim() && !parseLinkFile(uri)?.target ? [uri.trim()] : []);
 }

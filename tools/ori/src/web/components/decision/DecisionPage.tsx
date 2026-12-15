@@ -48,7 +48,7 @@ function ago(iso: string | null): string {
 }
 
 function linkLabel(link: string): string {
-  if (link.startsWith("opencode://session/")) return "Session";
+  if (!/^https?:/i.test(link) && link.includes("://")) return "Link";
   try {
     const url = new URL(link);
     if (url.protocol === "http:" || url.protocol === "https:") return url.hostname.replace(/^www\./, "") + (url.pathname.length > 1 ? url.pathname.replace(/\/$/, "").split("/").slice(-1).map((part) => `/${decodeURIComponent(part)}`)[0] : "");
@@ -81,7 +81,7 @@ export function DecisionPage({ path }: { path: string }) {
   const decision: Decision = item.decision ?? { context: "", questions: [] };
   const status = statusOf(item);
   const author = text(item.frontmatter.author);
-  const asker = item.authorTitle ?? (author?.startsWith("opencode://session/") ? "agent" : author);
+  const asker = item.authorTitle ?? (author?.includes("://") ? "agent" : author);
   const links = Array.isArray(item.frontmatter.links) ? item.frontmatter.links.filter((link): link is string => typeof link === "string") : [];
   const done = decision.questions.filter(answered).length;
   const decide = (change: Change) => store.getState().decide(path, change);
@@ -135,7 +135,7 @@ export function DecisionBody({ item, path, interactive }: { item: OriItem; path:
   const decision: Decision = item.decision ?? { context: "", questions: [] };
   const status = statusOf(item);
   const author = text(item.frontmatter.author);
-  const asker = item.authorTitle ?? (author?.startsWith("opencode://session/") ? "agent" : author);
+  const asker = item.authorTitle ?? (author?.includes("://") ? "agent" : author);
   const decide = (change: Change) => store.getState().decide(path, change);
   const delivered = text(item.frontmatter.deliveredAt);
   const failed = text(item.frontmatter.deliveryError);

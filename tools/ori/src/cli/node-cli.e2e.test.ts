@@ -94,7 +94,7 @@ test("the Node bundle runs the headless CLI against a fresh workspace", async ()
   const assignedPath = JSON.parse(ori(["ls", "--json", "todo"])).find(
     (row: { label: string }) => row.label.includes("Assigned todo"),
   ).path;
-  expect(api("get", { path: assignedPath }).assignee.session.availability).toBe("unavailable");
+  expect(api("get", { path: assignedPath }).assignee).toMatchObject({ uri: "opencode://session/ses_abc123", target: null });
 
   const notes = ori(["read", "notes"]);
   expect(notes).toContain("README.md");

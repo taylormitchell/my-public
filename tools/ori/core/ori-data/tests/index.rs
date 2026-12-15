@@ -112,19 +112,19 @@ fn the_index_finds_the_sources_a_move_may_rewrite() {
 }
 
 #[test]
-fn touched_at_counts_the_activity_of_a_todos_sessions() {
+fn touched_at_counts_the_activity_of_a_todos_assignee() {
     let dir = workspace();
     let root = dir.path();
-    todo(root, "tasks/write-report", r#""title":"Write report","status":"ready","id":"t1","assignee":"opencode://session/ses_a""#);
-    todo(root, "tasks/review-plan", r#""title":"Review plan","status":"ready","id":"t2","assignee":"opencode://session/ses_b""#);
-    todo(root, "tasks/linked", r#""title":"Linked","status":"ready","id":"t5","links":["opencode://session/ses_c"]"#);
+    todo(root, "tasks/write-report", r#""title":"Write report","status":"ready","id":"t1","assignee":"https://agent.test/a""#);
+    todo(root, "tasks/review-plan", r#""title":"Review plan","status":"ready","id":"t2","assignee":"https://agent.test/b""#);
+    todo(root, "tasks/linked", r#""title":"Linked","status":"ready","id":"t5","links":["https://agent.test/c"]"#);
     fs::write(root.join("views/open/.ori/meta.json"), r#"{"query":"type:todo -status:done","sort":"-touchedAt","group":"touchedAt"}"#).unwrap();
-    let activity = |sessions: &str| {
+    let activity = |assignees: &str| {
         fs::create_dir_all(root.join(".ori/agent-activity")).unwrap();
-        fs::write(root.join(".ori/agent-activity/my-pc.json"), format!(r#"{{"sessions":{{{sessions}}}}}"#)).unwrap();
+        fs::write(root.join(".ori/agent-activity/my-pc.json"), format!(r#"{{"assignees":{{{assignees}}}}}"#)).unwrap();
     };
     let listed = |engine: &Engine| engine.list_with("views/open", &ListOptions::default()).unwrap().entries.into_iter().map(|entry| entry.item.path).collect::<Vec<_>>();
-    activity(r#""ses_a":"2099-01-02T00:00:00.000Z","ses_b":"2099-01-01T00:00:00.000Z","ses_c":"2099-01-05T00:00:00.000Z""#);
+    activity(r#""https://agent.test/a":"2099-01-02T00:00:00.000Z","https://agent.test/b":"2099-01-01T00:00:00.000Z","https://agent.test/c":"2099-01-05T00:00:00.000Z""#);
     let engine = Engine::open(root).unwrap();
     assert_eq!(listed(&engine)[..2], ["tasks/write-report", "tasks/review-plan"]);
     assert_eq!(engine.get("tasks/write-report").unwrap().touched_at, Some(Some("2099-01-02T00:00:00.000Z".into())));
@@ -133,7 +133,7 @@ fn touched_at_counts_the_activity_of_a_todos_sessions() {
     let linked = engine.get("tasks/linked").unwrap();
     assert_eq!(linked.touched_at, linked.activity_at);
 
-    activity(r#""ses_a":"2099-01-02T00:00:00.000Z","ses_b":"2099-01-03T00:00:00.000Z""#);
+    activity(r#""https://agent.test/a":"2099-01-02T00:00:00.000Z","https://agent.test/b":"2099-01-03T00:00:00.000Z""#);
     assert_eq!(listed(&engine)[..2], ["tasks/review-plan", "tasks/write-report"]);
     let wait = engine.get("tasks/wait").unwrap();
     assert_eq!(wait.touched_at, wait.activity_at);

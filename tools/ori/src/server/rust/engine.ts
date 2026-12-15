@@ -81,7 +81,7 @@ export class RustEngine {
       const status = STATUS[answer.kind];
       throw Object.assign(new OriRepositoryError(answer.error, status), { step: answer.step });
     }
-    return withSessions(answer.ok) as Result;
+    return answer.ok as Result;
   }
 
   /** A route of the shared table (`core/ori-host/src/routes.rs`), answered as the server does; a route the table does not serve is a bug of the caller. */
@@ -94,16 +94,4 @@ export class RustEngine {
   mutate(mutation: { op: string } & Record<string, unknown>, session: string | null): Promise<RustOutcome & { step?: number | null }> {
     return this.call<RustOutcome & { step?: number | null }>("mutate", { mutation, session });
   }
-}
-
-/** The server answers every link with its `session` details, null when it names no agent session; the engine leaves the key out. */
-function withSessions(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    for (const entry of value) withSessions(entry);
-  } else if (typeof value === "object" && value !== null) {
-    const record = value as Record<string, unknown>;
-    if (typeof record.uri === "string" && "target" in record && !("session" in record)) record.session = null;
-    for (const child of Object.values(record)) withSessions(child);
-  }
-  return value;
 }

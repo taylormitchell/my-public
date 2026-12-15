@@ -42,10 +42,11 @@ native source paths and workspace settings locally for editor actions.
 
 [`src/server/app.ts`](../src/server/app.ts) is the workspace composition root. It
 wires the repository, mutation service, persisted indexes, index coordinator,
-change tracker, workspace settings, and OpenCode integration into the API. Every
-request first asks the coordinator to make sure the index is fresh. The OpenCode
-session service takes its connection as the `openCode` option; without one,
-every server is unreachable and session links hydrate as unavailable.
+change tracker, workspace settings, and the plugin host (`src/server/plugins.ts`)
+into the API. Every request first asks the coordinator to make sure the index is
+fresh. The bundled OpenCode plugin takes its connection as the `bundledPlugins`
+option's `createOpenCodePlugin(connect)`; without a connection every server is
+unreachable and its session links hydrate as unavailable.
 [`src/server/http.ts`](../src/server/http.ts) mounts the application under
 `/api` for the HTTP server, with the real connection and the `/openapi.json`
 route. Outside App Server (`src/server/standalone.ts`, as on `my-pc`), any `/api` path Ori does not serve, and `/_media/`, go to App Server on `my-server` (`ORI_APP_SERVER_URL`), so an HTML file running in the web client reaches every app's API at `/api/<app>` whichever backend serves it. Ori does not compress responses: gzip here made every API response fail
@@ -735,20 +736,24 @@ URI (`linkFileUri` in `src/server/link.ts`) for remote files and rewrites.
 Rewrites (heading and comment links whose target moved) replace only the URI's
 span and keep every other line; a rename moves the file and touches nothing in
 it. Its exact filename/path is the placement identity. Unknown URI schemes remain generic
-links. An OpenCode session identity uses a stable service-registry server key:
+links. Core knows one link target, an Ori heading; every other URI has no
+`target`, and what it means is a link provider's (see [PLUGINS.md](PLUGINS.md)).
+The OpenCode plugin's session identity uses a stable service-registry server key:
 
 ```text
 opencode://session/ses_2482eb62effe3aZOMdrd7fsy9E
 ```
 
-`parseLinkFile` also recognizes the legacy scheme and returns the canonical
-URI and the same parsed target for either form. `normalizeIdentity` shares
-that parser for assignee and author validation; review writes use it too.
-Assignee predicates, grouping, and sorting normalize indexed values without
-rewriting stored metadata. The compatibility contract is owned by
+`src/plugins/opencode/uri.ts` recognizes the legacy scheme too, and the
+provider's `canonicalize` returns the canonical URI, which the host applies to
+an assignee before it is stored. `normalizeIdentity` accepts any URI that is
+not a heading link for assignee and author validation; review writes use it too.
+The compatibility contract is owned by
 [Agents](../design/behavior/features/agents.md#state-identity-and-defaults).
 
-Workspace `.ori/settings.json` selects resolvable OpenCode servers:
+Workspace `.ori/settings.json` selects the OpenCode servers the plugin may use
+(`ctx.settings()`; the settings sheets of iOS and macOS still read and write
+them as `opencodeServers` in `/config`, until plugins have settings forms):
 
 ```json
 { "integrations": { "opencode": { "servers": ["my-pc"] } } }
@@ -758,7 +763,7 @@ Provider hydration supplies title, state, activity, IDs, working directory,
 update time, and native server URL. Asking a server about session links asks
 for statuses, pending approvals and every session in one timeout window
 (1.5 s), so a server that never answers costs one timeout. The service
-remembers each answer in process memory (`OriOpenCodeSessionService`): a read
+remembers each answer in process memory (`OriOpenCodeSessionService`, in the plugin): a read
 reuses answers up to 10 s old, including "missing" and "unavailable", so
 reloading a view after a write does not ask OpenCode again. `ori.live`
 re-reads the items a client names and asks again; clients call it on their
@@ -768,8 +773,8 @@ messaging a session forgets that server's answers.
 
 The HTTP server and the TUI create the application with
 `backgroundLiveDetails` (ASY-04): every read but `ori.live` answers at once
-with each session's latest answer, leaves `session` null for a session no
-server has answered for yet, and asks for answers older than 10 s without
+with each link's latest answer, leaves `details` out for a link no
+provider has answered for yet, and asks for answers older than 10 s without
 waiting; comment authors' session titles work the same
 way. The client store calls `ori.live` as soon as it merges an item whose
 session has no details, instead of waiting for the next tick. Without the
@@ -786,7 +791,7 @@ rotated credential is picked up within five minutes and is never copied into
 settings. A remote v2 server without a `host` is called unauthenticated.
 A replied session (`time.idle` after `time.viewed`) also carries `reply`: the
 idle time and the state and activity it shows once read. Mark reply read posts
-that idle time through `ori.opencode.sessions.view` to OpenCode's
+that idle time through the provider's `markRead` (`ori.link.markRead`) to OpenCode's
 `POST /api/session/{id}/view`, the call the OpenCode apps make when a session
 is on screen, and forgets the server's answers. The client then shows the reply read at once and
 asks `ori.live` again. Provider state is never
@@ -823,13 +828,15 @@ presence from indexed metadata; see [QUERIES.md](QUERIES.md).
 
 `assignee` in todo metadata is an optional identity URI, not a named agent
 configuration. `todo.get` returns its normalized URI; item projections expose a
-nullable object with `uri`, parsed `target`, live `session`, and live `title`.
-Other URI schemes need not have provider hydration. Assignment presence is
+nullable object with `uri`, parsed `target` (null unless it is a heading link),
+the provider's `details` and live `title`. A URI no provider recognises has no
+details. Assignment presence is
 indexed; live activity does not expire assignment and is not queryable.
 Completing or closing preserves the assignee; only a repeating todo's advance
 clears it.
-`startAgent` uses a configured agent as a session-creation parameter and the
-shared handoff prompt in `src/shared/session-prompt.ts`. The assignment and
+The OpenCode plugin's "Start agent…" command (`opencode.start-agent`) uses a
+configured agent as a session-creation parameter and the shared handoff prompt
+in `src/shared/session-prompt.ts`. The assignment and
 handoff contracts belong to [Agents](../design/behavior/features/agents.md).
 
 A comment is one Markdown file, `<createdAt with : and . as ->-<8 hex>.md`, in

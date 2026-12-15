@@ -5,5 +5,5 @@ import type { ActionId } from "./actions";
  * A menu lists the ones that are available where it opens.
  */
 export function agentActionIds(): ActionId[] {
-  return ["link.open", "item.message-assignee", "link.mark-read", "link.details", "session.copy-link"];
+  return ["link.open", "item.message-assignee", "link.mark-read", "link.details", "link.copy"];
 }

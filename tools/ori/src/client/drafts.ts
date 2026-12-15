@@ -52,7 +52,7 @@ export type DraftStep =
   | { kind: "submit"; id: string; next: Draft | null; caret: number };
 
 /** What a creation command creates; a heading is a text draft that starts with its marker. */
-export type Creation = "text" | "heading" | "todo" | "folder" | "file" | "md" | "query" | "symlink" | "session-link";
+export type Creation = "text" | "heading" | "todo" | "folder" | "file" | "md" | "query" | "symlink" | "provider-link";
 
 /** A draft of what a creation command makes: a heading is a text draft that starts with its marker. */
 export function draftOf(creates: Creation): { type: DraftType; text: string; caret: number } {
@@ -139,9 +139,9 @@ export async function createDraftEntry(
     return { path: choice?.type === "symlink" ? await state.createSymlink({ ...placement, targetPath: choice.targetPath, onCreated }) : null };
   }
   const base = { parentPath: placement.directoryPath, relativeTo: placement.relativeTo, position: placement.position, onCreated };
-  if (draft.type === "session-link") {
-    if (choice?.type !== "session-link") return { path: null };
-    const item = await state.createItem({ ...base, title: choice.title, name: `${choice.title}.uri`, type: "file", body: `${choice.sessionUri}\n` });
+  if (draft.type === "provider-link") {
+    if (choice?.type !== "provider-link") return { path: null };
+    const item = await state.createItem({ ...base, title: choice.title, name: `${choice.title}.uri`, type: "file", body: `${choice.uri}\n` });
     return { path: item?.path ?? null };
   }
   const item = await state.createItem({ ...base, title: draft.text, type: draft.type });

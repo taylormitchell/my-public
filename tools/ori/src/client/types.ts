@@ -127,7 +127,7 @@ export type LinkWithDetails = LinkObject & { details: LinkDetails; title?: strin
 
 /** Every link an item carries: its own, a todo's assignee and review link, and the links of its `links` field. */
 export function itemLinks(item: OriItem): LinkObject[] {
-  return [item.link, item.assignee, item.reviewLink, ...(item.sessionLinks ?? [])].flatMap((link) => link ? [link] : []);
+  return [item.link, item.assignee, item.reviewLink, ...(item.linkItems ?? [])].flatMap((link) => link ? [link] : []);
 }
 
 /** The link whose details an item's link commands act on: a link item's own, else a todo's assignee. */
@@ -153,12 +153,12 @@ function awaiting(details: LinkDetails | undefined): boolean {
 }
 
 /** Whether an item names a link a provider recognises that has no answer yet. */
-export function awaitsLiveSession(item: OriItem): boolean {
+export function awaitsLiveLink(item: OriItem): boolean {
   return itemLinks(item).some((link) => awaiting(link.details)) || awaiting(item.linkDetails);
 }
 
 /** Whether an item carries live details from a link provider worth refreshing. */
-export function hasLiveSession(item: OriItem): boolean {
+export function hasLiveLink(item: OriItem): boolean {
   return itemLinks(item).some((link) => link.details) || item.linkDetails !== undefined;
 }
 

@@ -49,7 +49,7 @@ impl Live {
                     let mut sessions = live.sessions();
                     for item in answer["items"].as_array().into_iter().flatten() {
                         let Some(path) = item["path"].as_str() else { continue };
-                        if shown.iter().any(|(shown, now)| shown == path && *now != page::live_sessions(item)) { moved_any = true; }
+                        if shown.iter().any(|(shown, now)| shown == path && *now != page::live_links(item)) { moved_any = true; }
                         sessions.insert(path.to_owned(), item.clone());
                     }
                     drop(sessions);

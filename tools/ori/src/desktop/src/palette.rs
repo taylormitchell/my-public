@@ -46,7 +46,7 @@ impl Chooser {
             Choice::Place { operation, paths } => (operation, paths),
             Choice::Assign { .. } => return true,
             Choice::MoveRows { .. } => return found.directory,
-            Choice::Link { session, .. } => return *session || found.item["type"] != "error",
+            Choice::Link { provider, .. } => return *provider || found.item["type"] != "error",
         };
         let candidate = found.path.as_str();
         if !found.directory { return false; }
@@ -67,13 +67,13 @@ pub enum Choice {
     /// Assign: the thing a provider's search found becomes the todo's assignee (web's `AgentChooserSheet`).
     Assign { path: String },
     /// The type menu's Link to item or Link from…: a link to the chosen item, or a `.uri` file holding the thing a
-    /// provider found, where the draft was (web's `SymlinkReplacementChooser` and `SessionLinkReplacementChooser`).
-    Link { at: crate::client::Placement, replaces: Option<String>, session: bool },
+    /// provider found, where the draft was (web's `SymlinkReplacementChooser` and `ProviderLinkReplacementChooser`).
+    Link { at: crate::client::Placement, replaces: Option<String>, provider: bool },
 }
 
 impl Choice {
     fn source(&self) -> crate::app::Source {
-        match self { Choice::Assign { .. } | Choice::Link { session: true, .. } => crate::app::Source::Sessions, _ => crate::app::Source::Items }
+        match self { Choice::Assign { .. } => crate::app::Source::Assignees, Choice::Link { provider: true, .. } => crate::app::Source::Providers, _ => crate::app::Source::Items }
     }
 }
 
@@ -128,7 +128,7 @@ impl Palette {
         match &self.mode {
             Mode::Switch => return if typed.is_empty() { recent() } else { items() },
             Mode::Choose(chooser) if chooser.action.source() != crate::app::Source::Items => {
-                let typed_ok = |found: &Found| typed.is_empty() || chooser.action.source() == crate::app::Source::Sessions || format!("{} {}", found.text, found.place).to_lowercase().contains(&typed);
+                let typed_ok = |found: &Found| typed.is_empty() || chooser.action.source() != crate::app::Source::Items || format!("{} {}", found.text, found.place).to_lowercase().contains(&typed);
                 let first = if typed.is_empty() { self.recent.len() } else { 0 };
                 return (0..first).map(|i| (String::new(), Hit::Recent(i)))
                     .chain(self.search.hits.iter().enumerate().filter(|(_, found)| typed_ok(found) && !self.recent.iter().any(|recent| recent.path == found.path)).map(|(i, _)| (String::new(), Hit::Item(i)))).collect();
@@ -324,7 +324,7 @@ impl State {
                     Choice::MoveRows { rows } => { let destination = found.path.clone(); self.act(id, |tab| tab.move_rows_into(rows, destination)); }
                     Choice::Blocker { path, .. } => { let blocker = found.item["frontmatter"]["id"].as_str().map(str::to_owned); self.act(id, |tab| tab.set_blocker(path, blocker)); }
                     Choice::Assign { path } => { let uri = found.path.clone(); self.act(id, |tab| tab.write("write", move |worker| { let path = worker.resolve(&path); worker.client.call("/todo/update", json!({ "path": path, "patch": { "assignee": uri } })) })); }
-                    Choice::Link { at, replaces, session } => { let found = found.clone(); self.act(id, |tab| tab.create_link(at, replaces, session, &found)); }
+                    Choice::Link { at, replaces, provider } => { let found = found.clone(); self.act(id, |tab| tab.create_link(at, replaces, provider, &found)); }
                 }
             },
             (Hit::NoBlocker, _) => {}
@@ -415,7 +415,7 @@ pub fn view(s: &State, t: &Look, size: [f32; 2]) -> El {
     }
     let typed = !palette.search.edit.text.trim().is_empty();
     if hits.is_empty() && (typed || !matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Blocker { .. }, .. }))) {
-        let label = if palette.loading || palette.search.results.is_pending() { "Searching…" } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Assign { .. } | Choice::Link { session: true, .. }, .. })) { "Nothing found. Unavailable providers are omitted." } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Link { .. }, .. })) { "No matching items" } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Blocker { .. }, .. })) { "No matching todos" } else if matches!(palette.mode, Mode::Choose(_)) { "No matching folders" } else if typed { "No matches" } else { "Type to find items and commands" };
+        let label = if palette.loading || palette.search.results.is_pending() { "Searching…" } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Assign { .. } | Choice::Link { provider: true, .. }, .. })) { "Nothing found. Unavailable providers are omitted." } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Link { .. }, .. })) { "No matching items" } else if matches!(&palette.mode, Mode::Choose(Chooser { action: Choice::Blocker { .. }, .. })) { "No matching todos" } else if matches!(palette.mode, Mode::Choose(_)) { "No matching folders" } else if typed { "No matches" } else { "Type to find items and commands" };
         list = list.child(text(label).font(RESULT).color(t.text_secondary).px(10.0).py(12.0));
         height += 44.0;
     }

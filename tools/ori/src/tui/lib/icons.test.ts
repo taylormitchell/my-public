@@ -14,10 +14,9 @@ function todo(frontmatter: Record<string, unknown>, session?: { state: string; a
   return {
     path: "todo/t", name: "t", type: "todo", entryKind: "directory", targetPath: null, title: "T", frontmatter: { status: "ready", ...frontmatter }, link: null,
     assignee: session ? {
-      uri: "opencode://session/ses_t", title: "S", target: { kind: "opencode-session", sessionId: "ses_t" },
-      session: { availability: session.availability ?? "available", state: session.state, activity: null, directory: null, serverId: "test", serverUrl: null, webUrl: null, updatedAt: null, ...(session.reply ? { reply: session.reply } : {}) },
+      uri: "https://agent.test/t", title: "S", target: null,
       details: {
-        provider: "opencode", uri: "opencode://session/ses_t", title: "S", state: DETAIL_STATES[state] ?? state, ...(session.reply ? { stateLabel: session.reply.activity } : {}), updatedAt: null, error: null, source: "opencode/test", data: { sessionId: "ses_t", serverId: "test" },
+        provider: "agents", uri: "https://agent.test/t", title: "S", state: DETAIL_STATES[state] ?? state, ...(session.reply ? { stateLabel: session.reply.activity } : {}), updatedAt: null, error: null, source: "agents/test", data: { sessionId: "ses_t" },
         ...(session.state === "replied" ? { unread: { at: session.reply?.at ?? 0, label: "Replied" } } : {}),
         ...(session.availability && session.availability !== "available" ? { unavailable: "unreachable" } : {}),
       },
@@ -53,7 +52,7 @@ describe("a todo's glyph follows TDO-02", () => {
   test("a TUI row shows an unread reply after its title and the state behind it in its session summary", () => {
     const replied = todo({ blocked }, { state: "replied", reply: { at: 20, state: "watching", activity: "Watching gh pr checks --watch" } });
     expect(rowSearchText({ kind: "item", item: replied, expanded: false, chips: [{ kind: "reply", text: "Replied", standing: true }] } as OriRow)).toStartWith("◎ T  ↩ Replied");
-    expect(linkRowMetadata(replied)).toBe("◎ Watching gh pr checks --watch · opencode/test");
+    expect(linkRowMetadata(replied)).toBe("◎ Watching gh pr checks --watch · agents/test");
     expect(rowSearchText({ kind: "item", item: todo({}, { state: "idle" }), expanded: false } as OriRow)).not.toContain("Replied");
   });
 

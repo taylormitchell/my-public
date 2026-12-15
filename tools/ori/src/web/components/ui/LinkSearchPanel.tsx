@@ -12,6 +12,7 @@ export function LinkSearchPanel({
   caption,
   placeholder,
   provider,
+  send,
   disabled,
   onChoose,
   onClose,
@@ -20,6 +21,7 @@ export function LinkSearchPanel({
   caption?: string;
   placeholder: string;
   provider?: string;
+  send?: boolean;
   disabled?: boolean;
   onChoose(result: LinkResult): void;
   onClose(): void;
@@ -31,12 +33,12 @@ export function LinkSearchPanel({
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
-      void store.getState().searchLinks(provider, query).then((found) => {
+      void store.getState().searchLinks(provider, query, send).then((found) => {
         if (active) setResults(found);
       });
     }, 120);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [query, provider]);
+  }, [query, provider, send]);
 
   return (
     <SearchPanel label={label} caption={caption} placeholder={placeholder} query={query} onQuery={setQuery} onClose={onClose}>

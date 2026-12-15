@@ -29,16 +29,6 @@ pub enum Input {
     Keyboard,
 }
 
-/// How the client opens an agent session in OpenCode's own interface: `app` hands over an `opencode://` link, `terminal` attaches the terminal app, which needs the session's server and directory.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Sessions {
-    #[default]
-    App,
-    Terminal,
-    None,
-}
-
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct History {
@@ -58,7 +48,6 @@ pub struct CanStep {
 #[serde(rename_all = "camelCase", default)]
 pub struct Config {
     pub favourites: Vec<String>,
-    pub opencode_servers: usize,
     pub filter: bool,
     pub todo_parent: bool,
     pub view_parent: bool,
@@ -76,9 +65,6 @@ pub struct Client {
     pub forms: HashSet<String>,
     /// Whether the client picks single rows into a selection.
     pub picks_rows: bool,
-    /// Runs on the user's machine, so it can reach a session server's web interface (EDT-10).
-    pub reaches_local_servers: bool,
-    pub opens_sessions: Sessions,
     pub edits_source: bool,
     /// Shows its pages in split panes, so a page can open in the pane beside.
     pub opens_to_side: bool,
@@ -271,22 +257,14 @@ fn flat_layout(options: &Options) -> bool {
     options.layout.as_deref().is_some_and(|layout| layout != "document")
 }
 
-fn is_session_target(target: &Value) -> bool {
-    matches!(text(target, "kind"), Some("opencode-session"))
-}
-
-/// The session a session link item points at, or the session a todo is assigned to.
-fn item_session(item: &Value) -> Option<&Value> {
+/// The link object an item's agent commands act on: its own link when a provider recognises it, else a todo's assignee.
+fn item_link(item: &Value) -> Option<&Value> {
     let link = get(item, "link");
-    if is_session_target(get(link, "target")) {
+    if get(link, "details").is_object() {
         return Some(link);
     }
     let assignee = get(item, "assignee");
-    is_session_target(get(assignee, "target")).then_some(assignee)
-}
-
-fn item_session_title(item: &Value) -> Option<&str> {
-    if is_session_target(get(get(item, "link"), "target")) { text(item, "title") } else { text(get(item, "assignee"), "title") }
+    (item_type(item) == "todo" && assignee.is_object()).then_some(assignee)
 }
 
 fn todo_status(item: &Value) -> String {
@@ -786,15 +764,15 @@ fn field_site(cx: &Cx) -> Option<Site> {
 }
 
 fn addable(cx: &Cx, site: &Site) -> usize {
-    addable_fields(cx.store, cx.options, cx.client, &site.item, &site.base, site.away)
+    addable_fields(cx.store, cx.options, &site.item, &site.base, site.away)
 }
 
 /// How many fields Add field offers beside a field of the block `base` of `item`.
-pub(crate) fn addable_fields(store: &Store, options: &Options, client: &Client, item: &Arc<Value>, base: &str, away: bool) -> usize {
+pub(crate) fn addable_fields(store: &Store, options: &Options, item: &Arc<Value>, base: &str, away: bool) -> usize {
     let current = store.items.get(item_path(item)).unwrap_or(item).clone();
     let fc = FieldCtx { store, options, own_query: None };
     let block = fields::field_block(&fc, &current, &ItemRef::given(), base, 0, away);
-    let agents = client.config.as_ref().is_some_and(|config| config.opencode_servers > 0);
+    let agents = store.plugins.assigns();
     block.unset.iter().filter(|name| **name != "assignee" || agents).count()
 }
 
@@ -856,17 +834,6 @@ fn edit_field_rule(cx: &Cx) -> Rule {
 
 // ---- opening
 
-fn opens_session(cx: &Cx, link: &Value) -> bool {
-    match cx.client.opens_sessions {
-        Sessions::App => true,
-        Sessions::None => false,
-        Sessions::Terminal => {
-            let data = get(get(link, "details"), "data");
-            filled(get(data, "serverUrl")).is_some() && filled(get(data, "directory")).is_some()
-        }
-    }
-}
-
 fn field_opens(field: &FieldView) -> bool {
     if field.value.is_some() {
         return true;
@@ -911,19 +878,14 @@ fn revealed(cx: &Cx) -> bool {
     !cx.current().is_empty()
 }
 
-// ---- sessions
+// ---- agents
 
-fn session<'a>(cx: &'a Cx) -> Option<&'a Value> {
-    cx.single_item().and_then(|view| item_session(view.value))
+fn linked<'a>(cx: &'a Cx) -> Option<&'a Value> {
+    cx.single_item().and_then(|view| item_link(view.value))
 }
 
-fn session_item<'a>(cx: &'a Cx) -> Option<&'a Arc<Value>> {
-    cx.single_item().filter(|view| item_session(view.value).is_some()).map(|view| view.value)
-}
-
-fn agent_action_ids() -> Vec<&'static str> {
-    let rest = ["item.message-agent", "opencode.mark-read", "session.copy-link"];
-    ["session.open-opencode", "opencode.open-web"].iter().chain(rest.iter()).copied().collect()
+fn agent_action_ids() -> [&'static str; 5] {
+    ["link.open", "item.message-assignee", "link.mark-read", "link.details", "link.copy"]
 }
 
 /// What an agent or comment command opens or copies for its one target, as `src/client/actions.ts` runs it: `url` to open,
@@ -937,12 +899,11 @@ pub(super) fn subject(cx: &Cx, command: &str) -> Value {
         let directory = json::comment_directory_path(path).split('/').map(uri_component).collect::<Vec<_>>().join("/");
         return serde_json::json!({ "text": format!("ori:/{directory}#{}", uri_component(path)) });
     }
-    let Some(link) = session(cx) else { return Value::Null };
+    let Some(link) = linked(cx) else { return Value::Null };
     let uri = string(link, "uri");
     match command {
-        "session.open" => serde_json::json!({ "command": main_agent_action(cx) }),
-        "session.open-opencode" => serde_json::json!({ "url": uri }),
-        "session.copy-link" => serde_json::json!({ "text": uri }),
+        "agent.open" => serde_json::json!({ "command": main_agent_action(cx) }),
+        "link.copy" => serde_json::json!({ "text": uri }),
         _ => Value::Null,
     }
 }
@@ -953,7 +914,7 @@ fn uri_component(part: &str) -> String {
 }
 
 fn main_agent_action(cx: &Cx) -> Option<&'static str> {
-    session(cx)?;
+    linked(cx)?;
     agent_action_ids().into_iter().find(|id| available(cx, id))
 }
 
@@ -1056,10 +1017,6 @@ fn comment_path_of(cx: &Cx) -> bool {
     }
     let link = get(get(view.value, "link"), "target");
     text(link, "kind") == Some("ori-heading") && is_comment_path(string(link, "entryPath"))
-}
-
-fn message_agent_path(cx: &Cx) -> bool {
-    cx.todo().is_some() || cx.single().is_some_and(|target| Cx::placed_path(target).is_some())
 }
 
 fn rename_target(cx: &Cx) -> bool {
@@ -1201,10 +1158,6 @@ fn form_rule(cx: &Cx, kind: &str) -> Rule {
     Rule::when(cx.shows(kind))
 }
 
-fn todo_form(cx: &Cx, kind: &str, available: bool) -> Rule {
-    Rule::when(available && cx.shows(kind))
-}
-
 fn schedule_rule(cx: &Cx, when: &str) -> Rule {
     let rule = Rule::when(cx.todos().is_some());
     match when {
@@ -1277,34 +1230,19 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         "todo.description" | "todo.next.set" | "todo.url.set" | "todo.links.set" | "todo.review.set" => Rule::when(cx.todo().is_some() && cx.shows("todo-text")),
         "todo.open-url" => Rule::when(openable_url(cx)),
         "todo.copy-url" => Rule::when(!todo_urls(cx).is_empty()),
-        "item.message-agent" => Rule::when(message_agent_path(cx) && cx.shows("agent-message")).hint(|| {
-            let item = cx.single_item().map(|view| view.value.clone());
-            match item {
-                Some(item) if item_session(&item).is_some() => item_session_title(&item).map(str::trim).filter(|title| !title.is_empty()).unwrap_or("Assigned session").to_string(),
-                _ => "New session".into(),
-            }
-        }),
-        "todo.assign" => Rule::when(cx.todo().is_some() && (cx.shows("assign-agent") || cx.store.plugins.searches())),
+        "todo.assign" => Rule::when(cx.todo().is_some() && cx.store.plugins.assigns()),
         "item.message-assignee" => Rule::when(single_details(cx).is_some_and(|details| cx.store.plugins.sends(text(details, "provider")))).hint(|| single_details(cx).and_then(|details| filled(get(details, "title"))).unwrap_or("Assignee").to_string()),
         "link.mark-read" => Rule::when(replied(cx)),
         "link.open" => Rule::when(single_details(cx).is_some_and(|details| filled(get(details, "open")).is_some() || get(details, "terminal").as_array().is_some_and(|argv| !argv.is_empty()))),
         "link.details" => Rule::when(single_details(cx).is_some() || cx.single_item().is_some_and(|view| get(view.value, "linkDetails").is_object())),
         "directory.link-from" => Rule::when(new_insertion(cx).is_some() && cx.store.plugins.searches()),
-        "todo.start-agent" => todo_form(cx, "start-agent", cx.todo().is_some() && config_has(cx, |config| config.opencode_servers > 0)),
-        "todo.link-session" => todo_form(cx, "link-session", cx.todo().is_some()),
-        "todo.session-details" => todo_form(cx, "session-details", cx.todo().is_some_and(|item| !get(&item, "assignee").is_null())),
         "todo.copy-agent-title" => Rule::when(cx.todo().is_some_and(|item| filled(get(get(&item, "assignee"), "title")).is_some())),
         "todo.clear-assignee" => Rule::when(cx.todo().is_some_and(|item| !get(&item, "assignee").is_null())),
-        "opencode.open-tui" => Rule::when(session(cx).is_some_and(|link| opens_session(cx, link))),
-        "opencode.open-web" => Rule::when(session(cx).is_some_and(|link| filled(get(get(link, "details"), "open")).is_some() && client.reaches_local_servers)),
-        "opencode.mark-read" => Rule::when(replied(cx)),
-        "session.open" => {
+        "agent.open" => {
             let main = main_agent_action(cx);
             Rule::when(main.is_some()).hint(|| main.map_or(String::new(), |main| evaluate(cx, main).label))
         }
-        "session.open-opencode" => Rule::when(session(cx).is_some_and(|link| opens_session(cx, link))),
-        "session.copy-link" | "opencode.copy-id" | "opencode.copy-url" => Rule::when(session(cx).is_some()),
-        "opencode.copy-title" => Rule::when(session_item(cx).is_some_and(|item| item_session_title(item).is_some_and(|title| !title.is_empty()))),
+        "link.copy" => Rule::when(linked(cx).is_some()),
         "comment.add" => Rule::when(comment_target(cx)),
         "comment.copy-link" => Rule::when(comment_path_of(cx)),
         "history.undo" | "history.redo" => {
@@ -1375,7 +1313,7 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         }
         "item.add-inside" => Rule::when(inside_insertion(cx).is_some()),
         "item.add-to-section" => Rule::when(section_insertion(cx).is_some()),
-        "item.create-text" | "item.create-heading" | "item.create-todo" | "item.create-folder" | "item.create-file" | "item.create-note" | "query.create" | "directory.item-picker" | "opencode.link-session" => Rule::when(new_insertion(cx).is_some()),
+        "item.create-text" | "item.create-heading" | "item.create-todo" | "item.create-folder" | "item.create-file" | "item.create-note" | "query.create" | "directory.item-picker" => Rule::when(new_insertion(cx).is_some()),
         "item.quick-note" | "view.refresh" | "index.refresh" | "workspace.migrate" => Rule::when(true),
         "item.edit" => if cx.any_field() { edit_field_rule(cx) } else { item_edit_rule(cx) },
         "item.edit-source" => Rule::when(client.edits_source && source_item(cx)),
@@ -1486,7 +1424,7 @@ const FIELD_COMMANDS: [&str; 14] = [
 
 fn is_item_command(id: &str) -> bool {
     let family = id.split('.').next().unwrap_or("");
-    (matches!(family, "item" | "todo" | "comment" | "opencode" | "session" | "link" | "text" | "directory") || matches!(id, "view.zoom-in" | "query.add" | "query.remove")) && !matches!(id, "item.create" | "item.quick-note")
+    (matches!(family, "item" | "todo" | "comment" | "agent" | "link" | "text" | "directory") || matches!(id, "view.zoom-in" | "query.add" | "query.remove")) && !matches!(id, "item.create" | "item.quick-note")
 }
 
 fn refused_on_field(cx: &Cx, id: &str) -> bool {
@@ -1642,7 +1580,7 @@ mod tests {
     use serde_json::{json, Value};
 
     fn loaded(plugins: Value) -> (View, String) {
-        let assignee = json!({ "uri": "opencode://session/ses_a", "target": { "kind": "opencode-session", "sessionId": "ses_a" }, "title": "Fix login", "details": { "provider": "opencode", "uri": "opencode://session/ses_a", "title": "Fix login", "state": "watching", "open": "http://stub/session/ses_a", "unread": { "at": 20, "label": "Replied" }, "data": { "sessionId": "ses_a" }, "updatedAt": null, "error": null } });
+        let assignee = json!({ "uri": "https://agent.test/a", "target": null, "title": "Fix login", "details": { "provider": "agents", "uri": "https://agent.test/a", "title": "Fix login", "state": "watching", "open": "http://stub/session/ses_a", "unread": { "at": 20, "label": "Replied" }, "data": { "sessionId": "ses_a" }, "updatedAt": null, "error": null } });
         let todo = json!({ "path": "home/t", "name": "t", "title": "T", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready", "url": "https://x.test" }, "assignee": assignee });
         let page = json!({ "path": "home", "name": "home", "type": "folder", "entryKind": "directory", "frontmatter": {} });
         let mut view = View::new();
@@ -1667,12 +1605,12 @@ mod tests {
     }
 
     fn plugin_command(id: &str, when: Value) -> Value {
-        json!({ "id": id, "plugin": "opencode", "name": "Do it…", "group": "Todos", "icon": "bot", "when": when, "input": [{ "name": "prompt", "label": "Prompt", "required": true, "kind": "text", "dynamic": false }] })
+        json!({ "id": id, "plugin": "agents", "name": "Do it…", "group": "Todos", "icon": "bot", "when": when, "input": [{ "name": "prompt", "label": "Prompt", "required": true, "kind": "text", "dynamic": false }] })
     }
 
     #[test]
     fn generic_commands_follow_the_details_and_the_providers() {
-        let providers = json!([{ "id": "opencode", "plugin": "opencode", "search": true, "send": true, "markRead": true }]);
+        let providers = json!([{ "id": "agents", "plugin": "agents", "search": true, "send": true, "markRead": true }]);
         let (view, packed) = loaded(json!({ "commands": [], "providers": providers }));
         let handled = json!({ "handles": ["item.message-assignee", "link.mark-read", "link.open", "link.details", "directory.link-from", "todo.assign"] });
         let answer = ask(&view, &packed, handled, true);
@@ -1682,7 +1620,7 @@ mod tests {
         assert_eq!(command(&answer, "item.message-assignee")["hint"], "Fix login");
         let unhandled = ask(&view, &packed, json!({}), true);
         assert_eq!(command(&unhandled, "link.mark-read")["available"], false);
-        let (silent, packed) = loaded(json!({ "commands": [], "providers": [{ "id": "opencode", "plugin": "opencode", "search": false, "send": false, "markRead": false }] }));
+        let (silent, packed) = loaded(json!({ "commands": [], "providers": [{ "id": "agents", "plugin": "agents", "search": false, "send": false, "markRead": false }] }));
         let answer = ask(&silent, &packed, json!({ "handles": ["item.message-assignee", "link.mark-read", "todo.assign"] }), true);
         assert_eq!(command(&answer, "item.message-assignee")["available"], false);
         assert_eq!(command(&answer, "link.mark-read")["available"], true);
@@ -1692,28 +1630,28 @@ mod tests {
     #[test]
     fn plugin_commands_follow_their_when() {
         let commands = json!([
-            plugin_command("opencode.here", json!({ "selection": "todo", "provider": "opencode" })),
+            plugin_command("agents.here", json!({ "selection": "todo", "provider": "agents" })),
             plugin_command("github.elsewhere", json!({ "selection": "todo", "provider": "github" })),
-            plugin_command("opencode.items", json!({ "selection": "items", "field": { "name": "url", "present": true } })),
-            plugin_command("opencode.no-url", json!({ "selection": "item", "field": { "name": "url", "present": false } })),
-            plugin_command("opencode.anywhere", json!({ "selection": "none" })),
-            plugin_command("opencode.optional", json!({ "selection": "optional-todo" })),
+            plugin_command("agents.items", json!({ "selection": "items", "field": { "name": "url", "present": true } })),
+            plugin_command("agents.no-url", json!({ "selection": "item", "field": { "name": "url", "present": false } })),
+            plugin_command("agents.anywhere", json!({ "selection": "none" })),
+            plugin_command("agents.optional", json!({ "selection": "optional-todo" })),
         ]);
         let (view, packed) = loaded(json!({ "commands": commands, "providers": [] }));
         let on_row = ask(&view, &packed, json!({}), true);
         let available = |answer: &Value, id: &str| command(answer, id)["available"].as_bool().unwrap();
-        assert!(available(&on_row, "opencode.here"));
+        assert!(available(&on_row, "agents.here"));
         assert!(!available(&on_row, "github.elsewhere"));
-        assert!(available(&on_row, "opencode.items"));
-        assert!(!available(&on_row, "opencode.no-url"));
-        assert!(!available(&on_row, "opencode.anywhere"));
-        assert!(available(&on_row, "opencode.optional"));
-        assert_eq!((command(&on_row, "opencode.here")["plugin"].as_str(), command(&on_row, "opencode.here")["input"].as_bool(), command(&on_row, "opencode.here")["group"].as_str()), (Some("opencode"), Some(true), Some("Todos")));
-        assert!(on_row["menu"]["entries"].as_array().unwrap().iter().any(|entry| entry["id"] == "opencode.here"));
+        assert!(available(&on_row, "agents.items"));
+        assert!(!available(&on_row, "agents.no-url"));
+        assert!(!available(&on_row, "agents.anywhere"));
+        assert!(available(&on_row, "agents.optional"));
+        assert_eq!((command(&on_row, "agents.here")["plugin"].as_str(), command(&on_row, "agents.here")["input"].as_bool(), command(&on_row, "agents.here")["group"].as_str()), (Some("agents"), Some(true), Some("Todos")));
+        assert!(on_row["menu"]["entries"].as_array().unwrap().iter().any(|entry| entry["id"] == "agents.here"));
         assert!(!on_row["menu"]["entries"].as_array().unwrap().iter().any(|entry| entry["id"] == "github.elsewhere"));
         let on_page = ask(&view, &packed, json!({}), false);
-        assert!(available(&on_page, "opencode.anywhere"));
-        assert!(available(&on_page, "opencode.optional"));
-        assert!(!available(&on_page, "opencode.here"));
+        assert!(available(&on_page, "agents.anywhere"));
+        assert!(available(&on_page, "agents.optional"));
+        assert!(!available(&on_page, "agents.here"));
     }
 }

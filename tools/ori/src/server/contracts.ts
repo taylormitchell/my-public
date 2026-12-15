@@ -43,18 +43,6 @@ export const OriRequiredClientDateContextSchema = z.object({
 
 export const OriEntryKindSchema = z.enum(["file", "directory", "symlink"]);
 
-export const OriOpenCodeSessionStateSchema = z.enum([
-  "working",
-  "watching",
-  "blocked",
-  "permission",
-  "question",
-  "replied",
-  "failed",
-  "idle",
-  "unknown",
-]);
-
 /** A link provider's live details for one of an item's links (docs/PLUGINS.md); the title is null until the provider first answers. */
 export const OriLinkDetailsSchema = LinkDetailsSchema.extend({
   provider: z.string(),
@@ -72,29 +60,9 @@ export const OriLinkSchema = z
     uri: z.string(),
     target: z
       .object({
-        kind: z.literal("opencode-session"),
-        sessionId: z.string(),
-      })
-      .or(
-        z.object({
-          kind: z.literal("ori-heading"),
-          directoryPath: z.string(),
-          entryPath: z.string(),
-        }),
-      )
-      .nullable(),
-    session: z
-      .object({
-        availability: z.enum(["available", "unavailable", "missing"]),
-        state: OriOpenCodeSessionStateSchema,
-        activity: z.string().nullable(),
-        directory: z.string().nullable(),
-        serverId: z.string().nullable(),
-        serverUrl: z.string().nullable(),
-        webUrl: z.string().nullable(),
-        updatedAt: z.number().nullable(),
-        /** While the state is replied: when the session went idle with the unread reply, which marking it read records as viewed, and the state and activity it shows once the reply is read. */
-        reply: z.object({ at: z.number(), state: z.enum(["idle", "watching"]), activity: z.string() }).nullable().optional(),
+        kind: z.literal("ori-heading"),
+        directoryPath: z.string(),
+        entryPath: z.string(),
       })
       .nullable(),
     /** A link file's `# key: value` comments, such as `title`, `description` and `selection`, in file order; a value of several lines joins them with `\n` (LNK-12). Absent when there are none. */
@@ -113,7 +81,7 @@ export const OriLatestCommentSchema = z.object({
   summary: z.string().nullable(),
   title: z.string().nullable(),
   author: z.string().nullable(),
-  /** The live title of the authoring session, when the author is one and a server answers for it. */
+  /** The live title of the author, when a link provider knows it. */
   authorTitle: z.string().nullable().optional(),
 });
 
@@ -147,10 +115,10 @@ export const OriItemSchema = z.object({
   frontmatter: z.record(z.unknown()),
   link: OriLinkSchema,
   assignee: OriAssigneeSchema.nullable(),
-  /** The review ask's `url` as a link, with live session details when it names a session. */
+  /** The review ask's `url` as a link, with a provider's details when one recognises it. */
   reviewLink: OriAssigneeSchema.nullable().optional(),
-  /** Todos only: each agent session in `links`, with live session details. */
-  sessionLinks: z.array(OriAssigneeSchema).optional(),
+  /** Todos only: each of `links` as a link object, with a provider's details when one recognises it. */
+  linkItems: z.array(OriAssigneeSchema).optional(),
   /** A link file's URI, or a todo's `url` or first of its `links`, that a plugin's link provider recognises, with what it says. */
   linkDetails: OriLinkDetailsSchema.optional(),
   owner: z.string().nullable().optional(),
@@ -158,11 +126,11 @@ export const OriItemSchema = z.object({
   blocker: z.object({ id: z.string(), path: z.string(), title: z.string().nullable(), terminal: z.boolean() }).nullable().optional(),
   /** Todos only: the latest of creation, completion, metadata write, and newest log, as an ISO timestamp. */
   activityAt: z.string().nullable().optional(),
-  /** Todos only: the newer of activityAt and the last activity of its assignee's agent session, as an ISO timestamp. */
+  /** Todos only: the newer of activityAt and the last activity of its assignee, as an ISO timestamp. */
   touchedAt: z.string().nullable().optional(),
   /** Todos only: the newest log entry, if any. */
   latestComment: OriLatestCommentSchema.nullable().optional(),
-  /** Comments and decisions: the live title of the authoring session, when the author is one and a server answers for it. */
+  /** Comments and decisions: the live title of the author, when a link provider knows it. */
   authorTitle: z.string().nullable().optional(),
   /** Decisions only: the body read as questions and options (DCN-01). */
   decision: OriDecisionSchema.optional(),
@@ -242,18 +210,6 @@ export const OriItemSearchInputSchema = z.object({
   limit: z.number().int().min(1).max(200).default(50),
 });
 
-export const OriOpenCodeSessionSearchInputSchema = z.object({
-  query: z.string().trim().default(""),
-  limit: z.number().int().min(1).max(200).default(50),
-});
-
-export const OriOpenCodeSessionViewInputSchema = z.object({
-  serverId: z.string().min(1),
-  sessionId: z.string().min(1),
-  /** The idle time of the reply the owner has seen, from the session's `reply.at`. */
-  idle: z.number(),
-});
-
 export const OriLinkMarkReadInputSchema = z.object({
   uri: z.string().min(1),
   /** The `unread.at` of the details the owner has seen. */
@@ -263,6 +219,8 @@ export const OriLinkMarkReadInputSchema = z.object({
 export const OriLinkSearchInputSchema = z.object({
   /** One provider's id; every provider that can search when absent. */
   provider: z.string().min(1).optional(),
+  /** Only providers that can send, such as the ones an assignee can come from. */
+  send: z.boolean().optional(),
   query: z.string(),
   limit: z.number().int().min(1).max(200).optional(),
 });
@@ -349,37 +307,8 @@ export const OriCommandEffectSchema = z.discriminatedUnion("kind", [
 
 export const OriCommandRunResultSchema = z.object({
   effects: z.array(OriCommandEffectSchema),
-  /** What the command made, for a caller that runs it programmatically, such as the id of a started session. */
+  /** What the command made, for a caller that runs it programmatically, such as the id of what it started. */
   data: z.record(z.string()),
-});
-
-export const OriOpenCodeSessionSummarySchema = z.object({
-  serverId: z.string(),
-  sessionId: z.string(),
-  uri: z.string(),
-  title: z.string(),
-  directory: z.string(),
-  state: OriOpenCodeSessionStateSchema,
-  activity: z.string(),
-  createdAt: z.number(),
-  updatedAt: z.number(),
-});
-
-export type OriOpenCodeSessionSummary = z.infer<
-  typeof OriOpenCodeSessionSummarySchema
->;
-
-export const OriOpenCodeSessionSearchResultSchema = z.object({
-  sessions: z.array(OriOpenCodeSessionSummarySchema),
-});
-
-export const OriOpenCodeAgentsInputSchema = z.object({
-  serverId: z.string().min(1),
-});
-
-export const OriOpenCodeAgentsResultSchema = z.object({
-  serverId: z.string(),
-  agents: z.array(z.string()),
 });
 
 export const OriItemListSchema = z.object({
@@ -399,7 +328,7 @@ export const OriBaseConfigSchema = z.object({
   notesParent: z.string(),
   /** Root-relative paths shown in the sidebar's Favourites, in order. */
   favourites: z.array(z.string()),
-  /** OpenCode servers this workspace may resolve and start sessions on. */
+  /** The OpenCode plugin's servers for this workspace (`integrations.opencode.servers`); the settings sheets of iOS and macOS still edit them here until plugins have settings forms. */
   opencodeServers: z.array(z.string()),
   /** Paths Ori never lists, opens, or indexes, in .gitignore syntax. */
   ignore: z.array(z.string()),
@@ -808,7 +737,7 @@ export const OriFileReplaceBlankInputSchema = z.discriminatedUnion("type", [
   z.object({ ...OriFileReplaceBlankBase, type: z.literal("md"), name: z.string().trim().min(1) }).strict(),
   z.object({ ...OriFileReplaceBlankBase, type: z.literal("query"), title: z.string().trim().min(1) }).strict(),
   z.object({ ...OriFileReplaceBlankBase, type: z.literal("symlink"), targetPath: z.string() }).strict(),
-  z.object({ ...OriFileReplaceBlankBase, type: z.literal("session-link"), title: z.string().trim().min(1), sessionUri: z.string().trim().min(1) }).strict(),
+  z.object({ ...OriFileReplaceBlankBase, type: z.literal("provider-link"), title: z.string().trim().min(1), uri: z.string().trim().min(1) }).strict(),
 ]);
 
 export const OriFileShiftManyInputSchema = z.object({
@@ -972,7 +901,7 @@ export const OriTodoBlockedSchema = z.object({
 
 export const OriTodoReviewSchema = z.object({
   ask: z.string().trim().min(1),
-  /** What to open to review: a web page or an `opencode://` session link. */
+  /** What to open to review: a web page or a link a plugin provides. */
   url: z.string().trim().url().optional(),
 });
 
@@ -1084,37 +1013,6 @@ export const OriTodoAssignInputSchema = z.object({
   assignee: z.string().trim().url(),
 });
 
-export const OriTodoStartAgentInputSchema = z.object({
-  path: z.string().min(1),
-  serverId: z.string().min(1),
-  agent: z.string().min(1),
-});
-
-export const OriTodoStartAgentResultSchema = z.object({
-  todo: OriTodoSchema,
-  serverId: z.string(),
-  sessionId: z.string(),
-});
-
-export const OriMessageAgentInputSchema = z.object({
-  path: z.string().min(1),
-  /** Empty only for a new session, which then receives the standard handoff or the naming line alone. */
-  text: z.string().trim(),
-  target: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("session"), serverId: z.string().min(1), sessionId: z.string().min(1) }),
-    z.object({ kind: z.literal("new"), serverId: z.string().min(1) }),
-  ]),
-}).refine((input) => input.text !== "" || input.target.kind === "new", { message: "A message to an existing session needs text", path: ["text"] });
-
-export const OriMessageAgentResultSchema = z.object({
-  item: OriItemSchema,
-  serverId: z.string(),
-  sessionId: z.string(),
-  uri: z.string(),
-  /** Whether sending assigned the todo to the session, which happens only when it is a todo with no assignee. */
-  assigned: z.boolean(),
-});
-
 export const OriTodoBlockTimeInputSchema = z.object({
   path: z.string().min(1),
   start: OriTodoReminderSchema.shape.at,
@@ -1158,7 +1056,7 @@ export const OriCommentSchema = z.object({
   summary: z.string().nullable(),
   title: z.string().nullable(),
   author: z.string().nullable(),
-  /** The live title of the authoring session, when the author is one and a server answers for it. */
+  /** The live title of the author, when a link provider knows it. */
   authorTitle: z.string().nullable().optional(),
   tag: z.string().nullable(),
   about: z.string().nullable(),
@@ -1190,7 +1088,7 @@ export const OriDecisionCreateInputSchema = z.object({
     options: z.array(OriDecisionOptionInputSchema).default([]).describe("The first is the recommendation; none asks for free text"),
     multiple: z.boolean().optional().describe("Several options may be chosen"),
   }).strict()).min(1),
-  links: z.array(z.string().trim().min(1)).optional().describe("Material to open: URLs, workspace paths, sessions"),
+  links: z.array(z.string().trim().min(1)).optional().describe("Material to open: URLs, workspace paths, links a plugin provides"),
   about: z.string().trim().min(1).optional().describe("The item it is about, only when it does not live inside it"),
   author: z.string().trim().url().nullable().optional(),
   relativeTo: z.string().optional(),
@@ -1215,7 +1113,7 @@ export const OriDecisionUpdateInputSchema = z.object({
 }).strict();
 
 export const OriDecisionReadSchema = OriItemSchema.extend({
-  answer: z.string().nullable().describe("The answer as the asking session receives it; null while the decision is open"),
+  answer: z.string().nullable().describe("The answer as the asking agent receives it; null while the decision is open"),
 });
 
 export const OriDecisionWithdrawInputSchema = z.object({

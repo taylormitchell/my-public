@@ -60,8 +60,13 @@ impl Plugins {
         self.provider(id).is_some_and(|provider| provider.send)
     }
 
-    /// Whether some provider can search, for the pickers of Assign and Link from.
+    /// Whether some provider can search, for the picker of Link from.
     pub fn searches(&self) -> bool {
         self.providers.iter().any(|provider| provider.search)
+    }
+
+    /// Whether some provider can search and be sent to, which is what an assignee is: the picker of Assign.
+    pub fn assigns(&self) -> bool {
+        self.providers.iter().any(|provider| provider.search && provider.send)
     }
 }

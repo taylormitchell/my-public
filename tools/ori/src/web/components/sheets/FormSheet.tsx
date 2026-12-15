@@ -23,6 +23,7 @@ export function FormSheet({ form, onClose }: { form: FormSpec; onClose(): void }
         caption={form.summary?.join(" · ")}
         placeholder={`Search ${field.label.toLowerCase()}`}
         provider={field.provider}
+        send={field.send}
         disabled={state.busy}
         onChoose={(result) => {
           controller.set(field.name, result.uri, result.title);

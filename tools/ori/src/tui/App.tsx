@@ -147,7 +147,7 @@ import {
   displayTitle,
   isDirectoryItem,
   isTitledItem,
-  hasLiveSession,
+  hasLiveLink,
   parentItemPath,
   type CreatableItemType,
   type OriItem,
@@ -776,7 +776,7 @@ function OriSurface({
 
   const liveLinkCount = useMemo(
     () =>
-      Object.values(rowState.itemsByPath).filter(hasLiveSession).length,
+      Object.values(rowState.itemsByPath).filter(hasLiveLink).length,
     [rowState.itemsByPath],
   );
   useEffect(() => {
@@ -1567,7 +1567,7 @@ function OriSurface({
     });
     store.getState().setStatus("Choose an item for the blank text item's symlink");
   };
-  const startBlankReplacementSessionPicker = () => {
+  const startBlankReplacementProviderPicker = () => {
     const current = draftRef.current;
     if (current?.kind !== "directory-text-item") return;
     const { editEntryPath: path, baseHash: baseVersion, directoryPath } = current;
@@ -1577,7 +1577,7 @@ function OriSurface({
       fields: [{ name: "link", label: "Link", required: true, kind: "link" }],
       search: (provider, query) => store.getState().searchLinks(provider, query),
       submit: async ({ link }, { link: title }) => {
-        const item = await store.getState().replaceBlankTextItem({ path, baseVersion, directoryPath, type: "session-link", title: title!, sessionUri: link! });
+        const item = await store.getState().replaceBlankTextItem({ path, baseVersion, directoryPath, type: "provider-link", title: title!, uri: link! });
         if (!item) throw new Error(store.getState().error ?? "Could not link");
         setDraft(null);
         selectPathNow(item.path);
@@ -1596,7 +1596,7 @@ function OriSurface({
            startSlashSymlink,
            changeExistingTextItemType,
            startBlankReplacementSymlinkPicker,
-           startBlankReplacementSessionPicker,
+           startBlankReplacementProviderPicker,
            (id) => {
              setDraft(null);
              runAction(id, "tui.slash");
@@ -3592,7 +3592,7 @@ function draftRow(draft: DraftState): DraftRow {
           : draft.kind,
     itemType:
       draft.kind === "new"
-        ? draft.draft.type === "session-link" ? "symlink" : draft.draft.type
+        ? draft.draft.type === "provider-link" ? "symlink" : draft.draft.type
         : draft.kind === "rename"
           ? draft.itemType
           : "text",
@@ -3793,7 +3793,7 @@ function buildSlashCommandOptions(
     >,
   ) => void,
   startExistingSymlink: () => void,
-  startExistingSessionLink: () => void,
+  startExistingProviderLink: () => void,
   leaveDraftFor: (id: CommandId) => void,
 ): CommandOption[] {
   if (!isTextDraft(draft)) {
@@ -3809,8 +3809,8 @@ function buildSlashCommandOptions(
         return () => changeHeading("");
       case "symlink":
         return existing ? startExistingSymlink : startSymlink;
-      case "session-link":
-        return existing ? startExistingSessionLink : () => leaveDraftFor("opencode.link-session");
+      case "provider-link":
+        return existing ? startExistingProviderLink : () => leaveDraftFor("directory.link-from");
       case "query":
         return existing ? () => changeExistingType("query") : () => leaveDraftFor("query.create");
       default:
@@ -3833,7 +3833,7 @@ function draftTypeLabel(type: string): string {
 
 function blankReplacementLabel(type: OriBlankTextItemReplacementChoice["type"]): string {
   if (type === "md") return "Markdown";
-  if (type === "session-link") return "Link to session";
+  if (type === "provider-link") return "Link from…";
   return type;
 }
 

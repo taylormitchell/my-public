@@ -40,12 +40,12 @@ struct OriAssigneeDetail: Decodable, Hashable {
 
 /// A todo as the Details sheet and the page header read it: the listed item plus what only `/get` carries about its blocker and assignee.
 struct TodoDetail: Decodable, Hashable {
-    private enum Keys: String, CodingKey { case blocker, assignee, sessionLinks, linkDetails }
+    private enum Keys: String, CodingKey { case blocker, assignee, linkItems, linkDetails }
 
     let item: OriItem
     let blocker: OriBlocker?
     let assignee: OriAssigneeDetail?
-    let sessionLinks: [OriAssigneeDetail]
+    let linkItems: [OriAssigneeDetail]
     /// What a provider says of the todo's `url` or first recognised link.
     let linkDetails: OriLinkDetails?
 
@@ -54,20 +54,20 @@ struct TodoDetail: Decodable, Hashable {
         let c = try decoder.container(keyedBy: Keys.self)
         blocker = try c.decodeIfPresent(OriBlocker.self, forKey: .blocker)
         assignee = try c.decodeIfPresent(OriAssigneeDetail.self, forKey: .assignee)
-        sessionLinks = try c.decodeIfPresent([OriAssigneeDetail].self, forKey: .sessionLinks) ?? []
+        linkItems = try c.decodeIfPresent([OriAssigneeDetail].self, forKey: .linkItems) ?? []
         linkDetails = try c.decodeIfPresent(OriLinkDetails.self, forKey: .linkDetails)
     }
 
     /// Every provider's details the item carries, each thing once: its own link, its assignee, its URL's, then its other links'.
     var allDetails: [OriLinkDetails] {
         var seen = Set<String>()
-        return ([item.linkDetails, assignee?.details, linkDetails] + sessionLinks.map(\.details)).compactMap { $0 }.filter { seen.insert($0.uri).inserted }
+        return ([item.linkDetails, assignee?.details, linkDetails] + linkItems.map(\.details)).compactMap { $0 }.filter { seen.insert($0.uri).inserted }
     }
 
     /// The Links field's links as the field shows and opens them: sessions by their live title (`ori-view`'s `field_links`).
     var fieldLinks: [FieldLink] {
         guard case .array(let links)? = item.frontmatter["links"] else { return [] }
-        return OriEngine.fieldLinks(links: links.compactMap(\.string), sessions: sessionLinks.map { LinkMetadata(key: $0.uri, value: $0.title ?? "") })
+        return OriEngine.fieldLinks(links: links.compactMap(\.string), titles: linkItems.map { LinkMetadata(key: $0.uri, value: $0.title ?? "") })
     }
 
     var path: String { item.path }
@@ -121,7 +121,7 @@ extension OriAPI {
     private struct UpdateCommentRequest: Encodable { let path: String; let summary: PatchValue?; let body: String? }
     private struct RemoveRequest: Encodable { let paths: [String] }
     private struct Items<Item: Decodable>: Decodable { let items: [Item] }
-    private struct LinkSearch: Encodable { let provider: String?; let query: String; let limit: Int }
+    private struct LinkSearch: Encodable { let provider: String?; let send: Bool?; let query: String; let limit: Int }
     private struct LinkResults: Decodable { let results: [OriLinkResult] }
     private struct LinkSend: Encodable { let uri: String; let text: String }
     private struct LinkRead: Encodable { let uri: String; let at: Double }
@@ -155,8 +155,8 @@ extension OriAPI {
 
     // MARK: Links
 
-    func searchLinks(_ query: String, provider: String? = nil) async throws -> [OriLinkResult] {
-        let found: LinkResults = try await post("/link/search", LinkSearch(provider: provider, query: query, limit: 30))
+    func searchLinks(_ query: String, provider: String? = nil, send: Bool = false) async throws -> [OriLinkResult] {
+        let found: LinkResults = try await post("/link/search", LinkSearch(provider: provider, send: send ? true : nil, query: query, limit: 30))
         return found.results
     }
 

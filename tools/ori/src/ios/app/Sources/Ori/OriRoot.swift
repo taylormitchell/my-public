@@ -99,7 +99,7 @@ struct OriRoot: View {
         .animation(.easeOut(duration: 0.2), value: presenter.palette)
         .overlay(alignment: .bottom) { NoticeBanner() }
         .overlay(alignment: .top) { if local { IndexBanner() } }
-        .onReceive(NotificationCenter.default.publisher(for: .oriSessionsHydrated)) { _ in Task { await store.refresh() } }
+        .onReceive(NotificationCenter.default.publisher(for: .oriLinksHydrated)) { _ in Task { await store.refresh() } }
         .onReceive(NotificationCenter.default.publisher(for: .oriIndexCaughtUp)) { _ in Task { await store.pollNow() } }
         .animation(.default, value: Notices.shared.current?.id)
         .sheet(item: $presenter.sheet) { sheet in

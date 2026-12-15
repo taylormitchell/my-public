@@ -296,7 +296,7 @@ fn becomes(kind: &str, text: &str, directory: &str) -> Value {
     };
     let fields = if kind == "todo" { serde_json::json!({ "status": "ready" }) } else { serde_json::json!({}) };
     let mut value = serde_json::json!({ "path": path, "name": name, "title": if matches!(kind, "todo" | "query") { text } else { name.as_str() }, "entryKind": entry_kind, "type": item_type, "frontmatter": fields });
-    if kind == "session-link" {
+    if kind == "provider-link" {
         value["link"] = serde_json::json!({});
     }
     value
@@ -479,7 +479,7 @@ impl Screen<'_> {
         if self.client.handles.as_ref().is_some_and(|handles| !handles.contains("item.insert-below")) {
             return false;
         }
-        *self.adds.borrow_mut().entry(base.to_string()).or_insert_with(|| commands::addable_fields(self.store, self.options, self.client, item, base, away) > 0)
+        *self.adds.borrow_mut().entry(base.to_string()).or_insert_with(|| commands::addable_fields(self.store, self.options, item, base, away) > 0)
     }
 
     fn text(&self, key: &str, path: &str, raw_text: &str, heading: Option<usize>, as_file: bool, expandable: bool) -> Node {

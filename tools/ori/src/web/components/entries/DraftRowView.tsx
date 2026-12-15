@@ -29,7 +29,7 @@ const PLACEHOLDERS: Record<DraftType, string> = {
   md: "Note name",
   query: "Query name",
   symlink: "Choose an existing item",
-  "session-link": "Choose something to link",
+  "provider-link": "Choose something to link",
 };
 
 /**
@@ -46,7 +46,7 @@ export function DraftRowView({ row, node }: { row: DraftRow; node: Node }) {
   const before = parts.filter((part, index) => index < labelAt && (part.component === "glyph" || part.component === "disclosure")).map((part, index) => <DraftPart key={index} node={part} />);
   if (draft && recovery) return <div className="row draft recover" data-row-key={row.key} style={indentStyle(row.depth)} role="status">Unsaved draft: {draft.text}<button type="button" onClick={() => useCompose.getState().recoverDraft()}>Recover draft</button></div>;
   if (draft?.type === "symlink") return <SymlinkReplacementChooser draft={draft} />;
-  if (draft?.type === "session-link") return <SessionLinkReplacementChooser draft={draft} />;
+  if (draft?.type === "provider-link") return <ProviderLinkReplacementChooser draft={draft} />;
   const label = parts[labelAt];
   const failure = parts.find((part) => part.part === "failure");
   const text = node.variants?.type === "text" || node.variants?.type === "heading";
@@ -243,7 +243,7 @@ function SymlinkReplacementChooser({ draft }: { draft: Draft }) {
   );
 }
 
-function SessionLinkReplacementChooser({ draft }: { draft: Draft }) {
+function ProviderLinkReplacementChooser({ draft }: { draft: Draft }) {
   const close = () => useCompose.getState().cancelLinkChoice();
   return (
     <LinkSearchPanel
@@ -252,7 +252,7 @@ function SessionLinkReplacementChooser({ draft }: { draft: Draft }) {
         ? `Replace the blank text item with a link in /${draft.anchor.directoryPath}.`
         : `Place a link in /${draft.anchor.directoryPath}.`}
       placeholder="Search links"
-      onChoose={(result) => useCompose.getState().chooseReplacementTarget({ type: "session-link", title: result.title, sessionUri: result.uri }, result.title)}
+      onChoose={(result) => useCompose.getState().chooseReplacementTarget({ type: "provider-link", title: result.title, uri: result.uri }, result.title)}
       onClose={close}
     />
   );

@@ -568,11 +568,11 @@ test("API history composes creation, atomic file edits, moves, and partial field
     const replacedSymlink = await replaceBlankAs({ type: "symlink", targetPath: "link-target.md" });
     expect(replacedSymlink.targetPath).toBe("link-target.md");
     const replacedSessionLink = await replaceBlankAs({
-      type: "session-link",
+      type: "provider-link",
       title: "Session link",
-      sessionUri: "opencode://session/ses_replacement",
+      uri: "opencode://session/ses_replacement",
     });
-    expect(replacedSessionLink.link?.target?.kind).toBe("opencode-session");
+    expect(replacedSessionLink.link?.uri).toBe("opencode://session/ses_replacement");
 
     await mkdir(join(root, "redo-notes"));
     await post("/file/create", { name: "redo-link-target.txt", body: "original target" });

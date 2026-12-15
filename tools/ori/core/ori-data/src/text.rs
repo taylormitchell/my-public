@@ -10,8 +10,6 @@ static INLINE_LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\[([^\[\]\
 static TITLE_LINK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\[\[([^\[\]\n|]+)(?:\|([^\[\]\n]*))?\]\]|\[([^\[\]\n]+)\]\(([^()\s]+)\)").unwrap());
 static WHITESPACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
-static SESSION_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^ses_[A-Za-z0-9]+$").unwrap());
-static SERVER_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$").unwrap());
 static SQLITE_URI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^sqlite://([^/?#]+)(/.*)$").unwrap());
 
 pub enum DirectoryText {
@@ -139,7 +137,7 @@ pub fn is_comment_folder_path(path: &str) -> bool {
     is_comment_folder(path)
 }
 
-/// A link URI as the item model reads it: an OpenCode session, an Ori heading, or any other URI.
+/// A link URI as the item model reads it: an Ori heading, or any other URI.
 pub fn parse_link(input: &str) -> Option<Link> {
     let uri = input.trim();
     if uri.is_empty() || uri.chars().any(char::is_whitespace) {
@@ -149,31 +147,6 @@ pub fn parse_link(input: &str) -> Option<Link> {
     let other = || Link { uri: uri.to_string(), target: None, metadata: vec![] };
     match url.scheme() {
         "ori" => parse_heading_link(&url, uri),
-        "opencode-session" | "opencode" => {
-            let hostname = url.host_str().unwrap_or("");
-            if !url.username().is_empty()
-                || url.password().is_some()
-                || url.port().is_some()
-                || url.query().is_some_and(|q| !q.is_empty())
-                || url.fragment().is_some_and(|f| !f.is_empty())
-                || !SERVER_ID.is_match(hostname)
-            {
-                return None;
-            }
-            let segments: Vec<&str> = url.path().split('/').filter(|s| !s.is_empty()).collect();
-            let session = if url.scheme() == "opencode-session" {
-                (segments.len() == 1).then(|| segments[0])
-            } else if hostname == "session" {
-                (segments.len() == 1).then(|| segments[0])
-            } else {
-                (segments.first() == Some(&"session") && segments.len() == 2).then(|| segments[1])
-            }?;
-            SESSION_ID.is_match(session).then(|| Link {
-                uri: format!("opencode://session/{session}"),
-                target: Some(LinkTarget::OpencodeSession { session_id: session.to_string() }),
-                metadata: vec![],
-            })
-        }
         _ => Some(other()),
     }
 }

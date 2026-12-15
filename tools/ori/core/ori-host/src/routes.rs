@@ -636,7 +636,7 @@ impl Request<'_> {
                 for key in ["path", "baseVersion", "directoryPath", "type"] {
                     need!(string(body, key));
                 }
-                let mut mutation = pick(body, &["path", "baseVersion", "directoryPath", "type", "title", "name", "targetPath", "sessionUri", "asOf", "timeZone", "view"]);
+                let mut mutation = pick(body, &["path", "baseVersion", "directoryPath", "type", "title", "name", "targetPath", "uri", "asOf", "timeZone", "view"]);
                 mutation.insert("todoParent".into(), config(host)["todoParent"].clone());
                 Ok(Some(self.mutation(Self::with_op("replace-blank", mutation))?["item"].clone()))
             }

@@ -16,8 +16,6 @@ const EXCLUDED_OPERATIONS = new Set([
   "ori.index.rebuild",
   "ori.index.refresh",
   "ori.index.status",
-  "ori.opencode.agents",
-  "ori.opencode.sessions.search",
   "ori.paste",
 ]);
 

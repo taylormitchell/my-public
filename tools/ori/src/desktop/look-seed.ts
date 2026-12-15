@@ -27,13 +27,13 @@ export const withSessions = (items: Answered[]) => {
   for (const item of items) {
     const links = ((item.frontmatter as { links?: string[] } | undefined)?.links ?? []).flatMap((uri) => {
       const id = /^opencode:\/\/session\/(ses_\w+)$/.exec(uri)?.[1];
-      return id && linkedSessions[id] ? [{ uri, target: { kind: "opencode-session", sessionId: id }, title: linkedSessions[id], session: { availability: "available", state: "idle", activity: "Idle", serverId: "look" }, details: fakeSessionDetails(uri, linkedSessions[id], { state: "idle", activity: "Idle", serverId: "look" }) }] : [];
+      return id && linkedSessions[id] ? [{ uri, target: null, title: linkedSessions[id], details: fakeSessionDetails(uri, linkedSessions[id], { state: "idle", activity: "Idle", serverId: "look" }) }] : [];
     });
-    if (links.length) item.sessionLinks = links;
+    if (links.length) item.linkItems = links;
     const found = agentSessions[item.title ?? ""];
     if (!found) continue;
     const [state, activity] = found;
-    item.assignee = { uri: "opencode://session/ses_look", target: { kind: "opencode-session", sessionId: "ses_look" }, title: "Look session", session: { availability: "available", state, activity, serverId: "look" }, details: fakeSessionDetails("opencode://session/ses_look", "Look session", { state, activity, serverId: "look" }) };
+    item.assignee = { uri: "opencode://session/ses_look", target: null, title: "Look session", details: fakeSessionDetails("opencode://session/ses_look", "Look session", { state, activity, serverId: "look" }) };
   }
 };
 

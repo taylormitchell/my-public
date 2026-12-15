@@ -59,8 +59,8 @@ export function FieldBlockView({ item, away = false, nodes, className = "propert
 
 /** The + Add field control under a phone's block of fields, which has no hover or keys to add one by. It runs Add field… on the opened todo. */
 function FieldsFoot({ item, unset }: { item: OriItem; unset: FieldName[] }) {
-  const servers = useOriStore((state) => state.config?.opencodeServers);
-  if (!addableFields(unset, Boolean(servers?.length)).length) return null;
+  const assigns = useOriStore((state) => state.plugins?.providers.some((provider) => provider.search && provider.send));
+  if (!addableFields(unset, Boolean(assigns)).length) return null;
   return (
     <div className="field-chips">
       <button type="button" className="field-chip" onClick={() => void runRowAction("item.add-field", [pageRow(item)])}>+ Add field</button>

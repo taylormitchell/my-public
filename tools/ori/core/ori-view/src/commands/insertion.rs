@@ -262,7 +262,7 @@ enum Request {
     Paste { command: String, #[serde(default)] keys: Vec<String> },
     /// What `item.copy`, `item.copy-links` or `item.copy-rendered` stores for the rows with `keys` (CLP-02 to CLP-04).
     Clipboard { command: String, #[serde(default)] keys: Vec<String> },
-    /// What an agent or comment command (`session.open-opencode`, `comment.copy-link`, …) opens or copies for the row with `keys`.
+    /// What an agent or comment command (`agent.open`, `comment.copy-link`, …) opens or copies for the row with `keys`.
     Subject { command: String, #[serde(default)] keys: Vec<String> },
 }
 

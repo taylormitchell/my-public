@@ -155,7 +155,7 @@ const TODO_DATES: [&str; 5] = ["todo.schedule.today", "todo.schedule.tomorrow", 
 const TODO_SCHEDULE_FORMS: [&str; 3] = ["todo.reminder.set", "todo.calendar.block", "todo.calendar.link"];
 const TODO_FIELDS: [&str; 8] = ["todo.schedule.set", "todo.schedule.clear", "todo.reminder.set", "todo.calendar.block", "todo.calendar.link", "todo.status", "todo.block", "todo.unblock"];
 const TODO_LINKS: [&str; 2] = ["todo.open-url", "todo.copy-url"];
-const TODO_AGENT: [&str; 9] = ["todo.assign", "todo.start-agent", "todo.link-session", "todo.session-details", "todo.copy-agent-title", "todo.clear-assignee", "session.open", "session.open-opencode", "session.copy-link"];
+const TODO_AGENT: [&str; 5] = ["todo.assign", "todo.copy-agent-title", "todo.clear-assignee", "agent.open", "link.copy"];
 const LINK_UNLISTED: [&str; 2] = ["link.open", "link.details"];
 const DISPLAYS: [&str; 2] = ["item.show-as-content", "item.show-as-file"];
 const ARRANGE: [&str; 4] = ["item.reorder-up", "item.reorder-down", "item.indent", "item.outdent"];
@@ -222,7 +222,7 @@ fn item_type_commands(make: &Make, value: &Value) -> TypeCommands {
             fields.push(Entry { label: "Schedule".into(), icon: Some("calendar".into()), hint: schedule.as_ref().and_then(|schedule| schedule.hint.clone()), children: Some(dates), ..Entry::default() });
         }
         fields.extend(make.act(&["todo.block", "todo.unblock"]));
-        return TypeCommands { agent: Some(make.act(&["item.message-agent", "item.message-assignee", "opencode.mark-read", "link.mark-read"])), fields, extra: make.act(&["item.complete", "todo.status"]), links: make.act(&TODO_LINKS), unlisted: ids(&make.act(&TODO_AGENT)), ..TypeCommands::default() };
+        return TypeCommands { agent: Some(make.act(&["item.message-assignee", "link.mark-read"])), fields, extra: make.act(&["item.complete", "todo.status"]), links: make.act(&TODO_LINKS), unlisted: ids(&make.act(&TODO_AGENT)), ..TypeCommands::default() };
     }
     if crate::json::get(crate::json::get(value, "link"), "target").get("kind").and_then(Value::as_str) == Some("ori-heading") {
         return TypeCommands { main: make.act(&["view.zoom-in"]), ..TypeCommands::default() };
@@ -244,8 +244,8 @@ fn insert(make: &Make, entry_row: bool) -> Vec<Entry> {
         children.extend([
             make.slot("link-item-above", "Link to item above…"),
             make.slot("link-item-below", "Link to item below…"),
-            make.slot("link-session-above", "Link to session above…"),
-            make.slot("link-session-below", "Link to session below…"),
+            make.slot("link-from-above", "Link from… above"),
+            make.slot("link-from-below", "Link from… below"),
         ]);
     }
     submenu("Insert", children, "plus")
@@ -269,8 +269,8 @@ pub fn item_phone_kind(item: &Value, symlink: bool) -> &'static str {
     if item_type(item) == "todo" {
         return if done { "todo-done" } else { "todo" };
     }
-    if crate::json::get(crate::json::get(item, "link"), "target").get("kind").and_then(Value::as_str).is_some_and(|kind| kind == "opencode-session") {
-        return "session";
+    if crate::json::get(crate::json::get(item, "link"), "details").is_object() {
+        return "provider-link";
     }
     if symlink || matches!(item_type(item), "link" | "symlink") {
         return "link";
@@ -316,7 +316,7 @@ fn single_menu(make: &Make, target: &Target) -> Menu {
     };
     let rename = make.act(&[if text.is_some() { "item.rename-file" } else { "item.edit" }]);
     let toggle = if item.is_some() { make.act(&["item.expand", "item.collapse"]) } else { vec![] };
-    let own: &[&str] = if typed.agent.is_some() { &["item.move-to", "item.symlink-in", "item.copy"] } else { &["item.move-to", "item.symlink-in", "item.copy", "item.message-agent", "item.message-assignee", "opencode.mark-read", "link.mark-read"] };
+    let own: &[&str] = if typed.agent.is_some() { &["item.move-to", "item.symlink-in", "item.copy"] } else { &["item.move-to", "item.symlink-in", "item.copy", "item.message-assignee", "link.mark-read"] };
     let agent_fields: Vec<Entry> = typed.agent.iter().flatten().cloned().chain(typed.fields.iter().cloned()).collect();
     let entry_row = text.is_some() || item.as_ref().is_some_and(|view| view.directory_path.is_some());
     let more_entries = more(vec![
@@ -437,8 +437,8 @@ const STRIP_LIMIT: usize = 4;
 const ROW_LIMIT: usize = 5;
 
 const DATES: [&str; 4] = ["todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.later", "todo.schedule.set"];
-const ROW_ROWS: [&str; 6] = ["item.message-agent", "selection.row", "item.edit", "item.rename-file", "item.copy", "item.move-to"];
-const PAGE_ROWS: [&str; 6] = ["item.message-agent", "item.edit", "item.rename-file", "Edit link…", "item.copy", "item.move-to"];
+const ROW_ROWS: [&str; 6] = ["item.message-assignee", "selection.row", "item.edit", "item.rename-file", "item.copy", "item.move-to"];
+const PAGE_ROWS: [&str; 6] = ["item.message-assignee", "item.edit", "item.rename-file", "Edit link…", "item.copy", "item.move-to"];
 const ROW_ONLY: [&str; 3] = ["item.open", "item.show-as-content", "item.show-as-file"];
 const PAGE_LEAD: [&str; 1] = ["query.edit"];
 const PAGE_TAIL: [&str; 3] = ["history.undo", "View as", "Group by"];
@@ -453,7 +453,7 @@ fn tiles(kind: &str) -> Vec<&'static str> {
         "folder" => vec!["item.open", "item.add-inside", "item.favourite"],
         "file" => vec!["item.open", "item.show-as-content", "item.show-as-file", "item.copy-rendered"],
         "image" => vec!["item.open", "item.show-as-content", "item.show-as-file"],
-        "session" => vec!["item.open"],
+        "provider-link" => vec!["item.open"],
         "link" => vec!["item.open", "nav.reveal-target"],
         _ => vec![],
     }

@@ -38,7 +38,6 @@ export function openPathActions(path: string, title: string): void {
 const ui: ClientUi = {
   platform: "web",
   input: () => isDesktop() ? "pointer" : "touch",
-  opensSessions: "app",
   shows: (kind) => kind !== "todo-text" && kind !== "item-search" && kind !== "find",
   open: (form) => {
     const sheets = useSheet.getState();
@@ -64,7 +63,6 @@ const ui: ClientUi = {
   copy: writeClipboard,
   openUrl: openExternalUri,
   runTerminal: null,
-  reachesLocalServers: false,
   clipboard: () => store.getState().clipboard,
   setClipboard: (clipboard) => {
     store.getState().setClipboard(clipboard);

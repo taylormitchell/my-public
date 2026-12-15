@@ -125,8 +125,7 @@ export const COMMANDS = {
   "item.create-note": { name: "New Markdown note", group: "Creation", slash: { label: "Markdown", hint: "Markdown note", aliases: "md note" } },
   "query.create": { name: "New query", group: "Creation", slash: { label: "Query", hint: "Saved query", aliases: "saved view search" } },
   "directory.item-picker": { name: "Link to item…", group: "Creation", slash: { label: "Link to item", hint: "Link to an existing item", aliases: "symlink alias existing" } },
-  "directory.link-from": { name: "Link from…", group: "Creation" },
-  "opencode.link-session": { name: "Link to session…", group: "Creation", slash: { label: "Link to session", hint: "Link to an agent session", aliases: "opencode agent" } },
+  "directory.link-from": { name: "Link from…", group: "Creation", slash: { label: "Link from…", hint: "Link to something a provider finds", aliases: "provider agent pr" } },
   "item.quick-note": { name: "Quick note", group: "Creation" },
 
   "item.edit": { name: "Rename", group: "Editing", keys: ["i", "r", "f2"], help: "Rename the row, or edit its text or a link" },
@@ -194,11 +193,11 @@ export const COMMANDS = {
   "link.mark-read": { name: "Mark read", group: "Todos", keys: ["ar"] },
   "link.open": { name: "Open link", group: "Todos" },
   "link.details": { name: "Link details…", group: "Todos" },
-  "session.open": { name: "Open agent", group: "Todos", keys: ["ao"], help: "Run the agent's main action, as clicking it does" },
+  "agent.open": { name: "Open agent", group: "Todos", keys: ["ao"], help: "Run the agent's main action, as clicking it does" },
   "todo.assign": { name: "Assign agent…", group: "Todos", keys: ["aa"] },
   "todo.clear-assignee": { name: "Clear assignee", group: "Todos", keys: ["ac"] },
   "todo.copy-agent-title": { name: "Copy agent title", group: "Todos", keys: ["ya"] },
-  "session.copy-link": { name: "Copy link", group: "Todos" },
+  "link.copy": { name: "Copy link", group: "Todos" },
 
   "query.add": { name: "Add query…", group: "Queries and view" },
   "query.remove": { name: "Remove query", group: "Queries and view" },
@@ -221,8 +220,6 @@ export function isCommandId(id: string): id is CommandId {
   return Object.hasOwn(COMMANDS, id);
 }
 
-/** Commands `ori-view` still lists for the native clients, which have not moved to the generic link and plugin commands (`link.*`, `item.message-assignee`, plugin commands): web and the TUI neither offer nor run them, so they have no action and no place in `COMMANDS`. */
-export const CORE_ONLY_COMMANDS: ReadonlySet<string> = new Set(["item.message-agent", "todo.start-agent", "todo.link-session", "todo.session-details", "opencode.mark-read", "opencode.open-tui", "opencode.open-web", "opencode.copy-title", "opencode.copy-id", "opencode.copy-url", "session.open-opencode"]);
 export type CommandClient = "tui" | "web";
 
 const COMMAND_IDS = Object.keys(COMMANDS) as CommandId[];

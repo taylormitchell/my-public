@@ -43,8 +43,8 @@ pub enum ChipKind {
 pub enum ChipAction {
     /// Open a web page or another app's URI.
     Url { url: String },
-    /// Open the session the item's `link` or `assignee` names, which marks its reply read.
-    Session { field: String },
+    /// Open what the item's `link` or `assignee` names through its provider, which marks an unread update read.
+    Link { field: String },
     /// The assignee's main action (AGT-13); `url` is where it opens for a client without agent actions.
     Agent { url: String },
     /// Reveal a symlink's target in its folder.
@@ -70,7 +70,7 @@ pub struct Chip {
     /// A schedule that repeats, which draws a repeat marker.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub repeat: bool,
-    /// An agent whose session is not reachable.
+    /// An agent its provider cannot reach.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unavailable: bool,
     /// A status chip's tone: `neutral`, `good`, `warn` or `bad`.
@@ -112,25 +112,14 @@ fn http(uri: &str) -> bool {
     uri.get(..7).is_some_and(|start| start.eq_ignore_ascii_case("http://")) || uri.get(..8).is_some_and(|start| start.eq_ignore_ascii_case("https://"))
 }
 
-fn is_session_target(target: &Value) -> bool {
-    matches!(text(target, "kind"), Some("opencode-session"))
-}
-
-/// Where a session link opens: its URI.
-fn session_open_url(link: &Value) -> String {
-    string(link, "uri").to_string()
-}
-
-/// Where a review ask's link opens: the named session, or a web page.
+/// Where a review ask's link opens: where its provider says, or a web page.
 fn review_url(link: &Value) -> Option<String> {
     if !link.is_object() {
         return None;
     }
-    if is_session_target(get(link, "target")) {
-        return Some(session_open_url(link));
-    }
     let uri = string(link, "uri");
-    (get(link, "target").is_null() && http(uri)).then(|| uri.to_string())
+    let open = text(get(link, "details"), "open");
+    (get(link, "target").is_null() && (open.is_some() || http(uri))).then(|| open.unwrap_or(uri).to_string())
 }
 
 /// The title of the todo `id` names: a loaded todo with that id, else the blocker the service sent.
@@ -158,7 +147,7 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
         let activity = text(get(details, "unread"), "label").filter(|label| !label.is_empty()).unwrap_or("Replied");
         let named = if todo { text(get(item, "assignee"), "title") } else { text(item, "title") };
         let name = named.map(str::trim).filter(|name| !name.is_empty()).unwrap_or(string(link, "uri"));
-        chips.push(Chip::new(ChipKind::Reply, "Replied", true).title(activity).acts(format!("Open session {name}"), ChipAction::Session { field: field.into() }));
+        chips.push(Chip::new(ChipKind::Reply, "Replied", true).title(activity).acts(format!("Open {name}"), ChipAction::Link { field: field.into() }));
     }
     if let Some(ask) = review_ask(item).filter(|_| todo && !done) {
         let title = format!("{}: {ask}", state_label("review"));
@@ -201,18 +190,18 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
         chips.extend(link_chips(details));
     }
     let link = get(item, "link");
-    let session = is_session_target(get(link, "target"));
+    let provided = get(link, "details").is_object();
     let uri = text(details, "open").filter(|_| item_type(item) == "link").unwrap_or(string(link, "uri"));
-    if session || (item_type(item) == "link" && (uri.starts_with("http://") || uri.starts_with("https://"))) {
+    if provided || (item_type(item) == "link" && (uri.starts_with("http://") || uri.starts_with("https://"))) {
         let title = display_title(item);
-        let action = if session { ChipAction::Session { field: "link".into() } } else { ChipAction::Url { url: uri.to_string() } };
+        let action = if provided { ChipAction::Link { field: "link".into() } } else { ChipAction::Url { url: uri.to_string() } };
         chips.push(Chip::new(ChipKind::Away, "", false).title(&title).acts(format!("Open {title}"), action));
     }
     let assignee = get(item, "assignee");
     if todo && assignee.is_object() {
         let name = text(assignee, "title").map(str::trim).filter(|name| !name.is_empty()).unwrap_or(string(assignee, "uri"));
         let away = match text(get(assignee, "details"), "unavailable") {
-            Some(why) => format!(" ({})", text(get(assignee, "details"), "stateLabel").unwrap_or(if why == "missing" { "session missing" } else { "server unavailable" }).to_lowercase()),
+            Some(why) => format!(" ({})", text(get(assignee, "details"), "stateLabel").unwrap_or(if why == "missing" { "missing" } else { "unavailable" }).to_lowercase()),
             None => String::new(),
         };
         let url = string(assignee, "uri").to_string();

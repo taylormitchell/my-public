@@ -48,13 +48,13 @@ impl Search {
         self.selected = 0;
         let Some(client) = client else { return };
         match self.source {
-            Source::Sessions => return self.results.request(text, move |text| {
-                let answer = client.call("/link/search", json!({ "query": text, "limit": 50 }))?;
+            Source::Providers | Source::Assignees => { let send = self.source == Source::Assignees; return self.results.request(text, move |text| {
+                let answer = client.call("/link/search", json!({ "query": text, "limit": 50, "send": send }))?;
                 Ok(answer["results"].as_array().into_iter().flatten().map(|found| Hit {
                     path: found["uri"].as_str().unwrap_or_default().to_owned(), text: found["title"].as_str().unwrap_or_default().to_owned(),
                     place: found["subtitle"].as_str().or(found["stateLabel"].as_str()).unwrap_or_default().to_owned(), directory: false, item: found.clone(),
                 }).collect())
-            }),
+            }) }
             Source::Items => {}
         }
         if text.is_empty() {
@@ -80,7 +80,7 @@ impl Search {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Source { Items, Sessions }
+pub enum Source { Items, Providers, Assignees }
 
 /// The item link picker (BLK-12): `[[`, or `@` at the start or after a space, typed in a Markdown editor (a file, a text
 /// item, a todo title) searches items with the text after it; Up and Down pick, Enter or Tab or a click puts `[[path]]`
@@ -151,16 +151,16 @@ impl State {
         let (kind, text) = (option["type"].as_str().unwrap_or("text").to_owned(), option["text"].as_str().unwrap_or_default().to_owned());
         let Some(tab) = self.tabs.get_mut(&menu.tab) else { return };
         let existing = tab.index_of(&menu.field).filter(|&i| !tab.is_open(i));
-        if kind == "symlink" || kind == "session-link" {
+        if kind == "symlink" || kind == "provider-link" {
             let chosen = match existing {
                 Some(i) => Some(tab.leave_for_link(i)),
                 None => tab.drop_draft(&menu.field),
             };
             let Some((at, replaces)) = chosen else { return };
-            let session = kind == "session-link";
-            let caption = if session { format!("Place a link from a provider in /{}", at.parent) } else { format!("Place a link in /{}", at.parent) };
-            let placeholder = if session { "Search" } else { "Search items" };
-            self.open_palette(crate::palette::Mode::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at, replaces, session } }));
+            let provider = kind == "provider-link";
+            let caption = if provider { format!("Place a link from a provider in /{}", at.parent) } else { format!("Place a link in /{}", at.parent) };
+            let placeholder = if provider { "Search" } else { "Search items" };
+            self.open_palette(crate::palette::Mode::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at, replaces, provider } }));
             return;
         }
         match existing {
@@ -663,8 +663,8 @@ impl State {
         changed
     }
 
-    /// Asks each workspace's `/live` every 5 seconds while its tabs show an item that names a session, and reloads its tabs
-    /// when a session's state moved, as web and iOS do (ASY-04).
+    /// Asks each workspace's `/live` every 5 seconds while its tabs show an item that names a link, and reloads its tabs
+    /// when a link's state moved, as web and iOS do (ASY-04).
     fn follow_live(&mut self, tx: &mut Tx) {
         if self.ask_live() { tx.wake_after(crate::live::EVERY); }
     }

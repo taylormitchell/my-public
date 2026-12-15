@@ -68,7 +68,7 @@ import {
   disclosureFromService, disclosurePatch, disclosurePlacement, disclosureRowKey,
   type DisclosureState,
 } from "./disclosure";
-import { awaitsLiveSession, hasLiveSession, todoReminderAtFromItem, todoSchedule, type LinkWithDetails } from "./types";
+import { awaitsLiveLink, hasLiveLink, todoReminderAtFromItem, todoSchedule, type LinkWithDetails } from "./types";
 import type { CommandEffect, FormOption, LinkResult, PluginCommands } from "./plugins";
 import { reminderLabel } from "../shared/reminder";
 import type { FieldName } from "./fields";
@@ -473,7 +473,7 @@ export interface OriStoreState {
   /** Runs a plugin command on `paths` in the undo history, so Undo reverses its writes; null on failure. */
   runPluginCommand(input: { id: string; label: string; paths: string[]; input: Record<string, string> }): Promise<{ effects: CommandEffect[]; data: Record<string, string> } | null>;
   /** What one link provider, or every provider that can search, finds for `query`. */
-  searchLinks(provider: string | undefined, query: string): Promise<LinkResult[]>;
+  searchLinks(provider: string | undefined, query: string, send?: boolean): Promise<LinkResult[]>;
   /** Sends text to a link's thing through its provider; resolves to whether it went. */
   sendToLink(input: { uri: string; text: string; label: string }): Promise<boolean>;
   /** Marks a link's unread update read with its provider, and stops showing it at once (AGT-02); resolves to whether it worked. */
@@ -525,7 +525,7 @@ export type OriBlankTextItemReplacementChoice =
   | { type: "todo" | "query"; title: string }
   | { type: "folder" | "file" | "md"; name: string }
   | { type: "symlink"; targetPath: string }
-  | { type: "session-link"; title: string; sessionUri: string };
+  | { type: "provider-link"; title: string; uri: string };
 
 export type OriBlankTextItemReplacementInput = BlankTextItemReplacementBase & OriBlankTextItemReplacementChoice;
 
@@ -813,11 +813,11 @@ export function createOriStore(
         return changed ? { itemsByPath } : state;
       });
       // Live details come at once rather than on the next tick (ASY-04), after the read that brought these items in has placed its rows.
-      if (items.some(awaitsLiveSession)) queueMicrotask(refreshUndetailedSessions);
+      if (items.some(awaitsLiveLink)) queueMicrotask(refreshUndetailedLinks);
     };
 
-    const refreshUndetailedSessions = (): void => {
-      if (hasUndetailedSessions(get())) trackBackground(get().refreshLiveItems().catch(() => undefined));
+    const refreshUndetailedLinks = (): void => {
+      if (hasUndetailedLinks(get())) trackBackground(get().refreshLiveItems().catch(() => undefined));
     };
 
     /** Reads items not yet loaded, such as the directories comment results say they are "in" (COM-12). */
@@ -1949,8 +1949,8 @@ export function createOriStore(
             case "symlink":
               body = { ...common, type: input.type, targetPath: input.targetPath };
               break;
-            case "session-link":
-              body = { ...common, type: input.type, title: input.title, sessionUri: input.sessionUri };
+            case "provider-link":
+              body = { ...common, type: input.type, title: input.title, uri: input.uri };
               break;
           }
           const item = await runHistoryMutation("Replace blank text item", (options) =>
@@ -2530,9 +2530,9 @@ export function createOriStore(
         }
       },
 
-      searchLinks: async (provider, query) => {
+      searchLinks: async (provider, query, send) => {
         try {
-          return (await client.ori.link.search({ ...(provider ? { provider } : {}), query, limit: 50 }, requestOptions)).results;
+          return (await client.ori.link.search({ ...(provider ? { provider } : {}), ...(send ? { send } : {}), query, limit: 50 }, requestOptions)).results;
         } catch (error) {
           set({ error: formatError(error), status: formatError(error) });
           return [];
@@ -3993,7 +3993,7 @@ export function createOriStore(
         const state = get();
         const paths = shownItemPaths(state).filter((path) => {
           const item = state.itemsByPath[path];
-          return item !== undefined && hasLiveSession(item);
+          return item !== undefined && hasLiveLink(item);
         });
         if (paths.length === 0) return;
         liveRefreshPromise = (async () => {
@@ -4188,7 +4188,7 @@ export function createOriStore(
 
   // A view opened over items already held asks for their missing live details at once too.
   store.subscribe((state, previous) => {
-    if (state.currentPath !== previous.currentPath && hasUndetailedSessions(state)) void store.getState().refreshLiveItems().catch(() => undefined);
+    if (state.currentPath !== previous.currentPath && hasUndetailedLinks(state)) void store.getState().refreshLiveItems().catch(() => undefined);
   });
 
   // A section view whose heading stops being one falls back to its enclosing scope in place, adding no history (NAV-08).
@@ -4352,10 +4352,10 @@ function remapPathPrefix(path: string, oldPath: string, newPath: string): string
 }
 
 /** Whether a shown row names a session the service has no live details for yet. */
-function hasUndetailedSessions(state: OriStoreState): boolean {
+function hasUndetailedLinks(state: OriStoreState): boolean {
   return shownItemPaths(state).some((path) => {
     const item = state.itemsByPath[path];
-    return item !== undefined && awaitsLiveSession(item);
+    return item !== undefined && awaitsLiveLink(item);
   });
 }
 

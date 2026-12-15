@@ -49,7 +49,6 @@ pub enum EntryKind {
 
 #[derive(uniffi::Enum)]
 pub enum LinkTarget {
-    OpencodeSession { session_id: String },
     OriHeading { directory_path: String, entry_path: String },
 }
 
@@ -152,11 +151,11 @@ pub struct FieldLink {
     pub open: String,
 }
 
-/// The links of a Links field as the field shows and opens them (`ori-view`'s `field_links`); `sessions` pairs each session's address with its live title.
+/// The links of a Links field as the field shows and opens them (`ori-view`'s `field_links`); `titles` pairs each link's address with the title its provider gave it.
 #[uniffi::export]
-pub fn field_links(links: Vec<String>, sessions: Vec<LinkMetadata>) -> Vec<FieldLink> {
-    let sessions: Vec<(&str, &str)> = sessions.iter().map(|session| (session.key.as_str(), session.value.as_str())).collect();
-    links.iter().map(|link| ori_view::field_link(link, &sessions)).map(|link| FieldLink { link: link.link, label: link.label, kind: link.kind.into(), open: link.open }).collect()
+pub fn field_links(links: Vec<String>, titles: Vec<LinkMetadata>) -> Vec<FieldLink> {
+    let titles: Vec<(&str, &str)> = titles.iter().map(|title| (title.key.as_str(), title.value.as_str())).collect();
+    links.iter().map(|link| ori_view::field_link(link, &titles)).map(|link| FieldLink { link: link.link, label: link.label, kind: link.kind.into(), open: link.open }).collect()
 }
 
 #[derive(uniffi::Record)]
@@ -187,7 +186,7 @@ pub struct Item {
     pub link: Option<Link>,
     pub assignee: Option<LinkedItem>,
     pub review_link: Option<LinkedItem>,
-    pub session_links: Vec<LinkedItem>,
+    pub link_items: Vec<LinkedItem>,
     pub owner: Option<String>,
     /// Todos only.
     pub is_todo: bool,
@@ -254,7 +253,6 @@ impl From<data::EntryKind> for EntryKind {
 impl From<data::LinkTarget> for LinkTarget {
     fn from(target: data::LinkTarget) -> Self {
         match target {
-            data::LinkTarget::OpencodeSession { session_id } => LinkTarget::OpencodeSession { session_id },
             data::LinkTarget::OriHeading { directory_path, entry_path } => LinkTarget::OriHeading { directory_path, entry_path },
         }
     }
@@ -279,7 +277,7 @@ impl From<data::Item> for Item {
             link: item.link.map(|link| Link { uri: link.uri, target: link.target.map(Into::into), metadata: link.metadata.into_iter().map(|field| LinkMetadata { key: field.key, value: field.value }).collect() }),
             assignee: item.assignee.map(Into::into),
             review_link: item.review_link.map(Into::into),
-            session_links: item.session_links.into_iter().map(Into::into).collect(),
+            link_items: item.link_items.into_iter().map(Into::into).collect(),
             owner: item.owner,
             is_todo: item.activity_at.is_some(),
             activity_at: item.activity_at.flatten(),
@@ -327,35 +325,7 @@ impl From<data::Listing> for Listing {
 }
 
 fn wire(value: impl serde::Serialize) -> Result<String, EngineError> {
-    let mut value = serde_json::to_value(value).map_err(|e| EngineError::Invalid { message: e.to_string() })?;
-    unavailable_sessions(&mut value);
-    Ok(value.to_string())
-}
-
-/// The server answers an item whose link or assignee is an agent session with `session` and `details`; without a session service they read "unavailable", and the host replaces them with live ones.
-fn unavailable_sessions(value: &mut serde_json::Value) {
-    use serde_json::{json, Value};
-    match value {
-        Value::Array(items) => items.iter_mut().for_each(unavailable_sessions),
-        Value::Object(object) => {
-            for key in ["link", "assignee"] {
-                if let Some(Value::Object(link)) = object.get_mut(key) {
-                    if link.get("target").and_then(|t| t.get("kind")).is_some_and(|kind| kind == "opencode-session") {
-                        link.insert("session".into(), json!({"availability": "unavailable", "state": "unknown", "activity": "Server unavailable", "directory": null, "serverId": null, "serverUrl": null, "webUrl": null, "updatedAt": null}));
-                        let uri = link.get("uri").cloned().unwrap_or(Value::Null);
-                        let session_id = link["target"]["sessionId"].clone();
-                        link.insert("details".into(), json!({"provider": "opencode", "uri": uri, "title": session_id, "state": "unknown", "stateLabel": "Server unavailable", "unavailable": "unreachable", "data": {"sessionId": session_id}, "updatedAt": null, "error": null}));
-                    }
-                }
-            }
-            for (key, child) in object.iter_mut() {
-                if matches!(key.as_str(), "directory" | "entries" | "items" | "children" | "item" | "query" | "target") {
-                    unavailable_sessions(child);
-                }
-            }
-        }
-        _ => {}
-    }
+    serde_json::to_string(&value).map_err(|e| EngineError::Invalid { message: e.to_string() })
 }
 
 /// A workspace opened for reading and writing todos and folders.
@@ -765,33 +735,6 @@ pub fn view_quick_schedule_hint(action: String, today: String) -> String {
 #[uniffi::export]
 pub fn view_state_labels() -> String {
     view::state_labels()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn agent_sessions_read_unavailable_until_the_host_hydrates() {
-        let mut listing = json!({
-            "directory": {"path": "a", "assignee": null, "link": null},
-            "entries": [
-                {"path": "a/todo", "assignee": {"uri": "opencode://session/ses_1", "target": {"kind": "opencode-session", "sessionId": "ses_1"}, "title": null}, "link": null},
-                {"path": "a/web", "assignee": null, "link": {"uri": "https://example.com", "target": null}}
-            ]
-        });
-        unavailable_sessions(&mut listing);
-        assert_eq!(listing["entries"][0]["assignee"]["session"]["availability"], "unavailable");
-        assert_eq!(listing["entries"][0]["assignee"]["details"]["unavailable"], "unreachable");
-        assert!(listing["entries"][1]["link"].get("session").is_none());
-
-        let todo = json!({"path": "q/todo", "assignee": {"uri": "opencode://session/ses_1", "target": {"kind": "opencode-session", "sessionId": "ses_1"}}});
-        let mut query = json!({"query": {"path": "q"}, "children": [todo.clone()], "items": [todo]});
-        unavailable_sessions(&mut query);
-        assert_eq!(query["items"][0]["assignee"]["session"]["availability"], "unavailable");
-        assert_eq!(query["children"][0]["assignee"]["session"]["availability"], "unavailable");
-    }
 }
 
 #[cfg(test)]

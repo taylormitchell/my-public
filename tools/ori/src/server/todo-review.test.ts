@@ -117,7 +117,7 @@ test("a review ask can name what to open, and session links get a web URL", asyn
     expect((await deps.repository.getItem(created.path))?.reviewLink).toMatchObject({ uri: "https://github.com/acme/widgets/pull/789", target: null });
 
     await deps.mutations.updateTodo(created.path, { review: { ask: "Read the report", url: "opencode://session/ses_abc123" } });
-    expect((await deps.repository.getItem(created.path))?.reviewLink?.target).toEqual({ kind: "opencode-session", sessionId: "ses_abc123" });
+    expect((await deps.repository.getItem(created.path))?.reviewLink).toMatchObject({ uri: "opencode://session/ses_abc123", target: null });
     await expect(deps.mutations.updateTodo(created.path, { review: { ask: "x", url: "not a link" } })).rejects.toThrow("Review URL is not a link");
 
     await deps.mutations.updateTodo(created.path, { review: { ask: "No link" } });

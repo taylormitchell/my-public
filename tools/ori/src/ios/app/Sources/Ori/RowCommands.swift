@@ -164,7 +164,7 @@ struct CommandRunner {
     /// The facts about this client the shared rules read: what it can show and run, and the state of its own favourites.
     private var client: [String: Any] {
         var record: [String: Any] = [
-            "platform": "ios", "input": "touch", "picksRows": true, "opensSessions": "app",
+            "platform": "ios", "input": "touch", "picksRows": true,
             "forms": ["schedule", "reminder", "blocked", "comment", "move", "status", "query", "facets", "settings", "help", "trash"],
             "handles": Array(handlers.keys),
             "clipboard": OriClipboard.shared.entries,

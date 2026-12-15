@@ -15,7 +15,7 @@ type Answered = Record<string, unknown> & { title?: string };
 export const withFixtureSessions = (items: Answered[]) => {
   for (const item of items) {
     if (item.title !== "Try Claude Max") continue;
-    item.assignee = { uri: "opencode://session/ses_0000000000000000000000test", target: { kind: "opencode-session", sessionId: "ses_0000000000000000000000test" }, title: "Test session", session: { availability: "available", state: "working", activity: "Running tests", serverId: "test" }, details: fakeSessionDetails("opencode://session/ses_0000000000000000000000test", "Test session", { state: "working", activity: "Running tests", serverId: "test" }) };
+    item.assignee = { uri: "opencode://session/ses_0000000000000000000000test", target: null, title: "Test session", details: fakeSessionDetails("opencode://session/ses_0000000000000000000000test", "Test session", { state: "working", activity: "Running tests", serverId: "test" }) };
   }
 };
 

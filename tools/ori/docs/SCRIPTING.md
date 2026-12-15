@@ -328,8 +328,10 @@ await ori.todo.assign({
 await ori.todo.update({ path: todo.path, patch: { assignee: null } });
 ```
 
-`ori.todo.startAgent({ path, serverId, agent })` creates an OpenCode session with
-the handoff prompt and assigns it. Completing or closing a todo keeps its
+The OpenCode plugin's `opencode.start-agent` command (`POST /plugins/command/run`
+with `{ id: "opencode.start-agent", paths: [path], input: { server, agent } }`)
+creates an OpenCode session with the handoff prompt and assigns it. `ori.link.search`,
+`ori.link.send` and `ori.link.markRead` reach any link provider. Completing or closing a todo keeps its
 assignment; completing a repeating todo clears it as the todo advances.
 Assignment changes add comments with no author.
 

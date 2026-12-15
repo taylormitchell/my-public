@@ -2,14 +2,14 @@ import { itemState } from "../../../client/view";
 import { itemEmoji, type OriItem } from "../../../client/types";
 import { itemIcon } from "../../lib/item-icon";
 import { Icon, type IconName } from "./Icon";
-import { SessionStateShape } from "./SessionStateShape";
+import { LinkStateShape } from "./LinkStateShape";
 import { TodoStateShape } from "./TodoStateShape";
 
 /** The icon a row gives an item on a page, without its controls: a todo's state shape, a session link's signal, else its type icon. Every list that names items uses it. */
 export function ItemShape({ item, size = 16 }: { item: OriItem; size?: number }) {
   const { todo, signal } = itemState(item);
   if (todo) return <TodoStateShape state={todo.display} agent={todo.agent} size={size} />;
-  return signal ? <SessionStateShape signal={signal} size={size} /> : <TypeIcon item={item} name={itemIcon(item)} size={size} />;
+  return signal ? <LinkStateShape signal={signal} size={size} /> : <TypeIcon item={item} name={itemIcon(item)} size={size} />;
 }
 
 /** An item's type icon, or the emoji its metadata sets in its place. */

@@ -16,7 +16,6 @@ pub enum EntryKind {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 pub enum LinkTarget {
-    OpencodeSession { session_id: String },
     OriHeading { directory_path: String, entry_path: String },
 }
 
@@ -36,7 +35,7 @@ pub struct LinkMetadata {
     pub value: String,
 }
 
-/// An agent session or review link of a todo. Live session details are hydrated by the host, never here.
+/// An assignee, review link or link of a todo. A provider's live details are hydrated by the host, never here.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LinkedItem {
     pub uri: String,
@@ -85,12 +84,12 @@ pub struct Item {
     pub assignee: Option<LinkedItem>,
     pub review_link: Option<LinkedItem>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub session_links: Vec<LinkedItem>,
+    pub link_items: Vec<LinkedItem>,
     pub owner: Option<String>,
     /// Todos only: the newest of creation, completion, metadata write and comment. Absent on other items, null when a todo has none.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "present")]
     pub activity_at: Option<Option<String>>,
-    /// Todos only: the newer of `activity_at` and the last activity of its assignee's session (`agent_activity`). Absent on other items.
+    /// Todos only: the newer of `activity_at` and the last activity of its assignee (`agent_activity`). Absent on other items.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "present")]
     pub touched_at: Option<Option<String>>,
     /// Todos only: the newest comment.

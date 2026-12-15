@@ -14,7 +14,7 @@ enum OriBackend: String {
 
 extension Notification.Name {
     static let oriIndexCaughtUp = Notification.Name("oriIndexCaughtUp")
-    static let oriSessionsHydrated = Notification.Name("oriSessionsHydrated")
+    static let oriLinksHydrated = Notification.Name("oriLinksHydrated")
 }
 
 /// A value made on first use, from any thread.
@@ -102,20 +102,20 @@ final class Backends: ObservableObject {
     }
 }
 
-/// Decides, for each request, which engine answers it: the Rust engine for what the shared route table serves, and my-pc for what needs it. Plugin and link-provider calls, OpenCode's legacy ones and database calls go to my-pc; the engine has no plugins, so the items it returns show their linked things as unavailable, and the live details come from my-pc after the page has loaded.
+/// Decides, for each request, which engine answers it: the Rust engine for what the shared route table serves, and my-pc for what needs it. Plugin and link-provider calls and database calls go to my-pc; the engine has no plugins, so the items it returns carry no link details, and they come from my-pc after the page has loaded.
 struct RoutingTransport: OriTransport {
     let rust: Lazy<RustEngine?>
     let remote: HTTPTransport
-    private let hydration: SessionHydration
+    private let hydration: LinkHydration
 
     init(rust: Lazy<RustEngine?>, remote: HTTPTransport) {
         self.rust = rust
         self.remote = remote
-        hydration = SessionHydration(remote: HTTPTransport(base: remote.base.absoluteString, timeout: 3))
+        hydration = LinkHydration(remote: HTTPTransport(base: remote.base.absoluteString, timeout: 3))
     }
 
-    /// Plugins and what they reach (OpenCode, GitHub), and databases, which Ori reaches over ssh.
-    private static let remotePrefixes = ["/opencode/", "/database/", "/plugins/", "/link/search", "/link/send", "/link/mark-read"]
+    /// Plugins and what they reach, and databases, which Ori reaches over ssh.
+    private static let remotePrefixes = ["/database/", "/plugins/", "/link/search", "/link/send", "/link/mark-read"]
 
     var host: String { "this iPhone" }
 
@@ -141,8 +141,12 @@ struct RoutingTransport: OriTransport {
     }
 }
 
-/// Link details for items whose link or assignee a plugin on my-pc knows. Reads answer at once with what my-pc last said, as the server does with `backgroundLiveDetails`, and ask my-pc in the background; while my-pc cannot be reached, nothing is asked and the links stay unavailable.
-actor SessionHydration {
+/// Link details for items whose assignee, link file, `url` or `links` a plugin on my-pc may know. Reads answer at once with what my-pc last said, as the server does with `backgroundLiveDetails`, and ask my-pc in the background; while my-pc cannot be reached, nothing is asked and the links stay unavailable.
+actor LinkHydration {
+    /// What a response holding an item that may name a link contains, so a response without one is not parsed.
+    private static let markers = ["\"assignee\":{", "\"link\":{", "\"links\":[", "\"url\":\""]
+    private static let detailed = ["link", "assignee", "reviewLink", "linkItems", "linkDetails"]
+
     private let remote: HTTPTransport
     private var known: [String: (at: Date, fields: [String: Any])] = [:]
     private var asking: Set<String> = []
@@ -151,7 +155,7 @@ actor SessionHydration {
     init(remote: HTTPTransport) { self.remote = remote }
 
     func apply(_ data: Data) -> Data {
-        guard data.range(of: Data("\"unavailable\":\"unreachable\"".utf8)) != nil,
+        guard Self.markers.contains(where: { data.range(of: Data($0.utf8)) != nil }),
               let tree = try? JSONSerialization.jsonObject(with: data) else { return data }
         var stale: Set<String> = []
         let patched = patch(tree, &stale)
@@ -163,10 +167,10 @@ actor SessionHydration {
     private func patch(_ value: Any, _ stale: inout Set<String>) -> Any {
         if let array = value as? [Any] { return array.map { patch($0, &stale) } }
         guard var item = value as? [String: Any] else { return value }
-        if let path = item["path"] as? String, hasSession(item) {
+        if let path = item["path"] as? String, namesLink(item) {
             if let entry = known[path] {
                 for (key, field) in entry.fields { item[key] = field }
-                if Date().timeIntervalSince(entry.at) > 15 { stale.insert(path) }
+                if Date().timeIntervalSince(entry.at) > (entry.fields.isEmpty ? 300 : 15) { stale.insert(path) }
             } else {
                 stale.insert(path)
             }
@@ -175,8 +179,19 @@ actor SessionHydration {
         return item
     }
 
-    private func hasSession(_ item: [String: Any]) -> Bool {
-        ["link", "assignee"].contains { (item[$0] as? [String: Any])?["details"] is [String: Any] }
+    /// Whether a provider might know something the item names: an assignee, a link file that is not an Ori heading, or a todo's `url` or `links`.
+    private func namesLink(_ item: [String: Any]) -> Bool {
+        if (item["assignee"] as? [String: Any])?["uri"] is String { return true }
+        if item["type"] as? String == "link", let uri = (item["link"] as? [String: Any])?["uri"] as? String { return !uri.hasPrefix("ori:") }
+        let frontmatter = item["frontmatter"] as? [String: Any]
+        if let url = frontmatter?["url"] as? String, !url.isEmpty { return true }
+        return (frontmatter?["links"] as? [Any])?.isEmpty == false
+    }
+
+    /// Whether any link of the item has details from a provider.
+    private func hasDetails(_ item: [String: Any]) -> Bool {
+        let linked = [item["link"], item["assignee"], item["reviewLink"]] + ((item["linkItems"] as? [Any]) ?? [])
+        return item["linkDetails"] is [String: Any] || linked.contains { ($0 as? [String: Any])?["details"] is [String: Any] }
     }
 
     private func ask(_ paths: Set<String>) {
@@ -186,7 +201,7 @@ actor SessionHydration {
         asking.formUnion(wanted)
         Task {
             for path in wanted { await fetch(path) }
-            NotificationCenter.default.post(name: .oriSessionsHydrated, object: nil)
+            NotificationCenter.default.post(name: .oriLinksHydrated, object: nil)
         }
     }
 
@@ -207,20 +222,24 @@ actor SessionHydration {
     func live(_ body: Data) async throws -> Data {
         let data = try await quick("/live", body)
         let items = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["items"] as? [[String: Any]] ?? []
+        var changed = false
         for item in items {
             guard let path = item["path"] as? String else { continue }
             var fields = known[path]?.fields ?? [:]
-            for key in ["link", "assignee"] {
-                guard let fresh = item[key] as? [String: Any] else { continue }
-                if var held = fields[key] as? [String: Any], let details = fresh["details"] {
+            let before = fields
+            for key in Self.detailed {
+                guard let fresh = item[key], !(fresh is NSNull) else { continue }
+                if var held = fields[key] as? [String: Any], let fresh = fresh as? [String: Any], let details = fresh["details"] {
                     held["details"] = details
                     fields[key] = held
                 } else {
                     fields[key] = fresh
                 }
             }
+            if NSDictionary(dictionary: before) != NSDictionary(dictionary: fields) { changed = true }
             known[path] = (Date(), fields)
         }
+        if changed { NotificationCenter.default.post(name: .oriLinksHydrated, object: nil) }
         return data
     }
 
@@ -229,7 +248,7 @@ actor SessionHydration {
         do {
             let body = try JSONSerialization.data(withJSONObject: ["path": path])
             guard let item = try JSONSerialization.jsonObject(with: await remote.call("/get", body: body)) as? [String: Any] else { return }
-            known[path] = (Date(), item.filter { $0.key == "link" || $0.key == "assignee" })
+            known[path] = (Date(), hasDetails(item) ? item.filter { Self.detailed.contains($0.key) && !($0.value is NSNull) } : [:])
         } catch let error as OriError where error.status != nil {
         } catch {
             silentUntil = Date().addingTimeInterval(30)

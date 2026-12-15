@@ -32,7 +32,7 @@ pub fn ask(worker: &mut Worker, spec: &Spec, request: Value) -> Result<Value> {
 }
 
 /// The types the window drafts; the link types end the draft and choose their target in the palette.
-pub const DRAFTS: &[&str] = &["text", "todo", "folder", "file", "md", "query", "symlink", "session-link"];
+pub const DRAFTS: &[&str] = &["text", "todo", "folder", "file", "md", "query", "symlink", "provider-link"];
 
 /// What an empty draft of `kind` shows in its field.
 pub fn placeholder(kind: &str) -> &'static str {
@@ -60,7 +60,7 @@ enum Begun { Nothing, Link(Value), Draft(Value, Box<page::Built>) }
 /// Opens a draft where an `insertion` answer says (`compose`'s `start`) and builds the page with it; a link type opens nothing.
 fn begin(worker: &mut Worker, spec: &Spec, insertion: Value) -> Result<Begun> {
     if !insertion.is_object() { return Ok(Begun::Nothing); }
-    if matches!(insertion["type"].as_str(), Some("symlink" | "session-link")) { return Ok(Begun::Link(insertion)); }
+    if matches!(insertion["type"].as_str(), Some("symlink" | "provider-link")) { return Ok(Begun::Link(insertion)); }
     let start = json!({ "event": "start", "page": spec.path, "insertion": insertion, "policy": policy(spec) });
     let started = serde_json::from_str(&worker.store.view().compose(&start.to_string())?).map_err(|error| error.to_string())?;
     Ok(Begun::Draft(started, Box::new(page::load(worker, spec)?)))
@@ -106,9 +106,9 @@ impl Tab {
 
     /// A link type's insertion: its target is chosen in the palette, then linked where the draft would have gone.
     fn choose_link_target(&mut self, insertion: &Value) {
-        let (directory, session) = (insertion["directoryPath"].as_str().unwrap_or_default(), insertion["type"] == "session-link");
-        let (caption, placeholder) = if session { (format!("Place a link from a provider in /{directory}"), "Search") } else { (format!("Place a link in /{directory}"), "Search items") };
-        self.effects.push(crate::commands::Effect::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at: placement(insertion), replaces: None, session } }));
+        let (directory, provider) = (insertion["directoryPath"].as_str().unwrap_or_default(), insertion["type"] == "provider-link");
+        let (caption, placeholder) = if provider { (format!("Place a link from a provider in /{directory}"), "Search") } else { (format!("Place a link in /{directory}"), "Search items") };
+        self.effects.push(crate::commands::Effect::Choose(crate::palette::Chooser { caption, placeholder: placeholder.into(), action: crate::palette::Choice::Link { at: placement(insertion), replaces: None, provider } }));
     }
 
     pub(crate) fn insert(&mut self, label: &'static str, request: Value) {
@@ -245,12 +245,12 @@ impl Tab {
         Some(chosen)
     }
 
-    /// What Link to item or Link to session creates where the draft was: a link to the item (`/symlink/create`), or a
-    /// `<title>.uri` file holding the session's URI (web's `createDraft`).
-    pub fn create_link(&mut self, at: Placement, replaces: Option<String>, session: bool, found: &crate::app::Hit) {
+    /// What Link to item or Link from… creates where the draft was: a link to the item (`/symlink/create`), or a
+    /// `<title>.uri` file holding the provider thing's URI (web's `createDraft`).
+    pub fn create_link(&mut self, at: Placement, replaces: Option<String>, provider: bool, found: &crate::app::Hit) {
         let (target, title) = (found.path.clone(), found.text.clone());
         if let Some(blank) = replaces {
-            let (kind, fields) = if session { ("session-link", json!({ "title": title, "sessionUri": target })) } else { ("symlink", json!({ "targetPath": target })) };
+            let (kind, fields) = if provider { ("provider-link", json!({ "title": title, "uri": target })) } else { ("symlink", json!({ "targetPath": target })) };
             let spec = self.spec.clone();
             self.mark_removing(&blank);
             self.run("create", move |worker| replace_blank(worker, &spec, &blank, kind, fields, &at).map(|_| blank), |tab, replaced, _| {
@@ -261,7 +261,7 @@ impl Tab {
         }
         let mut body = json!({ "parentPath": at.parent, "position": at.position.name() });
         if let Some(relative_to) = &at.relative_to { body["relativeTo"] = json!(relative_to); }
-        self.write("create", move |worker| if session {
+        self.write("create", move |worker| if provider {
             body["name"] = json!(format!("{}.uri", title.replace('/', "-")));
             body["body"] = json!(format!("{target}\n"));
             worker.client.call("/file/create", body)
@@ -291,7 +291,7 @@ impl Tab {
         self.recompose();
     }
 
-    /// Link to item or session on an existing blank text: the text stays as it was saved until the chosen link replaces it.
+    /// Link to item or provider thing on an existing blank text: the text stays as it was saved until the chosen link replaces it.
     pub fn leave_for_link(&mut self, i: usize) -> (Placement, Option<String>) {
         if let Some(key) = self.editing_row.take() { self.compose(json!({ "event": "cancel", "key": key })); }
         let line = &mut self.lines[i];

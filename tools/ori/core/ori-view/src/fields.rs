@@ -172,21 +172,15 @@ fn shown_in_order(item: &Value, shown: Vec<&'static str>) -> Vec<&'static str> {
     listed.into_iter().chain(rest).collect()
 }
 
-/// A Links field value as it reads and opens: a session by its live title, a web page by its short address.
+/// A Links field value as it reads and opens: a link a provider knows by its live title, a web page by its short address.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct FieldLink {
     pub link: String,
     pub label: String,
-    /// `session`, `web` or `other`.
+    /// `provider`, `web` or `other`.
     pub kind: &'static str,
-    /// What opens it outside Ori: a session's `opencode://` address or a web address; empty for `other`.
+    /// What opens it outside Ori: the link itself or a web address; empty for `other`.
     pub open: String,
-}
-
-static SESSION_LINK: LazyLock<regex_lite::Regex> = LazyLock::new(|| regex_lite::Regex::new(r"^(?:opencode://(?:[^/]+/)?session/|opencode-session://[^/]+/)(ses_[A-Za-z0-9]+)$").unwrap());
-
-fn session_id(link: &str) -> Option<&str> {
-    SESSION_LINK.captures(link).and_then(|caps| caps.get(1)).map(|id| id.as_str())
 }
 
 /// A web address as a link shows it: without the scheme and `www.`, and the bare host for `/`; None for anything but http and https.
@@ -196,12 +190,11 @@ pub fn short_url(url: &str) -> Option<String> {
     Some(rest.strip_suffix('/').filter(|rest| !rest.contains('/') && !rest.contains('?') && !rest.contains('#')).unwrap_or(rest).to_owned())
 }
 
-/// One link of a Links field, given the sessions it names as (`opencode://` address, title).
-pub fn field_link(link: &str, sessions: &[(&str, &str)]) -> FieldLink {
-    if let Some(id) = session_id(link) {
-        let found = sessions.iter().find(|(uri, _)| session_id(uri) == Some(id));
-        let title = found.map(|(_, title)| title.trim()).filter(|title| !title.is_empty());
-        return FieldLink { link: link.into(), label: title.map_or_else(|| format!("Session {}", &id[..id.len().min(16)]), str::to_owned), kind: "session", open: found.map_or(link, |(uri, _)| uri).into() };
+/// One link of a Links field, given the titles providers gave the links as (address, title).
+pub fn field_link(link: &str, titles: &[(&str, &str)]) -> FieldLink {
+    let title = titles.iter().find(|(uri, _)| *uri == link).map(|(_, title)| title.trim()).filter(|title| !title.is_empty());
+    if let Some(title) = title {
+        return FieldLink { link: link.into(), label: title.into(), kind: "provider", open: link.into() };
     }
     match short_url(link) {
         Some(label) => FieldLink { link: link.into(), label, kind: "web", open: link.into() },
@@ -209,10 +202,10 @@ pub fn field_link(link: &str, sessions: &[(&str, &str)]) -> FieldLink {
     }
 }
 
-/// The links of an item's Links field, with the titles of the sessions among them.
+/// The links of an item's Links field, with the titles providers gave them.
 pub fn field_links(item: &Value) -> Vec<FieldLink> {
-    let sessions: Vec<(&str, &str)> = get(item, "sessionLinks").as_array().into_iter().flatten().filter_map(|link| Some((text(link, "uri")?, text(link, "title").unwrap_or("")))).collect();
-    string_fields(get(frontmatter(item), "links")).into_iter().map(|link| field_link(link, &sessions)).collect()
+    let titles: Vec<(&str, &str)> = get(item, "linkItems").as_array().into_iter().flatten().filter_map(|link| Some((text(link, "uri")?, text(link, "title").unwrap_or("")))).collect();
+    string_fields(get(frontmatter(item), "links")).into_iter().map(|link| field_link(link, &titles)).collect()
 }
 
 fn link_row_key(field: &str, links: &[&str], index: usize) -> String {

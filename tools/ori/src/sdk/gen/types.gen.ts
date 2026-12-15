@@ -732,79 +732,6 @@ export type OriClientsOpenResponses = {
 
 export type OriClientsOpenResponse = OriClientsOpenResponses[keyof OriClientsOpenResponses];
 
-export type OriOpencodeSessionsSearchData = {
-    body: {
-        query?: string;
-        limit?: number;
-    };
-    path?: never;
-    query?: never;
-    url: '/opencode/sessions/search';
-};
-
-export type OriOpencodeSessionsSearchResponses = {
-    /**
-     * Recent or title-matching OpenCode sessions
-     */
-    200: {
-        sessions: Array<{
-            serverId: string;
-            sessionId: string;
-            uri: string;
-            title: string;
-            directory: string;
-            state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-            activity: string;
-            createdAt: number;
-            updatedAt: number;
-        }>;
-    };
-};
-
-export type OriOpencodeSessionsSearchResponse = OriOpencodeSessionsSearchResponses[keyof OriOpencodeSessionsSearchResponses];
-
-export type OriOpencodeSessionsViewData = {
-    body: {
-        serverId: string;
-        sessionId: string;
-        idle: number;
-    };
-    path?: never;
-    query?: never;
-    url: '/opencode/sessions/view';
-};
-
-export type OriOpencodeSessionsViewErrors = {
-    /**
-     * Server is not configured for this workspace
-     */
-    400: {
-        error: string;
-        receipt?: {
-            id: string;
-            label: string;
-            direction: 'undo' | 'redo';
-        } | null;
-        uncapturedEffects?: Array<{
-            effect: string;
-            error: string;
-        }>;
-    };
-};
-
-export type OriOpencodeSessionsViewError = OriOpencodeSessionsViewErrors[keyof OriOpencodeSessionsViewErrors];
-
-export type OriOpencodeSessionsViewResponses = {
-    /**
-     * Recorded
-     */
-    200: {
-        ok: true;
-    };
-};
-
-export type OriOpencodeSessionsViewResponse = OriOpencodeSessionsViewResponses[keyof OriOpencodeSessionsViewResponses];
-
 export type OriLinkMarkReadData = {
     body: {
         uri: string;
@@ -849,6 +776,7 @@ export type OriLinkMarkReadResponse = OriLinkMarkReadResponses[keyof OriLinkMark
 export type OriLinkSearchData = {
     body: {
         provider?: string;
+        send?: boolean;
         query: string;
         limit?: number;
     };
@@ -1100,47 +1028,6 @@ export type OriPluginsCommandRunResponses = {
 };
 
 export type OriPluginsCommandRunResponse = OriPluginsCommandRunResponses[keyof OriPluginsCommandRunResponses];
-
-export type OriOpencodeAgentsData = {
-    body: {
-        serverId: string;
-    };
-    path?: never;
-    query?: never;
-    url: '/opencode/agents';
-};
-
-export type OriOpencodeAgentsErrors = {
-    /**
-     * Server is not configured for this workspace
-     */
-    400: {
-        error: string;
-        receipt?: {
-            id: string;
-            label: string;
-            direction: 'undo' | 'redo';
-        } | null;
-        uncapturedEffects?: Array<{
-            effect: string;
-            error: string;
-        }>;
-    };
-};
-
-export type OriOpencodeAgentsError = OriOpencodeAgentsErrors[keyof OriOpencodeAgentsErrors];
-
-export type OriOpencodeAgentsResponses = {
-    /**
-     * Agent IDs
-     */
-    200: {
-        serverId: string;
-        agents: Array<string>;
-    };
-};
-
-export type OriOpencodeAgentsResponse = OriOpencodeAgentsResponses[keyof OriOpencodeAgentsResponses];
 
 export type OriTodoGetData = {
     body: {
@@ -1876,7 +1763,7 @@ export type OriDecisionsCreateData = {
             multiple?: boolean;
         }>;
         /**
-         * Material to open: URLs, workspace paths, sessions
+         * Material to open: URLs, workspace paths, links a plugin provides
          */
         links?: Array<string>;
         /**
@@ -1909,27 +1796,9 @@ export type OriDecisionsCreateResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -1969,27 +1838,9 @@ export type OriDecisionsCreateResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2030,27 +1881,9 @@ export type OriDecisionsCreateResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2088,30 +1921,12 @@ export type OriDecisionsCreateResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2291,27 +2106,9 @@ export type OriDecisionsUpdateResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2351,27 +2148,9 @@ export type OriDecisionsUpdateResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2412,27 +2191,9 @@ export type OriDecisionsUpdateResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2470,30 +2231,12 @@ export type OriDecisionsUpdateResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2635,27 +2378,9 @@ export type OriDecisionsWithdrawResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2695,27 +2420,9 @@ export type OriDecisionsWithdrawResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2756,27 +2463,9 @@ export type OriDecisionsWithdrawResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2814,30 +2503,12 @@ export type OriDecisionsWithdrawResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -2971,27 +2642,9 @@ export type OriDecisionsGetResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -3031,27 +2684,9 @@ export type OriDecisionsGetResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -3092,27 +2727,9 @@ export type OriDecisionsGetResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -3150,30 +2767,12 @@ export type OriDecisionsGetResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -3277,7 +2876,7 @@ export type OriDecisionsGetResponses = {
         hasChildren: boolean;
         editableSource: boolean;
         /**
-         * The answer as the asking session receives it; null while the decision is open
+         * The answer as the asking agent receives it; null while the decision is open
          */
         answer: string | null;
     };
@@ -3326,7 +2925,7 @@ export type OriTodoAssignData = {
 
 export type OriTodoAssignErrors = {
     /**
-     * Invalid session URI or not a todo
+     * Invalid assignee URI or not a todo
      */
     400: {
         error: string;
@@ -3393,462 +2992,6 @@ export type OriTodoAssignResponses = {
 };
 
 export type OriTodoAssignResponse = OriTodoAssignResponses[keyof OriTodoAssignResponses];
-
-export type OriTodoStartAgentData = {
-    body: {
-        path: string;
-        serverId: string;
-        agent: string;
-    };
-    path?: never;
-    query?: never;
-    url: '/todo/start-agent';
-};
-
-export type OriTodoStartAgentErrors = {
-    /**
-     * Not a todo, or the server is not configured
-     */
-    400: {
-        error: string;
-        receipt?: {
-            id: string;
-            label: string;
-            direction: 'undo' | 'redo';
-        } | null;
-        uncapturedEffects?: Array<{
-            effect: string;
-            error: string;
-        }>;
-    };
-};
-
-export type OriTodoStartAgentError = OriTodoStartAgentErrors[keyof OriTodoStartAgentErrors];
-
-export type OriTodoStartAgentResponses = {
-    /**
-     * Started agent and assigned todo
-     */
-    200: {
-        todo: {
-            path: string;
-            name: string;
-            parentPath: string | null;
-            id: string | null;
-            title: string | null;
-            description: string | null;
-            status: string;
-            createdAt: string | null;
-            completedAt: string | null;
-            upvotes: number;
-            schedule: {
-                from?: string;
-                by?: string;
-                repeat?: string;
-                description?: string;
-                laterCount?: number;
-            } | null;
-            reminder: {
-                at: string;
-            } | null;
-            events: Array<{
-                calendarId: string;
-                id: string;
-                start: string;
-                end: string;
-                url?: string;
-            }>;
-            blocked: {
-                reason?: string;
-                by?: string;
-            } | null;
-            review: {
-                ask: string;
-                url?: string;
-            } | null;
-            assignee: string | null;
-            owner: string | null;
-            next: string | null;
-            url: string | null;
-            links: Array<string>;
-        };
-        serverId: string;
-        sessionId: string;
-    };
-};
-
-export type OriTodoStartAgentResponse = OriTodoStartAgentResponses[keyof OriTodoStartAgentResponses];
-
-export type OriOpencodeMessageAgentData = {
-    body: {
-        path: string;
-        text: string;
-        target: {
-            kind: 'session';
-            serverId: string;
-            sessionId: string;
-        } | {
-            kind: 'new';
-            serverId: string;
-        };
-    };
-    path?: never;
-    query?: never;
-    url: '/opencode/message-agent';
-};
-
-export type OriOpencodeMessageAgentErrors = {
-    /**
-     * The server is not configured
-     */
-    400: {
-        error: string;
-        receipt?: {
-            id: string;
-            label: string;
-            direction: 'undo' | 'redo';
-        } | null;
-        uncapturedEffects?: Array<{
-            effect: string;
-            error: string;
-        }>;
-    };
-};
-
-export type OriOpencodeMessageAgentError = OriOpencodeMessageAgentErrors[keyof OriOpencodeMessageAgentErrors];
-
-export type OriOpencodeMessageAgentResponses = {
-    /**
-     * Sent message
-     */
-    200: {
-        item: {
-            path: string;
-            name: string;
-            type: string;
-            entryKind: 'file' | 'directory' | 'symlink';
-            targetPath: string | null;
-            title: string | null;
-            frontmatter: {
-                [key: string]: unknown;
-            };
-            link: {
-                uri: string;
-                target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
-                    kind: 'ori-heading';
-                    directoryPath: string;
-                    entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
-                } | null;
-                metadata?: Array<{
-                    key: string;
-                    value: string;
-                }>;
-                details?: {
-                    title: string | null;
-                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
-                    stateLabel?: string;
-                    subtitle?: string;
-                    badges?: Array<{
-                        label: string;
-                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
-                    }>;
-                    open?: string;
-                    terminal?: Array<string>;
-                    actions?: Array<{
-                        label: string;
-                        url: string;
-                    }>;
-                    unread?: {
-                        at: number;
-                        label: string;
-                    };
-                    source?: string;
-                    unavailable?: 'unreachable' | 'missing';
-                    data?: {
-                        [key: string]: string;
-                    };
-                    activityAt?: number;
-                    provider: string;
-                    uri: string;
-                    updatedAt: string | null;
-                    error: string | null;
-                };
-            } | null;
-            assignee: {
-                uri: string;
-                target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
-                    kind: 'ori-heading';
-                    directoryPath: string;
-                    entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
-                } | null;
-                metadata?: Array<{
-                    key: string;
-                    value: string;
-                }>;
-                details?: {
-                    title: string | null;
-                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
-                    stateLabel?: string;
-                    subtitle?: string;
-                    badges?: Array<{
-                        label: string;
-                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
-                    }>;
-                    open?: string;
-                    terminal?: Array<string>;
-                    actions?: Array<{
-                        label: string;
-                        url: string;
-                    }>;
-                    unread?: {
-                        at: number;
-                        label: string;
-                    };
-                    source?: string;
-                    unavailable?: 'unreachable' | 'missing';
-                    data?: {
-                        [key: string]: string;
-                    };
-                    activityAt?: number;
-                    provider: string;
-                    uri: string;
-                    updatedAt: string | null;
-                    error: string | null;
-                };
-                title: string | null;
-            } | null;
-            reviewLink?: {
-                uri: string;
-                target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
-                    kind: 'ori-heading';
-                    directoryPath: string;
-                    entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
-                } | null;
-                metadata?: Array<{
-                    key: string;
-                    value: string;
-                }>;
-                details?: {
-                    title: string | null;
-                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
-                    stateLabel?: string;
-                    subtitle?: string;
-                    badges?: Array<{
-                        label: string;
-                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
-                    }>;
-                    open?: string;
-                    terminal?: Array<string>;
-                    actions?: Array<{
-                        label: string;
-                        url: string;
-                    }>;
-                    unread?: {
-                        at: number;
-                        label: string;
-                    };
-                    source?: string;
-                    unavailable?: 'unreachable' | 'missing';
-                    data?: {
-                        [key: string]: string;
-                    };
-                    activityAt?: number;
-                    provider: string;
-                    uri: string;
-                    updatedAt: string | null;
-                    error: string | null;
-                };
-                title: string | null;
-            } | null;
-            sessionLinks?: Array<{
-                uri: string;
-                target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
-                    kind: 'ori-heading';
-                    directoryPath: string;
-                    entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
-                } | null;
-                metadata?: Array<{
-                    key: string;
-                    value: string;
-                }>;
-                details?: {
-                    title: string | null;
-                    state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
-                    stateLabel?: string;
-                    subtitle?: string;
-                    badges?: Array<{
-                        label: string;
-                        tone?: 'neutral' | 'good' | 'warn' | 'bad';
-                    }>;
-                    open?: string;
-                    terminal?: Array<string>;
-                    actions?: Array<{
-                        label: string;
-                        url: string;
-                    }>;
-                    unread?: {
-                        at: number;
-                        label: string;
-                    };
-                    source?: string;
-                    unavailable?: 'unreachable' | 'missing';
-                    data?: {
-                        [key: string]: string;
-                    };
-                    activityAt?: number;
-                    provider: string;
-                    uri: string;
-                    updatedAt: string | null;
-                    error: string | null;
-                };
-                title: string | null;
-            }>;
-            linkDetails?: {
-                title: string | null;
-                state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
-                stateLabel?: string;
-                subtitle?: string;
-                badges?: Array<{
-                    label: string;
-                    tone?: 'neutral' | 'good' | 'warn' | 'bad';
-                }>;
-                open?: string;
-                terminal?: Array<string>;
-                actions?: Array<{
-                    label: string;
-                    url: string;
-                }>;
-                unread?: {
-                    at: number;
-                    label: string;
-                };
-                source?: string;
-                unavailable?: 'unreachable' | 'missing';
-                data?: {
-                    [key: string]: string;
-                };
-                activityAt?: number;
-                provider: string;
-                uri: string;
-                updatedAt: string | null;
-                error: string | null;
-            };
-            owner?: string | null;
-            blocker?: {
-                id: string;
-                path: string;
-                title: string | null;
-                terminal: boolean;
-            } | null;
-            activityAt?: string | null;
-            touchedAt?: string | null;
-            latestComment?: {
-                createdAt: string | null;
-                summary: string | null;
-                title: string | null;
-                author: string | null;
-                authorTitle?: string | null;
-            } | null;
-            authorTitle?: string | null;
-            decision?: {
-                context: string;
-                questions: Array<{
-                    title: string;
-                    multiple: boolean;
-                    options: Array<{
-                        label: string;
-                        description?: string;
-                        recommended: boolean;
-                        chosen: boolean;
-                    }>;
-                    note?: string;
-                    prose?: string;
-                }>;
-            };
-            openDecisions?: number;
-            hasChildren: boolean;
-            editableSource: boolean;
-        };
-        serverId: string;
-        sessionId: string;
-        uri: string;
-        assigned: boolean;
-    };
-};
-
-export type OriOpencodeMessageAgentResponse = OriOpencodeMessageAgentResponses[keyof OriOpencodeMessageAgentResponses];
 
 export type OriTodoBlockTimeData = {
     body: {
@@ -4005,27 +3148,9 @@ export type OriListingUpdateResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4065,27 +3190,9 @@ export type OriListingUpdateResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4126,27 +3233,9 @@ export type OriListingUpdateResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4184,30 +3273,12 @@ export type OriListingUpdateResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4362,27 +3433,9 @@ export type OriFieldOrderSetResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4422,27 +3475,9 @@ export type OriFieldOrderSetResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4483,27 +3518,9 @@ export type OriFieldOrderSetResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4541,30 +3558,12 @@ export type OriFieldOrderSetResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4733,27 +3732,9 @@ export type OriQueryRemoveResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4793,27 +3774,9 @@ export type OriQueryRemoveResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4854,27 +3817,9 @@ export type OriQueryRemoveResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -4912,30 +3857,12 @@ export type OriQueryRemoveResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -5104,27 +4031,9 @@ export type OriQueryClearOrderResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -5164,27 +4073,9 @@ export type OriQueryClearOrderResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -5225,27 +4116,9 @@ export type OriQueryClearOrderResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -5283,30 +4156,12 @@ export type OriQueryClearOrderResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -5444,27 +4299,9 @@ export type OriQueryEvaluateResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -5504,27 +4341,9 @@ export type OriQueryEvaluateResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -5565,27 +4384,9 @@ export type OriQueryEvaluateResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -5623,30 +4424,12 @@ export type OriQueryEvaluateResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6013,27 +4796,9 @@ export type OriQueryGetResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6073,27 +4838,9 @@ export type OriQueryGetResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6134,27 +4881,9 @@ export type OriQueryGetResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6192,30 +4921,12 @@ export type OriQueryGetResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6336,27 +5047,9 @@ export type OriQueryGetResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6396,27 +5089,9 @@ export type OriQueryGetResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6457,27 +5132,9 @@ export type OriQueryGetResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6515,30 +5172,12 @@ export type OriQueryGetResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -6658,27 +5297,9 @@ export type OriQueryGetResponses = {
                 link: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -6718,27 +5339,9 @@ export type OriQueryGetResponses = {
                 assignee: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -6779,27 +5382,9 @@ export type OriQueryGetResponses = {
                 reviewLink?: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -6837,30 +5422,12 @@ export type OriQueryGetResponses = {
                     };
                     title: string | null;
                 } | null;
-                sessionLinks?: Array<{
+                linkItems?: Array<{
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -6984,27 +5551,9 @@ export type OriQueryGetResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7044,27 +5593,9 @@ export type OriQueryGetResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7105,27 +5636,9 @@ export type OriQueryGetResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7163,30 +5676,12 @@ export type OriQueryGetResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7364,27 +5859,9 @@ export type OriListResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7424,27 +5901,9 @@ export type OriListResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7485,27 +5944,9 @@ export type OriListResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7543,30 +5984,12 @@ export type OriListResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7683,27 +6106,9 @@ export type OriListResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7743,27 +6148,9 @@ export type OriListResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7804,27 +6191,9 @@ export type OriListResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -7862,30 +6231,12 @@ export type OriListResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -8005,27 +6356,9 @@ export type OriListResponses = {
                 link: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -8065,27 +6398,9 @@ export type OriListResponses = {
                 assignee: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -8126,27 +6441,9 @@ export type OriListResponses = {
                 reviewLink?: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -8184,30 +6481,12 @@ export type OriListResponses = {
                     };
                     title: string | null;
                 } | null;
-                sessionLinks?: Array<{
+                linkItems?: Array<{
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -8598,27 +6877,9 @@ export type OriFileCreateResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -8658,27 +6919,9 @@ export type OriFileCreateResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -8719,27 +6962,9 @@ export type OriFileCreateResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -8777,30 +7002,12 @@ export type OriFileCreateResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -8986,27 +7193,9 @@ export type OriLinkClipResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -9046,27 +7235,9 @@ export type OriLinkClipResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -9107,27 +7278,9 @@ export type OriLinkClipResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -9165,30 +7318,12 @@ export type OriLinkClipResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -9400,9 +7535,9 @@ export type OriFileReplaceBlankData = {
         directoryPath: string;
         asOf: string;
         timeZone: string;
-        type: 'session-link';
+        type: 'provider-link';
         title: string;
-        sessionUri: string;
+        uri: string;
     };
     path?: never;
     query?: never;
@@ -9461,27 +7596,9 @@ export type OriFileReplaceBlankResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -9521,27 +7638,9 @@ export type OriFileReplaceBlankResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -9582,27 +7681,9 @@ export type OriFileReplaceBlankResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -9640,30 +7721,12 @@ export type OriFileReplaceBlankResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -10149,27 +8212,9 @@ export type OriFileCreateManyResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -10209,27 +8254,9 @@ export type OriFileCreateManyResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -10270,27 +8297,9 @@ export type OriFileCreateManyResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -10328,30 +8337,12 @@ export type OriFileCreateManyResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -10511,27 +8502,9 @@ export type OriDirectoryCreateResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -10571,27 +8544,9 @@ export type OriDirectoryCreateResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -10632,27 +8587,9 @@ export type OriDirectoryCreateResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -10690,30 +8627,12 @@ export type OriDirectoryCreateResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -10873,27 +8792,9 @@ export type OriSymlinkCreateResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -10933,27 +8834,9 @@ export type OriSymlinkCreateResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -10994,27 +8877,9 @@ export type OriSymlinkCreateResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -11052,30 +8917,12 @@ export type OriSymlinkCreateResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -11237,27 +9084,9 @@ export type OriQueryCreateResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -11297,27 +9126,9 @@ export type OriQueryCreateResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -11358,27 +9169,9 @@ export type OriQueryCreateResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -11416,30 +9209,12 @@ export type OriQueryCreateResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -11614,27 +9389,9 @@ export type OriMoveResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -11674,27 +9431,9 @@ export type OriMoveResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -11735,27 +9474,9 @@ export type OriMoveResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -11793,30 +9514,12 @@ export type OriMoveResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -11990,27 +9693,9 @@ export type OriCopyResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -12050,27 +9735,9 @@ export type OriCopyResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -12111,27 +9778,9 @@ export type OriCopyResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -12169,30 +9818,12 @@ export type OriCopyResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -12380,27 +10011,9 @@ export type OriPasteResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -12440,27 +10053,9 @@ export type OriPasteResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -12501,27 +10096,9 @@ export type OriPasteResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -12559,30 +10136,12 @@ export type OriPasteResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -12724,27 +10283,9 @@ export type OriMoveManyResponses = {
                 link: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -12784,27 +10325,9 @@ export type OriMoveManyResponses = {
                 assignee: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -12845,27 +10368,9 @@ export type OriMoveManyResponses = {
                 reviewLink?: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -12903,30 +10408,12 @@ export type OriMoveManyResponses = {
                     };
                     title: string | null;
                 } | null;
-                sessionLinks?: Array<{
+                linkItems?: Array<{
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13104,27 +10591,9 @@ export type OriMoveAndLeaveLinksResponses = {
                 link: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13164,27 +10633,9 @@ export type OriMoveAndLeaveLinksResponses = {
                 assignee: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13225,27 +10676,9 @@ export type OriMoveAndLeaveLinksResponses = {
                 reviewLink?: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13283,30 +10716,12 @@ export type OriMoveAndLeaveLinksResponses = {
                     };
                     title: string | null;
                 } | null;
-                sessionLinks?: Array<{
+                linkItems?: Array<{
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13497,27 +10912,9 @@ export type OriMoveAndLinkResponses = {
                 link: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13557,27 +10954,9 @@ export type OriMoveAndLinkResponses = {
                 assignee: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13618,27 +10997,9 @@ export type OriMoveAndLinkResponses = {
                 reviewLink?: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13676,30 +11037,12 @@ export type OriMoveAndLinkResponses = {
                     };
                     title: string | null;
                 } | null;
-                sessionLinks?: Array<{
+                linkItems?: Array<{
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -13817,27 +11160,9 @@ export type OriMoveAndLinkResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -13877,27 +11202,9 @@ export type OriMoveAndLinkResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -13938,27 +11245,9 @@ export type OriMoveAndLinkResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -13996,30 +11285,12 @@ export type OriMoveAndLinkResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -14277,27 +11548,9 @@ export type OriReorderResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -14337,27 +11590,9 @@ export type OriReorderResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -14398,27 +11633,9 @@ export type OriReorderResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -14456,30 +11673,12 @@ export type OriReorderResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -14620,27 +11819,9 @@ export type OriReorderManyResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -14680,27 +11861,9 @@ export type OriReorderManyResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -14741,27 +11904,9 @@ export type OriReorderManyResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -14799,30 +11944,12 @@ export type OriReorderManyResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -14996,27 +12123,9 @@ export type OriRenameResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -15056,27 +12165,9 @@ export type OriRenameResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -15117,27 +12208,9 @@ export type OriRenameResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -15175,30 +12248,12 @@ export type OriRenameResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -15414,27 +12469,9 @@ export type OriTodoCompleteResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -15474,27 +12511,9 @@ export type OriTodoCompleteResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -15535,27 +12554,9 @@ export type OriTodoCompleteResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -15593,30 +12594,12 @@ export type OriTodoCompleteResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -15757,27 +12740,9 @@ export type OriTodoCompleteManyResponses = {
                 link: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -15817,27 +12782,9 @@ export type OriTodoCompleteManyResponses = {
                 assignee: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -15878,27 +12825,9 @@ export type OriTodoCompleteManyResponses = {
                 reviewLink?: {
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -15936,30 +12865,12 @@ export type OriTodoCompleteManyResponses = {
                     };
                     title: string | null;
                 } | null;
-                sessionLinks?: Array<{
+                linkItems?: Array<{
                     uri: string;
                     target: {
-                        kind: 'opencode-session';
-                        sessionId: string;
-                    } | {
                         kind: 'ori-heading';
                         directoryPath: string;
                         entryPath: string;
-                    } | null;
-                    session: {
-                        availability: 'available' | 'unavailable' | 'missing';
-                        state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                        activity: string | null;
-                        directory: string | null;
-                        serverId: string | null;
-                        serverUrl: string | null;
-                        webUrl: string | null;
-                        updatedAt: number | null;
-                        reply?: {
-                            at: number;
-                            state: 'idle' | 'watching';
-                            activity: string;
-                        } | null;
                     } | null;
                     metadata?: Array<{
                         key: string;
@@ -16509,27 +13420,9 @@ export type OriGetResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -16569,27 +13462,9 @@ export type OriGetResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -16630,27 +13505,9 @@ export type OriGetResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -16688,30 +13545,12 @@ export type OriGetResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -16846,27 +13685,9 @@ export type OriLiveResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -16906,27 +13727,9 @@ export type OriLiveResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -16967,27 +13770,9 @@ export type OriLiveResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -17025,30 +13810,12 @@ export type OriLiveResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -17255,27 +14022,9 @@ export type OriFsReadResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -17315,27 +14064,9 @@ export type OriFsReadResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -17376,27 +14107,9 @@ export type OriFsReadResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -17434,30 +14147,12 @@ export type OriFsReadResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -17619,27 +14314,9 @@ export type OriFsWriteResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -17679,27 +14356,9 @@ export type OriFsWriteResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -17740,27 +14399,9 @@ export type OriFsWriteResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -17798,30 +14439,12 @@ export type OriFsWriteResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -17991,27 +14614,9 @@ export type OriFsAddResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -18051,27 +14656,9 @@ export type OriFsAddResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -18112,27 +14699,9 @@ export type OriFsAddResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -18170,30 +14739,12 @@ export type OriFsAddResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -18484,27 +15035,9 @@ export type OriDatabaseCreateResponses = {
         link: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -18544,27 +15077,9 @@ export type OriDatabaseCreateResponses = {
         assignee: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -18605,27 +15120,9 @@ export type OriDatabaseCreateResponses = {
         reviewLink?: {
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -18663,30 +15160,12 @@ export type OriDatabaseCreateResponses = {
             };
             title: string | null;
         } | null;
-        sessionLinks?: Array<{
+        linkItems?: Array<{
             uri: string;
             target: {
-                kind: 'opencode-session';
-                sessionId: string;
-            } | {
                 kind: 'ori-heading';
                 directoryPath: string;
                 entryPath: string;
-            } | null;
-            session: {
-                availability: 'available' | 'unavailable' | 'missing';
-                state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                activity: string | null;
-                directory: string | null;
-                serverId: string | null;
-                serverUrl: string | null;
-                webUrl: string | null;
-                updatedAt: number | null;
-                reply?: {
-                    at: number;
-                    state: 'idle' | 'watching';
-                    activity: string;
-                } | null;
             } | null;
             metadata?: Array<{
                 key: string;
@@ -18822,27 +15301,9 @@ export type OriSearchResponses = {
             link: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -18882,27 +15343,9 @@ export type OriSearchResponses = {
             assignee: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -18943,27 +15386,9 @@ export type OriSearchResponses = {
             reviewLink?: {
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;
@@ -19001,30 +15426,12 @@ export type OriSearchResponses = {
                 };
                 title: string | null;
             } | null;
-            sessionLinks?: Array<{
+            linkItems?: Array<{
                 uri: string;
                 target: {
-                    kind: 'opencode-session';
-                    sessionId: string;
-                } | {
                     kind: 'ori-heading';
                     directoryPath: string;
                     entryPath: string;
-                } | null;
-                session: {
-                    availability: 'available' | 'unavailable' | 'missing';
-                    state: 'working' | 'watching' | 'blocked' | 'permission' | 'question' | 'replied' | 'failed' | 'idle' | 'unknown';
-                    activity: string | null;
-                    directory: string | null;
-                    serverId: string | null;
-                    serverUrl: string | null;
-                    webUrl: string | null;
-                    updatedAt: number | null;
-                    reply?: {
-                        at: number;
-                        state: 'idle' | 'watching';
-                        activity: string;
-                    } | null;
                 } | null;
                 metadata?: Array<{
                     key: string;

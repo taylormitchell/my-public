@@ -188,7 +188,7 @@ fn give(element: El, press: Press, at: &At, t: &Look) -> El {
             let Some(action) = chip.action.clone() else { return element };
             let target = match action {
                 ori_view::ChipAction::Url { url } | ori_view::ChipAction::Agent { url } => url,
-                ori_view::ChipAction::Session { field } => at.row.and_then(Row::item).map_or("", |item| item[field.as_str()]["uri"].as_str().unwrap_or_default()).to_owned(),
+                ori_view::ChipAction::Link { field } => at.row.and_then(Row::item).map_or("", |item| item[field.as_str()]["uri"].as_str().unwrap_or_default()).to_owned(),
                 ori_view::ChipAction::Reveal { path } => path,
             };
             let reveal = chip.kind == ori_view::ChipKind::Symlink;
@@ -980,7 +980,7 @@ fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
             parts.child(value_text(&link.label, &link.open, t))
         });
     } else if name == "assignee" && !placeholder {
-        let note = item["assignee"]["session"]["activity"].as_str().filter(|activity| !activity.is_empty());
+        let note = item["assignee"]["details"]["stateLabel"].as_str().filter(|activity| !activity.is_empty());
         value_el = row().key(anchor.clone()).grow(1.0).shrink().px(8.0).py(2.0).gap(6.0).center_y().child(text(shown.clone()).font(look::BODY).color(t.accent).max_lines(1).truncate().shrink())
             .child(note.map_or_else(el, |note| text(note.to_owned()).font(look::CHIP).color(t.faint).max_lines(1)));
     }
@@ -1398,7 +1398,7 @@ fn content_band(line: &Line, node: &Part, at: &At, markdown: bool, body: &str, t
 /// A comment's text (web's `CommentRowView`): its title, its tag and about chips, and a dim line with its author and time.
 fn comment_body(title: &str, comment: &serde_json::Value, t: &Look) -> El {
     let frontmatter = |name: &str| comment[name].as_str().filter(|value| !value.is_empty()).map(str::to_owned);
-    let author = frontmatter("author").map(|author| if author.starts_with("opencode://") { comment["authorTitle"].as_str().filter(|title| !title.is_empty()).map_or(author.clone(), str::to_owned) } else { author });
+    let author = frontmatter("author").map(|author| if author.contains("://") { comment["authorTitle"].as_str().filter(|title| !title.is_empty()).map_or(author.clone(), str::to_owned) } else { author });
     let byline = [author, frontmatter("createdAt").map(|at| crate::comments::time_label(&at))].into_iter().flatten().collect::<Vec<_>>().join(" · ");
     let mut body = col().gap(2.0).py(4.0).child(text(title.to_owned()).font(look::BODY).color(t.text).max_lines(1).truncate());
     let chips: Vec<String> = [frontmatter("tag"), frontmatter("about").map(|about| format!("↳ {about}"))].into_iter().flatten().collect();

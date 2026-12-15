@@ -302,26 +302,6 @@ export const ORI_OPERATIONS = [
     "summary": "Move items as one ordered group"
   },
   {
-    "path": "opencode.agents",
-    "operationId": "ori.opencode.agents",
-    "summary": "List the agents a configured OpenCode server can start"
-  },
-  {
-    "path": "opencode.messageAgent",
-    "operationId": "ori.opencode.messageAgent",
-    "summary": "Send a message to an agent session about an item"
-  },
-  {
-    "path": "opencode.sessions.search",
-    "operationId": "ori.opencode.sessions.search",
-    "summary": "Search configured OpenCode sessions"
-  },
-  {
-    "path": "opencode.sessions.view",
-    "operationId": "ori.opencode.sessions.view",
-    "summary": "Mark an OpenCode session's reply read"
-  },
-  {
     "path": "paste",
     "operationId": "ori.paste",
     "summary": "Paste multiple entries into a directory"
@@ -465,11 +445,6 @@ export const ORI_OPERATIONS = [
     "path": "todo.scheduleMany",
     "operationId": "ori.todo.scheduleMany",
     "summary": "Schedule selected todos today, tomorrow, or later as one action"
-  },
-  {
-    "path": "todo.startAgent",
-    "operationId": "ori.todo.startAgent",
-    "summary": "Start an agent and assign it to a todo"
   },
   {
     "path": "todo.statuses",

@@ -1,6 +1,22 @@
 # Plugins
 
-A plugin extends Ori without changing Ori's source: it is a TypeScript module this machine lists, which the server loads once and which registers extensions. The contract is `src/plugin.ts` (`@my/ori/plugin`); the host is `src/server/plugins.ts`; behavior is LNK-23. `src/plugins/example-links.ts` is a working example to copy.
+A plugin extends Ori without changing Ori's source: it is a TypeScript module this machine lists, which the server loads once and which registers extensions. A plugin can read and write the workspace, react to what happens in it, run background jobs, add commands with forms, and tell Ori what a link's URI means. The contract is `src/plugin.ts` (`@my/ori/plugin`); the host is `src/server/plugins.ts`; behavior is LNK-23 and AGT-*. `src/plugins/example-links.ts` is a small example to copy, and the two worked examples below, OpenCode and GitHub, use nothing a third plugin could not.
+
+Built-in code names no plugin. Nothing outside `src/plugins/opencode/` knows OpenCode, sessions or `opencode://`, except the TUI's entry point, which registers the `ori tools` subcommands that OpenCode's own plugin calls (Ori as a plugin of OpenCode, the other direction).
+
+## What is core and what is a plugin
+
+Several features were once OpenCode's and are really agent or link concepts, so Ori owns them and plugins feed them:
+
+- *Assignee*: a todo's `assignee` is the URI of whoever works on it. The details its provider gives are the todo's agent glyph, agent chip and Agent grouping.
+- *Message assignee*: sends text to the assignee through its provider's `send`. Any provider with `send` gets it.
+- *Unread and Mark read*: `details.unread` and the provider's `markRead`.
+- *Decision delivery*: an answered decision's answer goes to its `author` URI through that provider's `send`.
+- *touchedAt*: the host records each open todo's assignee `activityAt` in `.ori/agent-activity/<host>.json`, keyed by the assignee's URI.
+- *Pickers*: "Link from…" searches every provider that can `search`. "Assign…" searches only providers that can `search` and `send`, since an assignee is something you can message; a pull request is not one.
+- *Link details* (VW-08): the generic page for any link's details.
+
+What stays in a plugin: recognising and fetching its links, searching, sending, marking read, its own commands (OpenCode's "Start agent…" and "Open in terminal"), and its connection settings.
 
 ## Writing one
 
@@ -74,8 +90,8 @@ A plugin that fails to load, throws, or times out is logged to the server's stde
 
 `ctx.links.provide(provider)` adds live details to links whose URI the provider recognises:
 
-- a link file's URI (any `.uri` entry that is not a session or heading link);
-- a todo's `url`, else the first of its `links` that some provider recognises.
+- a link file's URI (any `.uri` entry whose URI is not a link to an Ori heading);
+- a todo's `url`. Each of a todo's `links` gets its own details in the links field, but never sets the todo's state: one long-lived thing linked from many todos would move them all.
 
 `match(uri)` runs on every read for every candidate URI, so it must be pure string work. It returns a `key`; URIs with the same key share details. `fetch(refs, signal)` is called once per refresh with every ref that needs details, and returns details by key. Details are parsed against `LinkDetailsSchema`; an invalid answer counts as a failed fetch for that ref.
 
@@ -95,11 +111,11 @@ Items carry the result as `linkDetails` (`OriLinkDetailsSchema` in `src/server/c
 | `terminal` | The argv a terminal client runs when it opens the link, suspending itself; other clients ignore it |
 | `error` | A "Not refreshed" chip on hover |
 
-Details also carry `state` `watching` (waiting on something external, not stuck) and `question` (someone asked you something), `unread` (something new since you last looked, such as an agent's reply; the provider's optional `markRead(ref, at)` clears it, through `POST /link/mark-read`), `source` (where it lives), `unavailable` (`unreachable` or `missing`) and `data` (opaque facts for the provider's own commands). Every link object of an item (`link`, `assignee`, `reviewLink`, each of `sessionLinks`, except links to Ori headings) carries `details` when a provider recognises its URI, and a comment's `authorTitle` comes from its author URI's details title.
+Details also carry `state` `watching` (waiting on something external, not stuck) and `question` (someone asked you something), `unread` (something new since you last looked, such as an agent's reply; the provider's optional `markRead(ref, at)` clears it, through `POST /link/mark-read`), `source` (where it lives), `unavailable` (`unreachable` or `missing`) and `data` (opaque facts for the provider's own commands). Every link object of an item (`link`, `assignee`, `reviewLink`, each of `linkItems` (a todo's `links`, as link objects), except links to Ori headings) carries `details` when a provider recognises its URI, and a comment's `authorTitle` comes from its author URI's details title.
 
-OpenCode sessions are the provider `opencode` of the bundled plugin in `src/plugins/opencode/`. It answers from its session service's own request cache, so a session is never asked for twice per read, and keeps nothing on disk. `freshMs` is 3 seconds. The legacy `session` object on those links is still emitted beside `details` until the clients read `details`; the host fills it from a JSON `data.session` the plugin sets and takes it out of `data`.
+OpenCode sessions are the provider `opencode` of the bundled plugin in `src/plugins/opencode/`. It answers from its session service's own request cache, so a session is never asked for twice per read, and keeps nothing on disk. `freshMs` is 3 seconds. Its `canonicalize` is the only place that knows the older `opencode://<server>/session/<id>` and `opencode-session://<server>/<id>` forms; the host applies it to an assignee before storing it, and `match` accepts every form, so older files keep working. To Ori's core, every URI that is not a link to an Ori heading has no `target`.
 
-The plugin's folder holds everything OpenCode: `index.ts` (the plugin: provider with `send`, `search`, `markRead`, `owns` and `canonicalize`, and the commands below), `session.ts` (the session service and the OpenCode connection types), `connection.ts` and `endpoint.ts` (talking to a server), `settings.ts` (the `integrations.opencode` section: `servers` it may use and `connections` that say how to reach each), `tools.ts` and `opencode-plugin.ts` (the other direction, Ori as a plugin of OpenCode, exported as `@my/ori/opencode-plugin`). Its commands:
+The plugin's folder holds everything OpenCode: `index.ts` (the plugin: provider with `send`, `search`, `markRead`, `owns` and `canonicalize`, and the commands below), `session.ts` (the session service and the OpenCode connection types), `uri.ts` (the session URI forms), `connection.ts` and `endpoint.ts` (talking to a server), `settings.ts` (the `integrations.opencode` section: `servers` it may use and `connections` that say how to reach each), `tools.ts` and `opencode-plugin.ts` (the other direction, Ori as a plugin of OpenCode, exported as `@my/ori/opencode-plugin`). Its commands:
 
 - `opencode.start-agent` "Start agent…", for no selection or one todo: `server` (a choice of the enabled servers), `agent` (a choice of that server's agents; optional), `prompt` (multiline; the todo's handoff when empty, required with no todo). It starts the session, assigns it to the selected todo (unless the input `assign` is `false`), and returns a toast and `data` `{ serverId, sessionId, uri }`.
 - `opencode.open-terminal` "Open in terminal", for one item whose link or assignee is an OpenCode session: the `terminal` effect running `opencode --server <url> --session <id> <directory>`, with the session's web URL as the fallback.
@@ -132,6 +148,21 @@ The service runs two jobs of its own through the providers. Decision delivery se
 - A background job (service runtime only) refreshes the pull requests that open todos link every two minutes.
 - When a link's state becomes `done` (the `link.changed` event, service runtime only), each open todo linking it is completed, with the comment "Pull request merged: <title>" authored `plugin:github`. A pull request that is already merged when first linked does not complete anything.
 - The command "Open PR checks" opens the checks page of the selected item's pull request.
+
+## Safety model and undo
+
+Plugins are code you installed on this machine, like OpenCode plugins or shell scripts: full trust, no permission layer. What keeps them safe is structural:
+
+- the list is machine-local, so a synced workspace can never add one;
+- a plugin writes through the normal API, so its writes are undoable, in history and in the trash, and visible to every client;
+- each plugin's failures stay its own: a load error, a throw or a timeout is logged and never fails a read;
+- an event chain that plugins' writes keep causing is cut at five links.
+
+Undo is split by who acted. Writes a command makes while a user runs it are recorded in the running client's history as one action, so Undo reverses the command like any other (its `external` effects, such as a started session, stay). Writes from events and background jobs have no user action behind them, so they behave like a change from another device: reversed by hand, and attributed to `plugin:<id>` in comments and history.
+
+## Worked examples
+
+OpenCode (`src/plugins/opencode/`, bundled) is the whole agent integration: sessions as links with live details, `search` and `send` (so they can be assigned and messaged), `markRead`, `owns` (decision delivery from the host that runs the server), `canonicalize`, two commands, and its server connection settings. GitHub (`src/plugins/github/`, listed by hand) is a different shape on the same contract: pull requests as links with state, badges and actions, `search` over your open pull requests, a background refresh and a `link.changed` handler that completes the todos linking a pull request when it merges. Neither needs core code, and a plugin for another agent harness or tracker is the same job.
 
 ## Where this goes
 

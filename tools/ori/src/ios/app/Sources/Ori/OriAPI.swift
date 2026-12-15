@@ -74,6 +74,14 @@ extension OriItem {
     var linkDetails: OriLinkDetails? { link?["details"]?.decoded() }
 
     /// What a refresh watches: the assignee's and the item's own link's details.
+    /// Whether a provider might know something the item names: a link file that is not an Ori heading, or a todo's `url` or `links`. Its details are asked for from my-pc (`LinkHydration`) and shown when they come.
+    var namesLink: Bool {
+        if type == "link" { return link?["uri"]?.string.map { !$0.hasPrefix("ori:") } ?? false }
+        if frontmatter["url"]?.string != nil { return true }
+        if case .array(let links)? = frontmatter["links"] { return !links.isEmpty }
+        return false
+    }
+
     var liveDetails: LiveDetails? {
         let own = linkDetails
         return assignee?.details == nil && own == nil ? nil : LiveDetails(assignee: assignee?.details?.signal, link: own?.signal)
@@ -83,6 +91,7 @@ extension OriItem {
 struct LiveDetails: Equatable {
     let assignee: [String?]?
     let link: [String?]?
+    static let empty = LiveDetails(assignee: nil, link: nil)
 }
 
 struct OriAssignee: Codable, Hashable {
@@ -252,7 +261,7 @@ struct OriAPI: Sendable {
         return (poll.revision, poll.changed)
     }
 
-    /// The items again with their session details asked afresh (`/live`); the web asks it every 5 seconds for what it shows.
+    /// The items again with their link details asked afresh (`/live`); the web asks it every 5 seconds for what it shows.
     func live(_ paths: [String]) async throws -> [OriItem] {
         let live: LiveItems = try await call("/live", LivePaths(paths: paths))
         return live.items

@@ -151,7 +151,7 @@ impl Engine {
         })
     }
 
-    /// Each agent session's last activity as `.ori/agent-activity/` says now, read again when a file there changes.
+    /// Each assignee's last activity as `.ori/agent-activity/` says now, read again when a file there changes.
     pub(crate) fn agent_activity(&self) -> std::sync::Arc<AgentActivity> {
         let mut guard = self.agent_activity.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let stamp = crate::agent_activity::stamp(&self.root);
@@ -328,7 +328,7 @@ impl Engine {
             link: None,
             assignee: None,
             review_link: None,
-            session_links: vec![],
+            link_items: vec![],
             owner: None,
             activity_at: None,
             touched_at: None,
@@ -475,7 +475,7 @@ impl Engine {
             link: None,
             assignee: None,
             review_link: None,
-            session_links: vec![],
+            link_items: vec![],
             owner: None,
             activity_at: None,
             touched_at: None,
@@ -574,17 +574,12 @@ impl Engine {
         Ok(Backed { item, text: None, absolute, source })
     }
 
-    /// Each assignee, review and session link a todo carries, and its latest activity.
+    /// Each assignee, review and link a todo carries, and its latest activity.
     fn todo_fields(&self, item: &mut Item, directory: &Path, metadata_file: &Path, names: &HashSet<String>) -> Result<()> {
         let linked = |value: Option<&Value>| value.and_then(Value::as_str).and_then(parse_link).map(|link| LinkedItem { uri: link.uri, target: link.target, title: None });
         item.assignee = linked(item.frontmatter.get("assignee"));
         item.review_link = linked(item.frontmatter.get("review").and_then(Value::as_object).and_then(|r| r.get("url")));
-        item.session_links = item
-            .frontmatter
-            .get("links")
-            .and_then(Value::as_array)
-            .map(|links| links.iter().filter_map(|value| linked(Some(value))).filter(|l| matches!(l.target, Some(LinkTarget::OpencodeSession { .. }))).collect())
-            .unwrap_or_default();
+        item.link_items = item.frontmatter.get("links").and_then(Value::as_array).map(|links| links.iter().filter_map(|value| linked(Some(value))).collect()).unwrap_or_default();
         item.owner = item.frontmatter.get("owner").and_then(Value::as_str).map(str::to_string);
         item.open_decisions = Some(
             names

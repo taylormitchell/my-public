@@ -3,10 +3,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createOriApplication, createOriDependencies } from "./app";
-import { OriTodoStartAgentResultSchema } from "./contracts";
 import { evaluateQuery } from "./engine-test";
 import { normalizeIdentity } from "./todo-metadata";
-import { openCodeSessionUri } from "./link";
+import { openCodeSessionUri } from "../plugins/opencode/uri";
 import type { OpenCodeConnection } from "../plugins/opencode/session";
 import { createOpenCodePlugin } from "../plugins/opencode";
 
@@ -101,37 +100,6 @@ test("completing or closing a todo keeps its assignee and clears its review ask"
   }
 });
 
-test("legacy assignees, review links, and log authors match either session URI", async () => {
-  const root = await mkdtemp(join(tmpdir(), "ori-identity-compat-"));
-  const legacy = "opencode-session://my-pc/ses_legacy";
-  const current = "opencode://session/ses_legacy";
-  await mkdir(join(root, "task", "log"), { recursive: true });
-  await writeFile(join(root, "task", ".ori.json"), JSON.stringify({
-    type: "todo", title: "Legacy", status: "ready", assignee: legacy,
-    review: { ask: "Check", url: legacy },
-  }));
-  const logPath = join(root, "task", "log", "old.md");
-  const log = `---\nsummary: Progress\nauthor: ${legacy}\n---\n\nExisting history\n`;
-  await writeFile(logPath, log);
-  const deps = createOriDependencies({ root });
-  try {
-    const item = await deps.repository.getItem("task");
-    expect(item?.assignee?.uri).toBe(openCodeSessionUri("ses_legacy"));
-    expect(item?.assignee?.target).toEqual(item?.reviewLink?.target);
-    for (const uri of [legacy, current]) {
-      expect(await evaluateQuery(deps, `type:todo assignee:${uri}`)).toHaveLength(1);
-      expect(await evaluateQuery(deps, `type:todo assignee!=${uri}`)).toHaveLength(0);
-      expect(item?.reviewLink?.uri).toBe(normalizeIdentity(uri));
-    }
-    await deps.mutations.updateTodo("task", { assignee: current, review: { ask: "Check", url: current } });
-    expect(await deps.repository.comments("task").then((page) => page.entries)).toHaveLength(1);
-    expect(await readFile(logPath, "utf8")).toBe(log);
-  } finally {
-    deps.dispose?.();
-    await rm(root, { recursive: true });
-  }
-});
-
 test("starting an agent sends a one-line handoff naming the todo", async () => {
   const root = await mkdtemp(join(tmpdir(), "ori-assignment-prompt-"));
   const record = { prompts: [] as string[], messages: [] as Array<{ sessionId: string; text: string }> };
@@ -140,39 +108,10 @@ test("starting an agent sends a one-line handoff naming the todo", async () => {
     await mkdir(join(root, ".ori"), { recursive: true });
     await writeFile(join(root, ".ori", "settings.json"), SETTINGS);
     const todo = await application.dependencies.mutations.create({ parentPath: "", title: "Review the explainer", type: "todo" });
-    const response = await application.app.request("/todo/start-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: todo.path, serverId: "my-pc", agent: "build" }) });
+    const response = await application.app.request("/plugins/command/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: "opencode.start-agent", paths: [todo.path], input: { server: "my-pc", agent: "build" } }) });
     expect(response.status).toBe(200);
-    const started = OriTodoStartAgentResultSchema.parse(await response.json());
-    expect(started.todo.assignee).toBe("opencode://session/ses_started");
-    expect(record.prompts).toEqual([`Sent from Ori. You've been assigned the todo \`${todo.path}\` (Review the explainer).`]);
-  } finally {
-    await application.dispose();
-    await rm(root, { recursive: true, force: true });
-  }
-});
-
-test("an empty message starts a new session with the handoff alone and cannot go to an existing session", async () => {
-  const root = await mkdtemp(join(tmpdir(), "ori-assignment-empty-message-"));
-  const record = { prompts: [] as string[], messages: [] as Array<{ sessionId: string; text: string }> };
-  const application = createOriApplication({ root, bundledPlugins: [fakeOpenCode(record)] });
-  const message = (body: unknown) => application.app.request("/opencode/message-agent", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  try {
-    await mkdir(join(root, ".ori"), { recursive: true });
-    await writeFile(join(root, ".ori", "settings.json"), SETTINGS);
-    const todo = await application.dependencies.mutations.create({ parentPath: "", title: "Review the explainer", type: "todo" });
-    await application.dependencies.mutations.updateTodo(todo.path, { next: "Read the draft" });
-    expect((await message({ path: todo.path, text: "  ", target: { kind: "session", serverId: "my-pc", sessionId: "ses_other" } })).status).toBe(400);
-    expect(record.messages).toEqual([]);
-    const response = await message({ path: todo.path, text: "", target: { kind: "new", serverId: "my-pc" } });
-    expect(response.status).toBe(200);
-    expect(record.prompts.at(-1)).toBe(`Sent from Ori. You've been assigned the todo \`${todo.path}\` (Review the explainer).\nNext action: Read the draft`);
     expect((await application.dependencies.repository.getItem(todo.path))?.assignee?.uri).toBe("opencode://session/ses_started");
-    const folder = await application.dependencies.mutations.create({ parentPath: "", title: "A folder", type: "folder" });
-    expect((await message({ path: folder.path, text: "", target: { kind: "new", serverId: "my-pc" } })).status).toBe(200);
-    expect(record.prompts.at(-1)).toBe(`Sent from Ori about \`${folder.path}\`.`);
-    await writeFile(join(root, "session.uri"), "opencode://session/ses_linked\n");
-    expect((await message({ path: "session.uri", text: "Look at the failing test", target: { kind: "session", serverId: "my-pc", sessionId: "ses_linked" } })).status).toBe(200);
-    expect(record.messages).toEqual([{ sessionId: "ses_linked", text: "Look at the failing test" }]);
+    expect(record.prompts).toEqual([`Sent from Ori. You've been assigned the todo \`${todo.path}\` (Review the explainer).`]);
   } finally {
     await application.dispose();
     await rm(root, { recursive: true, force: true });

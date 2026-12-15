@@ -916,7 +916,7 @@ body.dragging-tab * {
   padding-left: 6px;
 }
 
-.sidebar-name :is(.icon, .todo-shape, .session-shape) {
+.sidebar-name :is(.icon, .todo-shape, .link-shape) {
   flex: none;
   color: var(--text-dim);
 }
@@ -1788,11 +1788,11 @@ body.dragging-tab * {
   grid-area: 1 / 1;
 }
 
-.session-shape.working {
+.link-shape.working {
   color: var(--todo);
 }
 
-.session-shape.failed {
+.link-shape.failed {
   color: var(--danger);
 }
 

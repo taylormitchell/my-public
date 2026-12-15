@@ -163,7 +163,7 @@ any other workspace copy's current state.
 
 ## Assignment Migration
 
-Run from `tools/ori` for older session-link/named-agent storage:
+The assignment migration (`bun run migrate:assignees`) and the session URI migration (`migrate:session-uris`) have run on every workspace and were removed with core's `opencode-session` link target, which they read; check out an earlier revision to run them. For older session-link/named-agent storage, run from `tools/ori`:
 
 ```sh
 bun run migrate:assignees --root ~/my

@@ -329,10 +329,10 @@ final class OriStore: ObservableObject {
         for host in hosts {
             let items = (listings[host].map { [$0.directory] + $0.entries.map(\.resolved) } ?? []) + (queries[host]?.items ?? [])
             for item in items {
-                if let details = item.liveDetails { shown[item.path] = details }
+                if let details = item.liveDetails { shown[item.path] = details } else if item.namesLink { shown[item.path] = .empty }
             }
         }
-        guard !shown.isEmpty, let items = try? await api.live(Array(shown.keys)), items.contains(where: { $0.liveDetails != shown[$0.path] }) else { return }
+        guard !shown.isEmpty, let items = try? await api.live(Array(shown.keys)), items.contains(where: { ($0.liveDetails ?? .empty) != shown[$0.path] }) else { return }
         liveRevision += 1
         await refresh()
     }

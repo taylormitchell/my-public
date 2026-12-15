@@ -1,31 +1,16 @@
-import { z } from "zod";
 import { parseRemoteLink, type RemoteLink } from "../shared/remote-file";
 import { commentDirectoryPath, isCommentPath } from "../shared/storage-paths";
 
-const ServerIdSchema = z.string().regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/);
-const SessionIdSchema = z.string().regex(/^ses_[A-Za-z0-9]+$/);
-
 export interface OriParsedLink {
   uri: string;
-  target:
-    | {
-        kind: "opencode-session";
-        sessionId: string;
-      }
-    | {
-        kind: "ori-heading";
-        directoryPath: string;
-        entryPath: string;
-      }
-    | null;
-  session: null;
+  target: {
+    kind: "ori-heading";
+    directoryPath: string;
+    entryPath: string;
+  } | null;
 }
 
 export { headingLinkUri, type OriHeadingLinkTarget } from "../shared/heading-link";
-
-export function openCodeSessionUri(sessionId: string): string {
-  return `opencode://session/${sessionId}`;
-}
 
 export function isLinkFilePath(path: string): boolean {
   return path.endsWith(".uri");
@@ -69,37 +54,7 @@ export function parseLinkFile(input: string): OriParsedLink | null {
   if (url.protocol === "ori:") {
     return parseHeadingLink(url, uri);
   }
-  if (url.protocol !== "opencode-session:" && url.protocol !== "opencode:") {
-    return { uri, target: null, session: null };
-  }
-  if (
-    url.username ||
-    url.password ||
-    url.port ||
-    url.search ||
-    url.hash ||
-    !ServerIdSchema.safeParse(url.hostname).success
-  ) {
-    return null;
-  }
-  const segments = url.pathname.split("/").filter(Boolean);
-  const sessionId = url.protocol === "opencode-session:"
-    ? segments.length === 1 ? segments[0] : undefined
-    : url.hostname === "session"
-      ? segments.length === 1 ? segments[0] : undefined
-      : segments[0] === "session" && segments.length === 2 ? segments[1] : undefined;
-  if (typeof sessionId !== "string" || !SessionIdSchema.safeParse(sessionId).success) {
-    return null;
-  }
-  return {
-    uri: openCodeSessionUri(sessionId),
-    target: { kind: "opencode-session", sessionId },
-    session: null,
-  };
-}
-
-export function normalizeLinkUri(uri: string): string {
-  return parseLinkFile(uri)?.uri ?? uri;
+  return { uri, target: null };
 }
 
 function parseHeadingLink(url: URL, uri: string): OriParsedLink | null {
@@ -123,7 +78,6 @@ function parseHeadingLink(url: URL, uri: string): OriParsedLink | null {
   return {
     uri,
     target: { kind: "ori-heading", directoryPath, entryPath },
-    session: null,
   };
 }
 

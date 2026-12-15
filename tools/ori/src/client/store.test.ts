@@ -54,10 +54,7 @@ test("creates explicitly named OpenCode links without converting them to Markdow
 
     expect(item?.path).toBe(`${parentPath}/${name}`);
     expect(item?.type).toBe("link");
-    expect(item?.link?.target).toEqual({
-      kind: "opencode-session",
-      sessionId: "ses_example",
-    });
+    expect(item?.link?.target).toBeNull();
     expect(await readFile(join(root, parentPath, name), "utf8")).toBe(body);
   } finally {
     await cleanupWorkspace(root, client, stores);
@@ -595,7 +592,7 @@ test("blank-text-item replacement maps every supported type to the service reque
       { type: "md", name: "replacement.md" },
       { type: "query", title: "Replacement query" },
       { type: "symlink", targetPath: target.path },
-      { type: "session-link", title: "Replacement session", sessionUri: "opencode://session/ses_example" },
+      { type: "provider-link", title: "Replacement session", uri: "opencode://session/ses_example" },
     ];
     for (const variant of variants) {
       const textItemPath = await store.getState().createDirectoryTextEntry({ directoryPath: "", text: "", position: "end" });
@@ -618,7 +615,7 @@ test("blank-text-item replacement maps every supported type to the service reque
       if (variant.type === "folder") expect(item.path).toBe("folder-exact");
       if (variant.type === "file" || variant.type === "md") expect(item.path).toBe(variant.name);
       if (variant.type === "symlink") expect(item.targetPath).toBe(target.path);
-      if (variant.type === "session-link") expect(item.link?.target?.kind).toBe("opencode-session");
+      if (variant.type === "provider-link") expect(item.link?.uri).toBe("opencode://session/ses_example");
     }
   } finally {
     await cleanupWorkspace(root, client, stores);
