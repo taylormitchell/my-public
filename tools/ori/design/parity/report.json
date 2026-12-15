@@ -325,10 +325,10 @@
     ]
   },
   "ios": {
-    "ranAt": "2026-12-15T00:49:49.109Z",
+    "ranAt": "2026-12-15T01:19:20.103Z",
     "host": "my-macbook",
-    "changeset": 26893,
-    "commit": "c54a4c4d30",
+    "changeset": 26896,
+    "commit": "c858277d10",
     "inputs": "f6ee7b763f494694",
     "results": [
       {
