@@ -448,7 +448,7 @@ test.describe("todo fields", () => {
         uri: sessionUri,
         target: null,
         title: "Agent session",
-        details: fakeSessionDetails(sessionUri, "Agent session", { state: "idle", activity: "Idle", serverId: "test", serverUrl: "https://test.example.com", webUrl: "https://test.example.com/s/ses_aaaa" }),
+        details: fakeSessionDetails(sessionUri, "Agent session", { state: "idle", activity: "Idle", serverId: "test", serverUrl: "https://test.example.com", open: "https://test.example.com/s/ses_aaaa" }),
       };
       const withAssignee = (value: unknown): void => {
         if (Array.isArray(value)) return value.forEach(withAssignee);
@@ -491,6 +491,9 @@ test.describe("todo fields", () => {
       await page.locator(".assignee-pill").click({ button: "right" });
       await expect(fieldMenu.locator(".sheet-action")).toHaveText(["Open link", "Message assignee…", "Link details…", "Copy link", "Assign agent…", "Clear assignee", "Start agent…", "Open in terminal"]);;
       await expect(page.locator(".assignee-pill")).toHaveAttribute("href", sessionUri);
+      await page.keyboard.press("Escape");
+      await page.locator(".assignee-pill").click();
+      await poll(() => page.evaluate(() => (window as unknown as { opened?: string[] }).opened)).toEqual(["https://test.example.com/s/ses_aaaa"]);
     });
   });
 });

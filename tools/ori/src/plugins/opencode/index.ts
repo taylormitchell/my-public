@@ -8,7 +8,7 @@ import { buildSessionPrompt } from "../../shared/session-prompt";
 import { connectOpenCodeServer } from "./connection";
 import { OriOpenCodeSessionService, type OpenCodeConnect, type SessionAnswer, type SessionState } from "./session";
 import { parseOpenCodeSettings } from "./settings";
-import { canonicalSessionUri, parseSessionUri } from "./uri";
+import { canonicalSessionUri, openCodeSessionUri, parseSessionUri } from "./uri";
 
 const STATES: Record<SessionState, LinkState> = {
   working: "working",
@@ -201,7 +201,7 @@ function detailsFor(sessionId: string, answer: SessionAnswer, unread = true): Li
     state: session.state === "replied" ? STATES[reply?.state ?? "idle"] : STATES[session.state],
     ...(session.activity ? { stateLabel: reply?.activity ?? session.activity } : {}),
     ...(reply && unread ? { unread: { at: reply.at, label: session.activity ?? "Replied" } } : {}),
-    ...(session.webUrl ? { open: session.webUrl } : {}),
+    open: openCodeSessionUri(sessionId),
     ...(session.serverUrl && session.directory ? { terminal: terminalArgv({ serverUrl: session.serverUrl, sessionId, directory: session.directory }) } : {}),
     ...(session.serverId ? { source: `opencode/${session.serverId}` } : {}),
     data: {

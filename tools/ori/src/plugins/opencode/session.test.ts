@@ -305,7 +305,6 @@ describe("OriOpenCodeSessionService", () => {
       expect(hydrated.get(id)?.state).toBe(state);
     }
 
-    expect((await sessionsOf(service, ["ses_empty"])).get("ses_empty")?.webUrl).toContain("/session/ses_empty");
   });
 
   test("the plugin lists its commands, starts an agent on a todo, searches sessions and opens one in a terminal", async () => {
@@ -358,7 +357,7 @@ describe("OriOpenCodeSessionService", () => {
       expect((await post("/link/search", { provider: "opencode", query: "" })).body.results).toMatchObject([{ provider: "opencode", uri: "opencode://session/ses_old", title: "Session ses_old", state: "idle", data: { serverId: "my-pc", sessionId: "ses_old" } }]);
 
       const terminal = await post("/plugins/command/run", { id: "opencode.open-terminal", paths: [todo.path], input: {} });
-      expect(terminal.body.effects).toEqual([{ kind: "terminal", argv: ["opencode", "--server", serverUrl, "--session", "ses_new", "/repo/a"], fallbackUrl: expect.stringContaining("/session/ses_new") }]);
+      expect(terminal.body.effects).toEqual([{ kind: "terminal", argv: ["opencode", "--server", serverUrl, "--session", "ses_new", "/repo/a"], fallbackUrl: "opencode://session/ses_new" }]);
       expect((await post("/plugins/command/run", { id: "opencode.open-terminal", paths: ["missing"], input: {} })).status).toBe(404);
     } finally {
       await application.dispose();

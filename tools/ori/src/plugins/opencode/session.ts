@@ -57,7 +57,6 @@ export interface SessionInfo {
   directory: string | null;
   serverId: string | null;
   serverUrl: string | null;
-  webUrl: string | null;
   updatedAt: number | null;
   /** While the state is replied: when the session went idle with the unread reply, and the state and activity it shows once that is read. */
   reply?: { at: number; state: "idle" | "watching"; activity: string } | null;
@@ -282,7 +281,6 @@ export class OriOpenCodeSessionService {
           directory: session.directory,
           serverId,
           serverUrl: openCode.url,
-          webUrl: sessionWebUrl(openCode.url, session.directory, sessionId),
           updatedAt: session.time.updated,
           ...(reply ? { reply } : {}),
         },
@@ -426,18 +424,6 @@ function pendingState(
     return { state: "unknown", activity: "Input state unavailable" };
   }
   return null;
-}
-
-function sessionWebUrl(serverUrl: string, directory: string, sessionId: string): string {
-  const base = new URL(serverUrl);
-  base.pathname = "/";
-  base.search = "";
-  base.hash = "";
-  const directoryPath = Buffer.from(directory).toString("base64url");
-  return new URL(
-    `${directoryPath}/session/${encodeURIComponent(sessionId)}`,
-    base,
-  ).toString();
 }
 
 function isNotFound(error: unknown): boolean {

@@ -48,7 +48,7 @@ A todo assigned to an identity that is not an OpenCode session shows its URI wit
 - AGT-11: Message assignee… opens a one-line input whose summary names the target; Enter sends. Link details… lists every field of the details as a chooser; choosing a row with a URL opens it.
 - AGT-02: Watching is `◎`. The unread chip is `•`, or `↩ Unread` with the Label display setting, in amber, shown at any width; wide rows of open todos and session links show compact activity text of the state behind an unread reply. Why: ORI-135, ORI-143, ORI-222.
 - AGT-12, AGT-13: The command bar offers Mark read, Open link, Link details…, and Copy link on a link or assigned todo where they apply (OD-17). Why: ORI-143, ORI-144.
-- AGT-06: Open link attaches the OpenCode terminal interface when the provider gives how; the TUI suspends while attached, then resumes and refreshes. A plugin command's terminal effect does the same. Otherwise Open link opens the provider's web address with the system opener (LNK-08).
+- AGT-06: Open link attaches the OpenCode terminal interface when the provider gives how; the TUI suspends while attached, then resumes and refreshes. A plugin command's terminal effect does the same. Otherwise Open link opens where the provider says, for an OpenCode session its `opencode://` link, with the system opener (LNK-08).
 
 ### Web
 

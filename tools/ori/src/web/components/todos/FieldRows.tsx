@@ -21,6 +21,7 @@ import { longPress } from "../../lib/gestures";
 import { TodoInlineField } from "./TodoInlineField";
 import { BottomSheet, SheetAnchor } from "../ui/BottomSheet";
 import { AgentActionsMenu } from "./AgentMenu";
+import { runMainAgentAction } from "../../lib/agent-actions";
 import { BlockedSheet, BlockerChooser } from "./TodoFieldSheets";
 import { Icon } from "../ui/Icon";
 import { runRowAction, sheetActions } from "../../lib/actions";
@@ -583,6 +584,7 @@ function AssigneeField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
               href={href}
               title={[assigneeTitle, state].filter(Boolean).join("\n")}
               {...(isWebUrl(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              onClick={session ? (event) => { event.preventDefault(); runMainAgentAction(item); } : undefined}
               {...longPress(() => setMenu(anchor.current))}
               ref={anchor}
             >

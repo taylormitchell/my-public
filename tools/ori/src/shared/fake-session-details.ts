@@ -6,7 +6,7 @@ export type FakeSession = {
   serverId?: string;
   serverUrl?: string | null;
   directory?: string | null;
-  webUrl?: string | null;
+  open?: string | null;
   reply?: { at: number; state: string; activity: string } | null;
 };
 
@@ -23,7 +23,7 @@ export function fakeSessionDetails(uri: string, title: string, session: FakeSess
     state: STATES[state] ?? state,
     ...(session.activity ? { stateLabel: replied ? session.reply?.activity ?? session.activity : session.activity } : {}),
     ...(replied ? { unread: { at: session.reply?.at ?? 0, label: session.activity ?? "Replied" } } : {}),
-    ...(session.webUrl ? { open: session.webUrl } : {}),
+    ...(session.open ? { open: session.open } : {}),
     ...(session.serverId ? { source: `opencode/${session.serverId}` } : {}),
     ...(session.availability && session.availability !== "available" ? { unavailable: session.availability === "missing" ? "missing" : "unreachable" } : {}),
     data: { sessionId, ...(session.serverId ? { serverId: session.serverId } : {}), ...(session.serverUrl ? { serverUrl: session.serverUrl } : {}), ...(session.directory ? { directory: session.directory } : {}) },
