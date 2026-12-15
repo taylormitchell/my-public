@@ -327,6 +327,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-218 | 2026-12-14 | Plugins, starting with link providers | current | [2026-12.md](2026-12.md) |
 | ORI-219 | 2026-12-14 | The whole OpenCode integration is a plugin, and plugins can write and react | current | [2026-12.md](2026-12.md) |
 | ORI-220 | 2026-12-15 | Link providers can draw a mark in a todo's checkbox | current | [2026-12.md](2026-12.md) |
+| ORI-221 | 2026-12-15 | Plugin commands can share a submenu | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

@@ -260,6 +260,7 @@ export const OriPluginCommandSchema = z.object({
   plugin: z.string(),
   name: z.string(),
   group: z.string().optional(),
+  submenu: z.string().optional(),
   icon: z.string().optional(),
   when: z.object({
     selection: z.enum(["none", "todo", "optional-todo", "item", "items"]),

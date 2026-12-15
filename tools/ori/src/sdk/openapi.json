@@ -2704,6 +2704,9 @@
                           "group": {
                             "type": "string"
                           },
+                          "submenu": {
+                            "type": "string"
+                          },
                           "icon": {
                             "type": "string"
                           },
@@ -6147,6 +6150,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -6347,6 +6358,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -6556,6 +6575,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -6763,6 +6790,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -6921,6 +6956,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -7467,6 +7510,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -7667,6 +7718,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -7876,6 +7935,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -8083,6 +8150,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -8241,6 +8316,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -8902,6 +8985,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -9102,6 +9193,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -9311,6 +9410,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -9518,6 +9625,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -9676,6 +9791,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -10137,6 +10260,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -10337,6 +10468,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -10546,6 +10685,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -10753,6 +10900,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -10911,6 +11066,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -12314,6 +12477,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -12514,6 +12685,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -12723,6 +12902,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -12930,6 +13117,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -13088,6 +13283,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -13556,6 +13759,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -13756,6 +13967,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -13965,6 +14184,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -14172,6 +14399,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -14330,6 +14565,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -14852,6 +15095,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -15052,6 +15303,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -15261,6 +15520,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -15468,6 +15735,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -15626,6 +15901,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -16205,6 +16488,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -16405,6 +16696,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -16614,6 +16913,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -16821,6 +17128,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -16979,6 +17294,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -17563,6 +17886,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -17763,6 +18094,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -17972,6 +18311,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -18179,6 +18526,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -18337,6 +18692,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -19578,6 +19941,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -19778,6 +20149,14 @@
                                 },
                                 "stateLabel": {
                                   "type": "string"
+                                },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
                                 },
                                 "subtitle": {
                                   "type": "string"
@@ -19987,6 +20366,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -20194,6 +20581,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -20352,6 +20747,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -20788,6 +21191,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -20988,6 +21399,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -21197,6 +21616,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -21404,6 +21831,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -21562,6 +21997,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -21985,6 +22428,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -22185,6 +22636,14 @@
                                       },
                                       "stateLabel": {
                                         "type": "string"
+                                      },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
                                       },
                                       "subtitle": {
                                         "type": "string"
@@ -22394,6 +22853,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -22601,6 +23068,14 @@
                                         "stateLabel": {
                                           "type": "string"
                                         },
+                                        "mark": {
+                                          "type": "string",
+                                          "enum": [
+                                            "merge",
+                                            "queue",
+                                            "review"
+                                          ]
+                                        },
                                         "subtitle": {
                                           "type": "string"
                                         },
@@ -22759,6 +23234,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -23221,6 +23704,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -23421,6 +23912,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -23630,6 +24129,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -23837,6 +24344,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -23995,6 +24510,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -24620,6 +25143,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -24820,6 +25351,14 @@
                                 },
                                 "stateLabel": {
                                   "type": "string"
+                                },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
                                 },
                                 "subtitle": {
                                   "type": "string"
@@ -25029,6 +25568,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -25236,6 +25783,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -25394,6 +25949,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -25811,6 +26374,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -26011,6 +26582,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -26220,6 +26799,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -26427,6 +27014,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -26585,6 +27180,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -27008,6 +27611,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -27208,6 +27819,14 @@
                                       },
                                       "stateLabel": {
                                         "type": "string"
+                                      },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
                                       },
                                       "subtitle": {
                                         "type": "string"
@@ -27417,6 +28036,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -27624,6 +28251,14 @@
                                         "stateLabel": {
                                           "type": "string"
                                         },
+                                        "mark": {
+                                          "type": "string",
+                                          "enum": [
+                                            "merge",
+                                            "queue",
+                                            "review"
+                                          ]
+                                        },
                                         "subtitle": {
                                           "type": "string"
                                         },
@@ -27782,6 +28417,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -29203,6 +29846,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -29403,6 +30054,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -29612,6 +30271,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -29819,6 +30486,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -29977,6 +30652,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -30543,6 +31226,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -30743,6 +31434,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -30952,6 +31651,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -31159,6 +31866,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -31317,6 +32032,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -31828,6 +32551,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -32028,6 +32759,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -32237,6 +32976,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -32444,6 +33191,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -32602,6 +33357,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -34805,6 +35568,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -35005,6 +35776,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -35214,6 +35993,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -35421,6 +36208,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -35579,6 +36374,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -36123,6 +36926,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -36323,6 +37134,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -36532,6 +37351,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -36739,6 +37566,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -36897,6 +37732,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -37435,6 +38278,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -37635,6 +38486,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -37844,6 +38703,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -38051,6 +38918,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -38209,6 +39084,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -38751,6 +39634,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -38951,6 +39842,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -39160,6 +40059,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -39367,6 +40274,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -39525,6 +40440,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -40074,6 +40997,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -40274,6 +41205,14 @@
                                 },
                                 "stateLabel": {
                                   "type": "string"
+                                },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
                                 },
                                 "subtitle": {
                                   "type": "string"
@@ -40483,6 +41422,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -40690,6 +41637,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -40848,6 +41803,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -41452,6 +42415,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -41652,6 +42623,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -41861,6 +42840,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -42068,6 +43055,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -42226,6 +43221,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -42829,6 +43832,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -43029,6 +44040,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -43238,6 +44257,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -43445,6 +44472,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -43603,6 +44638,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -44293,6 +45336,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -44493,6 +45544,14 @@
                                       },
                                       "stateLabel": {
                                         "type": "string"
+                                      },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
                                       },
                                       "subtitle": {
                                         "type": "string"
@@ -44702,6 +45761,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -44909,6 +45976,14 @@
                                         "stateLabel": {
                                           "type": "string"
                                         },
+                                        "mark": {
+                                          "type": "string",
+                                          "enum": [
+                                            "merge",
+                                            "queue",
+                                            "review"
+                                          ]
+                                        },
                                         "subtitle": {
                                           "type": "string"
                                         },
@@ -45067,6 +46142,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -45566,6 +46649,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -45766,6 +46857,14 @@
                                       },
                                       "stateLabel": {
                                         "type": "string"
+                                      },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
                                       },
                                       "subtitle": {
                                         "type": "string"
@@ -45975,6 +47074,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -46182,6 +47289,14 @@
                                         "stateLabel": {
                                           "type": "string"
                                         },
+                                        "mark": {
+                                          "type": "string",
+                                          "enum": [
+                                            "merge",
+                                            "queue",
+                                            "review"
+                                          ]
+                                        },
                                         "subtitle": {
                                           "type": "string"
                                         },
@@ -46340,6 +47455,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -46965,6 +48088,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -47165,6 +48296,14 @@
                                       },
                                       "stateLabel": {
                                         "type": "string"
+                                      },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
                                       },
                                       "subtitle": {
                                         "type": "string"
@@ -47374,6 +48513,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -47581,6 +48728,14 @@
                                         "stateLabel": {
                                           "type": "string"
                                         },
+                                        "mark": {
+                                          "type": "string",
+                                          "enum": [
+                                            "merge",
+                                            "queue",
+                                            "review"
+                                          ]
+                                        },
                                         "subtitle": {
                                           "type": "string"
                                         },
@@ -47739,6 +48894,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -48163,6 +49326,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -48363,6 +49534,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -48572,6 +49751,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -48779,6 +49966,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -48937,6 +50132,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -49855,6 +51058,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -50055,6 +51266,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -50264,6 +51483,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -50471,6 +51698,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -50629,6 +51864,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -51242,6 +52485,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -51442,6 +52693,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -51651,6 +52910,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -51858,6 +53125,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -52016,6 +53291,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -52515,6 +53798,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -52715,6 +54006,14 @@
                                 },
                                 "stateLabel": {
                                   "type": "string"
+                                },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
                                 },
                                 "subtitle": {
                                   "type": "string"
@@ -52924,6 +54223,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -53131,6 +54438,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -53289,6 +54604,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -54099,6 +55422,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -54299,6 +55630,14 @@
                                 },
                                 "stateLabel": {
                                   "type": "string"
+                                },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
                                 },
                                 "subtitle": {
                                   "type": "string"
@@ -54508,6 +55847,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -54715,6 +56062,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -54873,6 +56228,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -55479,6 +56842,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -55679,6 +57050,14 @@
                                       },
                                       "stateLabel": {
                                         "type": "string"
+                                      },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
                                       },
                                       "subtitle": {
                                         "type": "string"
@@ -55888,6 +57267,14 @@
                                       "stateLabel": {
                                         "type": "string"
                                       },
+                                      "mark": {
+                                        "type": "string",
+                                        "enum": [
+                                          "merge",
+                                          "queue",
+                                          "review"
+                                        ]
+                                      },
                                       "subtitle": {
                                         "type": "string"
                                       },
@@ -56095,6 +57482,14 @@
                                         "stateLabel": {
                                           "type": "string"
                                         },
+                                        "mark": {
+                                          "type": "string",
+                                          "enum": [
+                                            "merge",
+                                            "queue",
+                                            "review"
+                                          ]
+                                        },
                                         "subtitle": {
                                           "type": "string"
                                         },
@@ -56253,6 +57648,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -58014,6 +59417,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -58214,6 +59625,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -58423,6 +59842,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -58630,6 +60057,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -58788,6 +60223,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -59368,6 +60811,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -59568,6 +61019,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -59777,6 +61236,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -59984,6 +61451,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -60142,6 +61617,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"
@@ -60692,6 +62175,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -60892,6 +62383,14 @@
                                 },
                                 "stateLabel": {
                                   "type": "string"
+                                },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
                                 },
                                 "subtitle": {
                                   "type": "string"
@@ -61101,6 +62600,14 @@
                                 "stateLabel": {
                                   "type": "string"
                                 },
+                                "mark": {
+                                  "type": "string",
+                                  "enum": [
+                                    "merge",
+                                    "queue",
+                                    "review"
+                                  ]
+                                },
                                 "subtitle": {
                                   "type": "string"
                                 },
@@ -61308,6 +62815,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -61466,6 +62981,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -62073,6 +63596,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -62273,6 +63804,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -62482,6 +64021,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -62689,6 +64236,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -62847,6 +64402,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -63377,6 +64940,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -63577,6 +65148,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -63786,6 +65365,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -63993,6 +65580,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -64151,6 +65746,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -65163,6 +66766,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -65363,6 +66974,14 @@
                             },
                             "stateLabel": {
                               "type": "string"
+                            },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
                             },
                             "subtitle": {
                               "type": "string"
@@ -65572,6 +67191,14 @@
                             "stateLabel": {
                               "type": "string"
                             },
+                            "mark": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "queue",
+                                "review"
+                              ]
+                            },
                             "subtitle": {
                               "type": "string"
                             },
@@ -65779,6 +67406,14 @@
                               "stateLabel": {
                                 "type": "string"
                               },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
+                              },
                               "subtitle": {
                                 "type": "string"
                               },
@@ -65937,6 +67572,14 @@
                         },
                         "stateLabel": {
                           "type": "string"
+                        },
+                        "mark": {
+                          "type": "string",
+                          "enum": [
+                            "merge",
+                            "queue",
+                            "review"
+                          ]
                         },
                         "subtitle": {
                           "type": "string"
@@ -66524,6 +68167,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -66724,6 +68375,14 @@
                                   },
                                   "stateLabel": {
                                     "type": "string"
+                                  },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
                                   },
                                   "subtitle": {
                                     "type": "string"
@@ -66933,6 +68592,14 @@
                                   "stateLabel": {
                                     "type": "string"
                                   },
+                                  "mark": {
+                                    "type": "string",
+                                    "enum": [
+                                      "merge",
+                                      "queue",
+                                      "review"
+                                    ]
+                                  },
                                   "subtitle": {
                                     "type": "string"
                                   },
@@ -67140,6 +68807,14 @@
                                     "stateLabel": {
                                       "type": "string"
                                     },
+                                    "mark": {
+                                      "type": "string",
+                                      "enum": [
+                                        "merge",
+                                        "queue",
+                                        "review"
+                                      ]
+                                    },
                                     "subtitle": {
                                       "type": "string"
                                     },
@@ -67298,6 +68973,14 @@
                               },
                               "stateLabel": {
                                 "type": "string"
+                              },
+                              "mark": {
+                                "type": "string",
+                                "enum": [
+                                  "merge",
+                                  "queue",
+                                  "review"
+                                ]
                               },
                               "subtitle": {
                                 "type": "string"

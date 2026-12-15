@@ -28,6 +28,8 @@ pub struct PluginCommand {
     pub plugin: String,
     pub name: String,
     pub group: Option<String>,
+    /// The submenu of row and selection menus it sits in, with the other commands that name the same one.
+    pub submenu: Option<String>,
     pub icon: Option<String>,
     pub when: When,
     /// The fields of the form the command asks for before it runs; empty for a command that runs at once.

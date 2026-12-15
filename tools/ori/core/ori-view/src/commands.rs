@@ -184,8 +184,9 @@ pub struct Eval {
     pub icon: Option<String>,
     /// Set where the command is drawn in the danger colour only when it deletes, as Remove is.
     pub destructive: Option<bool>,
-    /// A plugin command's group, id of its plugin, and whether it asks for input before it runs; none for a built-in command.
+    /// A plugin command's group, submenu, id of its plugin, and whether it asks for input before it runs; none for a built-in command.
     pub group: Option<String>,
+    pub submenu: Option<String>,
     pub plugin: Option<String>,
     pub input: bool,
 }
@@ -965,7 +966,7 @@ fn plugin_eval(cx: &Cx, command: &PluginCommand) -> Eval {
             && items.iter().all(|item| when.field.as_ref().is_none_or(|field| has_field(item, &field.name) == field.present))
     });
     let reason = (!available).then(|| format!("{} is unavailable here", command.name.replacen('…', "", 1)));
-    Eval { available, label: command.name.clone(), reason, icon: command.icon.clone(), group: command.group.clone(), plugin: Some(command.plugin.clone()), input: !command.input.is_empty(), ..Eval::default() }
+    Eval { available, label: command.name.clone(), reason, icon: command.icon.clone(), group: command.group.clone(), submenu: command.submenu.clone(), plugin: Some(command.plugin.clone()), input: !command.input.is_empty(), ..Eval::default() }
 }
 
 fn todo_urls(cx: &Cx) -> Vec<String> {
@@ -1653,5 +1654,22 @@ mod tests {
         assert!(available(&on_page, "agents.anywhere"));
         assert!(available(&on_page, "agents.optional"));
         assert!(!available(&on_page, "agents.here"));
+    }
+
+    #[test]
+    fn plugin_commands_that_name_a_submenu_sit_in_it() {
+        let nested = |id: &str, submenu: &str| {
+            let mut command = plugin_command(id, json!({ "selection": "item" }));
+            command["submenu"] = json!(submenu);
+            command
+        };
+        let commands = json!([nested("pr.open", "Pull request"), plugin_command("agents.loose", json!({ "selection": "item" })), nested("pr.retry", "Pull request"), nested("solo.only", "Solo")]);
+        let (view, packed) = loaded(json!({ "commands": commands, "providers": [] }));
+        let entries = ask(&view, &packed, json!({}), true)["menu"]["entries"].as_array().unwrap().clone();
+        let at = |found: &dyn Fn(&Value) -> bool| entries.iter().position(|entry| found(entry)).unwrap();
+        let pr = at(&|entry| entry["label"] == "Pull request");
+        assert_eq!(entries[pr]["children"].as_array().unwrap().iter().map(|child| child["id"].as_str().unwrap()).collect::<Vec<_>>(), ["pr.open", "pr.retry"]);
+        assert_eq!(at(&|entry| entry["id"] == "agents.loose"), pr + 1);
+        assert_eq!(at(&|entry| entry["id"] == "solo.only"), pr + 2);
     }
 }

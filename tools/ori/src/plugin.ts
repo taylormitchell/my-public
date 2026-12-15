@@ -154,6 +154,8 @@ export interface PluginCommand {
   id: string;
   name: string;
   group?: string;
+  /** The submenu of row and selection menus it sits in, with the other commands that name the same one. */
+  submenu?: string;
   icon?: string;
   when: CommandWhen;
   input?: CommandField[];

@@ -68,6 +68,7 @@ export interface CommandSummary {
   plugin: string;
   name: string;
   group?: string;
+  submenu?: string;
   icon?: string;
   when: { selection: "none" | "todo" | "optional-todo" | "item" | "items"; provider?: string; field?: { name: string; present: boolean } };
   input: Array<{ name: string; label: string; required: boolean; kind: "text" | "multiline" | "choice" | "link"; options?: CommandOption[]; dynamic: boolean; provider?: string }>;
@@ -267,6 +268,7 @@ export class OriPlugins {
       plugin,
       name: value.name,
       ...(value.group ? { group: value.group } : {}),
+      ...(value.submenu ? { submenu: value.submenu } : {}),
       ...(value.icon ? { icon: value.icon } : {}),
       when: {
         selection: value.when.selection,

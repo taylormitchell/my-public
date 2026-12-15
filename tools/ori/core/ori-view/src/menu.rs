@@ -187,9 +187,27 @@ impl Make<'_, '_> {
         Entry { id: Some(id.to_string()), label: eval.label.clone(), hint: eval.hint.clone(), current: eval.current, destructive: eval.destructive.unwrap_or_else(|| catalogue::find(id).is_some_and(|command| command.destructive)), icon: eval.icon.clone(), group: eval.group.clone(), ..Entry::default() }
     }
 
-    /// The plugin commands that apply to the targets, in the order the plugins registered them.
+    /// The plugin commands that apply to the targets, in the order the plugins registered them; those that name a submenu sit in it, where its first one would be.
     fn plugin(&self) -> Vec<Entry> {
-        self.evals.iter().filter(|(_, eval)| eval.plugin.is_some() && eval.available).map(|(id, _)| self.entry(id)).collect()
+        let applying: Vec<&(String, Eval)> = self.evals.iter().filter(|(_, eval)| eval.plugin.is_some() && eval.available).collect();
+        let mut entries = vec![];
+        let mut seen: HashSet<&str> = HashSet::new();
+        for (id, eval) in &applying {
+            let Some(label) = eval.submenu.as_deref() else {
+                entries.push(self.entry(id));
+                continue;
+            };
+            if !seen.insert(label) {
+                continue;
+            }
+            let children: Vec<Entry> = applying.iter().filter(|(_, other)| other.submenu.as_deref() == Some(label)).map(|(id, _)| self.entry(id)).collect();
+            if children.len() == 1 {
+                entries.extend(children);
+            } else {
+                entries.push(Entry { label: label.to_string(), icon: children[0].icon.clone(), children: Some(children), ..Entry::default() });
+            }
+        }
+        entries
     }
 
     fn slot(&self, slot: &str, label: &str) -> Entry {

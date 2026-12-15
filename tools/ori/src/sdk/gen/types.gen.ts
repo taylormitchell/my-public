@@ -884,6 +884,7 @@ export type OriPluginsCommandsResponses = {
             plugin: string;
             name: string;
             group?: string;
+            submenu?: string;
             icon?: string;
             when: {
                 selection: 'none' | 'todo' | 'optional-todo' | 'item' | 'items';
@@ -1808,6 +1809,7 @@ export type OriDecisionsCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -1850,6 +1852,7 @@ export type OriDecisionsCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -1893,6 +1896,7 @@ export type OriDecisionsCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -1936,6 +1940,7 @@ export type OriDecisionsCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -1968,6 +1973,7 @@ export type OriDecisionsCreateResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -2118,6 +2124,7 @@ export type OriDecisionsUpdateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2160,6 +2167,7 @@ export type OriDecisionsUpdateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2203,6 +2211,7 @@ export type OriDecisionsUpdateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2246,6 +2255,7 @@ export type OriDecisionsUpdateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2278,6 +2288,7 @@ export type OriDecisionsUpdateResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -2390,6 +2401,7 @@ export type OriDecisionsWithdrawResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2432,6 +2444,7 @@ export type OriDecisionsWithdrawResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2475,6 +2488,7 @@ export type OriDecisionsWithdrawResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2518,6 +2532,7 @@ export type OriDecisionsWithdrawResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2550,6 +2565,7 @@ export type OriDecisionsWithdrawResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -2654,6 +2670,7 @@ export type OriDecisionsGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2696,6 +2713,7 @@ export type OriDecisionsGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2739,6 +2757,7 @@ export type OriDecisionsGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2782,6 +2801,7 @@ export type OriDecisionsGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -2814,6 +2834,7 @@ export type OriDecisionsGetResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -3160,6 +3181,7 @@ export type OriListingUpdateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3202,6 +3224,7 @@ export type OriListingUpdateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3245,6 +3268,7 @@ export type OriListingUpdateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3288,6 +3312,7 @@ export type OriListingUpdateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3320,6 +3345,7 @@ export type OriListingUpdateResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -3445,6 +3471,7 @@ export type OriFieldOrderSetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3487,6 +3514,7 @@ export type OriFieldOrderSetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3530,6 +3558,7 @@ export type OriFieldOrderSetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3573,6 +3602,7 @@ export type OriFieldOrderSetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3605,6 +3635,7 @@ export type OriFieldOrderSetResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -3744,6 +3775,7 @@ export type OriQueryRemoveResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3786,6 +3818,7 @@ export type OriQueryRemoveResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3829,6 +3862,7 @@ export type OriQueryRemoveResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3872,6 +3906,7 @@ export type OriQueryRemoveResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -3904,6 +3939,7 @@ export type OriQueryRemoveResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -4043,6 +4079,7 @@ export type OriQueryClearOrderResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -4085,6 +4122,7 @@ export type OriQueryClearOrderResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -4128,6 +4166,7 @@ export type OriQueryClearOrderResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -4171,6 +4210,7 @@ export type OriQueryClearOrderResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -4203,6 +4243,7 @@ export type OriQueryClearOrderResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -4311,6 +4352,7 @@ export type OriQueryEvaluateResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -4353,6 +4395,7 @@ export type OriQueryEvaluateResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -4396,6 +4439,7 @@ export type OriQueryEvaluateResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -4439,6 +4483,7 @@ export type OriQueryEvaluateResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -4471,6 +4516,7 @@ export type OriQueryEvaluateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -4808,6 +4854,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -4850,6 +4897,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -4893,6 +4941,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -4936,6 +4985,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -4968,6 +5018,7 @@ export type OriQueryGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -5059,6 +5110,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5101,6 +5153,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5144,6 +5197,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5187,6 +5241,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5219,6 +5274,7 @@ export type OriQueryGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -5309,6 +5365,7 @@ export type OriQueryGetResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -5351,6 +5408,7 @@ export type OriQueryGetResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -5394,6 +5452,7 @@ export type OriQueryGetResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -5437,6 +5496,7 @@ export type OriQueryGetResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -5469,6 +5529,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5563,6 +5624,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5605,6 +5667,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5648,6 +5711,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5691,6 +5755,7 @@ export type OriQueryGetResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5723,6 +5788,7 @@ export type OriQueryGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -5871,6 +5937,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5913,6 +5980,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5956,6 +6024,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -5999,6 +6068,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -6031,6 +6101,7 @@ export type OriListResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -6118,6 +6189,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -6160,6 +6232,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -6203,6 +6276,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -6246,6 +6320,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -6278,6 +6353,7 @@ export type OriListResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -6368,6 +6444,7 @@ export type OriListResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -6410,6 +6487,7 @@ export type OriListResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -6453,6 +6531,7 @@ export type OriListResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -6496,6 +6575,7 @@ export type OriListResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -6528,6 +6608,7 @@ export type OriListResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -6889,6 +6970,7 @@ export type OriFileCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -6931,6 +7013,7 @@ export type OriFileCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -6974,6 +7057,7 @@ export type OriFileCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7017,6 +7101,7 @@ export type OriFileCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7049,6 +7134,7 @@ export type OriFileCreateResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -7205,6 +7291,7 @@ export type OriLinkClipResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7247,6 +7334,7 @@ export type OriLinkClipResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7290,6 +7378,7 @@ export type OriLinkClipResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7333,6 +7422,7 @@ export type OriLinkClipResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7365,6 +7455,7 @@ export type OriLinkClipResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -7608,6 +7699,7 @@ export type OriFileReplaceBlankResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7650,6 +7742,7 @@ export type OriFileReplaceBlankResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7693,6 +7786,7 @@ export type OriFileReplaceBlankResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7736,6 +7830,7 @@ export type OriFileReplaceBlankResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -7768,6 +7863,7 @@ export type OriFileReplaceBlankResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -8224,6 +8320,7 @@ export type OriFileCreateManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -8266,6 +8363,7 @@ export type OriFileCreateManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -8309,6 +8407,7 @@ export type OriFileCreateManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -8352,6 +8451,7 @@ export type OriFileCreateManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -8384,6 +8484,7 @@ export type OriFileCreateManyResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8514,6 +8615,7 @@ export type OriDirectoryCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8556,6 +8658,7 @@ export type OriDirectoryCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8599,6 +8702,7 @@ export type OriDirectoryCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8642,6 +8746,7 @@ export type OriDirectoryCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8674,6 +8779,7 @@ export type OriDirectoryCreateResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -8804,6 +8910,7 @@ export type OriSymlinkCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8846,6 +8953,7 @@ export type OriSymlinkCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8889,6 +8997,7 @@ export type OriSymlinkCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8932,6 +9041,7 @@ export type OriSymlinkCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -8964,6 +9074,7 @@ export type OriSymlinkCreateResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -9096,6 +9207,7 @@ export type OriQueryCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9138,6 +9250,7 @@ export type OriQueryCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9181,6 +9294,7 @@ export type OriQueryCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9224,6 +9338,7 @@ export type OriQueryCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9256,6 +9371,7 @@ export type OriQueryCreateResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -9401,6 +9517,7 @@ export type OriMoveResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -9443,6 +9560,7 @@ export type OriMoveResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -9486,6 +9604,7 @@ export type OriMoveResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -9529,6 +9648,7 @@ export type OriMoveResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -9561,6 +9681,7 @@ export type OriMoveResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9705,6 +9826,7 @@ export type OriCopyResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9747,6 +9869,7 @@ export type OriCopyResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9790,6 +9913,7 @@ export type OriCopyResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9833,6 +9957,7 @@ export type OriCopyResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -9865,6 +9990,7 @@ export type OriCopyResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -10023,6 +10149,7 @@ export type OriPasteResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -10065,6 +10192,7 @@ export type OriPasteResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -10108,6 +10236,7 @@ export type OriPasteResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -10151,6 +10280,7 @@ export type OriPasteResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -10183,6 +10313,7 @@ export type OriPasteResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -10295,6 +10426,7 @@ export type OriMoveManyResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10337,6 +10469,7 @@ export type OriMoveManyResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10380,6 +10513,7 @@ export type OriMoveManyResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10423,6 +10557,7 @@ export type OriMoveManyResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10455,6 +10590,7 @@ export type OriMoveManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -10603,6 +10739,7 @@ export type OriMoveAndLeaveLinksResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10645,6 +10782,7 @@ export type OriMoveAndLeaveLinksResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10688,6 +10826,7 @@ export type OriMoveAndLeaveLinksResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10731,6 +10870,7 @@ export type OriMoveAndLeaveLinksResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10763,6 +10903,7 @@ export type OriMoveAndLeaveLinksResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -10924,6 +11065,7 @@ export type OriMoveAndLinkResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -10966,6 +11108,7 @@ export type OriMoveAndLinkResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -11009,6 +11152,7 @@ export type OriMoveAndLinkResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -11052,6 +11196,7 @@ export type OriMoveAndLinkResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -11084,6 +11229,7 @@ export type OriMoveAndLinkResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11172,6 +11318,7 @@ export type OriMoveAndLinkResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11214,6 +11361,7 @@ export type OriMoveAndLinkResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11257,6 +11405,7 @@ export type OriMoveAndLinkResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11300,6 +11449,7 @@ export type OriMoveAndLinkResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11332,6 +11482,7 @@ export type OriMoveAndLinkResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -11560,6 +11711,7 @@ export type OriReorderResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -11602,6 +11754,7 @@ export type OriReorderResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -11645,6 +11798,7 @@ export type OriReorderResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -11688,6 +11842,7 @@ export type OriReorderResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -11720,6 +11875,7 @@ export type OriReorderResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -11831,6 +11987,7 @@ export type OriReorderManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11873,6 +12030,7 @@ export type OriReorderManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11916,6 +12074,7 @@ export type OriReorderManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11959,6 +12118,7 @@ export type OriReorderManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -11991,6 +12151,7 @@ export type OriReorderManyResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -12135,6 +12296,7 @@ export type OriRenameResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -12177,6 +12339,7 @@ export type OriRenameResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -12220,6 +12383,7 @@ export type OriRenameResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -12263,6 +12427,7 @@ export type OriRenameResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -12295,6 +12460,7 @@ export type OriRenameResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -12481,6 +12647,7 @@ export type OriTodoCompleteResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -12523,6 +12690,7 @@ export type OriTodoCompleteResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -12566,6 +12734,7 @@ export type OriTodoCompleteResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -12609,6 +12778,7 @@ export type OriTodoCompleteResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -12641,6 +12811,7 @@ export type OriTodoCompleteResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -12752,6 +12923,7 @@ export type OriTodoCompleteManyResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -12794,6 +12966,7 @@ export type OriTodoCompleteManyResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -12837,6 +13010,7 @@ export type OriTodoCompleteManyResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -12880,6 +13054,7 @@ export type OriTodoCompleteManyResponses = {
                         title: string | null;
                         state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                         stateLabel?: string;
+                        mark?: 'merge' | 'queue' | 'review';
                         subtitle?: string;
                         badges?: Array<{
                             label: string;
@@ -12912,6 +13087,7 @@ export type OriTodoCompleteManyResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -13432,6 +13608,7 @@ export type OriGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -13474,6 +13651,7 @@ export type OriGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -13517,6 +13695,7 @@ export type OriGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -13560,6 +13739,7 @@ export type OriGetResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -13592,6 +13772,7 @@ export type OriGetResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -13697,6 +13878,7 @@ export type OriLiveResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -13739,6 +13921,7 @@ export type OriLiveResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -13782,6 +13965,7 @@ export type OriLiveResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -13825,6 +14009,7 @@ export type OriLiveResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -13857,6 +14042,7 @@ export type OriLiveResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14034,6 +14220,7 @@ export type OriFsReadResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -14076,6 +14263,7 @@ export type OriFsReadResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -14119,6 +14307,7 @@ export type OriFsReadResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -14162,6 +14351,7 @@ export type OriFsReadResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -14194,6 +14384,7 @@ export type OriFsReadResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14326,6 +14517,7 @@ export type OriFsWriteResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14368,6 +14560,7 @@ export type OriFsWriteResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14411,6 +14604,7 @@ export type OriFsWriteResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14454,6 +14648,7 @@ export type OriFsWriteResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14486,6 +14681,7 @@ export type OriFsWriteResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -14626,6 +14822,7 @@ export type OriFsAddResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14668,6 +14865,7 @@ export type OriFsAddResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14711,6 +14909,7 @@ export type OriFsAddResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14754,6 +14953,7 @@ export type OriFsAddResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -14786,6 +14986,7 @@ export type OriFsAddResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -15047,6 +15248,7 @@ export type OriDatabaseCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -15089,6 +15291,7 @@ export type OriDatabaseCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -15132,6 +15335,7 @@ export type OriDatabaseCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -15175,6 +15379,7 @@ export type OriDatabaseCreateResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;
@@ -15207,6 +15412,7 @@ export type OriDatabaseCreateResponses = {
             title: string | null;
             state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
             stateLabel?: string;
+            mark?: 'merge' | 'queue' | 'review';
             subtitle?: string;
             badges?: Array<{
                 label: string;
@@ -15313,6 +15519,7 @@ export type OriSearchResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -15355,6 +15562,7 @@ export type OriSearchResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -15398,6 +15606,7 @@ export type OriSearchResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -15441,6 +15650,7 @@ export type OriSearchResponses = {
                     title: string | null;
                     state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                     stateLabel?: string;
+                    mark?: 'merge' | 'queue' | 'review';
                     subtitle?: string;
                     badges?: Array<{
                         label: string;
@@ -15473,6 +15683,7 @@ export type OriSearchResponses = {
                 title: string | null;
                 state: 'working' | 'watching' | 'attention' | 'question' | 'failed' | 'done' | 'closed' | 'idle' | 'unknown';
                 stateLabel?: string;
+                mark?: 'merge' | 'queue' | 'review';
                 subtitle?: string;
                 badges?: Array<{
                     label: string;

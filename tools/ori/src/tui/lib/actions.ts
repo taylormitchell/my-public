@@ -1743,5 +1743,5 @@ export function pluginActions(context: ActionContext): Array<{ id: string; label
   const shared = sharedContext(context);
   return commands
     .filter((command) => sharedActionAvailable(command.id, shared))
-    .map((command) => ({ id: command.id, label: sharedActionLabel(command.id, shared), group: command.group, run: () => runSharedAction(command.id, shared) }));
+    .map((command) => ({ id: command.id, label: `${command.submenu ? `${command.submenu}: ` : ""}${sharedActionLabel(command.id, shared)}`, group: command.group, run: () => runSharedAction(command.id, shared) }));
 }
