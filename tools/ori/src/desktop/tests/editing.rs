@@ -227,7 +227,7 @@ fn outliner_editing() {
     run.typed("/link");
     let option = run.rt.state.slash_shown().and_then(|menu| menu.options.get(menu.selected).map(|option| option["label"].clone()));
     run.press("Enter", Key::Enter, NONE);
-    let chooser = run.rt.state.palette.as_ref().is_some_and(|palette| matches!(&palette.mode, ori_desktop::palette::Mode::Choose(chooser) if matches!(chooser.action, ori_desktop::palette::Choice::Link { session: false, .. })));
+    let chooser = run.rt.state.palette.as_ref().is_some_and(|palette| matches!(&palette.mode, ori_desktop::palette::Mode::Choose(chooser) if matches!(chooser.action, ori_desktop::palette::Choice::Link { provider: false, .. })));
     run.typed("groceries");
     let at = run.rt.state.palette.as_ref().and_then(|palette| palette.hits().iter().position(|(_, hit)| matches!(hit, ori_desktop::palette::Hit::Item(i) if palette.search.hits[*i].text == "Buy groceries")));
     run.rt.update(|s, _| s.palette.as_mut().unwrap().search.selected = at.unwrap_or(0));
