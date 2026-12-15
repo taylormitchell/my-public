@@ -1,15 +1,16 @@
 {
   "native": {
-    "ranAt": "2026-12-14T20:53:40.617Z",
+    "ranAt": "2026-12-15T00:16:22.576Z",
     "host": "my-macbook",
-    "changeset": 26802,
-    "commit": "5cad417897",
-    "inputs": "b32faea9dd4b0246",
+    "changeset": 26878,
+    "commit": "62c85f167b",
+    "inputs": "165b87d3fd101c03",
     "results": [
       {
         "client": "desktop",
         "subject": "cargo-tests",
-        "status": "ok"
+        "status": "error",
+        "error": "error: test failed, to rerun pass `--test keys`\n     Running tests/markdown.rs (target/release/build/ori-desktop/37ebbf9d637fcec1/out/markdown-37ebbf9d637fcec1)\n     Running tests/motion.rs (target/release/build/ori-desktop/73e98e82cbe93a57/out/motion-73e98e82cbe93a57)\n     Running tests/pages.rs (target/release/build/ori-desktop/8969c5e4cb3e0eae/out/pages-8969c5e4cb3e0eae)\n     Running tests/selection.rs (target/release/build/ori-desktop/9c8af66f9385787f/out/selection-9c8af66f9385787f)\n     Running tests/switch.rs (target/release/build/ori-desktop/bc8cedd5a3334054/out/switch-bc8cedd5a3334054)\n     Running tests/sync.rs (target/release/build/ori-desktop/4b2e685f5462cf5c/out/sync-4b2e685f5462cf5c)\n     Running tests/tabs.rs (target/release/build/ori-desktop/f61736042a49ff02/out/tabs-f61736042a49ff02)\nerror: 1 target failed:\n    `--test keys`\n\n--- repeated alone: keys ---\n\nrunning 2 tests\ntest every_keyed_command_has_a_desktop_handler ... FAILED\ntest keys ... ok\n\nfailures:\n\n---- every_keyed_command_has_a_desktop_handler stdout ----\n\nthread 'every_keyed_command_has_a_desktop_handler' (16799318) panicked at tests/keys.rs:90:5:\nparity-exceptions.json lists commands the desktop now handles: [\"item.message-assignee\", \"link.mark-read\", \"link.open\", \"directory.link-from\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_keyed_command_has_a_desktop_handler\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s\n\n    Finished `release` profile [optimized] target(s) in 0.30s\n     Running tests/keys.rs (target/release/build/ori-desktop/6e34f8f4b2e8f88c/out/keys-6e34f8f4b2e8f88c)\nerror: test failed, to rerun pass `--test keys`\n\n\nrunning 2 tests\ntest every_keyed_command_has_a_desktop_handler ... FAILED\ntest keys ... ok\n\nfailures:\n\n---- every_keyed_command_has_a_desktop_handler stdout ----\n\nthread 'every_keyed_command_has_a_desktop_handler' (16799660) panicked at tests/keys.rs:90:5:\nparity-exceptions.json lists commands the desktop now handles: [\"item.message-assignee\", \"link.mark-read\", \"link.open\", \"directory.link-from\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_keyed_command_has_a_desktop_handler\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s\n\n    Finished `release` profile [optimized] target(s) in 0.19s\n     Running tests/keys.rs (target/release/build/ori-desktop/6e34f8f4b2e8f88c/out/keys-6e34f8f4b2e8f88c)\nerror: test failed, to rerun pass `--test keys`\n\n\nrunning 2 tests\ntest every_keyed_command_has_a_desktop_handler ... FAILED\ntest keys ... ok\n\nfailures:\n\n---- every_keyed_command_has_a_desktop_handler stdout ----\n\nthread 'every_keyed_command_has_a_desktop_handler' (16799951) panicked at tests/keys.rs:90:5:\nparity-exceptions.json lists commands the desktop now handles: [\"item.message-assignee\", \"link.mark-read\", \"link.open\", \"directory.link-from\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_keyed_command_has_a_desktop_handler\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s\n\n    Finished `release` profile [optimized] target(s) in 0.19s\n     Running tests/keys.rs (target/release/build/ori-desktop/6e34f8f4b2e8f88c/out/keys-6e34f8f4b2e8f88c)\nerror: test failed, to rerun pass `--test keys`"
       },
       {
         "client": "web-desktop",
