@@ -151,19 +151,20 @@ fn agent_glyph(state: Option<&str>) -> Option<&'static str> {
 /// The marks a provider may draw in place of its state's shape (docs/PLUGINS.md); a name outside them draws the state's own.
 const MARKS: [&str; 3] = ["merge", "queue", "review"];
 
-/// The live state that shows in place of the todo's own, by TDO-02's priority: its assignee's, else what a link provider says about its `url` or `links` (docs/PLUGINS.md).
+/// The live state that shows in place of the todo's own, by TDO-02's priority: its assignee's, else, unless it is blocked, what a link provider says about its `url` or `links` (docs/PLUGINS.md).
 pub fn agent_state(item: &Value, today: &str) -> Option<&'static str> {
     live_details(item, today).map(|(state, _)| state)
 }
 
 /// The live state that shows and the details it comes from.
 fn live_details<'a>(item: &'a Value, today: &str) -> Option<(&'static str, &'a Value)> {
-    if matches!(display_state(item, today), "done" | "closed") {
+    let display = display_state(item, today);
+    if matches!(display, "done" | "closed") {
         return None;
     }
     let assignee = get(get(item, "assignee"), "details");
     let link = get(item, "linkDetails");
-    assigned_state(item).map(|state| (state, assignee)).or_else(|| link_state(item).map(|state| (state, link)))
+    assigned_state(item).map(|state| (state, assignee)).or_else(|| link_state(item).filter(|_| display != "blocked").map(|state| (state, link)))
 }
 
 fn assigned_state(item: &Value) -> Option<&'static str> {
@@ -340,6 +341,8 @@ mod tests {
         assert_eq!(mark(todo_assigned(details("idle", json!({ "mark": "merge" })))), None);
         let linked = json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready" }, "linkDetails": details("working", json!({ "mark": "queue" })) });
         assert_eq!(mark(linked), Some("queue"));
+        let blocked = item_state(&json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready", "blocked": { "reason": "Waiting on review" } }, "linkDetails": details("failed", json!({})) }), "2026-12-14").todo.unwrap();
+        assert_eq!((blocked.display, blocked.agent, blocked.deferred), ("blocked", None, true));
     }
 
     #[test]
