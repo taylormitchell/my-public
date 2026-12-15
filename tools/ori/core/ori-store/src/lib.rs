@@ -191,6 +191,11 @@ impl Store {
         self.view.put("plugins", "", answer)
     }
 
+    /// Holds what `/config` answered, whose display settings decide how rows show some chips.
+    pub fn set_config(&mut self, answer: &str) -> Result<()> {
+        self.view.put("config", "", answer)
+    }
+
     fn answer(&self, resource: &Resource) -> Option<&Value> {
         self.held.get(resource)?.answer.as_ref().ok()
     }

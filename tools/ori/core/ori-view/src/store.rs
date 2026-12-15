@@ -1,5 +1,6 @@
 //! What a client has loaded: items, listings, queries, file contents and comment pages, kept by path so a page build sends only what changed.
 
+use crate::chips::DisplaySettings;
 use crate::json::{filled, get, string, text};
 use crate::plugins::Plugins;
 use serde_json::Value;
@@ -88,6 +89,8 @@ pub struct Store {
     pub contents: HashMap<String, Content>,
     pub comments: HashMap<String, Comments>,
     pub plugins: Plugins,
+    /// The workspace's display settings, from the `/config` answer a client puts as `config`.
+    pub display: DisplaySettings,
     versions: HashMap<(String, String), u64>,
     clock: u64,
 }
@@ -130,6 +133,7 @@ impl Store {
                 self.comments.insert(key, Comments { total: get(&value, "total").as_u64().unwrap_or(0) as usize, paths: list, items });
             }
             "plugins" => self.plugins = serde_json::from_value(value).map_err(|error| error.to_string())?,
+            "config" => self.display = DisplaySettings::read(get(&value, "display")),
             other => return Err(format!("Unknown kind {other}")),
         }
         Ok(())
@@ -144,6 +148,7 @@ impl Store {
             "content" => drop(self.contents.remove(key)),
             "comments" => drop(self.comments.remove(key)),
             "plugins" => self.plugins = Plugins::default(),
+            "config" => self.display = DisplaySettings::default(),
             _ => {}
         }
     }

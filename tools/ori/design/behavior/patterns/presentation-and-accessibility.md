@@ -14,15 +14,15 @@ This document owns the shared presentation rules that carry meaning: glyphs, lab
 
 - schedule: the relative date with a repeat marker, red when overdue;
 - blocked: the reason or the todo it waits on;
-- reply: an agent's unread reply (AGT-02);
+- reply: something new from the item's link or assignee that the owner has not seen, such as an agent's reply (AGT-02), drawn as the display settings say (MOD-15): a dot by default, the word Unread, or nothing; hovering it names what is new;
 - review: the review ask, which opens what it names (TDO-10);
 - agent: a link to the assignee, with no state (AGT-13);
 - error;
-- link: a URL or remote target, which opens on click (TDO-08);
+- link: a URL or remote target, which opens on click (TDO-08), left off a todo with an assignee when the display settings say so;
 - symlink: where the target lives;
 - parent: a query result's home.
 
-A todo's reminder and calendar events are never chips. Standing chips always show: an error, a reply, an overdue schedule, and a review ask unless the checkbox already shows Your move, where the ask is quiet. Every other chip is quiet: with a pointer it shows only while the row is hovered, left of the standing chips, floating over the end of the label, so hovering never adds a line or moves anything on the row. The chips and the Open control line up at the row's end whatever the label's length, and a long label truncates before them, never wrapping under them. Why: ORI-72, ORI-104, ORI-111, ORI-112, ORI-143, ORI-157, ORI-170, ORI-206.
+A todo's reminder and calendar events are never chips. Standing chips always show: an error, a reply, an overdue schedule, and a review ask unless the checkbox already shows Your move, where the ask is quiet. Every other chip is quiet: with a pointer it shows only while the row is hovered, left of the standing chips, floating over the end of the label, so hovering never adds a line or moves anything on the row. The chips and the Open control line up at the row's end whatever the label's length, and a long label truncates before them, never wrapping under them. Why: ORI-72, ORI-104, ORI-111, ORI-112, ORI-143, ORI-157, ORI-170, ORI-206, ORI-222.
 
 **PRE-05 Prose wraps.** Text wraps to the available width and is never silently cut off. A drawer field starts as a one-line preview ending in an ellipsis when cut, and wraps in full when expanded (DIS-12). A blank text shows as an empty row at least one line high, so it can be focused, selected, and dragged like any text. Why: ORI-36.
 

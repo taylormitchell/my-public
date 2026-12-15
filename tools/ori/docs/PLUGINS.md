@@ -86,6 +86,24 @@ A plugin that fails to load, throws, or times out is logged to the server's stde
 
 `setup` may return a cleanup, which runs when the server shuts down. Every registration returns `{ dispose }`.
 
+## Settings
+
+A plugin declares the settings a user may change next to its `id`, so turning off one of its built-in behaviors never means forking it:
+
+```ts
+export default definePlugin({
+  id: "pull-requests",
+  name: "Pull requests",
+  settings: {
+    completeOnMerge: { kind: "toggle", label: "Complete todos when their pull request merges", default: true },
+    style: { kind: "choice", label: "Badge style", default: "short", options: [{ value: "short", label: "Short" }, { value: "long", label: "Long" }] },
+  },
+  setup(ctx) { /* (await ctx.settings()).completeOnMerge */ },
+});
+```
+
+Each setting is a `toggle`, a `choice` or a line of `text`, with a `label`, an optional `description` and a `default` (`SettingField` in `src/shared/display-settings.ts`). Values live in the workspace settings' `integrations.<id>`, so they sync with the workspace like Ori's own settings (MOD-15), and `ctx.settings()` reads them over the defaults. `/plugins/commands` lists every plugin's declared settings as `settings`, `/config` answers the stored values as `integrations`, and `/settings/update` takes `{ integrations: { <id>: { <key>: value } } }`, setting only the keys it names. Ori web's Workspace settings draws a section per plugin from the declarations, after Ori's own Display settings, which use the same shape. OpenCode declares `unread` ("Report unread replies") and GitHub `completeOnMerge`, both on by default.
+
 ## Link providers
 
 `ctx.links.provide(provider)` adds live details to links whose URI the provider recognises:
@@ -111,6 +129,7 @@ Items carry the result as `linkDetails` (`OriLinkDetailsSchema` in `src/server/c
 | `open` | Where a link file's open chip goes |
 | `terminal` | The argv a terminal client runs when it opens the link, suspending itself; other clients ignore it |
 | `error` | A "Not refreshed" chip on hover |
+| `unread` | A standing dot at the row's end, its `label` on hover; the display settings can show the word Unread instead, or nothing (MOD-15) |
 
 Details also carry `state` `watching` (waiting on something external, not stuck) and `question` (someone asked you something), `unread` (something new since you last looked, such as an agent's reply; the provider's optional `markRead(ref, at)` clears it, through `POST /link/mark-read`), `source` (where it lives), `unavailable` (`unreachable` or `missing`) and `data` (opaque facts for the provider's own commands). Every link object of an item (`link`, `assignee`, `reviewLink`, each of `linkItems` (a todo's `links`, as link objects), except links to Ori headings) carries `details` when a provider recognises its URI, and a comment's `authorTitle` comes from its author URI's details title.
 
@@ -127,7 +146,7 @@ The plugin's folder holds everything OpenCode: `index.ts` (the plugin: provider 
 
 - `ctx.ori`: Ori's own typed API (the `ori` namespace of the client, as scripts use: `ctx.ori.todo.complete(...)`), bound in-process to this server with no network. Its requests are client `plugin:<id>`, and a comment it adds is authored `plugin:<id>` unless it passes an author. Its writes are ordinary mutations, so every client sees them.
 - `ctx.runtime`: `service` in the long-lived server (`src/server/standalone.ts`), `embedded` in the TUI, the CLI, OpenCode and tests.
-- `ctx.settings()`: the workspace settings' `integrations.<id>`; `ctx.options` stays the machine's own entry.
+- `ctx.settings()`: the workspace settings' `integrations.<id>`, over the defaults of the settings the plugin declares (below); `ctx.options` stays the machine's own entry.
 - `ctx.events.on(name, handler)`: `item.created`, `item.updated`, `todo.completed`, `comment.added` and `decision.answered` carry `{ item, source }`, where `source` is the client that wrote (`plugin:<id>` for a plugin's own writes); `link.changed` carries `{ uri, previous, details }` when a fetch changes a link's `state` or `unread`. The server emits them after each engine mutation (`RustHost.mutate`, through `OriPlugins.observe`), and handlers run after the request, never failing it; errors are logged. Events that plugins' writes cause, more than five links deep, are dropped.
 - `ctx.background.every(ms, run)`: runs only when `runtime` is `service`, first about half a second after load, never overlapping itself; errors are logged and it stops when the server does.
 - `ctx.commands.add(command)`: an `id` named `<plugin>.<name>`, `name`, `group`, `submenu` (commands that name the same one fold into a submenu of row and selection menus where its first one would be, and command search lists them as `Submenu: Name`; one alone shows inline), `icon`, `when` (`selection` of `none`, `todo`, `optional-todo` (none or one todo), `item` or `items`, optionally the `provider` the item's link or assignee belongs to and a `field` it must have or lack), `input` fields (`text`, `multiline`, `choice` with static options or an async function of the selection and the form's other values, `link` that searches a provider) and `run({ selection, input })`, which may return the effects `open`, `toast`, `navigate` and `terminal` for the client to carry out, or `{ effects, data, external }` where `data` is what it made, for a caller that runs it programmatically, and `external` says what undo leaves in place. When the client that runs a command has an undo history session, the command's writes through `ori` are one action in it, whose receipt `POST /plugins/command/run` returns in the `x-ori-history-receipt` header like any mutation; writes from events and background jobs join no history. An error it throws answers as a 400 with its message. Routes: `POST /plugins/commands` (commands with their `when` and form, and the link providers with `search`, `send` and `markRead`), `POST /plugins/command/options` and `POST /plugins/command/run`.

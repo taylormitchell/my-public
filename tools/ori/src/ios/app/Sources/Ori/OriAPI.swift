@@ -240,7 +240,11 @@ struct OriAPI: Sendable {
     }
 
     func config() async throws -> OriConfig {
-        try JSONDecoder().decode(OriConfig.self, from: try await transport.get("/config"))
+        try JSONDecoder().decode(OriConfig.self, from: try await configData())
+    }
+
+    func configData() async throws -> Data {
+        try await transport.get("/config")
     }
 
     func readFile(_ path: String) async throws -> OriFileContent {

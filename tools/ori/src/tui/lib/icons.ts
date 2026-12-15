@@ -61,8 +61,10 @@ export const MARK_GLYPHS: Record<LinkMark, string> = {
   review: "⊙",
 };
 
-/** The standing summary of a session's unread reply, after the row's title (AGT-02, PRE-04). */
-export const REPLY_SUMMARY = "↩ Replied";
+/** The standing marker of an unread update, such as an agent's reply, after the row's title (AGT-02, PRE-04): a dot, or the chip's label after a reply arrow. */
+export function unreadSummary(label: string): string {
+  return label ? `↩ ${label}` : "•";
+}
 
 /** A speech bubble for comments that every terminal draws one cell wide. */
 export const COMMENT_GLYPH = "❝";

@@ -125,7 +125,7 @@ export type RowState = Pick<
   | "revealedCollections"
   | "revealedFileRows"
   | "showHidden"
-> & Partial<Pick<OriStoreState, "zoomStack" | "pendingRemovals" | "expansionErrors" | "queryErrorsByPath" | "layout" | "groupings" | "commentsByPath" | "collapsedMetadata" | "expandedMetadataFields" | "addingField" | "editingLink">> & {
+> & Partial<Pick<OriStoreState, "zoomStack" | "pendingRemovals" | "expansionErrors" | "queryErrorsByPath" | "layout" | "groupings" | "commentsByPath" | "collapsedMetadata" | "expandedMetadataFields" | "addingField" | "editingLink" | "config">> & {
   /** Whether an expanded todo shows its properties block. The web's phone layout passes false: it keeps an expanded todo to its entries, and its fields are in its own Location sheet (ORI-102). */
   todoProperties: boolean;
 };

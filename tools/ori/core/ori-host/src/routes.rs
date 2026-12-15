@@ -733,6 +733,8 @@ fn config(host: &Host) -> Value {
         "opencodeServers": strings(&settings["integrations"]["opencode"], "servers").unwrap_or_default(),
         "ignore": strings(&settings, "ignore").unwrap_or_default(),
         "gitignore": settings.get("gitignore").and_then(Value::as_bool).unwrap_or(true),
+        "display": ori_view::DisplaySettings::read(&settings["display"]),
+        "integrations": settings.get("integrations").filter(|integrations| integrations.is_object()).cloned().unwrap_or_else(|| json!({})),
     })
 }
 

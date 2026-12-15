@@ -12,7 +12,7 @@ use std::fs;
 
 const DESTINATIONS: [&str; 4] = ["defaultParent", "todoParent", "viewParent", "notesParent"];
 const SETTING_FIELDS: [&str; 10] = ["hidden", "filter", "defaultParent", "todoParent", "viewParent", "notesParent", "favourites", "opencodeServers", "ignore", "gitignore"];
-const SETTINGS_SHAPE: [&str; 12] = ["hidden", "filter", "globalFilter", "globalFilterPredicates", "defaultParent", "todoParent", "viewParent", "notesParent", "favourites", "ignore", "gitignore", "integrations"];
+const SETTINGS_SHAPE: [&str; 13] = ["hidden", "filter", "globalFilter", "globalFilterPredicates", "defaultParent", "todoParent", "viewParent", "notesParent", "favourites", "ignore", "gitignore", "display", "integrations"];
 const VIEW_STATE: &str = ".ori/view-state.json";
 const SETTINGS: &str = ".ori/settings.json";
 
@@ -102,6 +102,36 @@ fn resolved_setting(parsed: &Fields, field: &str) -> Value {
     }
 }
 
+/// A `display` patch (MOD-15): `unread` is `dot`, `label` or `hidden`, and `urlWithAssignee` a boolean.
+fn display_patch(value: &Value) -> Result<Value> {
+    let fields = value.as_object().ok_or_else(|| invalid("Expected object"))?;
+    for (key, setting) in fields {
+        let valid = match key.as_str() {
+            "unread" => setting.as_str().is_some_and(|unread| matches!(unread, "dot" | "label" | "hidden")),
+            "urlWithAssignee" => setting.is_boolean(),
+            other => return Err(invalid(format!("Unrecognized display setting: \"{other}\""))),
+        };
+        if !valid {
+            return Err(invalid(format!("Invalid display setting {key}")));
+        }
+    }
+    Ok(value.clone())
+}
+
+/// Sets each key of `patch` in `target`, one level deeper for `nested` (an integration's settings), so a patch never drops a setting it does not name.
+fn merge(target: &mut Value, patch: Value, nested: bool) {
+    if !target.is_object() {
+        *target = json!({});
+    }
+    for (key, value) in patch.as_object().cloned().unwrap_or_default() {
+        if nested {
+            merge(&mut target[&key], value, false);
+        } else {
+            target[&key] = value;
+        }
+    }
+}
+
 impl Engine {
     fn workspace_state(&self, path: &str) -> Fields {
         fs::read_to_string(self.absolute(path)).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value.as_object().cloned()).unwrap_or_default()
@@ -126,6 +156,14 @@ impl Engine {
                 }
                 "opencodeServers" | "ignore" => strings(text_list(value, true)?),
                 "gitignore" => json!(value.as_bool().ok_or_else(|| invalid("Expected boolean"))?),
+                "display" => display_patch(value)?,
+                "integrations" => {
+                    let sections = value.as_object().ok_or_else(|| invalid("Expected object"))?;
+                    if sections.values().any(|section| !section.is_object()) {
+                        return Err(invalid("Expected each integration's settings as an object"));
+                    }
+                    value.clone()
+                }
                 other => return Err(invalid(format!("Unrecognized key: \"{other}\""))),
             };
             fields.insert(key.clone(), checked);
@@ -154,6 +192,9 @@ impl Engine {
         for (key, value) in fields {
             if key == "opencodeServers" {
                 next["integrations"]["opencode"]["servers"] = value;
+            } else if key == "display" || key == "integrations" {
+                let nested = key == "integrations";
+                merge(next.entry(key).or_insert_with(|| json!({})), value, nested);
             } else {
                 next.insert(key, value);
             }

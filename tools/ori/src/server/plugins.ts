@@ -28,6 +28,7 @@ import { AGENT_ACTIVITY_INTERVAL_MS, DECISION_DELIVERY_INTERVAL_MS, deliverDecis
 import { OriRepositoryError } from "./repository-error";
 import type { RustOutcome } from "./rust/engine";
 import { readWorkspaceSettings } from "./settings";
+import type { SettingField } from "../shared/display-settings";
 
 export interface PluginSpec {
   path: string;
@@ -74,6 +75,12 @@ export interface CommandSummary {
   input: Array<{ name: string; label: string; required: boolean; kind: "text" | "multiline" | "choice" | "link"; options?: CommandOption[]; dynamic: boolean; provider?: string }>;
 }
 
+export interface PluginSettings {
+  plugin: string;
+  name: string;
+  fields: Array<SettingField & { key: string }>;
+}
+
 interface Owned<Value> {
   plugin: string;
   value: Value;
@@ -117,6 +124,7 @@ export class OriPlugins {
   private loading: Promise<void> | null = null;
   private providers: Provided[] = [];
   private commands: Array<Owned<PluginCommand>> = [];
+  private declared: PluginSettings[] = [];
   private listeners: EventListener[] = [];
   private readonly cleanups: Cleanup[] = [];
   private readonly timers = new Set<Registration>();
@@ -389,8 +397,7 @@ export class OriPlugins {
     const disabled = new Set(await this.options.disabled?.().catch(() => []) ?? []);
     for (const plugin of (this.options.builtins ?? []).filter((builtin) => !disabled.has(builtin.id))) {
       try {
-        const cleanup = await plugin.setup(this.context(plugin.id, {}, true));
-        if (typeof cleanup === "function") this.cleanups.push(cleanup);
+        await this.setUp(plugin, {}, true);
       } catch (error) {
         console.error(`ori: built-in plugin ${plugin.id} failed to load`, error);
       }
@@ -401,14 +408,24 @@ export class OriPlugins {
     });
     for (const spec of specs) {
       try {
-        const plugin = PluginModuleSchema.parse(await import(pathToFileURL(spec.path).href)).default as Plugin;
-        const cleanup = await plugin.setup(this.context(plugin.id, spec.options));
-        if (typeof cleanup === "function") this.cleanups.push(cleanup);
+        await this.setUp(PluginModuleSchema.parse(await import(pathToFileURL(spec.path).href)).default as Plugin, spec.options);
       } catch (error) {
         console.error(`ori: plugin ${spec.path} failed to load`, error);
       }
     }
     this.startJobs();
+  }
+
+  private async setUp(plugin: Plugin, options: Record<string, unknown>, builtin = false): Promise<void> {
+    const cleanup = await plugin.setup(this.context(plugin, options, builtin));
+    if (typeof cleanup === "function") this.cleanups.push(cleanup);
+    if (plugin.settings) this.declared.push({ plugin: plugin.id, name: plugin.name ?? plugin.id, fields: Object.entries(plugin.settings).map(([key, field]) => ({ key, ...field })) });
+  }
+
+  /** The settings each plugin declares, for a settings form. */
+  async settingsList(): Promise<PluginSettings[]> {
+    await this.load();
+    return this.declared;
   }
 
   /** The jobs that need no plugin's help but its providers: delivering answered decisions and recording agents' activity. */
@@ -437,7 +454,8 @@ export class OriPlugins {
     });
   }
 
-  private context(id: string, options: Record<string, unknown>, builtin = false): PluginContext {
+  private context(plugin: Plugin, options: Record<string, unknown>, builtin = false): PluginContext {
+    const { id } = plugin;
     const cacheDirectory = join(this.root, ".ori/cache/plugins", id);
     const owned = <Value>(list: Array<Owned<Value>>, value: Value): Registration => {
       const entry = { plugin: id, value };
@@ -453,7 +471,11 @@ export class OriPlugins {
       cacheDirectory,
       runtime: this.runtime,
       ori: ori.ori,
-      settings: async () => (Reflect.get((await readWorkspaceSettings(this.root)).integrations, id) ?? {}) as Record<string, unknown>,
+      settings: async () => {
+        const stored: unknown = Reflect.get((await readWorkspaceSettings(this.root)).integrations, id);
+        const defaults = Object.fromEntries(Object.entries(plugin.settings ?? {}).map(([key, field]) => [key, field.default]));
+        return { ...defaults, ...(typeof stored === "object" && stored !== null ? stored : {}) };
+      },
       log: (message) => console.error(`ori: plugin ${id}: ${message}`),
       spawn: (command, spawnOptions = {}) => new Promise((resolve, reject) => {
         execFile(command[0]!, command.slice(1), { cwd: spawnOptions.cwd, timeout: spawnOptions.timeoutMs ?? 30_000, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {

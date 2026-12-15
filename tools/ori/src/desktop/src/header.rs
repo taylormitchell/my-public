@@ -80,7 +80,11 @@ impl Tab {
 
     /// Writes the Settings sheet's fields, guarded by the values it started from.
     pub fn save_settings(&mut self, patch: Value, expected: Value) {
-        self.run("write", move |worker| worker.client.call("/settings/update", json!({ "patch": patch, "expected": expected })), |t, saved, _| match saved {
+        self.run("write", move |worker| -> crate::client::Result<Value> {
+            let config = worker.client.call("/settings/update", json!({ "patch": patch, "expected": expected }))?;
+            let _ = worker.store.set_config(&config.to_string());
+            Ok(config)
+        }, |t, saved, _| match saved {
             Ok(config) => t.configured(config),
             Err(error) => t.status = Status::error(error),
         });

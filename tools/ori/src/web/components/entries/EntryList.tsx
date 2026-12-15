@@ -54,6 +54,7 @@ export function useRowState() {
       collapsedHeadings: state.collapsedHeadings,
       collapsedMetadata: state.collapsedMetadata,
       commentsByPath: state.commentsByPath,
+      config: state.config,
       contentByPath: state.contentByPath,
       directoriesByPath: state.directoriesByPath,
       expandedMetadataFields: state.expandedMetadataFields,

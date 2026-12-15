@@ -132,6 +132,13 @@ export type OriConfigGetResponses = {
         opencodeServers: Array<string>;
         ignore: Array<string>;
         gitignore: boolean;
+        display: {
+            unread: 'dot' | 'label' | 'hidden';
+            urlWithAssignee: boolean;
+        };
+        integrations: {
+            [key: string]: unknown;
+        };
     };
 };
 
@@ -387,6 +394,15 @@ export type OriSettingsUpdateData = {
             opencodeServers?: Array<string>;
             ignore?: Array<string>;
             gitignore?: boolean;
+            display?: {
+                unread?: 'dot' | 'label' | 'hidden';
+                urlWithAssignee?: boolean;
+            };
+            integrations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
         };
         expected?: {
             hidden?: string;
@@ -399,6 +415,15 @@ export type OriSettingsUpdateData = {
             opencodeServers?: Array<string>;
             ignore?: Array<string>;
             gitignore?: boolean;
+            display?: {
+                unread?: 'dot' | 'label' | 'hidden';
+                urlWithAssignee?: boolean;
+            };
+            integrations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
         };
     };
     path?: never;
@@ -458,6 +483,13 @@ export type OriSettingsUpdateResponses = {
         opencodeServers: Array<string>;
         ignore: Array<string>;
         gitignore: boolean;
+        display: {
+            unread: 'dot' | 'label' | 'hidden';
+            urlWithAssignee: boolean;
+        };
+        integrations: {
+            [key: string]: unknown;
+        };
     };
 };
 
@@ -914,6 +946,33 @@ export type OriPluginsCommandsResponses = {
             search: boolean;
             send: boolean;
             markRead: boolean;
+        }>;
+        settings: Array<{
+            plugin: string;
+            name: string;
+            fields: Array<{
+                key: string;
+                label: string;
+                description?: string;
+                kind: 'toggle';
+                default: boolean;
+            } | {
+                key: string;
+                label: string;
+                description?: string;
+                kind: 'choice';
+                default: string;
+                options: Array<{
+                    value: string;
+                    label: string;
+                }>;
+            } | {
+                key: string;
+                label: string;
+                description?: string;
+                kind: 'text';
+                default: string;
+            }>;
         }>;
     };
 };

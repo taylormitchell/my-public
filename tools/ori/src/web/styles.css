@@ -2071,6 +2071,14 @@ body.dragging-tab * {
   color: var(--accent);
 }
 
+/* PRE-04: an unread update shown as a dot, which names what is new on hover. */
+.chip.reply.dot {
+  min-width: 20px;
+  justify-content: center;
+  padding: 0;
+  background: none;
+}
+
 /* DCN-05, DCN-06: what an open decision waits on, its answer, and why it was withdrawn. */
 .chip.decisions,
 .chip.decision-questions {
@@ -3509,6 +3517,33 @@ body.linking .drop-indicator {
 .form-field select:focus,
 .form-field button:focus {
   border-color: var(--accent);
+}
+
+.settings-section {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.form-field.setting-toggle {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.form-field.setting-toggle input {
+  width: auto;
+  min-height: 0;
+}
+
+.form-field.setting-toggle > span:first-of-type {
+  color: var(--text);
+}
+
+.setting-description {
+  grid-column: 1 / -1;
+  color: var(--text-dim);
+  font-size: 12px;
 }
 
 .sheet-form-actions {

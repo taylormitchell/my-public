@@ -84,6 +84,10 @@ function describe(key: string, pr: PullRequest): LinkDetails {
 
 export default definePlugin({
   id: "github",
+  name: "GitHub",
+  settings: {
+    completeOnMerge: { kind: "toggle", label: "Complete todos when their pull request merges", description: "Completes each open todo linking the pull request and comments that it merged.", default: true },
+  },
   setup(ctx) {
     const configured = typeof ctx.options.token === "string" && ctx.options.token ? ctx.options.token : process.env.GITHUB_TOKEN || null;
     let found: { token: string | null; at: number } | null = null;
@@ -194,7 +198,7 @@ export default definePlugin({
 
     const merged = ctx.events.on("link.changed", async ({ uri, details }) => {
       const pr = parse(uri);
-      if (!pr || details.state !== "done" || ctx.runtime !== "service") return;
+      if (!pr || details.state !== "done" || ctx.runtime !== "service" || (await ctx.settings()).completeOnMerge === false) return;
       for (const todo of await linked()) {
         if (!todo.uris.some((candidate) => parse(candidate)?.key === pr.key)) continue;
         await ctx.ori.todo.complete({ path: todo.path, completed: true });

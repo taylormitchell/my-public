@@ -168,10 +168,11 @@ const chipClass: Record<ChipKind, string> = {
 /** One chip as `ori-view` describes it (PRE-04): its look comes from its kind. */
 export function ChipView({ item, chip, interactive = true, stamp, open }: { item: OriItem; chip: Chip; interactive?: boolean; stamp?: Stamp; open?: () => void }) {
   if (chip.kind === "agent") return <AgentChip item={item} chip={chip} stamp={stamp} open={open} />;
-  const className = `${chipClass[chip.kind]}${chip.kind === "review" && chip.action ? " linked" : ""}${chip.tone ? ` tone-${chip.tone}` : ""}`;
+  const dot = chip.kind === "reply" && !chip.text;
+  const className = `${chipClass[chip.kind]}${chip.kind === "review" && chip.action ? " linked" : ""}${dot ? " dot" : ""}${chip.tone ? ` tone-${chip.tone}` : ""}`;
   return (
     <span data-component="chip" data-variant={`kind:${chip.kind} presence:${chip.standing ? "standing" : "quiet"}${chip.kind === "schedule" || chip.kind === "overdue" ? ` format:${variantFormat(chip.text)}` : ""}`} data-action={chip.action && interactive ? "open" : undefined} className={className} {...(chip.kind === "error" ? { role: "note" } : {})} {...chipProps(item, chip, interactive, open)} {...stamp}>
-      {chip.kind === "reply" ? <Icon name="reply" size={12} />
+      {chip.kind === "reply" ? dot ? <span className="state-dot" /> : <Icon name="reply" size={12} />
         : chip.kind === "review" ? <span className="state-dot" />
         : chip.kind === "blocked" ? <Icon name="blocked" size={12} />
         : chip.kind === "waiting" ? <Icon name="later" size={12} />
@@ -190,7 +191,7 @@ export function ChipView({ item, chip, interactive = true, stamp, open }: { item
 }
 
 /**
- * The chips a phone row shows (PRE-04): an agent's reply the owner has not read (AGT-02), and an overdue schedule.
+ * The chips a phone row shows (PRE-04): an unread update such as an agent's reply (AGT-02), and an overdue schedule.
  * Clicking the reply opens the session, as the Assignee field does. A phone's non-todo row is itself a button that opens the session, so its chips are only labels.
  */
 export function PhoneChips({ row, meta = false, interactive = true }: { row: ItemRow; meta?: boolean; interactive?: boolean }) {

@@ -5,6 +5,7 @@ import { validateQuery } from "./query-validation";
 import { readWorkspaceJson, withWorkspaceStateWrite, writeWorkspaceJson } from "./workspace-state";
 import { FavouritePathsSchema, OriIgnorePatternsSchema, OriIgnoreSettingsSchema, OriSettingsPatchSchema, WorkspaceItemPathSchema, type OriSettingsPatch } from "./settings-schema";
 import { ORI_VIEW_STATE_PATH, OriViewStateSchema } from "./view-state";
+import { DisplaySettingsSchema, type DisplaySettings } from "../shared/display-settings";
 export { OriSettingsPatchSchema, WorkspaceItemPathSchema, type OriSettingsPatch } from "./settings-schema";
 
 export const ORI_SETTINGS_PATH = ".ori/settings.json";
@@ -31,6 +32,7 @@ const OriWorkspaceSettingsFileSchema = z
     favourites: FavouritePathsSchema.optional(),
     ignore: OriIgnorePatternsSchema.optional(),
     gitignore: z.boolean().optional(),
+    display: z.record(z.unknown()).optional(),
     integrations: z.record(z.unknown()).default({}),
   })
   .passthrough();
@@ -46,6 +48,7 @@ export interface OriWorkspaceSettings {
   ignore: string[];
   gitignore: boolean;
   opencodeServers: string[];
+  display: DisplaySettings;
   /** Each plugin's section, which the plugin parses itself. */
   integrations: Record<string, unknown>;
 }
@@ -78,6 +81,7 @@ function resolveSettings(value: unknown): OriWorkspaceSettings {
     favourites: [...new Set(settings.favourites ?? [])],
     ...OriIgnoreSettingsSchema.parse({ ignore: settings.ignore, gitignore: settings.gitignore }),
     opencodeServers: legacyServers(settings.integrations),
+    display: DisplaySettingsSchema.parse(settings.display ?? {}),
     integrations: settings.integrations,
   };
 }
@@ -109,15 +113,19 @@ export async function updateWorkspaceSettings(
         }
       }
     }
-    const { opencodeServers, ...fields } = validated;
-    const opencode = stored.integrations.opencode;
+    const { opencodeServers, display, integrations: sections, ...fields } = validated;
+    const integrations = { ...stored.integrations };
+    const section = (id: string) => {
+      const value = integrations[id];
+      return typeof value === "object" && value !== null ? value : {};
+    };
+    for (const [id, patched] of Object.entries(sections ?? {})) integrations[id] = { ...section(id), ...patched };
+    if (opencodeServers !== undefined) integrations.opencode = { ...section("opencode"), servers: opencodeServers };
     const next = {
       ...stored,
       ...fields,
-      integrations: {
-        ...stored.integrations,
-        ...(opencodeServers === undefined ? {} : { opencode: { ...(typeof opencode === "object" && opencode !== null ? opencode : {}), servers: opencodeServers } }),
-      },
+      ...(display === undefined ? {} : { display: { ...stored.display, ...display } }),
+      integrations,
     };
     const result = resolveSettings(next);
     await writeWorkspaceJson(root, ORI_SETTINGS_PATH, next);

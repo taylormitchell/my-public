@@ -417,6 +417,8 @@ export function createOriRoutes({
     opencodeServers: settings.opencodeServers,
     ignore: settings.ignore,
     gitignore: settings.gitignore,
+    display: settings.display,
+    integrations: settings.integrations,
   });
   /** A directory document write or patch in the engine, then the document as it reads after it (a query's results come from the index the write has refreshed). */
   const rustDocument = async (op: "document-write" | "document-patch", input: { path: string }) => {
@@ -923,7 +925,7 @@ export function createOriRoutes({
         tags: ["ori"],
         operationId: "ori.plugins.commands",
         summary: "List the commands plugins add, and the link providers",
-        description: "Each command has the `when` that says where it is offered and the `input` form it asks for; each provider says whether it can search, send and mark read.",
+        description: "Each command has the `when` that says where it is offered and the `input` form it asks for; each provider says whether it can search, send and mark read; `settings` lists the settings each plugin declares.",
         responses: {
           200: {
             description: "Plugin commands and link providers",
@@ -931,7 +933,7 @@ export function createOriRoutes({
           },
         },
       }),
-      async (c) => c.json({ commands: await plugins.commandList(), providers: await plugins.providerList() }),
+      async (c) => c.json({ commands: await plugins.commandList(), providers: await plugins.providerList(), settings: await plugins.settingsList() }),
     )
     .post(
       "/plugins/command/options",

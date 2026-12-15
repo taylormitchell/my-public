@@ -674,6 +674,11 @@ impl PageStore {
         self.held().store.set_plugins(&answer).map_err(invalid)
     }
 
+    /// What `/config` answered: its display settings decide how rows show an unread update and a todo's URL.
+    pub fn set_config(&self, answer: String) -> Result<(), EngineError> {
+        self.held().store.set_config(&answer).map_err(invalid)
+    }
+
     /// `OriView.placement` over what the store holds.
     pub fn placement(&self, options: String, request: String) -> Result<String, EngineError> {
         self.held().store.view().placement(&options, &request).map_err(invalid)

@@ -1,5 +1,5 @@
 import type { Chip } from "../../client/rows";
-import { ICONS, REPLY_SUMMARY, type IconTheme } from "./icons";
+import { ICONS, unreadSummary, type IconTheme } from "./icons";
 import { COLORS } from "./theme";
 
 export type ChipPart = { text: string; color: (typeof COLORS)[keyof typeof COLORS]; shrink: boolean };
@@ -9,7 +9,7 @@ export function chipParts(chips: Chip[] | undefined, theme: IconTheme): ChipPart
   return (chips ?? []).flatMap((chip): ChipPart[] => {
     const repeat = chip.repeat ? " ↻" : "";
     switch (chip.kind) {
-      case "reply": return [{ text: REPLY_SUMMARY, color: COLORS.amber, shrink: false }];
+      case "reply": return [{ text: unreadSummary(chip.text), color: COLORS.amber, shrink: false }];
       case "overdue": return [{ text: `! ${chip.text}${repeat}`, color: COLORS.red, shrink: false }];
       case "schedule": return [{ text: `${chip.text}${repeat}`, color: COLORS.dim, shrink: false }];
       case "error": return [{ text: chip.text, color: COLORS.red, shrink: true }];

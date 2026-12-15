@@ -1077,6 +1077,7 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
         _ => None,
     };
     let mut shown = chip(lead, c.text.clone(), color, t);
+    if c.kind == ChipKind::Reply && c.text.is_empty() { shown = row().center().h(19.0).w(19.0).child(el_dot(color)); }
     if c.kind == ChipKind::Review { shown = row().gap(3.0).center_y().h(19.0).px(6.0).radius(5.0).fill(t.hover).child(el_dot(t.accent)).child(text(c.text.clone()).font(look::CHIP).color(color)); }
     if matches!(c.kind, ChipKind::Decisions | ChipKind::Questions | ChipKind::Answered) { shown = shown.fill(color.alpha(0.14)); }
     shown = reporting(shown, Some(part), &["presence", "format"]);

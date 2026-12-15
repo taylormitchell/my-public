@@ -356,6 +356,30 @@
                     },
                     "gitignore": {
                       "type": "boolean"
+                    },
+                    "display": {
+                      "type": "object",
+                      "properties": {
+                        "unread": {
+                          "type": "string",
+                          "enum": [
+                            "dot",
+                            "label",
+                            "hidden"
+                          ]
+                        },
+                        "urlWithAssignee": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "unread",
+                        "urlWithAssignee"
+                      ]
+                    },
+                    "integrations": {
+                      "type": "object",
+                      "additionalProperties": {}
                     }
                   },
                   "required": [
@@ -370,7 +394,9 @@
                     "favourites",
                     "opencodeServers",
                     "ignore",
-                    "gitignore"
+                    "gitignore",
+                    "display",
+                    "integrations"
                   ]
                 }
               }
@@ -1155,6 +1181,30 @@
                     },
                     "gitignore": {
                       "type": "boolean"
+                    },
+                    "display": {
+                      "type": "object",
+                      "properties": {
+                        "unread": {
+                          "type": "string",
+                          "enum": [
+                            "dot",
+                            "label",
+                            "hidden"
+                          ]
+                        },
+                        "urlWithAssignee": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "unread",
+                        "urlWithAssignee"
+                      ]
+                    },
+                    "integrations": {
+                      "type": "object",
+                      "additionalProperties": {}
                     }
                   },
                   "required": [
@@ -1169,7 +1219,9 @@
                     "favourites",
                     "opencodeServers",
                     "ignore",
-                    "gitignore"
+                    "gitignore",
+                    "display",
+                    "integrations"
                   ]
                 }
               }
@@ -1352,6 +1404,30 @@
                       },
                       "gitignore": {
                         "type": "boolean"
+                      },
+                      "display": {
+                        "type": "object",
+                        "properties": {
+                          "unread": {
+                            "type": "string",
+                            "enum": [
+                              "dot",
+                              "label",
+                              "hidden"
+                            ]
+                          },
+                          "urlWithAssignee": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "integrations": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
                       }
                     },
                     "additionalProperties": false
@@ -1399,6 +1475,30 @@
                       },
                       "gitignore": {
                         "type": "boolean"
+                      },
+                      "display": {
+                        "type": "object",
+                        "properties": {
+                          "unread": {
+                            "type": "string",
+                            "enum": [
+                              "dot",
+                              "label",
+                              "hidden"
+                            ]
+                          },
+                          "urlWithAssignee": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "integrations": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
                       }
                     },
                     "additionalProperties": false
@@ -2678,7 +2778,7 @@
           "ori"
         ],
         "summary": "List the commands plugins add, and the link providers",
-        "description": "Each command has the `when` that says where it is offered and the `input` form it asks for; each provider says whether it can search, send and mark read.",
+        "description": "Each command has the `when` that says where it is offered and the `input` form it asks for; each provider says whether it can search, send and mark read; `settings` lists the settings each plugin declares.",
         "responses": {
           "200": {
             "description": "Plugin commands and link providers",
@@ -2845,11 +2945,138 @@
                           "markRead"
                         ]
                       }
+                    },
+                    "settings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "plugin": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "toggle"
+                                    },
+                                    "default": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "label",
+                                    "kind",
+                                    "default"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "choice"
+                                    },
+                                    "default": {
+                                      "type": "string"
+                                    },
+                                    "options": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "value": {
+                                            "type": "string"
+                                          },
+                                          "label": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "value",
+                                          "label"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "label",
+                                    "kind",
+                                    "default",
+                                    "options"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "key": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "text"
+                                    },
+                                    "default": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "key",
+                                    "label",
+                                    "kind",
+                                    "default"
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "plugin",
+                          "name",
+                          "fields"
+                        ]
+                      }
                     }
                   },
                   "required": [
                     "commands",
-                    "providers"
+                    "providers",
+                    "settings"
                   ]
                 }
               }

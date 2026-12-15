@@ -39,6 +39,10 @@ export function decisionMessageId(id: string, answeredAt: string): string {
 export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeServer) {
   return definePlugin({
     id: "opencode",
+    name: "OpenCode",
+    settings: {
+      unread: { kind: "toggle", label: "Report unread replies", description: "Mark a session unread when its agent finishes a turn you have not viewed in OpenCode.", default: true },
+    },
     async setup(ctx) {
       const settings = async () => parseOpenCodeSettings(await ctx.settings());
       let lastServers: string[] | null = null;
@@ -61,10 +65,12 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
         canonicalize: canonicalSessionUri,
         peek: (ref) => (lastServers?.length === 0 ? detailsFor(ref.key, "unavailable") : null),
         fetch: async (refs) => {
-          const answers = await service.lookup(refs.map((ref) => ref.key), await servers());
+          const current = await settings();
+          lastServers = current.servers;
+          const answers = await service.lookup(refs.map((ref) => ref.key), current.servers);
           return new Map(refs.flatMap((ref) => {
             const answer = answers.get(ref.key);
-            return answer ? [[ref.key, detailsFor(ref.key, answer)] as const] : [];
+            return answer ? [[ref.key, detailsFor(ref.key, answer, current.unread)] as const] : [];
           }));
         },
         freshMs: 3_000,
@@ -177,7 +183,7 @@ function terminalArgv({ serverUrl, sessionId, directory }: { serverUrl: string; 
   return ["opencode", "--server", serverUrl, "--session", sessionId, directory];
 }
 
-function detailsFor(sessionId: string, answer: SessionAnswer): LinkDetails {
+function detailsFor(sessionId: string, answer: SessionAnswer, unread = true): LinkDetails {
   if (typeof answer === "string") {
     const activity = answer === "missing" ? "Session missing" : "Server unavailable";
     return {
@@ -194,7 +200,7 @@ function detailsFor(sessionId: string, answer: SessionAnswer): LinkDetails {
     title: answer.title ?? "Untitled session",
     state: session.state === "replied" ? STATES[reply?.state ?? "idle"] : STATES[session.state],
     ...(session.activity ? { stateLabel: reply?.activity ?? session.activity } : {}),
-    ...(reply ? { unread: { at: reply.at, label: session.activity ?? "Replied" } } : {}),
+    ...(reply && unread ? { unread: { at: reply.at, label: session.activity ?? "Replied" } } : {}),
     ...(session.webUrl ? { open: session.webUrl } : {}),
     ...(session.serverUrl && session.directory ? { terminal: terminalArgv({ serverUrl: session.serverUrl, sessionId, directory: session.directory }) } : {}),
     ...(session.serverId ? { source: `opencode/${session.serverId}` } : {}),

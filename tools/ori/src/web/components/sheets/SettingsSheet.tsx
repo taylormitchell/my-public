@@ -9,6 +9,7 @@ import { useSheet } from "../../lib/sheet";
 import { BottomSheet } from "../ui/BottomSheet";
 import { SearchPanel } from "../ui/SearchPanel";
 import { useItemSearch } from "./search";
+import { DISPLAY_SETTINGS, type SettingField } from "../../../shared/display-settings";
 
 type DestinationKey = "defaultParent" | "todoParent" | "viewParent" | "notesParent";
 const destinationFields: Array<[DestinationKey, string]> = [
@@ -26,6 +27,9 @@ export function SettingsSheet() {
   const queriesByPath = useOriStore((state) => state.queriesByPath);
   const routeLevels = useOriStore((state) => state.routeLevels);
   const searchLoading = useOriStore((state) => state.searchLoading);
+  const pluginSettings = useOriStore((state) => state.plugins?.settings ?? []);
+  const [display, setDisplay] = useState<Record<string, unknown>>({});
+  const [integrations, setIntegrations] = useState<Record<string, Record<string, unknown>>>({});
   const close = useSheet((state) => state.close);
   const [choosing, setChoosing] = useState<{ key: DestinationKey; label: string } | null>(null);
   const [query, setQuery] = useState("");
@@ -65,7 +69,15 @@ export function SettingsSheet() {
   }, [query, results, directoriesByPath, queriesByPath, currentPath, routeLevels, config, itemsByPath]);
   if (!config) return hasBackendChoice ? <BottomSheet title="Workspace settings" onClose={close}><BackendSetting /></BottomSheet> : null;
   const save = async () => {
-    const patch = { ...values, defaultParent: values.defaultParent?.trim() ?? "", todoParent: values.todoParent?.trim() ?? "", viewParent: values.viewParent?.trim() ?? "", notesParent: values.notesParent?.trim() ?? "" };
+    const patch: SettingsPatch = {
+      ...values,
+      defaultParent: values.defaultParent?.trim() ?? "",
+      todoParent: values.todoParent?.trim() ?? "",
+      viewParent: values.viewParent?.trim() ?? "",
+      notesParent: values.notesParent?.trim() ?? "",
+      ...(Object.keys(display).length ? { display } : {}),
+      ...(Object.keys(integrations).length ? { integrations } : {}),
+    };
     const expected = { defaultParent: config.defaultParent, todoParent: config.todoParent, viewParent: config.viewParent, notesParent: config.notesParent, opencodeServers: config.opencodeServers };
     if (!await store.getState().saveSettings(patch, expected)) {
       setError(store.getState().error ?? "Settings changed elsewhere. Reload and try again.");
@@ -115,12 +127,52 @@ export function SettingsSheet() {
         <span>OpenCode servers</span>
         <textarea value={(values.opencodeServers ?? []).join("\n")} onChange={(event) => setValues((previous) => ({ ...previous, opencodeServers: event.target.value.split(/\r?\n/).map((server) => server.trim()).filter(Boolean) }))} />
       </label>
+      <h3 className="settings-section">Display</h3>
+      {Object.entries(DISPLAY_SETTINGS).map(([key, field]) => (
+        <SettingInput key={key} field={field} value={display[key] ?? Reflect.get(config.display, key)} onChange={(value) => setDisplay((previous) => ({ ...previous, [key]: value }))} />
+      ))}
+      {pluginSettings.map((section) => (
+        <section key={section.plugin} aria-label={`${section.name} settings`}>
+          <h3 className="settings-section">{section.name}</h3>
+          {section.fields.map((field) => {
+            const stored = config.integrations[section.plugin];
+            const value = integrations[section.plugin]?.[field.key] ?? (typeof stored === "object" && stored !== null ? Reflect.get(stored, field.key) : undefined) ?? field.default;
+            const change = (next: unknown) => setIntegrations((previous) => ({ ...previous, [section.plugin]: { ...previous[section.plugin], [field.key]: next } }));
+            return <SettingInput key={field.key} field={field} value={value} onChange={change} />;
+          })}
+        </section>
+      ))}
       {error ? <p role="alert">{error}</p> : null}
       <div className="sheet-form-actions">
         <button type="button" onClick={close}>Cancel</button>
         <button type="button" data-dialog-save aria-keyshortcuts="Meta+Enter Control+Enter" onClick={() => void save()}>Save</button>
       </div>
     </BottomSheet>
+  );
+}
+
+/** One setting a settings form shows, core or a plugin's, drawn from its declaration. */
+function SettingInput({ field, value, onChange }: { field: SettingField; value: unknown; onChange: (value: unknown) => void }) {
+  const description = field.description ? <span className="setting-description">{field.description}</span> : null;
+  if (field.kind === "toggle") {
+    return (
+      <label className="form-field setting-toggle">
+        <input type="checkbox" checked={typeof value === "boolean" ? value : field.default} onChange={(event) => onChange(event.target.checked)} />
+        <span>{field.label}</span>
+        {description}
+      </label>
+    );
+  }
+  return (
+    <label className="form-field">
+      <span>{field.label}</span>
+      {field.kind === "choice"
+        ? <select value={typeof value === "string" ? value : field.default} onChange={(event) => onChange(event.target.value)}>
+            {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        : <input value={typeof value === "string" ? value : field.default} onChange={(event) => onChange(event.target.value)} />}
+      {description}
+    </label>
   );
 }
 

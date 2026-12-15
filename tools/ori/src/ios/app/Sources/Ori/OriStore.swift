@@ -220,8 +220,12 @@ final class OriStore: ObservableObject {
 
     /// The settings and the item of each favourite; a favourite whose item is not found keeps its place.
     private func loadFavourites() async throws {
-        let config = try await api.config()
+        let data = try await api.configData()
+        let config = try JSONDecoder().decode(OriConfig.self, from: data)
         self.config = config
+        // The display settings decide how rows show an unread update and a todo's URL (PRE-04).
+        try? source.core.setConfig(answer: String(decoding: data, as: UTF8.self))
+        source.invalidate()
         let api = self.api
         favourites = await withTaskGroup(of: (Int, OriItem?).self) { group in
             for (index, path) in config.favourites.enumerated() {

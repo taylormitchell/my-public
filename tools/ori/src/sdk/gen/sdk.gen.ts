@@ -234,6 +234,15 @@ export class Settings extends HeyApiClient {
             opencodeServers?: Array<string>;
             ignore?: Array<string>;
             gitignore?: boolean;
+            display?: {
+                unread?: 'dot' | 'label' | 'hidden';
+                urlWithAssignee?: boolean;
+            };
+            integrations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
         };
         expected?: {
             hidden?: string;
@@ -246,6 +255,15 @@ export class Settings extends HeyApiClient {
             opencodeServers?: Array<string>;
             ignore?: Array<string>;
             gitignore?: boolean;
+            display?: {
+                unread?: 'dot' | 'label' | 'hidden';
+                urlWithAssignee?: boolean;
+            };
+            integrations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
         };
     }, options?: Options<never, ThrowOnError>) {
         const params = buildClientParams([parameters], [{ args: [{ in: 'body', key: 'patch' }, { in: 'body', key: 'expected' }] }]);
@@ -638,7 +656,7 @@ export class Plugins extends HeyApiClient {
     /**
      * List the commands plugins add, and the link providers
      *
-     * Each command has the `when` that says where it is offered and the `input` form it asks for; each provider says whether it can search, send and mark read.
+     * Each command has the `when` that says where it is offered and the `input` form it asks for; each provider says whether it can search, send and mark read; `settings` lists the settings each plugin declares.
      */
     public commands<ThrowOnError extends boolean = true>(options?: Options<never, ThrowOnError>) {
         return (options?.client ?? this.client).post<OriPluginsCommandsResponses, unknown, ThrowOnError, 'data'>({

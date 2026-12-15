@@ -15,6 +15,7 @@ const OpenCodeSettingsSchema = z
   .object({
     servers: z.array(z.string().trim().min(1)).default([]).transform((servers) => [...new Set(servers)]),
     connections: z.record(z.string(), OpenCodeServerSettingsSchema).default({}),
+    unread: z.boolean().default(true),
   })
   .passthrough();
 

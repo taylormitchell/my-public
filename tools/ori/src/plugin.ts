@@ -8,6 +8,9 @@
 import { z } from "zod";
 import type { OriClient } from "./sdk/client";
 import type { OriItem, OriLinkDetails } from "./server/contracts";
+import type { SettingField } from "./shared/display-settings";
+
+export type { SettingField } from "./shared/display-settings";
 
 /**
  * The shared live-state vocabulary every client knows how to draw: working spins, attention (needs your approval or action) shows `!`,
@@ -179,7 +182,7 @@ export interface PluginContext {
    * `plugin:<id>` unless it passes an author.
    */
   readonly ori: OriClient["ori"];
-  /** The workspace settings' `integrations.<id>` (`{}` when absent); `options` is this machine's entry instead. */
+  /** The workspace settings' `integrations.<id>`, over the defaults of the settings the plugin declares; `options` is this machine's entry instead. */
   settings(): Promise<Record<string, unknown>>;
   log(message: string): void;
   /** Runs a command and collects its output; it is killed after `timeoutMs` (30 s by default). */
@@ -212,6 +215,10 @@ export type Cleanup = () => void | Promise<void>;
 
 export interface Plugin {
   id: string;
+  /** What a settings form calls the plugin; its id when absent. */
+  name?: string;
+  /** Settings the user can change in Ori's settings, by key; their values are the workspace settings' `integrations.<id>`, which `ctx.settings()` reads with these defaults. */
+  settings?: Record<string, SettingField>;
   setup(context: PluginContext): void | Cleanup | Promise<void | Cleanup>;
 }
 

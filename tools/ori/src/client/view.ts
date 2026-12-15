@@ -79,7 +79,13 @@ export function putPlugins(plugins: unknown): void {
 
 type ViewState = Pick<RowState, "itemsByPath" | "directoriesByPath" | "queriesByPath" | "contentByPath"> & Partial<RowState>;
 
+let shownConfig: unknown = null;
+
 function syncState(state: ViewState): void {
+  if (state.config && state.config !== shownConfig) {
+    ready().put("config", "", JSON.stringify(state.config));
+    shownConfig = state.config;
+  }
   sync("item", state.itemsByPath);
   sync("listing", state.directoriesByPath);
   sync("query", state.queriesByPath);

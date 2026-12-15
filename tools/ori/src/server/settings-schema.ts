@@ -29,6 +29,10 @@ export const OriSettingsPatchSchema = z.object({
   opencodeServers: z.array(z.string().trim().min(1)).optional(),
   ignore: OriIgnorePatternsSchema.optional(),
   gitignore: z.boolean().optional(),
+  /** Sets the display settings it names (MOD-15). */
+  display: z.object({ unread: z.enum(["dot", "label", "hidden"]).optional(), urlWithAssignee: z.boolean().optional() }).strict().optional(),
+  /** Sets the plugin settings it names, by plugin id; the others stay. */
+  integrations: z.record(z.record(z.unknown())).optional(),
 }).strict();
 
 export type OriSettingsPatch = z.infer<typeof OriSettingsPatchSchema>;

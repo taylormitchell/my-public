@@ -55,7 +55,7 @@ pub enum ChipAction {
 #[serde(rename_all = "camelCase")]
 pub struct Chip {
     pub kind: ChipKind,
-    /// What the chip reads; empty for an icon-only chip (URL, away link, agent).
+    /// What the chip reads; empty for an icon-only chip (URL, away link, agent) and for an unread update shown as a dot.
     pub text: String,
     /// The tooltip.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -92,6 +92,41 @@ impl Chip {
         self.label = Some(label.into());
         self.action = Some(action);
         self
+    }
+}
+
+/// How a row shows an unread update (PRE-04): a dot, the word Unread, or nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Unread {
+    #[default]
+    Dot,
+    Label,
+    Hidden,
+}
+
+/// The workspace's display settings, `display` in `.ori/settings.json` (MOD-15). A value Ori does not know reads as its default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DisplaySettings {
+    pub unread: Unread,
+    /// Whether a todo with an assignee also shows its URL chip.
+    pub url_with_assignee: bool,
+}
+
+impl Default for DisplaySettings {
+    fn default() -> Self {
+        DisplaySettings { unread: Unread::Dot, url_with_assignee: true }
+    }
+}
+
+impl DisplaySettings {
+    pub fn read(value: &Value) -> Self {
+        let defaults = DisplaySettings::default();
+        DisplaySettings {
+            unread: serde_json::from_value(get(value, "unread").clone()).unwrap_or(defaults.unread),
+            url_with_assignee: get(value, "urlWithAssignee").as_bool().unwrap_or(defaults.url_with_assignee),
+        }
     }
 }
 
@@ -142,12 +177,13 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
     if let Some(error) = text(fields, "error").filter(|error| !error.is_empty()) {
         chips.push(Chip::new(ChipKind::Error, format!("Error: {error}"), true));
     }
-    if let Some((field, details)) = detailed(item).filter(|_| unread_reply(item, today)) {
+    if let Some((field, details)) = detailed(item).filter(|_| unread_reply(item, today) && store.display.unread != Unread::Hidden) {
         let link = get(item, field);
-        let activity = text(get(details, "unread"), "label").filter(|label| !label.is_empty()).unwrap_or("Replied");
+        let activity = text(get(details, "unread"), "label").filter(|label| !label.is_empty()).unwrap_or("Unread");
         let named = if todo { text(get(item, "assignee"), "title") } else { text(item, "title") };
         let name = named.map(str::trim).filter(|name| !name.is_empty()).unwrap_or(string(link, "uri"));
-        chips.push(Chip::new(ChipKind::Reply, "Replied", true).title(activity).acts(format!("Open {name}"), ChipAction::Link { field: field.into() }));
+        let shown = if store.display.unread == Unread::Label { "Unread" } else { "" };
+        chips.push(Chip::new(ChipKind::Reply, shown, true).title(activity).acts(format!("Open {name}"), ChipAction::Link { field: field.into() }));
     }
     if let Some(ask) = review_ask(item).filter(|_| todo && !done) {
         let title = format!("{}: {ask}", state_label("review"));
@@ -182,7 +218,8 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
         let waiting = blocker_title(store, item, id).unwrap_or_else(|| "another todo".into());
         chips.push(Chip::new(ChipKind::Waiting, &waiting, false).title(format!("Waiting on: {waiting}")));
     }
-    if let Some(url) = text(fields, "url").map(str::trim).filter(|url| todo && http(url)) {
+    let assigned = get(item, "assignee").is_object();
+    if let Some(url) = text(fields, "url").map(str::trim).filter(|url| todo && http(url) && (store.display.url_with_assignee || !assigned)) {
         chips.push(Chip::new(ChipKind::Url, "", false).title(url).acts(format!("Open {url}"), ChipAction::Url { url: url.to_string() }));
     }
     let details = get(item, "linkDetails");

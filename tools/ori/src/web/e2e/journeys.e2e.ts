@@ -1272,7 +1272,8 @@ test.describe("navigation", () => {
       await expect(box(replied.path)).toHaveAttribute("title", "Agent watching: Watching gh pr checks --watch");
       const replyChip = entryRow(page, replied.path).locator(".item-meta .chip.reply");
       await expect(replyChip).toBeVisible();
-      await expect(replyChip).toHaveText("Replied");
+      await expect(replyChip).toHaveClass(/\bdot\b/);
+      await expect(replyChip).toHaveText("");
       await expect(replyChip).toHaveAttribute("title", "Replied while watching gh pr checks --watch");
       await expect(replyChip).toHaveAttribute("role", "link");
       const linkChip = entryRow(page, sessionLink.path).locator(".item-meta .chip.reply");

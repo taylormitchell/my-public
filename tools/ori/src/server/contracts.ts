@@ -278,9 +278,24 @@ export const OriLinkProviderSchema = z.object({
   markRead: z.boolean(),
 });
 
+/** A setting a settings form shows: a toggle, a choice or a line of text, with its default. */
+export const OriSettingFieldSchema = z.discriminatedUnion("kind", [
+  z.object({ key: z.string(), label: z.string(), description: z.string().optional(), kind: z.literal("toggle"), default: z.boolean() }),
+  z.object({ key: z.string(), label: z.string(), description: z.string().optional(), kind: z.literal("choice"), default: z.string(), options: z.array(z.object({ value: z.string(), label: z.string() })) }),
+  z.object({ key: z.string(), label: z.string(), description: z.string().optional(), kind: z.literal("text"), default: z.string() }),
+]);
+
+/** The settings a plugin declares; their values are `integrations.<plugin>` in the workspace settings. */
+export const OriPluginSettingsSchema = z.object({
+  plugin: z.string(),
+  name: z.string(),
+  fields: z.array(OriSettingFieldSchema),
+});
+
 export const OriPluginCommandsResultSchema = z.object({
   commands: z.array(OriPluginCommandSchema),
   providers: z.array(OriLinkProviderSchema),
+  settings: z.array(OriPluginSettingsSchema),
 });
 
 export const OriCommandOptionsInputSchema = z.object({
@@ -335,6 +350,10 @@ export const OriBaseConfigSchema = z.object({
   ignore: z.array(z.string()),
   /** Whether everything git ignores is also ignored. */
   gitignore: z.boolean(),
+  /** How rows show some chips (MOD-15, PRE-04). */
+  display: z.object({ unread: z.enum(["dot", "label", "hidden"]), urlWithAssignee: z.boolean() }),
+  /** Each plugin's stored settings by plugin id, as `.ori/settings.json` holds them; a setting it lacks has the default the plugin declares. */
+  integrations: z.record(z.unknown()),
 });
 
 export const OriSettingsUpdateInputSchema = z.object({

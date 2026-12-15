@@ -331,24 +331,26 @@ private struct ItemRowView: View {
     }
 }
 
-/// A chip a phone row draws (PRE-04): an agent's unread reply (AGT-02) and an overdue schedule, as the tree lists them.
+/// A chip a phone row draws (PRE-04): an unread update such as an agent's reply (AGT-02), a dot unless the display settings say otherwise, and an overdue schedule, as the tree lists them.
 private struct PhoneChip: View {
     let chip: ScreenNode.Chip
     let identifier: String?
 
     private var tint: Color { chip.kind == "overdue" ? .red : .orange }
+    private var dot: Bool { chip.kind == "reply" && chip.text.isEmpty }
 
     var body: some View {
         Group {
-            if chip.kind == "reply" { Label(chip.text, systemImage: "arrowshape.turn.up.left.fill").labelStyle(.titleAndIcon) } else { Text(chip.text) }
+            if dot { Circle().frame(width: 7, height: 7) }
+            else if chip.kind == "reply" { Label(chip.text, systemImage: "arrowshape.turn.up.left.fill").labelStyle(.titleAndIcon) } else { Text(chip.text) }
         }
         .font(.caption.weight(.medium))
         .lineLimit(1)
         .foregroundStyle(tint)
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .background(tint.opacity(0.15), in: Capsule())
-        .accessibilityLabel(chip.title.map { "\(chip.text): \($0)" } ?? chip.text)
+        .background(tint.opacity(dot ? 0 : 0.15), in: Capsule())
+        .accessibilityLabel(dot ? chip.title ?? "Unread" : chip.title.map { "\(chip.text): \($0)" } ?? chip.text)
         .accessibilityIdentifier(identifier ?? "")
     }
 }

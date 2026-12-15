@@ -405,7 +405,11 @@ impl Tab {
     /// Reads the workspace's config; a failed read leaves it due, and a change while it was asked keeps it due.
     pub fn read_config(&mut self) {
         self.conn.config_read.set(ConfigRead::Asking);
-        self.run("config", |worker| worker.client.call("/config", json!({})), |t, config, _| {
+        self.run("config", |worker| -> crate::client::Result<Value> {
+            let config = worker.client.call("/config", json!({}))?;
+            let _ = worker.store.set_config(&config.to_string());
+            Ok(config)
+        }, |t, config, _| {
             let asked = t.conn.config_read.get() == ConfigRead::Asking;
             match config {
                 Ok(config) => { t.configured(config); if asked { t.conn.config_read.set(ConfigRead::Current); } }

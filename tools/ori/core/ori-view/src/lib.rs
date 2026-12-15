@@ -28,7 +28,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-pub use chips::{Chip, ChipAction, ChipKind};
+pub use chips::{Chip, ChipAction, ChipKind, DisplaySettings, Unread};
 pub use rows::{ItemRef, Mode, Options, Row};
 pub use screen::{Action, Component, Node, Place};
 pub use store::Store;
