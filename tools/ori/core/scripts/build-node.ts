@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { engineSourceHash } from "../../src/server/rust/native-library";
+import { engineSourceHash } from "@my/ori/server/rust/native-library";
 
 /**
  * Builds the Node-API library the Bun server, CLI and TUI load (`src/server/rust/engine.ts`) into `core/dist/ori-node.node`, and records
