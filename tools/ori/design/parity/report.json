@@ -1,16 +1,15 @@
 {
   "native": {
-    "ranAt": "2026-12-15T00:46:50.857Z",
+    "ranAt": "2026-12-15T01:12:55.920Z",
     "host": "my-macbook",
-    "changeset": 26891,
-    "commit": "dfe8afaacf",
-    "inputs": "63639877b9bd5dba",
+    "changeset": 26895,
+    "commit": "c54a4c4d30",
+    "inputs": "bd759bc0d046492f",
     "results": [
       {
         "client": "desktop",
         "subject": "cargo-tests",
-        "status": "error",
-        "error": "   Compiling ori-desktop v0.0.1 (/Users/taylormitchell/my/tools/ori/src/desktop)\nerror[E0026]: variant `ori_desktop::palette::Choice::Link` does not have a field named `session`\n   --> tests/editing.rs:230:204\n    |\n230 | ...:palette::Choice::Link { session: false, .. })));\n    |                             ^^^^^^^ variant `ori_desktop::palette::Choice::Link` does not have this field\n\nFor more information about this error, try `rustc --explain E0026`.\nerror: could not compile `ori-desktop` (test \"editing\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish..."
+        "status": "ok"
       },
       {
         "client": "web-desktop",
@@ -30,6 +29,26 @@
       {
         "client": "desktop",
         "subject": "tree:today-chips",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:saved-view",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:saved-view",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:grouped",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:grouped",
         "status": "ok"
       },
       {
@@ -195,7 +214,8 @@
       {
         "client": "web-desktop",
         "subject": "tree:draft-enter-enter-escape",
-        "status": "ok"
+        "status": "error",
+        "error": "launch: Timeout 180000ms exceeded.\nCall log:\n  - <launching> /Users/taylormitchell/Library/Caches/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/var/folders/r1/vfpbj61158s6l3mqmb747bg80000gn/T/playwright_chromiumdev_profile-sMYUUw --remote-debugging-pipe --no-startup-window\n  - <launched> pid=57803\n  - [pid=57803][err] [1214/201455.874190:ERROR:content/browser/devtools/devtools_pipe_handler.cc:188] Connection terminated while reading from pipe\n  - [pid=57803][err] [1214/201455.894150:WARNING:net/extras/sqlite/sqlite_persistent_store_backend_base.cc:179] Failed to post task from operator()@net/extras/sqlite/sqlite_persistent_shared_dictionary_store.cc:259 to client_task_runner_.\n  - [pid=57803] <process did exit: exitCode=0, signal=null>\n  - [pid=57803] starting temporary directories cleanup\n  - [pid=57803] finished temporary directories cleanup\n\n    at webTree (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:149:53)\n    at processTicksAndRejections (native:7:39)"
       },
       {
         "client": "desktop",
