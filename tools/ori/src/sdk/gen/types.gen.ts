@@ -135,6 +135,9 @@ export type OriConfigGetResponses = {
         display: {
             unread: 'dot' | 'label' | 'hidden';
             urlWithAssignee: boolean;
+            chips: {
+                [key: string]: 'standing' | 'quiet' | 'hidden';
+            };
         };
         integrations: {
             [key: string]: unknown;
@@ -397,6 +400,9 @@ export type OriSettingsUpdateData = {
             display?: {
                 unread?: 'dot' | 'label' | 'hidden';
                 urlWithAssignee?: boolean;
+                chips?: {
+                    [key: string]: 'standing' | 'quiet' | 'hidden';
+                };
             };
             integrations?: {
                 [key: string]: {
@@ -418,6 +424,9 @@ export type OriSettingsUpdateData = {
             display?: {
                 unread?: 'dot' | 'label' | 'hidden';
                 urlWithAssignee?: boolean;
+                chips?: {
+                    [key: string]: 'standing' | 'quiet' | 'hidden';
+                };
             };
             integrations?: {
                 [key: string]: {
@@ -486,6 +495,9 @@ export type OriSettingsUpdateResponses = {
         display: {
             unread: 'dot' | 'label' | 'hidden';
             urlWithAssignee: boolean;
+            chips: {
+                [key: string]: 'standing' | 'quiet' | 'hidden';
+            };
         };
         integrations: {
             [key: string]: unknown;

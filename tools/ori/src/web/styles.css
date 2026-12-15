@@ -3493,6 +3493,17 @@ body.linking .drop-indicator {
   font-size: 13px;
 }
 
+.sheet-body .form-field.inline {
+  grid-template-columns: 1fr minmax(0, 160px);
+  align-items: center;
+  margin: 0 0 6px;
+}
+
+.form-field.inline select {
+  min-height: 32px;
+  padding: 4px 8px;
+}
+
 .form-field input,
 .form-field textarea,
 .form-field select,

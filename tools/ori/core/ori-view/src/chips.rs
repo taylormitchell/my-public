@@ -105,6 +105,15 @@ pub enum Unread {
     Hidden,
 }
 
+/// How a chip shows when the workspace's `chips` display setting names it: always, only on hover, or never.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Presence {
+    Standing,
+    Quiet,
+    Hidden,
+}
+
 /// The workspace's display settings, `display` in `.ori/settings.json` (MOD-15). A value Ori does not know reads as its default.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -112,11 +121,13 @@ pub struct DisplaySettings {
     pub unread: Unread,
     /// Whether a todo with an assignee also shows its URL chip.
     pub url_with_assignee: bool,
+    /// A presence by chip kind (`review`, `url`, `status`, ...) or by link provider (`github`), which wins over `status` for that provider's chips (PRE-04).
+    pub chips: std::collections::BTreeMap<String, Presence>,
 }
 
 impl Default for DisplaySettings {
     fn default() -> Self {
-        DisplaySettings { unread: Unread::Dot, url_with_assignee: true }
+        DisplaySettings { unread: Unread::Dot, url_with_assignee: true, chips: Default::default() }
     }
 }
 
@@ -126,6 +137,7 @@ impl DisplaySettings {
         DisplaySettings {
             unread: serde_json::from_value(get(value, "unread").clone()).unwrap_or(defaults.unread),
             url_with_assignee: get(value, "urlWithAssignee").as_bool().unwrap_or(defaults.url_with_assignee),
+            chips: get(value, "chips").as_object().into_iter().flatten().filter_map(|(key, presence)| Some((key.clone(), Presence::deserialize(presence).ok()?))).collect(),
         }
     }
 }
@@ -328,6 +340,27 @@ fn decision_chips(item: &Value) -> Vec<Chip> {
     chips
 }
 
+/// Applies the `chips` display setting to an item's chips; a status chip may also be set by its provider.
+fn present(store: &Store, item: &Value, chips: &mut Vec<Chip>) {
+    let presences = &store.display.chips;
+    if presences.is_empty() {
+        return;
+    }
+    let provider = text(get(item, "linkDetails"), "provider");
+    chips.retain_mut(|chip| {
+        let kind = serde_json::to_value(chip.kind).ok();
+        let by_provider = provider.filter(|_| chip.kind == ChipKind::Status).and_then(|provider| presences.get(provider));
+        match by_provider.or_else(|| presences.get(kind.as_ref().and_then(Value::as_str)?)) {
+            Some(Presence::Hidden) => false,
+            Some(presence) => {
+                chip.standing = *presence == Presence::Standing;
+                true
+            }
+            None => true,
+        }
+    });
+}
+
 /// Puts each item row's chips on it, once the rows are final (a grouping by parent has dropped the parent of its results).
 /// A comment shows its own tag, author and place instead (COM-12).
 pub fn attach(store: &Store, today: &str, rows: &mut [Row]) {
@@ -337,6 +370,7 @@ pub fn attach(store: &Store, today: &str, rows: &mut [Row]) {
                 continue;
             }
             *chips = item_chips(store, value, *symlink, result_parent.as_deref(), today);
+            present(store, value, chips);
         }
     }
 }

@@ -30,7 +30,7 @@ export const OriSettingsPatchSchema = z.object({
   ignore: OriIgnorePatternsSchema.optional(),
   gitignore: z.boolean().optional(),
   /** Sets the display settings it names (MOD-15). */
-  display: z.object({ unread: z.enum(["dot", "label", "hidden"]).optional(), urlWithAssignee: z.boolean().optional() }).strict().optional(),
+  display: z.object({ unread: z.enum(["dot", "label", "hidden"]).optional(), urlWithAssignee: z.boolean().optional(), chips: z.record(z.string().trim().min(1), z.enum(["standing", "quiet", "hidden"])).optional() }).strict().optional(),
   /** Sets the plugin settings it names, by plugin id; the others stay. */
   integrations: z.record(z.record(z.unknown())).optional(),
 }).strict();

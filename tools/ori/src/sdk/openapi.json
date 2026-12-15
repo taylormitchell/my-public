@@ -370,11 +370,23 @@
                         },
                         "urlWithAssignee": {
                           "type": "boolean"
+                        },
+                        "chips": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string",
+                            "enum": [
+                              "standing",
+                              "quiet",
+                              "hidden"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "unread",
-                        "urlWithAssignee"
+                        "urlWithAssignee",
+                        "chips"
                       ]
                     },
                     "integrations": {
@@ -1195,11 +1207,23 @@
                         },
                         "urlWithAssignee": {
                           "type": "boolean"
+                        },
+                        "chips": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string",
+                            "enum": [
+                              "standing",
+                              "quiet",
+                              "hidden"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "unread",
-                        "urlWithAssignee"
+                        "urlWithAssignee",
+                        "chips"
                       ]
                     },
                     "integrations": {
@@ -1418,6 +1442,21 @@
                           },
                           "urlWithAssignee": {
                             "type": "boolean"
+                          },
+                          "chips": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "enum": [
+                                "standing",
+                                "quiet",
+                                "hidden"
+                              ]
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -1489,6 +1528,21 @@
                           },
                           "urlWithAssignee": {
                             "type": "boolean"
+                          },
+                          "chips": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "enum": [
+                                "standing",
+                                "quiet",
+                                "hidden"
+                              ]
+                            }
                           }
                         },
                         "additionalProperties": false

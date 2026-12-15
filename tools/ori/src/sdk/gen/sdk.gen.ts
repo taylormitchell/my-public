@@ -237,6 +237,9 @@ export class Settings extends HeyApiClient {
             display?: {
                 unread?: 'dot' | 'label' | 'hidden';
                 urlWithAssignee?: boolean;
+                chips?: {
+                    [key: string]: 'standing' | 'quiet' | 'hidden';
+                };
             };
             integrations?: {
                 [key: string]: {
@@ -258,6 +261,9 @@ export class Settings extends HeyApiClient {
             display?: {
                 unread?: 'dot' | 'label' | 'hidden';
                 urlWithAssignee?: boolean;
+                chips?: {
+                    [key: string]: 'standing' | 'quiet' | 'hidden';
+                };
             };
             integrations?: {
                 [key: string]: {

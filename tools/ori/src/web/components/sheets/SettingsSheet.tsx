@@ -9,7 +9,7 @@ import { useSheet } from "../../lib/sheet";
 import { BottomSheet } from "../ui/BottomSheet";
 import { SearchPanel } from "../ui/SearchPanel";
 import { useItemSearch } from "./search";
-import { DISPLAY_SETTINGS, type SettingField } from "../../../shared/display-settings";
+import { CHIP_KINDS, ChipPresenceSchema, DISPLAY_SETTINGS, DisplaySettingsSchema, type SettingField } from "../../../shared/display-settings";
 
 type DestinationKey = "defaultParent" | "todoParent" | "viewParent" | "notesParent";
 const destinationFields: Array<[DestinationKey, string]> = [
@@ -28,6 +28,7 @@ export function SettingsSheet() {
   const routeLevels = useOriStore((state) => state.routeLevels);
   const searchLoading = useOriStore((state) => state.searchLoading);
   const pluginSettings = useOriStore((state) => state.plugins?.settings ?? []);
+  const providers = useOriStore((state) => state.plugins?.providers ?? []);
   const [display, setDisplay] = useState<Record<string, unknown>>({});
   const [integrations, setIntegrations] = useState<Record<string, Record<string, unknown>>>({});
   const close = useSheet((state) => state.close);
@@ -85,6 +86,12 @@ export function SettingsSheet() {
     }
     close();
   };
+  const chips = DisplaySettingsSchema.shape.chips.parse(display.chips ?? config.display.chips);
+  const setChip = (key: string, value: string) => {
+    const { [key]: _, ...rest } = chips;
+    const presence = ChipPresenceSchema.safeParse(value);
+    setDisplay((previous) => ({ ...previous, chips: presence.success ? { ...rest, [key]: presence.data } : rest }));
+  };
   const closeChooser = () => { setChoosing(null); setQuery(""); };
   const chooseDestination = (path: string) => {
     if (!choosing) return;
@@ -130,6 +137,18 @@ export function SettingsSheet() {
       <h3 className="settings-section">Display</h3>
       {Object.entries(DISPLAY_SETTINGS).map(([key, field]) => (
         <SettingInput key={key} field={field} value={display[key] ?? Reflect.get(config.display, key)} onChange={(value) => setDisplay((previous) => ({ ...previous, [key]: value }))} />
+      ))}
+      <h3 className="settings-section">Chips on rows</h3>
+      {[...CHIP_KINDS, ...providers.map(({ id }): [string, string] => [id, `Plugin status: ${id}`])].map(([key, label]) => (
+        <label className="form-field inline" key={key}>
+          <span>{label}</span>
+          <select aria-label={`${label} chip`} value={chips[key] ?? ""} onChange={(event) => setChip(key, event.target.value)}>
+            <option value="">Default</option>
+            <option value="standing">Always</option>
+            <option value="quiet">On hover</option>
+            <option value="hidden">Hidden</option>
+          </select>
+        </label>
       ))}
       {pluginSettings.map((section) => (
         <section key={section.plugin} aria-label={`${section.name} settings`}>

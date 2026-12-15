@@ -776,6 +776,14 @@ mod tests {
       - disclosure (toggle)
   - comments (toggle)
 "#.trim_start());
+        let drawer_chips = |view: &View| {
+            let rows: Value = serde_json::from_str(&view.rows(&options.to_string()).unwrap()).unwrap();
+            rows["rows"].as_array().unwrap().iter().find(|row| row["item"]["path"] == "chores/fix-the-drawer").unwrap()["chips"].clone()
+        };
+        view.put("config", "", &json!({ "display": { "chips": { "overdue": "quiet" } } }).to_string()).unwrap();
+        assert_eq!(drawer_chips(&view)[0]["standing"], false);
+        view.put("config", "", &json!({ "display": { "chips": { "overdue": "hidden" } } }).to_string()).unwrap();
+        assert_eq!(drawer_chips(&view), Value::Null);
     }
 
     #[test]

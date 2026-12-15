@@ -351,7 +351,7 @@ export const OriBaseConfigSchema = z.object({
   /** Whether everything git ignores is also ignored. */
   gitignore: z.boolean(),
   /** How rows show some chips (MOD-15, PRE-04). */
-  display: z.object({ unread: z.enum(["dot", "label", "hidden"]), urlWithAssignee: z.boolean() }),
+  display: z.object({ unread: z.enum(["dot", "label", "hidden"]), urlWithAssignee: z.boolean(), chips: z.record(z.enum(["standing", "quiet", "hidden"])) }),
   /** Each plugin's stored settings by plugin id, as `.ori/settings.json` holds them; a setting it lacks has the default the plugin declares. */
   integrations: z.record(z.unknown()),
 });
