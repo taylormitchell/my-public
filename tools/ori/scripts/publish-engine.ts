@@ -1,21 +1,18 @@
-import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { ENGINE_RELEASE, engineAssetName, PLATFORM } from "../src/server/rust/native-library";
 
 /**
- * Builds this platform's Rust engine to run on old systems, uploads it gzipped to the `ori-engine` release of my-public under a name that
- * holds the start of its sha256, and records the sha256 in `engine.json`, where `src/server/rust/native-library.ts` finds it.
- * Run it on each platform that needs one (`linux-x64` on a Linux host with `zig` or `python3 -m ziglang` and `cargo-zigbuild`, `darwin-arm64` on the Mac)
- * after the engine's Rust changes; the bundle (`build:node-cli`) then downloads it on machines that cannot build it.
+ * Builds this platform's Rust engine to run on old systems and uploads it gzipped to the `ori-engine` release of my-public, named by the
+ * hash of its Rust source, where `src/server/rust/native-library.ts` downloads it. my-public's "Ori engine" workflow runs it on macOS and Linux
+ * whenever the Rust source changes (`linux-x64` needs `zig` and `cargo-zigbuild`); it skips a source already published and keeps the newest assets.
  */
 const root = join(import.meta.dir, "..");
 const core = join(root, "core");
-const manifestPath = join(root, "engine.json");
-const platform = `${process.platform}-${process.arch}`;
-const repository = "taylormitchell/my-public";
-const release = "ori-engine";
+const { repository, tag } = ENGINE_RELEASE;
 const GLIBC = "2.31";
+const KEEP = 100;
 // The binary is public, so the build's home directory is not written into its panic messages.
 const env = { ...process.env, PATH: `${process.env.HOME}/.cargo/bin:${process.env.PATH}`, RUSTFLAGS: `--remap-path-prefix=${process.env.HOME}=/build` };
 
@@ -35,24 +32,35 @@ function build(): string {
   return join(core, "target", triple, "release/libori_node.so");
 }
 
-const engine = readFileSync(build());
-const sha256 = createHash("sha256").update(engine).digest("hex");
-const asset = `ori-node-${platform}-${sha256.slice(0, 16)}.node.gz`;
+const release = run(["gh", "api", `repos/${repository}/releases/tags/${tag}`, "--jq", ".id"]).trim();
 
+function assets(): { id: number; name: string; createdAt: string }[] {
+  return run(["gh", "api", "--paginate", `repos/${repository}/releases/${release}/assets?per_page=100`, "--jq", ".[] | [.id, .name, .created_at] | @tsv"])
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [id, name, createdAt] = line.split("\t");
+      return { id: Number(id), name: name!, createdAt: createdAt! };
+    });
+}
+
+const asset = engineAssetName();
+if (assets().some(({ name }) => name === asset)) {
+  console.log(`${asset} is already published`);
+  process.exit(0);
+}
+const engine = readFileSync(build());
 const staging = join(core, "dist/publish");
 mkdirSync(staging, { recursive: true });
 writeFileSync(join(staging, asset), gzipSync(engine, { level: 9 }));
+run(["gh", "release", "upload", tag, join(staging, asset), "-R", repository, "--clobber"]);
+console.log(`Published ${asset} (${engine.length} bytes uncompressed)`);
 
-const released = Bun.spawnSync(["gh", "release", "view", release, "-R", repository, "--json", "assets", "--jq", ".assets[].name"], { env });
-if (released.exitCode !== 0) {
-  run(["gh", "release", "create", release, "-R", repository, "--target", "main", "--title", "Ori engine", "--notes", "Prebuilt Rust engines, named by the start of their sha256. Published by tools/ori/scripts/publish-engine.ts."]);
+const old = assets()
+  .filter(({ name }) => name.startsWith(`ori-node-${PLATFORM}-`))
+  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  .slice(KEEP);
+for (const { id, name } of old) {
+  run(["gh", "api", "-X", "DELETE", `repos/${repository}/releases/assets/${id}`]);
+  console.log(`Deleted ${name}`);
 }
-if (!released.stdout.toString().split("\n").includes(asset)) {
-  run(["gh", "release", "upload", release, join(staging, asset), "-R", repository]);
-}
-
-const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { url: string; engines: Record<string, string> };
-manifest.engines[platform] = sha256;
-manifest.engines = Object.fromEntries(Object.entries(manifest.engines).sort(([a], [b]) => a.localeCompare(b)));
-writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`Published ${asset} (${engine.length} bytes uncompressed) and recorded it in engine.json`);

@@ -4,6 +4,9 @@ import { serveStatic } from "hono/bun";
 import { createOriServer } from "./http";
 import { loadOriConfig } from "./config";
 import { createRunningClients, remoteRunningClients } from "./clients";
+import { ensureNativeLibrary } from "./rust/native-library";
+
+await ensureNativeLibrary();
 
 const webRoot = process.env.ORI_WEB_ROOT ?? join(import.meta.dir, "../../dist/web");
 // Clients report here unless ORI_CLIENTS_URL names the service they share, as on my-pc.

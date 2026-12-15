@@ -1,6 +1,7 @@
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { currentBuild, engineSourceHash } from "../src/server/rust/native-library";
 import { inlineViewWasm } from "../src/standalone/inline-view-wasm";
 
 const root = join(import.meta.dir, "..");
@@ -21,7 +22,7 @@ const result = await Bun.build({
   minify: true,
   plugins: [inlineViewWasm],
   conditions: ["ori-headless", "production"],
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.ORI_ENGINE_SOURCE": JSON.stringify(engineSourceHash()) },
   banner: [
     "#!/usr/bin/env node",
     'import { createRequire as __oriCreateRequire } from "node:module";',
@@ -37,6 +38,6 @@ if (values.metafile && result.metafile) {
   await Bun.write(`${outfile.replace(/\.m?js$/, "")}.meta.json`, JSON.stringify(result.metafile));
 }
 for (const output of result.outputs) console.log(output.path, output.size);
-// The bundle loads the Rust engine from beside itself when this checkout has one, else downloads it (`engine.json`).
-const native = join(root, "core/dist/ori-node.node");
-if (existsSync(native)) copyFileSync(native, join(dirname(outfile), "ori-node.node"));
+// The bundle loads the Rust engine from beside itself when this checkout has built its current source, else downloads it.
+const native = currentBuild();
+if (native) copyFileSync(native, join(dirname(outfile), "ori-node.node"));
