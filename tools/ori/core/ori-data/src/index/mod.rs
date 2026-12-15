@@ -20,7 +20,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 use std::time::Instant;
 
-pub const SCHEMA_VERSION: i64 = 6;
+pub const SCHEMA_VERSION: i64 = 7;
 pub const DATABASE: &str = "index-rust.sqlite";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
