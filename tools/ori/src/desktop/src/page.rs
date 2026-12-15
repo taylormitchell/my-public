@@ -134,16 +134,17 @@ fn comments_fold_key(directory: &str) -> String {
 }
 
 /// A todo's state as `ori-view` gives it: what its glyph draws, with `agent` (working, watching, permission, question or
-/// failed) when the assigned agent's state shows in place of the todo's own, and `title` as the glyph's tooltip.
+/// failed) when the assigned agent's state shows in place of the todo's own, `mark` when its provider draws a mark in place of
+/// the agent state's shape, and `title` as the glyph's tooltip.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Todo { pub display: String, pub label: String, pub agent: Option<String>, pub title: String, pub deferred: bool }
+pub struct Todo { pub display: String, pub label: String, pub agent: Option<String>, pub mark: Option<String>, pub title: String, pub deferred: bool }
 
 impl Todo {
     pub fn done(&self) -> bool { self.display == "done" || self.display == "closed" }
 
     fn read(state: &Value) -> Todo {
         let string = |key: &str| state[key].as_str().unwrap_or_default().to_owned();
-        Todo { display: string("display"), label: string("label"), agent: state["agent"].as_str().map(str::to_owned), title: string("title"), deferred: state["deferred"].as_bool().unwrap_or(false) }
+        Todo { display: string("display"), label: string("label"), agent: state["agent"].as_str().map(str::to_owned), mark: state["mark"].as_str().map(str::to_owned), title: string("title"), deferred: state["deferred"].as_bool().unwrap_or(false) }
     }
 
     /// The state of one todo item, for a glyph drawn outside the page's rows.

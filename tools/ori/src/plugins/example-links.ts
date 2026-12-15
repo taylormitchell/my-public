@@ -10,6 +10,9 @@ const STATES = [
   { state: "attention", stateLabel: "Changes requested", badges: [{ label: "Blocked", tone: "warn" }] },
   { state: "failed", stateLabel: "CI failed", badges: [{ label: "3 checks failing", tone: "bad" }] },
   { state: "done", stateLabel: "Merged", badges: [{ label: "Approved", tone: "good" }] },
+  { state: "watching", stateLabel: "In merge queue", mark: "merge" },
+  { state: "watching", stateLabel: "Awaiting review", mark: "review" },
+  { state: "working", stateLabel: "Queued", mark: "queue" },
 ] satisfies Array<Omit<LinkDetails, "title">>;
 
 export default definePlugin({

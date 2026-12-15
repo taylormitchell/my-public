@@ -1,6 +1,6 @@
 import { statusIcon } from "../../shared/todo";
 import type { OriItem, TodoVisualState } from "../../client/types";
-import type { AgentGlyphState } from "../../client/todo-state";
+import type { AgentGlyphState, LinkMark } from "../../client/todo-state";
 import { itemState } from "../../client/view";
 import type { DraftType } from "../../client/drafts";
 import { COLORS } from "./theme";
@@ -54,6 +54,13 @@ export const AGENT_GLYPHS: Record<AgentGlyphState, string> = {
   failed: "×",
 };
 
+/** A link provider's marks, drawn in place of its agent state's glyph (docs/PLUGINS.md). */
+export const MARK_GLYPHS: Record<LinkMark, string> = {
+  merge: "⋔",
+  queue: "≡",
+  review: "⊙",
+};
+
 /** The standing summary of a session's unread reply, after the row's title (AGT-02, PRE-04). */
 export const REPLY_SUMMARY = "↩ Replied";
 
@@ -70,7 +77,7 @@ export function itemGlyph(
 ): string {
   if (item.type === "error") return "!";
   const todo = itemState(item).todo;
-  if (todo) return todo.agent ? AGENT_GLYPHS[todo.agent] : TODO_GLYPHS[todo.display];
+  if (todo) return todo.agent ? (todo.mark ? MARK_GLYPHS[todo.mark] : AGENT_GLYPHS[todo.agent]) : TODO_GLYPHS[todo.display];
   if (item.type === "comment") return COMMENT_GLYPH;
   if (item.type === "folder") {
     return ICONS[theme][options.expanded ? "folderOpen" : "folder"];

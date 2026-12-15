@@ -13,6 +13,7 @@ struct TodoRowState: Hashable {
     let display: String
     let label: String
     let agent: String?
+    let mark: String?
     let agentLabel: String?
     let title: String
     let deferred: Bool
@@ -21,6 +22,7 @@ struct TodoRowState: Hashable {
         display = json["display"] as? String ?? "ready"
         label = json["label"] as? String ?? ""
         agent = json["agent"] as? String
+        mark = json["mark"] as? String
         agentLabel = json["agentLabel"] as? String
         title = json["title"] as? String ?? ""
         deferred = json["deferred"] as? Bool ?? false
@@ -28,6 +30,7 @@ struct TodoRowState: Hashable {
 
     var state: TodoState { TodoState(rawValue: display) ?? .ready }
     var agentState: AgentState? { agent.flatMap(AgentState.init(rawValue:)) }
+    var linkMark: LinkMark? { mark.flatMap(LinkMark.init(rawValue:)) }
 }
 
 /// The display state of items that sit outside a page's rows (favourites, search results, details), asked of `ori-view` once per distinct item.
@@ -64,6 +67,9 @@ extension OriItem {
 
     /// The agent state that shows in the glyph in place of the todo's own (TDO-02).
     var agentState: AgentState? { todoRow?.agentState }
+
+    /// The mark the agent state's provider draws in its place.
+    var linkMark: LinkMark? { todoRow?.linkMark }
 
     var repeats: Bool { frontmatter["schedule"]?["repeat"]?.string != nil }
 }

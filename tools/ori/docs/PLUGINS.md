@@ -103,6 +103,7 @@ Items carry the result as `linkDetails` (`OriLinkDetailsSchema` in `src/server/c
 | --- | --- |
 | `title` | A link file's label |
 | `state` `working`, `attention`, `failed` | A link file's glyph, as a session link's signal; a todo's checkbox, as an agent state (`agent-working`, `agent-permission`, `agent-failed`), unless an assigned agent's state shows |
+| `mark` `merge`, `queue`, `review` | A todo's checkbox draws it in place of the state's shape, in the state's colour, whenever that provider's state shows there (the assignee's, else the todo's URL's); ignored otherwise. Every client knows these names: web, the macOS app and iOS draw them on the checkbox's 20-unit grid, the TUI as `⋔`, `≡` and `⊙` |
 | `stateLabel` | A status chip, toned by the state: bad for failed, warn for attention, good for done |
 | `badges` | Status chips in their tone; neutral ones show on hover, others stand |
 | `actions` | Status chips on hover that open their URL |
@@ -144,7 +145,7 @@ The service runs two jobs of its own through the providers. Decision delivery se
 { "plugins": ["~/my/tools/ori/src/plugins/github/index.ts"] }
 ```
 
-- A link provider `github` for `https://github.com/<owner>/<repo>/pull/<n>` (also `/files`, `/checks`, a query or a hash, normalised by `canonicalize`), keyed `<owner>/<repo>#<n>`, shown as live details on a link file or a todo's `url` or `links`: draft or CI running is `working`, in the merge queue `watching`, changes requested or merge conflicts `attention`, CI failing `failed`, merged `done`, closed `closed`, otherwise `idle`; with review and CI badges and Files and Checks actions. Refs are fetched in one GraphQL call, or per pull request over REST without a token (which has no review decision or merge queue). `search` lists your open pull requests for "Link from…".
+- A link provider `github` for `https://github.com/<owner>/<repo>/pull/<n>` (also `/files`, `/checks`, a query or a hash, normalised by `canonicalize`), keyed `<owner>/<repo>#<n>`, shown as live details on a link file or a todo's `url` or `links`: draft or CI running is `working`, in the merge queue `watching` with the `merge` mark, changes requested or merge conflicts `attention`, CI failing `failed`, awaiting review `watching` with the `review` mark, merged `done`, closed `closed`, otherwise `idle`; with review and CI badges and Files and Checks actions. Refs are fetched in one GraphQL call, or per pull request over REST without a token (which has no review decision or merge queue). `search` lists your open pull requests for "Link from…".
 - A background job (service runtime only) refreshes the pull requests that open todos link every two minutes.
 - When a link's state becomes `done` (the `link.changed` event, service runtime only), each open todo linking it is completed, with the comment "Pull request merged: <title>" authored `plugin:github`. A pull request that is already merged when first linked does not complete anything.
 - The command "Open PR checks" opens the checks page of the selected item's pull request.

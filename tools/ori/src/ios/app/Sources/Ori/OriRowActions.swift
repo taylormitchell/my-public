@@ -109,7 +109,7 @@ struct RowSummaryPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if target.isTodo { TodoGlyph(state: state, agent: target.item.agentState) }
+                if target.isTodo { TodoGlyph(state: state, agent: target.item.agentState, mark: target.item.linkMark) }
                 Text(target.label).font(target.kind == .heading ? .title3.bold() : .headline)
             }
             if target.kind != .heading {

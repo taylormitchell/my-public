@@ -148,17 +148,34 @@ fn agent_glyph(state: Option<&str>) -> Option<&'static str> {
     }
 }
 
+/// The marks a provider may draw in place of its state's shape (docs/PLUGINS.md); a name outside them draws the state's own.
+const MARKS: [&str; 3] = ["merge", "queue", "review"];
+
 /// The live state that shows in place of the todo's own, by TDO-02's priority: its assignee's, else what a link provider says about its `url` or `links` (docs/PLUGINS.md).
 pub fn agent_state(item: &Value, today: &str) -> Option<&'static str> {
+    live_details(item, today).map(|(state, _)| state)
+}
+
+/// The live state that shows and the details it comes from.
+fn live_details<'a>(item: &'a Value, today: &str) -> Option<(&'static str, &'a Value)> {
     if matches!(display_state(item, today), "done" | "closed") {
         return None;
     }
-    assigned_state(item).or_else(|| link_state(item))
+    let assignee = get(get(item, "assignee"), "details");
+    let link = get(item, "linkDetails");
+    assigned_state(item).map(|state| (state, assignee)).or_else(|| link_state(item).map(|state| (state, link)))
 }
 
 fn assigned_state(item: &Value) -> Option<&'static str> {
     let details = get(get(item, "assignee"), "details");
     agent_glyph(text(details, "state").filter(|_| reachable(details)))
+}
+
+/// The mark the provider of the live state draws in its place.
+fn live_mark(item: &Value, today: &str) -> Option<&'static str> {
+    let (_, details) = live_details(item, today)?;
+    let mark = text(details, "mark")?;
+    MARKS.into_iter().find(|known| *known == mark)
 }
 
 /// The Agent grouping's group for an item: its link's or assignee's details, whatever the todo's own state.
@@ -231,6 +248,8 @@ pub struct TodoState {
     pub display: &'static str,
     pub label: &'static str,
     pub agent: Option<&'static str>,
+    /// What the agent state's provider draws in place of its shape, such as `merge`.
+    pub mark: Option<&'static str>,
     pub agent_label: Option<&'static str>,
     /// The state glyph's tooltip: the agent's label and activity, else the state's label.
     pub title: String,
@@ -271,6 +290,7 @@ pub fn item_state(item: &Value, today: &str) -> ItemState {
             display,
             label: state_label(display),
             agent,
+            mark: live_mark(item, today),
             agent_label: agent.map(|agent| if assigned { agent_label(agent) } else { link_label(agent) }),
             title,
             deferred: matches!(display, "blocked" | "scheduled" | "backlog") && agent.is_none(),
@@ -310,6 +330,16 @@ mod tests {
         assert_eq!(idle.agent, None);
         let gone = item_state(&todo_assigned(details("working", json!({ "unavailable": "unreachable" }))), "2026-12-14").todo.unwrap();
         assert_eq!(gone.agent, None);
+    }
+
+    #[test]
+    fn a_provider_s_mark_draws_in_place_of_its_state_s_shape() {
+        let mark = |item: Value| item_state(&item, "2026-12-14").todo.unwrap().mark;
+        assert_eq!(mark(todo_assigned(details("watching", json!({ "mark": "merge" })))), Some("merge"));
+        assert_eq!(mark(todo_assigned(details("watching", json!({ "mark": "sparkles" })))), None);
+        assert_eq!(mark(todo_assigned(details("idle", json!({ "mark": "merge" })))), None);
+        let linked = json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready" }, "linkDetails": details("working", json!({ "mark": "queue" })) });
+        assert_eq!(mark(linked), Some("queue"));
     }
 
     #[test]

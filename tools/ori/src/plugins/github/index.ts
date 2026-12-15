@@ -2,7 +2,7 @@
  * GitHub pull requests as live links (docs/PLUGINS.md, "GitHub example"). Opt-in: list this file in `plugins`. A pull request linked from a
  * todo or link file shows its CI, review and merge state, and a todo is completed when its pull request merges.
  */
-import { definePlugin, type LinkDetails, type LinkRef, type LinkState } from "../../plugin";
+import { definePlugin, type LinkDetails, type LinkMark, type LinkRef, type LinkState } from "../../plugin";
 
 const PULL_REQUEST = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)(?:\/(?:files|checks|commits))?\/?(?:[?#].*)?$/;
 const FRESH_MS = 60_000;
@@ -69,15 +69,16 @@ function describe(key: string, pr: PullRequest): LinkDetails {
   if (pr.review === "REVIEW_REQUIRED") badges.push({ label: "Review required", tone: "neutral" });
   if (pr.checks) badges.push({ label: pr.checks === "SUCCESS" ? "CI passing" : pr.checks === "FAILURE" ? "CI failing" : "CI running", tone: pr.checks === "SUCCESS" ? "good" : pr.checks === "FAILURE" ? "bad" : "neutral" });
   if (pr.conflicting) badges.push({ label: "Merge conflicts", tone: "warn" });
-  const result = (state: LinkState, stateLabel: string): LinkDetails => ({ ...base, state, stateLabel, badges });
+  const result = (state: LinkState, stateLabel: string, mark?: LinkMark): LinkDetails => ({ ...base, state, stateLabel, badges, mark });
   if (pr.state === "MERGED") return result("done", "Merged");
   if (pr.state === "CLOSED") return result("closed", "Closed");
-  if (pr.queued) return result("watching", "In merge queue");
+  if (pr.queued) return result("watching", "In merge queue", "merge");
   if (pr.draft) return result("working", "Draft");
   if (pr.review === "CHANGES_REQUESTED") return result("attention", "Changes requested");
   if (pr.conflicting) return result("attention", "Merge conflicts");
   if (pr.checks === "FAILURE") return result("failed", "CI failing");
   if (pr.checks === "PENDING") return result("working", "CI running");
+  if (pr.review === "REVIEW_REQUIRED") return result("watching", "Awaiting review", "review");
   return result("idle", pr.review === "APPROVED" ? "Approved" : "Open");
 }
 

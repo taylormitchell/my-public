@@ -354,7 +354,8 @@ struct TileGlyph: View {
 
     var body: some View {
         if item.isTodo {
-            TodoGlyph(state: store.state(of: item, todo: todo), agent: store.predicted[item.path] == nil ? (todo ?? item.todoRow)?.agentState : nil, size: size)
+            let live = store.predicted[item.path] == nil ? todo ?? item.todoRow : nil
+            TodoGlyph(state: store.state(of: item, todo: todo), agent: live?.agentState, mark: live?.linkMark, size: size)
         } else if let emoji = item.emoji {
             Text(emoji).font(.system(size: size))
         } else if item.type == "decision" {

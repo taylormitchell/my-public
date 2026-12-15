@@ -45,7 +45,7 @@ export function clickedTitleText(event: MouseEvent): boolean {
 }
 
 export function TodoBox({ item, stamp, press }: { item: OriItem; stamp?: Stamp; press?: () => void }) {
-  const { display: state, agent, title } = itemState(item).todo!;
+  const { display: state, agent, mark, title } = itemState(item).todo!;
   const done = state === "done" || state === "closed";
   const button = useRef<HTMLButtonElement>(null);
   const hold = longPress(() => useSheet.getState().open({ kind: "status", paths: [item.path], anchor: button.current ?? undefined }));
@@ -72,7 +72,7 @@ export function TodoBox({ item, stamp, press }: { item: OriItem; stamp?: Stamp; 
         hold.onContextMenu(event);
       }}
     >
-      <TodoStateShape state={state} agent={agent} />
+      <TodoStateShape state={state} agent={agent} mark={mark} />
     </button>
   );
 }

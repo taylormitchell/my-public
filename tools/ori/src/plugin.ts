@@ -18,12 +18,21 @@ export type LinkState = z.infer<typeof LinkStateSchema>;
 
 export const LinkToneSchema = z.enum(["neutral", "good", "warn", "bad"]);
 
+/**
+ * Shapes every client knows how to draw in a todo's checkbox in place of the live state's own: merge (merging, in a merge queue),
+ * queue (waiting its turn) and review (awaiting someone's review). The state still decides whether it shows, its color and its grouping.
+ */
+export const LinkMarkSchema = z.enum(["merge", "queue", "review"]);
+export type LinkMark = z.infer<typeof LinkMarkSchema>;
+
 /** What a link provider says about one link. */
 export const LinkDetailsSchema = z.object({
   title: z.string().min(1),
   state: LinkStateSchema,
   /** The state in the provider's words, such as "Open · blocked" or "Merged". */
   stateLabel: z.string().optional(),
+  /** Drawn in a todo's checkbox in place of the state's shape, when the state shows there. */
+  mark: LinkMarkSchema.optional(),
   /** One more line for the tooltip, such as "3 checks failing". */
   subtitle: z.string().optional(),
   badges: z.array(z.object({ label: z.string().min(1), tone: LinkToneSchema.default("neutral") })).optional(),

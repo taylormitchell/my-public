@@ -3,7 +3,7 @@ import type { SelectionRow } from "./interaction";
 import { isDirectoryItem, type OriDirectory, type OriItem } from "./types";
 import type { DisplayKind } from "../shared/item-display";
 import type { FieldRow, FieldValueRow } from "./fields";
-import type { AgentGlyphState, LinkSignal, TodoDisplayState } from "./todo-state";
+import type { AgentGlyphState, LinkMark, LinkSignal, TodoDisplayState } from "./todo-state";
 import type { DraftType } from "./drafts";
 
 export type { FieldRow, FieldValueRow };
@@ -25,7 +25,7 @@ export type TextItemRow = {
 
 /** What a row shows about its item's state, decided by `ori-view`: a todo's display state with its agent's state and dimming, a session link's signal, and an unread reply. */
 export type TodoRowState = {
-  todo?: { display: TodoDisplayState; label: string; agent: AgentGlyphState | null; agentLabel: string | null; title: string; deferred: boolean };
+  todo?: { display: TodoDisplayState; label: string; agent: AgentGlyphState | null; mark: LinkMark | null; agentLabel: string | null; title: string; deferred: boolean };
   signal?: LinkSignal;
   activity?: string;
   reply: boolean;

@@ -11,10 +11,16 @@ enum AgentState: String, Codable {
     case working, watching, permission, question, failed
 }
 
-/// A checkbox whose shape, not color, shows the todo's state, as the web client's does (PRE-01, PRE-02). An agent state that outranks the todo's own takes the inside of the box.
+/// A link provider's mark, drawn in place of its agent state's shape (docs/PLUGINS.md).
+enum LinkMark: String, Codable {
+    case merge, queue, review
+}
+
+/// A checkbox whose shape, not color, shows the todo's state, as the web client's does (PRE-01, PRE-02). An agent state that outranks the todo's own takes the inside of the box, drawn as its provider's mark when it gives one.
 struct TodoGlyph: View {
     let state: TodoState
     var agent: AgentState? = nil
+    var mark: LinkMark? = nil
     var size: CGFloat = 22
 
     var body: some View {
@@ -52,6 +58,27 @@ struct TodoGlyph: View {
                 stroke(segments([(10, 7.6), (10, 10.2), (11.7, 11.2)]), 1.3)
             case .review: context.fill(Path(ellipseIn: CGRect(x: 6.8 * k, y: 6.8 * k, width: 6.4 * k, height: 6.4 * k)), with: ink)
             default: break
+            }
+            if agent != nil, let mark {
+                switch mark {
+                case .merge:
+                    var m = Path()
+                    m.move(to: CGPoint(x: 6.6 * k, y: 14.4 * k))
+                    m.addLine(to: CGPoint(x: 6.6 * k, y: 12.8 * k))
+                    m.addQuadCurve(to: CGPoint(x: 10 * k, y: 9.4 * k), control: CGPoint(x: 6.6 * k, y: 9.4 * k))
+                    m.addQuadCurve(to: CGPoint(x: 13.4 * k, y: 12.8 * k), control: CGPoint(x: 13.4 * k, y: 9.4 * k))
+                    m.addLine(to: CGPoint(x: 13.4 * k, y: 14.4 * k))
+                    stroke(m); stroke(segments([(10, 9.4), (10, 5.4)])); stroke(segments([(8.1, 7.2), (10, 5.3), (11.9, 7.2)]))
+                case .queue: for y in [6.8, 10, 13.2] as [CGFloat] { stroke(segments([(6, y), (14, y)])) }
+                case .review:
+                    var eye = Path()
+                    eye.move(to: CGPoint(x: 4.9 * k, y: 10 * k))
+                    eye.addQuadCurve(to: CGPoint(x: 15.1 * k, y: 10 * k), control: CGPoint(x: 10 * k, y: 3.6 * k))
+                    eye.addQuadCurve(to: CGPoint(x: 4.9 * k, y: 10 * k), control: CGPoint(x: 10 * k, y: 16.4 * k))
+                    eye.closeSubpath()
+                    stroke(eye); stroke(Path(ellipseIn: CGRect(x: 9.2 * k, y: 9.2 * k, width: 1.6 * k, height: 1.6 * k)))
+                }
+                return
             }
             switch agent {
             case .working, .watching:

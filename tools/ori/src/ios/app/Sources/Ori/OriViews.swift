@@ -376,7 +376,7 @@ struct GlyphControl: View {
             }
             .pickerStyle(.inline)
         } label: {
-            TodoGlyph(state: state, agent: agent)
+            TodoGlyph(state: state, agent: agent, mark: todo?.linkMark)
                 .foregroundStyle(agent == nil && store.predicted[item.path] == nil && todo?.deferred == true ? .secondary : .primary)
                 .opacity(store.pending.contains(item.path) ? 0.5 : 1)
                 .frame(width: 28, height: 32)

@@ -151,6 +151,9 @@ marks! {
     EXCLAIM = r#"<path d="M10 5.6v5.2M10 14.2v.1" stroke-width="2.2"/>"#,
     QUESTION = r#"<path d="M7.9 7.6a2.2 2.2 0 1 1 3.1 2c-.6.3-1 .8-1 1.5v.4M10 14.2v.1" stroke-width="1.8"/>"#,
     FAILED = r#"<path d="M7 7l6 6M13 7l-6 6" stroke-width="1.8"/>"#,
+    MERGE = r#"<path d="M6.6 14.4v-1.6Q6.6 9.4 10 9.4T13.4 12.8v1.6M10 9.4V5.4M8.1 7.2L10 5.3l1.9 1.9"/>"#,
+    QUEUE = r#"<path d="M6 6.8h8M6 10h8M6 13.2h8"/>"#,
+    REVIEW = r#"<path d="M4.9 10Q10 3.6 15.1 10Q10 16.4 4.9 10zM10 9.2a.8.8 0 1 1 0 1.6.8.8 0 1 1 0-1.6z"/>"#,
 }
 
 /// An icon `size` points square in `color`.
@@ -158,7 +161,7 @@ pub fn glyph_icon(i: &'static Icon, size: f32, color: Color) -> El { icon(i, siz
 
 /// A todo's checkbox, `size` points square, as web's `TodoStateShape`: the shape, never the colour, says the state. An agent's
 /// state (`Todo::agent`) takes the inside of an empty box: a turning ring while it works or watches, a mark when it needs
-/// permission, asks a question or failed.
+/// permission, asks a question or failed, or its provider's mark (`Todo::mark`) in the state's colour.
 pub fn todo_box(todo: &Todo, size: f32, l: &Look) -> El {
     let ink = l.text;
     let layer = |mark: &'static Icon, color: Color| icon(mark, size).color(color).absolute(0.0, 0.0);
@@ -175,12 +178,16 @@ pub fn todo_box(todo: &Todo, size: f32, l: &Look) -> El {
         _ => None,
     };
     if let Some((mark, color)) = inner { shape = shape.child(layer(mark, color)); }
-    match todo.agent.as_deref() {
-        Some("working") => shape = shape.child(layer(&SPINNER, l.todo).looping(LoopSpec::rotation(0.9))),
-        Some("watching") => shape = shape.child(layer(&SPINNER, l.todo).looping(LoopSpec::rotation(2.4))),
-        Some("permission") => shape = shape.child(layer(&EXCLAIM, l.accent)),
-        Some("question") => shape = shape.child(layer(&QUESTION, l.accent)),
-        Some("failed") => shape = shape.child(layer(&FAILED, l.danger)),
+    let mark = match todo.mark.as_deref() { Some("merge") => Some(&MERGE), Some("queue") => Some(&QUEUE), Some("review") => Some(&REVIEW), _ => None };
+    match (todo.agent.as_deref(), mark) {
+        (Some("permission" | "question"), Some(mark)) => shape = shape.child(layer(mark, l.accent)),
+        (Some("failed"), Some(mark)) => shape = shape.child(layer(mark, l.danger)),
+        (Some(_), Some(mark)) => shape = shape.child(layer(mark, l.todo)),
+        (Some("working"), None) => shape = shape.child(layer(&SPINNER, l.todo).looping(LoopSpec::rotation(0.9))),
+        (Some("watching"), None) => shape = shape.child(layer(&SPINNER, l.todo).looping(LoopSpec::rotation(2.4))),
+        (Some("permission"), None) => shape = shape.child(layer(&EXCLAIM, l.accent)),
+        (Some("question"), None) => shape = shape.child(layer(&QUESTION, l.accent)),
+        (Some("failed"), None) => shape = shape.child(layer(&FAILED, l.danger)),
         _ => {}
     }
     if todo.title.is_empty() { shape } else { shape.help(todo.title.clone()) }
