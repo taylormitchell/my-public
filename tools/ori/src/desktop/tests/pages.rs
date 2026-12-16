@@ -6,8 +6,11 @@
 mod harness;
 
 use harness::{CMD, NONE, PAGE, Run};
+use ori_desktop::commands::Effect;
 use ori_desktop::page::Kind;
+use ori_desktop::sheets::Sheet;
 use rune::Key;
+use serde_json::json;
 
 #[test]
 fn navigation() {
@@ -17,7 +20,37 @@ fn navigation() {
     }
     let mut run = Run::start(4805);
     drags_into_children(&mut run);
+    settings_form(&mut run);
+    assignee_opens(&mut run);
     run.finish();
+}
+
+/// The Settings sheet draws the form's Chips on rows section, and a choice changed in it goes into the patch as `display.chips`.
+fn settings_form(run: &mut Run) {
+    run.rt.update(|s, _| s.open_settings());
+    run.settle();
+    let section = run.rt.find("settings-section:Chips on rows").is_some();
+    run.rt.update(|s, _| s.set_setting(json!({ "chips": "agent" }), json!("hidden")));
+    let patch = match &run.rt.state.sheet { Some(Sheet::Settings(settings)) => settings.patch(&json!({})).ok(), _ => None };
+    let chips = patch.as_ref().map(|patch| patch["display"]["chips"]["agent"].clone());
+    run.check("the Settings sheet draws Chips on rows, and a choice changed there sends display.chips", section && chips == Some(json!("hidden")), format!("section {section} patch {patch:?}"));
+    run.rt.update(|s, _| s.sheet = None);
+}
+
+/// Opening a todo's assignee emits the open effect the agent chip's URI gets, and the seeded `opencode://` assignee is that URI.
+fn assignee_opens(run: &mut Run) {
+    const AGENT: &str = "drawer/commands/fix-the-build";
+    run.rt.update(|s, _| s.tab_mut().open(AGENT));
+    run.settle();
+    let (mut uri, mut effect) = (None, None);
+    run.rt.update(|s, _| {
+        let item = s.tab().header.item.clone();
+        uri = item["assignee"]["uri"].as_str().map(str::to_owned);
+        s.tab_mut().open_assignee(&item);
+        effect = s.tab_mut().effects.pop();
+    });
+    let opened = matches!(&effect, Some(Effect::OpenUrl(url)) if uri.as_deref() == Some(url.as_str()));
+    run.check("clicking an assignee opens its URI, as the agent chip does", opened && uri.as_deref() == Some("opencode://session/ses_scratch"), format!("assignee {uri:?} opened {opened}"));
 }
 
 fn walk(mut run: Run) {

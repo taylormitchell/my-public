@@ -178,6 +178,8 @@ fn give(element: El, press: Press, at: &At, t: &Look) -> El {
                 if menu {
                     let current = item["frontmatter"]["status"].as_str().unwrap_or("ready").to_owned();
                     status_menu(s, id, &key, item["path"].as_str().unwrap_or_default(), &current, &anchor, tx);
+                } else if name == "assignee" && fields::assignee_uri(&item).is_some() {
+                    s.act(id, |tab| tab.open_assignee(&item));
                 } else {
                     s.act(id, |tab| tab.edit_field(&key, &name, &item));
                     s.follow_commands(tx);

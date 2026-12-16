@@ -12,8 +12,12 @@ use serde_json::{Value, json};
 const DESTINATIONS: [(&str, &str); 4] = [("defaultParent", "Default destination"), ("todoParent", "Todos destination"), ("viewParent", "Saved views destination"), ("notesParent", "Notes destination")];
 
 pub struct Settings {
-    /// Each destination's path, then the OpenCode servers one per line.
+    /// Each destination's path, the OpenCode servers one per line, then each text field of the form.
     pub edits: Vec<TextEdit>,
+    /// The settings form (`ori_view::settings_form`): sections of fields, each with the value it holds now.
+    form: Value,
+    /// The toggle and choice changes made so far, as `{target, value}`; a text field's change is read from `edits` on save.
+    changes: Vec<Value>,
     /// The values the sheet started from, which a save expects the workspace still to hold.
     started: Value,
 }
@@ -23,22 +27,60 @@ pub enum Sheet { Settings(Settings), Help, Schedule(Box<crate::schedule::Schedul
 /// Run migrations (web's migrations sheet in `App.tsx`): what `/migrations/preview` says is pending, and Run.
 pub struct Migrations { pub tab: crate::panes::TabId, pub status: Option<Value>, pub running: bool, pub error: Option<String> }
 
+/// The form's text fields in order; field `n`'s edit is `text_edit(n)` in `Settings::edits`.
+fn text_fields(form: &Value) -> impl Iterator<Item = &Value> {
+    form["sections"].as_array().into_iter().flatten().flat_map(|section| section["fields"].as_array().into_iter().flatten()).filter(|field| field["kind"] == "text")
+}
+
+fn text_edit(n: usize) -> usize { DESTINATIONS.len() + 1 + n }
+
 impl Settings {
-    pub fn new(config: &Value) -> Settings {
+    pub fn new(config: &Value, plugins: &Value) -> Settings {
+        let form: Value = ori_view::settings_form(&plugins.to_string(), &config["display"].to_string(), &config["integrations"].to_string()).ok().and_then(|form| serde_json::from_str(&form).ok()).unwrap_or_else(|| json!({ "sections": [] }));
         let mut edits: Vec<TextEdit> = DESTINATIONS.iter().map(|(key, _)| TextEdit::new(config[key].as_str().unwrap_or_default())).collect();
         let servers: Vec<&str> = config["opencodeServers"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
         edits.push(TextEdit::new(servers.join("\n")));
+        edits.extend(text_fields(&form).map(|field| TextEdit::new(field["value"].as_str().unwrap_or_default())));
         let mut started = json!({});
         for (key, _) in DESTINATIONS { started[key] = json!(config[key].as_str().unwrap_or_default()); }
         started["opencodeServers"] = json!(servers);
-        Settings { edits, started }
+        Settings { edits, form, changes: Vec::new(), started }
     }
 
-    fn patch(&self) -> Value {
+    /// The value a form field shows: its last change, else the value it holds.
+    fn current(&self, field: &Value) -> Value {
+        self.changes.iter().find(|change| change["target"] == field["target"]).map_or_else(|| field["value"].clone(), |change| change["value"].clone())
+    }
+
+    fn set(&mut self, target: Value, value: Value) {
+        match self.changes.iter_mut().find(|change| change["target"] == target) {
+            Some(change) => change["value"] = value,
+            None => self.changes.push(json!({ "target": target, "value": value })),
+        }
+    }
+
+    /// Every form change to save: the toggles and choices picked, and each text field whose text differs from its value.
+    fn pending(&self) -> Vec<Value> {
+        let mut changes = self.changes.clone();
+        for (n, field) in text_fields(&self.form).enumerate() {
+            let text = self.edits[text_edit(n)].text.trim();
+            if text != field["value"].as_str().unwrap_or_default() { changes.push(json!({ "target": field["target"], "value": text })); }
+        }
+        changes
+    }
+
+    /// The `/settings/update` patch: the destinations and servers, and with any form change the `display` and `integrations` `ori_view::settings_patch` builds from it.
+    pub fn patch(&self, display: &Value) -> Result<Value, String> {
         let mut patch = json!({});
         for (i, (key, _)) in DESTINATIONS.iter().enumerate() { patch[key] = json!(self.edits[i].text.trim()); }
         patch["opencodeServers"] = json!(self.edits[DESTINATIONS.len()].text.lines().map(str::trim).filter(|line| !line.is_empty()).collect::<Vec<_>>());
-        patch
+        let pending = self.pending();
+        if !pending.is_empty() {
+            let shown: Value = serde_json::from_str(&ori_view::settings_patch(&Value::Array(pending).to_string(), &display.to_string())?).map_err(|error| error.to_string())?;
+            patch["display"] = shown["display"].clone();
+            patch["integrations"] = shown["integrations"].clone();
+        }
+        Ok(patch)
     }
 }
 
@@ -66,13 +108,22 @@ impl State {
 
     pub fn open_settings(&mut self) {
         let Some(conn) = self.home.clone() else { return };
-        self.sheet = Some(Sheet::Settings(Settings::new(&conn.config.borrow())));
+        let plugins = conn.client.call("/plugins/commands", json!({})).unwrap_or_default();
+        self.sheet = Some(Sheet::Settings(Settings::new(&conn.config.borrow(), &plugins)));
+    }
+
+    pub fn set_setting(&mut self, target: Value, value: Value) {
+        if let Some(Sheet::Settings(settings)) = &mut self.sheet { settings.set(target, value); }
     }
 
     fn save_settings(&mut self) {
         let Some(Sheet::Settings(settings)) = self.sheet.take() else { return };
-        let (patch, expected) = (settings.patch(), settings.started);
-        if let Some(id) = self.active_id() { self.act(id, |tab| tab.save_settings(patch, expected)); }
+        let display = self.home.as_ref().map_or(Value::Null, |conn| conn.config.borrow()["display"].clone());
+        let expected = settings.started.clone();
+        match settings.patch(&display) {
+            Ok(patch) => if let Some(id) = self.active_id() { self.act(id, |tab| tab.save_settings(patch, expected)); },
+            Err(error) => if let Some(id) = self.active_id() { self.act(id, |tab| tab.status = crate::tab::Status::error(error)); },
+        }
     }
 
     pub fn sheet_edit(&mut self, i: usize) -> &mut TextEdit {
@@ -109,10 +160,12 @@ pub fn sheet(s: &State, t: &Look) -> El {
     };
     let facets = matches!(s.sheet, Some(Sheet::Facets(_)));
     let width = if facets { 468.0 } else { 288.0 };
+    let footer = if settings { settings_actions(t).px(13.0).pb(12.0) } else { el() };
     let panel = col().key("sheet").w(width).shrink().min_h(0.0).max_h(if settings { 600.0 } else { 640.0 }).radius(10.0).fill(t.card).border(1.0, t.card_border)
         .shadow(10.0, 40.0, rune::Color::BLACK.alpha(if t.dark { 0.5 } else { 0.16 }))
         .child(row().w_full().px(13.0).pt(14.0).pb(8.0).child(text(title).font(look::SECTION_TITLE).color(t.text)))
         .child(if facets { body.px(13.0).pb(12.0).shrink().min_h(0.0) } else { body.px(13.0).pb(12.0).scroll(rune::ScrollSpec::default()).shrink().min_h(0.0) })
+        .child(footer)
         .on_background_press(|_: &mut State| {});
     let layer = col().key("sheet-scrim").absolute(0.0, 0.0).w_full().h_full();
     let layer = if facets { layer.items_center().py(36.0) } else if settings { layer.justify_end().items_start().pl(8.0).pb(36.0) } else if matches!(s.sheet, Some(Sheet::Schedule(_) | Sheet::Message(_) | Sheet::Plugin(_) | Sheet::Calendar(_) | Sheet::Query(_) | Sheet::Facets(_) | Sheet::Comment(_) | Sheet::Confirm(_) | Sheet::Migrations(_))) { layer.items_center().pt(72.0) } else { layer.items_center().py(8.0) };
@@ -149,10 +202,59 @@ fn settings_body(s: &State, settings: &Settings, t: &Look) -> El {
         .on_edit(move |s: &mut State| s.sheet_edit(servers))
         .on_input_key(|s: &mut State, ev, tx| keys(s, ev, tx));
     body = body.child(col().w_full().gap(4.0).child(label("OpenCode servers")).child(input));
+    for section in settings.form["sections"].as_array().into_iter().flatten() {
+        let title = section["title"].as_str().unwrap_or_default();
+        let mut fields = col().w_full().gap(8.0).child(text(title.to_owned()).key(format!("settings-section:{title}")).font(look::SECTION_TITLE).color(t.text).pt(4.0));
+        for field in section["fields"].as_array().into_iter().flatten() { fields = fields.child(setting_field(settings, field, t)); }
+        body = body.child(fields);
+    }
+    body
+}
+
+/// Cancel and Save, pinned under the settings' scrolled fields so Save stays in view.
+fn settings_actions(t: &Look) -> El {
     let action = |label: &str| text(label.to_owned()).font(look::STRONG).px(12.0).py(4.0).radius(6.0);
-    body.child(row().w_full().gap(6.0).justify_end().pt(4.0)
+    row().w_full().gap(6.0).justify_end().pt(4.0)
         .child(action("Cancel").key("settings-cancel").color(t.text).border(1.0, t.card_border).hover_fill(t.hover).on_press(|s: &mut State| s.sheet = None))
-        .child(action("Save").key("settings-save").color(rune::Color::WHITE).fill(t.accent).on_press(|s: &mut State| s.save_settings())))
+        .child(action("Save").key("settings-save").color(rune::Color::WHITE).fill(t.accent).on_press(|s: &mut State| s.save_settings()))
+}
+
+/// One field of a settings form section: a toggle, a row of choices, or a text input, with its description under it.
+fn setting_field(settings: &Settings, field: &Value, t: &Look) -> El {
+    let target = field["target"].clone();
+    let current = settings.current(field);
+    let name = field["label"].as_str().unwrap_or_default().to_owned();
+    let label = || text(name.clone()).font(look::SMALL).color(t.text_secondary);
+    let control = match field["kind"].as_str() {
+        Some("toggle") => {
+            let on = current == true;
+            let check = el().size(14.0, 14.0).radius(4.0).border(1.0, if on { t.accent } else { t.card_border }).fill(if on { t.accent } else { t.card });
+            row().key(format!("setting-field:{target}")).w_full().gap(8.0).center_y().hover_fill(t.hover).on_press(move |s: &mut State| s.set_setting(target.clone(), json!(!on)))
+                .child(check).child(text(name.clone()).font(look::BODY).color(t.text).wrap().grow(1.0).shrink())
+        }
+        Some("choice") => {
+            let mut options = row().w_full().flex_wrap().gap(4.0);
+            for option in field["options"].as_array().into_iter().flatten() {
+                let (value, picked) = (option["value"].clone(), current == option["value"]);
+                let target = target.clone();
+                options = options.child(text(option["label"].as_str().unwrap_or_default().to_owned()).key(format!("setting-option:{target}:{value}")).font(look::SMALL).px(8.0).py(3.0).radius(6.0)
+                    .color(if picked { rune::Color::WHITE } else { t.text }).fill(if picked { t.accent } else { t.hover })
+                    .on_press(move |s: &mut State| s.set_setting(target.clone(), value.clone())));
+            }
+            col().w_full().gap(4.0).child(label()).child(options)
+        }
+        _ => {
+            let edit = text_edit(text_fields(&settings.form).position(|candidate| candidate["target"] == target).unwrap_or_default());
+            let input = text_input(&settings.edits[edit], look::BODY).key(format!("setting:{edit}")).color(t.text).single_line()
+                .w_full().px(8.0).py(4.0).radius(6.0).border(1.0, t.card_border)
+                .on_edit(move |s: &mut State| s.sheet_edit(edit))
+                .on_input_key(|s: &mut State, ev, tx| keys(s, ev, tx));
+            col().w_full().gap(4.0).child(label()).child(input)
+        }
+    };
+    let mut block = col().w_full().gap(4.0).child(control);
+    if let Some(description) = field["description"].as_str() { block = block.child(text(description.to_owned()).font(look::SMALL).color(t.text_secondary).wrap().w_full()); }
+    block
 }
 
 fn migrations_body(migrations: &Migrations, t: &Look) -> El {

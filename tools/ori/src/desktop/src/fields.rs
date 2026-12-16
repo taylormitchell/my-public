@@ -149,6 +149,9 @@ pub struct Saving { pub shown: String, pub answered: bool }
 
 pub fn input_key(tab: u64, input: usize) -> String { format!("fe:{tab}:{input}") }
 
+/// The assignee's URI, which the agent chip opens and the assignee field's click opens.
+pub fn assignee_uri(item: &Value) -> Option<&str> { item["assignee"]["uri"].as_str().filter(|uri| !uri.is_empty()) }
+
 impl Tab {
     /// Opens the editor on a field row (`key`) of the todo `item`, focused in its first input; a field already being edited is
     /// saved first.
@@ -164,6 +167,11 @@ impl Tab {
         for line in &mut self.lines { line.edit.focused = false; }
         self.took_focus = true;
         self.cursor = None;
+    }
+
+    /// Opens a todo's assignee as its row's agent chip does (`view.rs`); a click on the assignee field does this, and editing stays in the menu.
+    pub fn open_assignee(&mut self, item: &Value) {
+        if let Some(uri) = assignee_uri(item) { self.effects.push(crate::commands::Effect::OpenUrl(uri.to_owned())); }
     }
 
     pub fn editor_focused(&self) -> bool { self.editor.as_ref().is_some_and(|editor| editor.edits.iter().any(|edit| edit.focused)) }
