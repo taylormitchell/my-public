@@ -5895,6 +5895,145 @@ body.linking .drop-indicator {
   }
 }
 
+/* Kanban (LAY-25, LAY-26): one column per heading, side by side, scrolling sideways; cards are tiles. */
+.layout-kanban {
+  --row-pad: 8px;
+  --heading-gap: 0px;
+  --band-left: 0px;
+  --band-right: 0px;
+  padding: 4px 0 8px;
+}
+
+.kanban-board {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 16px 12px;
+  scroll-padding-inline: 16px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.kanban-column {
+  display: flex;
+  flex: 0 0 min(82vw, 300px);
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 6px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 4%, var(--bg));
+  scroll-snap-align: start;
+}
+
+.kanban-column-head {
+  display: flex;
+  align-items: center;
+}
+
+.kanban-column-head > .row-with-actions {
+  flex: 1;
+  min-width: 0;
+}
+
+.kanban-count {
+  padding: 0 8px;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.kanban-column-head .text-item.heading {
+  font-size: 15px;
+}
+
+.kanban-column-head .text-item.heading .heading-marker {
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.kanban-column-head .group-label,
+.kanban-column-head .filtered-row {
+  width: 100%;
+  margin: 0;
+}
+
+.kanban-cards {
+  display: flex;
+  min-height: 36px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.layout-kanban .kanban-cards > .row-with-actions {
+  position: relative;
+  min-width: 0;
+}
+
+.layout-kanban .tile {
+  height: auto;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-raised);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.04);
+}
+
+.layout-kanban .tile .glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.layout-kanban .tile-title {
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.layout-kanban .tile-preview {
+  padding-left: 26px;
+  font-size: 12.5px;
+  line-height: 17px;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.layout-kanban .tile .item-meta {
+  padding-left: 26px;
+  margin-top: 0;
+}
+
+.layout-kanban .tile .item-meta:empty {
+  display: none;
+}
+
+.layout-kanban .selected .tile {
+  background: var(--selection-bg, color-mix(in srgb, var(--accent) 9%, var(--bg-raised)));
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.layout-kanban .row-with-actions .selection-checkbox {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page:has(.layout-kanban) {
+    max-width: none;
+  }
+
+  .layout-kanban .kanban-board {
+    padding-left: 48px;
+  }
+
+  .kanban-column {
+    flex-basis: 280px;
+  }
+}
+
 .layout-list .item-title,
 .layout-list .item-title > span {
   overflow: hidden;

@@ -4,7 +4,7 @@ import { renameTarget } from "../../../client/view";
 import type { ItemRow, Row, TextItemRow } from "../../../client/rows";
 import { isFieldRow } from "../../../client/fields";
 import { useOriStore } from "../../../client/store";
-import { isGridLayout } from "../../../shared/layout";
+import { isTileLayout } from "../../../shared/layout";
 import { beginFieldDrag } from "../../lib/field-drag";
 import { displayTitle } from "../../../client/types";
 import { runRowAction } from "../../lib/actions";
@@ -216,7 +216,7 @@ function Label({ node, row, owner }: Props) {
 function ItemLabel({ node, row }: { node: Node; row: ItemRow }) {
   const press = useAction(row);
   const desktop = useDesktop();
-  const tile = useOriStore((state) => isGridLayout(state.layout));
+  const tile = useOriStore((state) => isTileLayout(state.layout));
   const title = displayTitle(row.item);
   const text = row.item.type === "todo" && row.item.title ? <TitleText title={node.text ?? title} /> : node.text;
   if (node.action?.kind !== "rename" || !canRenameRow(row)) {
@@ -293,7 +293,7 @@ function Chip({ node, row }: Props) {
 
 function OpenControl({ node, row }: Props) {
   const press = useAction(row);
-  const tile = useOriStore((state) => isGridLayout(state.layout));
+  const tile = useOriStore((state) => isTileLayout(state.layout));
   const label = row.kind === "item" ? displayTitle(row.item) : rowName(row);
   const hidden = row.kind === "text-item" ? row.headingLevel !== null : row.kind === "item" && row.item.type !== "todo" && !tile;
   return (

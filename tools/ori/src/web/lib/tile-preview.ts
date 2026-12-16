@@ -32,8 +32,8 @@ function withoutFrontmatter(body: string): string {
   return body.replace(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, "");
 }
 
-/** A card's short preview, or null until what it shows has loaded or when there is nothing to show. */
-export function tilePreview(state: PreviewState, item: OriItem): string | null {
+/** A card's short preview, or null until what it shows has loaded or when there is nothing to show. Without `entries`, a folder or todo shows no first entries, so nothing loads for it. */
+export function tilePreview(state: PreviewState, item: OriItem, entries = true): string | null {
   if (item.type === "todo") {
     const field = fieldText(item, "description") ?? fieldText(item, "next");
     if (field) return plainMarkdown(item.frontmatter, field);
@@ -41,6 +41,7 @@ export function tilePreview(state: PreviewState, item: OriItem): string | null {
   if (hasQuerySource(item)) return fieldText(item, "query");
   if (item.link) return remoteFilePath(item.link.uri) !== null ? "" : item.link.details?.stateLabel ?? item.link.uri;
   if (isDirectoryItem(item)) {
+    if (!entries) return "";
     const directory = state.directoriesByPath[item.path];
     if (!directory) return null;
     const hidden = new Set(state.showHidden ? [] : directory.hiddenPaths);

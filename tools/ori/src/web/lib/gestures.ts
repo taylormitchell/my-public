@@ -46,6 +46,8 @@ type Options = {
   flatDrag(row: Row): FlatDrag | null;
   /** The rows are cells of a grid, so a drop is between cells or onto a container, never at a depth. */
   grid(): boolean;
+  /** The rows are cards in the columns of a Kanban board (`[data-kanban-column]`), each led by its heading (`[data-kanban-head]`). */
+  board(): boolean;
 };
 
 type Placement =
@@ -72,6 +74,8 @@ type Drag = {
   source: HTMLElement[];
   /** The dragged row and its visible contents, which it cannot be dropped into. */
   sourceKeys: Set<string>;
+  /** On a board, the row heads a column, so it moves between columns with everything in it. */
+  column: boolean;
 };
 
 /**
@@ -300,6 +304,7 @@ export class RowGestures {
       canLink: canLink && placement.kind === "listing",
       source,
       sourceKeys,
+      column: press.element.closest("[data-kanban-head]") !== null,
     };
     this.showMode(this.drag);
     this.update();
@@ -329,8 +334,15 @@ export class RowGestures {
     if (this.container.querySelector(".row-unmounted")) this.collectElements(drag.elements);
     drag.ghost.style.top = `${y - drag.grabOffsetY}px`;
     const grid = this.options.grid();
-    if (grid) drag.ghost.style.left = `${x - drag.grabOffsetX}px`;
+    const board = this.options.board();
+    if (grid || board) drag.ghost.style.left = `${x - drag.grabOffsetX}px`;
     const placement = drag.placement;
+    if (board) {
+      this.updateBoard(drag, placement, x, y);
+      this.autoScroll(y);
+      this.autoScrollBoard(x);
+      return;
+    }
     if (placement.kind === "flat") {
       this.updateFlat(drag, placement, x, y);
       this.autoScroll(y);
@@ -384,6 +396,88 @@ export class RowGestures {
     const gap = gridGapAt(rects, x, y);
     placement.target = resolveDrop(placement.candidates, gap, 0, this.options.pagePath());
     this.showGridIndicator(rects[gap - 1], rects[gap]);
+  }
+
+  /**
+   * On a board a card drops into the column under the pointer, below its heading, and a column's heading drops
+   * between columns, before the heading of the column it is left of, or after the last column's section.
+   */
+  private updateBoard(drag: Drag, placement: Placement, x: number, y: number): void {
+    for (const element of drag.elements.values()) element.classList.remove("drop-into");
+    const keys = placement.kind === "flat" ? placement.candidates : placement.candidates.map((row) => row.key);
+    const elements = keys.map((key) => drag.elements.get(key));
+    const columnOf = (element: HTMLElement | undefined) => element?.closest<HTMLElement>("[data-kanban-column]") ?? null;
+    const isHead = (element: HTMLElement | undefined) => element?.closest("[data-kanban-head]") != null;
+    if (drag.column) {
+      const heads = keys.flatMap((_, index) => isHead(elements[index]) ? [index] : []);
+      const next = heads.find((index) => {
+        const rect = columnOf(elements[index])?.getBoundingClientRect();
+        return rect !== undefined && rect.left + rect.width / 2 > x;
+      });
+      const last = heads.at(-1);
+      const anchor = next ?? last;
+      if (anchor === undefined) return this.hideDrop(placement);
+      const position = next === undefined ? "below" : "above";
+      if (placement.kind === "flat") placement.gap = position === "above" ? { above: null, below: keys[anchor]! } : { above: keys[anchor]!, below: null };
+      else {
+        const row = placement.candidates[anchor]!;
+        placement.target = { parentPath: row.directoryPath, relativeTo: row.entryPath, position, depth: 0, into: null };
+      }
+      const rect = columnOf(elements[anchor])!.getBoundingClientRect();
+      this.showBar(position === "above" ? rect.left - 7 : rect.right + 5, rect.top, rect.height);
+      return;
+    }
+    const columns = [...new Set(elements.map(columnOf).filter((column) => column !== null))];
+    const distance = (column: HTMLElement) => {
+      const rect = column.getBoundingClientRect();
+      return x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
+    };
+    const column = columns.sort((a, b) => distance(a) - distance(b))[0];
+    if (!column) return this.hideDrop(placement);
+    const members = keys.flatMap((_, index) => columnOf(elements[index]) === column ? [index] : []);
+    const cards = members.filter((index) => !isHead(elements[index]));
+    const first = cards[0] ?? members.at(-1)! + 1;
+    const gap = first + cards.filter((index) => {
+      const rect = elements[index]!.getBoundingClientRect();
+      return rect.top + rect.height / 2 < y;
+    }).length;
+    if (placement.kind === "flat") placement.gap = { above: keys[gap - 1] ?? null, below: keys[gap] ?? null };
+    else placement.target = resolveDrop(placement.candidates, gap, 0, this.options.pagePath());
+    const above = members.includes(gap - 1) ? elements[gap - 1]?.getBoundingClientRect() : undefined;
+    const below = cards.includes(gap) ? elements[gap]?.getBoundingClientRect() : undefined;
+    const rect = column.getBoundingClientRect();
+    const lineY = below ? below.top - 3 : above ? above.bottom + 3 : rect.top;
+    this.indicator.hidden = false;
+    this.indicator.style.top = `${lineY - 1}px`;
+    this.indicator.style.left = `${rect.left + 8}px`;
+    this.indicator.style.width = `${rect.width - 16}px`;
+    this.indicator.style.height = "";
+  }
+
+  private hideDrop(placement: Placement): void {
+    if (placement.kind === "flat") placement.gap = null;
+    else placement.target = null;
+    this.indicator.hidden = true;
+  }
+
+  private showBar(left: number, top: number, height: number): void {
+    this.indicator.hidden = false;
+    this.indicator.style.top = `${top}px`;
+    this.indicator.style.left = `${left - 1}px`;
+    this.indicator.style.width = "3px";
+    this.indicator.style.height = `${height}px`;
+  }
+
+  /** A board scrolls sideways while a drag nears its left or right edge. */
+  private autoScrollBoard(x: number): void {
+    const board = this.container.querySelector<HTMLElement>(".kanban-board");
+    if (!board) return;
+    const rect = board.getBoundingClientRect();
+    const speed = x < rect.left + AUTOSCROLL_EDGE_PX ? -Math.ceil((rect.left + AUTOSCROLL_EDGE_PX - x) / 4) : x > rect.right - AUTOSCROLL_EDGE_PX ? Math.ceil((x - (rect.right - AUTOSCROLL_EDGE_PX)) / 4) : 0;
+    if (speed === 0) return;
+    const before = board.scrollLeft;
+    board.scrollLeft += speed;
+    if (board.scrollLeft !== before) this.schedule();
   }
 
   private updateFlat(drag: Drag, placement: Extract<Placement, { kind: "flat" }>, x: number, y: number): void {

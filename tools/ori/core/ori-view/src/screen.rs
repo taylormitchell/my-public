@@ -601,7 +601,8 @@ impl Screen<'_> {
         parts.extend(content.map(|state| Node::part(Part::Content).with("state", state)));
         let todo = state.todo.is_some();
         let layout = self.options.layout.as_deref();
-        let cards = layout == Some("cards");
+        // A Kanban card is a Cards tile in a column (LAY-25).
+        let cards = matches!(layout, Some("cards" | "kanban"));
         let tile = cards || layout == Some("icons");
         let folds = !shown && self.document && *expandable;
         // PA-04, DIS-02: a touch row has no hover gutter, so a non-todo's disclosure takes its glyph's place and a todo's shows only when it has something to show.
@@ -835,6 +836,27 @@ mod tests {
         assert_eq!(tile("cards", "pointer"), (["gutter", "glyph", "label", "tile-body", "chip", "open-control"].map(String::from).to_vec(), json!("rename")));
         assert_eq!(tile("icons", "pointer"), (["gutter", "glyph", "label"].map(String::from).to_vec(), json!("rename")));
         assert_eq!(tile("cards", "touch"), (["glyph", "label", "tile-body", "chip"].map(String::from).to_vec(), json!("rename")));
+    }
+
+    #[test]
+    fn kanban_columns_are_the_shallowest_headings_in_scope() {
+        let text = |name: &str, raw: &str| {
+            let mut value = entry(&format!("board/{name}"), "file", "md", json!({}));
+            value["rawText"] = json!(raw);
+            value
+        };
+        let todo = |name: &str| entry(&format!("board/{name}"), "directory", "todo", json!({ "status": "ready" }));
+        let mut view = View::new();
+        view.put("item", "board", &entry("board", "directory", "folder", json!({})).to_string()).unwrap();
+        let entries = [todo("loose"), text("now.md", "## Now"), text("doing.md", "### Doing"), todo("a"), text("waiting.md", "### Waiting"), todo("b"), text("later.md", "## Later"), todo("c")];
+        view.put("listing", "board", &json!({ "entries": entries, "display": { "default": "content" } }).to_string()).unwrap();
+        let shown = |zoom: Value| {
+            let options = json!({ "mode": "page", "path": "board", "today": "2026-12-06", "layout": "kanban", "scoped": true, "zoomStack": zoom }).to_string();
+            let answer: Value = serde_json::from_str(&view.rows(&options).unwrap()).unwrap();
+            answer["rows"].as_array().unwrap().iter().map(|row| format!("{}{}", if row["kind"] == "text-item" { "# " } else { "" }, row["entryPath"].as_str().unwrap().trim_start_matches("board/"))).collect::<Vec<_>>()
+        };
+        assert_eq!(shown(json!([])), ["loose", "# now.md", "a", "b", "# later.md", "c"]);
+        assert_eq!(shown(json!([{ "directoryPath": "board", "entryPath": "board/now.md", "level": 2 }])), ["# doing.md", "a", "# waiting.md", "b"]);
     }
 
     #[test]

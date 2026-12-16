@@ -7,7 +7,7 @@ import { useOriStore } from "../../../client/store";
 import { displayTitle, isDirectoryItem } from "../../../client/types";
 import { hasQuerySource } from "../../../shared/directory";
 import { displayKind } from "../../../shared/item-display";
-import { isGridLayout } from "../../../shared/layout";
+import { isTileLayout } from "../../../shared/layout";
 import { remoteFilePath } from "../../../shared/remote-file";
 import { store } from "../../lib/api";
 import { useCompose } from "../../lib/compose";
@@ -34,14 +34,14 @@ const partOf = (node: Node, part: Part) => node.children?.find((child) => child.
 
 /** What `node` and its row draw: a contents row or a Comments section row, from the screen tree alone. */
 export function ScreenRowView({ row, node }: { row: Row; node: Node }) {
-  const grid = useOriStore((state) => isGridLayout(state.layout));
+  const tile = useOriStore((state) => isTileLayout(state.layout));
   switch (node.component ?? node.part) {
     case "item":
       if (row.kind === "draft") return <DraftRowView row={row} node={node} />;
       if (row.kind === "text-item") return <ScreenRow row={row} node={node} />;
       if (row.kind !== "item") return null;
       if (partOf(node, "content")) return <ContentRowView row={row} node={node} />;
-      return grid ? <TileRow row={row} node={node} /> : <ScreenRow row={row} node={node} />;
+      return tile ? <TileRow row={row} node={node} /> : <ScreenRow row={row} node={node} />;
     case "group-heading":
       return <GroupHeading row={row} node={node} />;
     case "filtered-row":
@@ -241,12 +241,13 @@ function useLoadWhenVisible(path: string, needed: boolean) {
   return element;
 }
 
-/** An entry as a cell of Cards or Icons, from its node: the parts the tree gives it, arranged as a tile. The tree decides which exist (an Icons tile has no chips or Open). */
+/** An entry as a cell of Cards or Icons, or a card of Kanban, from its node: the parts the tree gives it, arranged as a tile. The tree decides which exist (an Icons tile has no chips or Open). */
 function TileRow({ row, node }: { row: ItemRow; node: Node }) {
   const press = useAction(row);
   const caret = useCompose((state) => (state.editing?.key === row.key ? state.editing.caret : null));
-  const cards = useOriStore((state) => state.layout === "cards");
-  const preview = useOriStore((state) => cards ? tilePreview(state, row.item) : null);
+  const layout = useOriStore((state) => state.layout);
+  // A Kanban card keeps to its own words: a todo's description or next action, a file's first lines (LAY-25).
+  const preview = useOriStore((state) => layout === "cards" || layout === "kanban" ? tilePreview(state, row.item, layout === "cards") : null);
   const item = row.item;
   const image = displayKind(item) === "image";
   const element = useLoadWhenVisible(item.path, partOf(node, "tile-body") !== undefined && !image && preview === null && (item.entryKind === "file" || (isDirectoryItem(item) && !hasQuerySource(item))));

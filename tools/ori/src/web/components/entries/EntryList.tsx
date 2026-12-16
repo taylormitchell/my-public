@@ -27,6 +27,7 @@ import { intendOpen, panesEnabled } from "../../lib/panes";
 import { addressUrl } from "../../../shared/address";
 import { attachRowKeys } from "./row-keys";
 import { chunkRows } from "./chunks";
+import { kanbanColumns } from "./kanban";
 
 const ROWS_PER_CHUNK = 60;
 const NO_CHUNKS: ReadonlySet<number> = new Set();
@@ -157,6 +158,7 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
           onLink: (row, target) => void linkRowsAt(row, target, target.into, rowsOf(store.getState())),
           flatDrag: queryOrderDrag,
           grid: () => isGridLayout(store.getState().layout),
+          board: () => store.getState().layout === "kanban",
     });
     return () => gestures.destroy();
   }, [pagePath, rowsOf, mirror]);
@@ -291,7 +293,21 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
       <div className="entry-list-host" ref={list}>
         <div className={`entry-list layout-${layout}`} data-component="contents" data-variant={`kind:entries state:${chunks.some((chunk) => chunk.rows.length) ? "ideal" : "empty"}`}>
           {selectionHost ? <SelectionBar rows={selectionRows} pickedRows={pickedRows} visibleRows={scopedRows} /> : null}
-          {chunks.map((chunk) => (
+          {layout === "kanban" ? (
+            <div className="kanban-board">
+              {kanbanColumns(entryRows).map((column) => (
+                <section key={column.head ? drawnKey(column.head) : "kanban-lead"} className="kanban-column" data-kanban-column>
+                  {column.head ? (
+                    <div className="kanban-column-head" data-kanban-head>
+                      {renderRow(column.head, true)}
+                      {column.head.kind === "text-item" ? <span className="kanban-count">{column.cards.filter((row) => row.kind === "item" || row.kind === "text-item").length}</span> : null}
+                    </div>
+                  ) : null}
+                  <div className="kanban-cards">{column.cards.map((row) => renderRow(row, true))}</div>
+                </section>
+              ))}
+            </div>
+          ) : chunks.map((chunk) => (
             <div key={chunk.id} className="entry-chunk" style={{ "--chunk-rows": chunk.rows.length } as CSSProperties}>
               {chunk.rows.map((row) => renderRow(row, mountedChunks.has(chunk.id)))}
             </div>

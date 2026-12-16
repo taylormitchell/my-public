@@ -491,10 +491,10 @@ function placedPath(target: ActionTarget): string | null {
   return (target.directoryPath === null ? target.item.path : target.entryPath) || null;
 }
 
-/** The rest of a folded heading's section, which the heading stands for (PLC-11). */
+/** The rest of a folded heading's section, which the heading stands for (PLC-11), as a Kanban column's heading stands for its column (LAY-27). */
 function foldedSection(context: ActionContext, target: ActionTarget): string[] {
-  if (target.kind !== "text-item" || target.headingLevel === null || !target.collapsed) return [];
   const state = context.store.getState();
+  if (target.kind !== "text-item" || target.headingLevel === null || !(target.collapsed || state.layout === "kanban")) return [];
   const entries = state.directoriesByPath[target.directoryPath]?.entries ?? state.queriesByPath[target.directoryPath]?.children ?? [];
   return [...headingSectionPaths(entries, { entryPath: target.entryPath, level: target.headingLevel })].slice(1);
 }

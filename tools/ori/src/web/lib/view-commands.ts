@@ -16,7 +16,7 @@ export function currentViewRows(): Row[] {
   return rows;
 }
 
-export const LAYOUT_ICONS = { document: "file", list: "logs", cards: "cards", icons: "icons" } as const satisfies Record<Layout, IconName>;
+export const LAYOUT_ICONS = { document: "file", list: "logs", cards: "cards", icons: "icons", kanban: "kanban" } as const satisfies Record<Layout, IconName>;
 
 /** The layouts to choose from, with the device's current one marked. */
 export function layoutChoices(): SheetAction[] {

@@ -49,6 +49,7 @@ const PATHS = {
   text: "M5 6h14M5 11h14M5 16h9",
   cards: "M4 5h7v14H4zM13 5h7v14h-7zM6.5 9h2M15.5 9h2",
   icons: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  kanban: "M4 4h4.5v16H4zM9.75 4h4.5v10h-4.5zM15.5 4H20v13h-4.5z",
   group: "M4 4.5h16M4 9h16M4 15h16M4 19.5h16",
   comment: "M3.6 5.4a3 3 0 0 1 3-3h10.8a3 3 0 0 1 3 3v8.4a3 3 0 0 1-3 3h-6.6l-4.8 4.2v-4.2a3 3 0 0 1-2.4-3z",
   todo: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z",

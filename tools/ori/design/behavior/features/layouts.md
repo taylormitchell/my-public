@@ -4,7 +4,7 @@ This document owns layouts (how a container's entries are arranged), grouping (h
 
 ## Shared rules
 
-**LAY-01 One current layout.** The layouts are Document, List, Cards and Icons. One current layout applies at once to every container in this client, lasts across restarts, starts as Document, and is stored on the device, never in the workspace, so it is not shared and is not an undo step ([state-and-persistence.md](../foundations/state-and-persistence.md) ST-15). File and link details pages have no layout; section pages do. Why: ORI-65, ORI-68.
+**LAY-01 One current layout.** The layouts are Document, List, Cards, Icons and Kanban. One current layout applies at once to every container in this client, lasts across restarts, starts as Document, and is stored on the device, never in the workspace, so it is not shared and is not an undo step ([state-and-persistence.md](../foundations/state-and-persistence.md) ST-15). File and link details pages have no layout; section pages do. Why: ORI-65, ORI-68, ORI-224.
 
 **LAY-02 Document.** Document is the arrangement the rest of this catalogue describes: entries inline in directory order, with expansions, heading folds, drafts in place, and text edited where it reads. When the page is grouped (LAY-19) it keeps all of that under group headings, and the rows nested under an expanded entry stay with it.
 
@@ -14,7 +14,7 @@ This document owns layouts (how a container's entries are arranged), grouping (h
 
 **LAY-05 Icons.** Icons is a grid of large type icons with the name beneath, clamped to two lines. A todo's icon is its state shape and a session link's icon shows its session state. Chips and previews do not show.
 
-**LAY-06 What only Document shows.** The other layouts show each entry exactly once: expansions, previews and section folds do not apply, Expand, Collapse and the layer commands are not offered, and blank texts do not show. Group headings show and fold in every layout (LAY-22). A flat layout never writes disclosure, so automatic reveals (DIS-10) do not happen there, and returning to Document shows the shared disclosure as it was ([disclosure.md](../patterns/disclosure.md)). Selection, Select section and Move in a flat layout act only on what shows.
+**LAY-06 What only Document shows.** The other layouts show each entry exactly once: expansions, previews and section folds do not apply, Expand, Collapse and the layer commands are not offered, and blank texts do not show. Kanban keeps the headings that head its columns and shows no others (LAY-26). Group headings show and fold in every layout (LAY-22). A flat layout never writes disclosure, so automatic reveals (DIS-10) do not happen there, and returning to Document shows the shared disclosure as it was ([disclosure.md](../patterns/disclosure.md)). Selection, Select section and Move in a flat layout act only on what shows.
 
 **LAY-07 Grids keep the row grammar.** Cards and Icons use the same rows, targets and commands as Document. Three things differ because a cell is not a line of text:
 
@@ -26,7 +26,7 @@ This document owns layouts (how a container's entries are arranged), grouping (h
 
 **LAY-10 Creation in flat layouts.** Creation commands work in every layout, with drafts at their insertion point. A text is a file row with no inline text editor, and an empty draft creates nothing: leaving it abandons it and Enter on it does nothing, unlike EDT-06. Add inside and Indent put entries in a container this layout does not reveal, so they leave the screen.
 
-**LAY-11 Switching.** View as offers Document, List, Cards and Icons with the current one marked, and Group by sits beside it (LAY-19). Command search lists View as Document, View as List, View as Cards and View as Icons. Why: ORI-82.
+**LAY-11 Switching.** View as offers Document, List, Cards, Icons and Kanban with the current one marked, and Group by sits beside it (LAY-19). Command search lists View as Document, View as List, View as Cards, View as Icons and View as Kanban. Why: ORI-82, ORI-224.
 
 **LAY-12 Item display.** Content and file are two modes of showing an entry in Document, a choice about the entry stored in the parent directory's metadata, shared by every client and device, and undoable. A todo's row counts as its content, so a todo has no choice. A Markdown file follows its directory's default, which starts as file, so Ori stores content as an override on each text and heading it creates. A plain text file and an image show as a file. Folders, queries, links and other files have one way to show. A symlink can flip when its target can, and its choice belongs to the symlink's own placement. Why: ORI-65, ORI-68, ORI-75.
 
@@ -42,7 +42,7 @@ This document owns layouts (how a container's entries are arranged), grouping (h
 
 **LAY-18 Display travels with its entry.** Rename, Move and Copy carry an entry's override to its new name, directory or copy. Delete and Cut take it out with the entry and record it with the trash entry; Restore, Paste of a cut entry and Undo bring it back unchanged.
 
-**LAY-19 Group by belongs to every layout.** Group by groups a page's rows under whole-line group headings in Document, List, Cards and Icons. The page's grouping is one choice on this device, even None, over the saved group of the folder or todo, else nothing. Section pages have no Group by. The command offers None, Attention, Agent, Status, Type and, on a page with a query, Parent, with the current one marked; a saved group is also offered as As saved. A saved Attention, Agent, Status, Type or Parent is that same grouping; any other saved field groups by its value, with or without a query. Command search lists Group by: None and the rest.
+**LAY-19 Group by belongs to every layout.** Group by groups a page's rows under whole-line group headings in Document, List, Cards and Icons, and into columns in Kanban (LAY-26). The page's grouping is one choice on this device, even None, over the saved group of the folder or todo, else nothing. Section pages have no Group by. The command offers None, Attention, Agent, Status, Type and, on a page with a query, Parent, with the current one marked; a saved group is also offered as As saved. A saved Attention, Agent, Status, Type or Parent is that same grouping; any other saved field groups by its value, with or without a query. Command search lists Group by: None and the rest.
 
 **LAY-20 The groupings.** Groups appear in a fixed order, empty groups do not show, and each row sits in exactly one group.
 
@@ -60,6 +60,12 @@ This document owns layouts (how a container's entries are arranged), grouping (h
 
 **LAY-24 Creating in a grouped page.** Insert above and below open their draft next to the row, on directory entries and on results alike. The new entry is placed next to that row in the page's order and, on commit, shows in the group it belongs to, which may not be the row's. The page fills its empty fields from the group's value where it can hold one (QRY-13), so a todo made with `[] ` under Tomorrow gets tomorrow's date and stays there. A new text has no value for a grouped field, so it stays with the row before it: Insert below under Tomorrow stays under Tomorrow. Insert above the first row of a group is the known edge: the text joins the previous group after commit, or "(none)" when nothing precedes it. A draft with no neighbour, from Add or a new item command, opens at the end of the last group, above any filtered row.
 
+**LAY-25 Kanban.** Kanban is a board of columns side by side, left to right in the page's order, that scrolls sideways when they do not fit. Each column is a heading and, under it, one flat list of cards in the page's order: everything up to the next column's heading, whatever deeper headings it holds. A card is a Cards cell (LAY-04, LAY-07) laid out denser: the glyph and title, up to three lines, the description or next action of a todo or the first lines of a file in up to two dim lines, then the row's chips; a folder or todo does not preview its entries. A column's heading shows how many cards it holds. Entries before the first column's heading form a first column with no heading. The filtered row heads a last column of what it reveals. Why: ORI-224.
+
+**LAY-26 Columns come from the headings in scope.** A page's columns are its headings of the shallowest level among its own entries, so a page whose headings start at `##` has a column per `##`. A section page does the same inside the section: zoomed into a `##` heading whose entries use `###`, the `###` headings are the columns. A deeper heading does not show, so its entries read as part of its column; a page with no headings is one column. While the page is grouped (LAY-19), its groups are the columns instead, each led by its group heading, and headings show as file cards as in the other flat layouts. Why: ORI-224.
+
+**LAY-27 Moving on a board.** A column's heading stands for its whole column, hidden deeper headings included, as a folded heading stands for its section (PLC-11): dragging it between two columns moves the column there, before the column it lands left of or after the last, and Move to… carries the column too. Delete, Cut and Copy still act on the heading alone (BLK-09). A card dragged onto a column lands in the gap the pointer shows, at the top of the column directly below its heading, between two cards, or after the last; the entry moves in the directory's order, so a card dropped on another column joins that heading's section, as one undo step. On a grouped board a drop on another column writes that group's value as LAY-23 says. Why: ORI-224.
+
 ## Context variants
 
 Queries use the same layouts, and Group by applies to a folder's own entries and a query's results alike. A query only decides which items a page includes: in List a text or heading result is a file row, and in Document a result in content mode in its home directory shows as rendered text and edits its source file; a result keeps its query chip and stays a result row (QRY-07). Dropping onto a group writes its value on a plain folder's entries as on a query's results; a todo with a query refuses it, since what is dropped into it is placed physically (QRY-14). Why: ORI-125.
@@ -68,7 +74,7 @@ Queries use the same layouts, and Group by applies to a folder's own entries and
 
 ### TUI
 
-LAY-01, LAY-11: Document and List only (PA-39); a stored Cards or Icons falls back to List.
+LAY-01, LAY-11: Document and List only (PA-39); a stored Cards, Icons or Kanban falls back to List.
 
 LAY-14, LAY-15, LAY-16: Show as content puts every line of a text file under its row as line rows (FIL-04) with Markdown raw, and an image keeps its file row (PA-40, ORI-65).
 
@@ -89,3 +95,5 @@ LAY-07: In Cards the hover Open control also opens a cell, and a cell's hover co
 ### Web phone
 
 LAY-11, LAY-19: The header menu's sheet offers View as and Group by. Cards shows two columns and Icons three.
+
+LAY-25: A Kanban column is most of the screen wide and the board snaps to a column's left edge as it scrolls; a card moves by press, hold and drag.

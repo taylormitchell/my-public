@@ -413,9 +413,9 @@ impl<'a> Placement<'a> {
         Some(serde_json::json!({ "merged": host.merged, "group": group }))
     }
 
-    /// The rest of a folded heading's section, which the heading stands for (PLC-11). `with_results` includes the result references of a query's list.
+    /// The rest of a folded heading's section, which the heading stands for (PLC-11), as a Kanban column's heading stands for its column (LAY-27). `with_results` includes the result references of a query's list.
     fn folded_section(&self, directory_path: &str, entry_path: &str, with_results: bool) -> Option<(usize, Vec<String>)> {
-        if !self.options.collapsed_headings.contains(&entry_row_key(directory_path, entry_path)) {
+        if !rows::is_kanban(&self.options) && !self.options.collapsed_headings.contains(&entry_row_key(directory_path, entry_path)) {
             return None;
         }
         if self.options.zoom_stack.iter().any(|scope| scope.directory_path == directory_path && scope.entry_path == entry_path) {
@@ -460,8 +460,10 @@ impl<'a> Placement<'a> {
         let mut paths: Vec<String> = vec![];
         for row in rows.iter().filter(|row| is_placed(row)) {
             let mut next = vec![placement_path(row).to_string()];
-            if let Row::TextItem { collapsed: true, directory_path, entry_path, .. } = row {
-                next.extend(self.folded_section(directory_path, entry_path, with_results).map(|(_, paths)| paths).unwrap_or_default());
+            if let Row::TextItem { collapsed, directory_path, entry_path, .. } = row {
+                if *collapsed || rows::is_kanban(&self.options) {
+                    next.extend(self.folded_section(directory_path, entry_path, with_results).map(|(_, paths)| paths).unwrap_or_default());
+                }
             }
             for path in next {
                 if !paths.contains(&path) {

@@ -1,4 +1,4 @@
-export const LAYOUTS = ["document", "list", "cards", "icons"] as const;
+export const LAYOUTS = ["document", "list", "cards", "icons", "kanban"] as const;
 
 /** How a container's entries are arranged on this device. It is never stored in the workspace. */
 export type Layout = (typeof LAYOUTS)[number];
@@ -8,6 +8,7 @@ export const LAYOUT_LABELS: Record<Layout, string> = {
   list: "List",
   cards: "Cards",
   icons: "Icons",
+  kanban: "Kanban",
 };
 
 export function parseLayout(value: unknown): Layout | null {
@@ -21,6 +22,11 @@ export function isFlatLayout(layout: Layout): boolean {
 
 export function isGridLayout(layout: Layout): boolean {
   return layout === "cards" || layout === "icons";
+}
+
+/** The layouts that draw an entry as a tile: a grid's cells and Kanban's cards. */
+export function isTileLayout(layout: Layout): boolean {
+  return isGridLayout(layout) || layout === "kanban";
 }
 
 export const GROUPINGS = ["none", "attention", "agent", "status", "type", "parent"] as const;

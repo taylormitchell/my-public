@@ -248,6 +248,14 @@ impl Ctx<'_> {
         self.options.layout.as_deref().is_none_or(|layout| layout == "document")
     }
 
+    /// The heading level a Kanban page's columns are, from the shallowest heading among the page's own entries; none in another layout, in an expansion or while the page is grouped (LAY-26).
+    fn column_level(&self, directory_path: &str, list: &[&Arc<Entry>], depth: usize, scope_path: Option<&str>) -> Option<usize> {
+        if !is_kanban(self.options) || depth > 0 || self.page_group(directory_path).is_some() {
+            return None;
+        }
+        list.iter().filter(|entry| Some(entry.path.as_str()) != scope_path).filter_map(|entry| entry.raw_text.as_deref().and_then(heading_level)).min()
+    }
+
     fn pending(&self, path: &str) -> bool {
         self.options.pending_removals.values().any(|paths| paths.iter().any(|removed| path == removed || path.strip_prefix(removed.as_str()).is_some_and(|rest| rest.starts_with('/'))))
     }
@@ -274,6 +282,10 @@ impl Ctx<'_> {
     fn item_state(&self, item: &Value) -> ItemState {
         item_state(item, &self.options.today)
     }
+}
+
+pub(crate) fn is_kanban(options: &Options) -> bool {
+    options.layout.as_deref() == Some("kanban")
 }
 
 /// The grouping a page shows on this device: its choice, even None, over the folder's saved default; none while a section is zoomed.
@@ -563,6 +575,7 @@ fn append_entries(ctx: &Ctx, rows: &mut Vec<Row>, directory_path: &str, src: &'s
         }
         None => list.iter().map(|entry| Slot::Entry(entry.path.clone())).collect(),
     };
+    let columns = ctx.column_level(directory_path, list, depth, scope_path);
     let mut folded_until = 0;
     for (index, slot) in sequence.iter().enumerate() {
         if index < folded_until {
@@ -580,6 +593,13 @@ fn append_entries(ctx: &Ctx, rows: &mut Vec<Row>, directory_path: &str, src: &'s
         let entry = entries_by_path[path.as_str()];
         let key = entry_row_key(directory_path, &entry.path);
         let level = entry.raw_text.as_deref().and_then(heading_level);
+        // Kanban: a heading at the column level heads a column, and a deeper one does not show, so its entries join the column (LAY-26). The zoomed heading stays for `scope_rows` to cut at.
+        if let (Some(columns), Some(level), Some(raw)) = (columns, level, &entry.raw_text) {
+            if level == columns || Some(entry.path.as_str()) == scope_path {
+                rows.push(Row::TextItem { key, directory_path: directory_path.into(), entry_path: entry.path.clone(), raw_text: raw.clone(), heading_level: Some(level), collapsed: false, depth, as_file: false, expandable: false });
+            }
+            continue;
+        }
         if let (Some(raw), true) = (&entry.raw_text, shows) {
             let collapsed = ctx.page_group(directory_path).is_none() && Some(entry.path.as_str()) != scope_path && level.is_some() && ctx.options.collapsed_headings.contains(&key) && !ctx.unfolded.contains(&key);
             let as_file = level.is_none() && ctx.display_of(directory_path, &entry.name, DisplayKind::Markdown) == "file";
