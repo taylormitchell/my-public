@@ -3,7 +3,8 @@
 //! `ori-view` built). The palette draws over everything.
 
 use crate::app::{State, TabDrop, split_key};
-use crate::drag::INDENT;
+use crate::board;
+use crate::drag::{Bar, INDENT};
 use crate::fields;
 use crate::look::{self, GLYPH_GAP, GLYPH_W, GUTTER, Look, ROW_H};
 use crate::markdown;
@@ -129,6 +130,19 @@ fn press(part: &Part, at: &At) -> Option<Press> {
     })
 }
 
+/// A row's drag handle: a press and move carries the row (`drag_start`, `row_drag_to`), and a click without a move opens its menu.
+fn row_drag(element: El, id: TabId, uid: u64) -> El {
+    element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _: &mut Tx| match drag.phase {
+        rune::Phase::Down => { s.act(id, |tab| tab.drag_start(uid)); }
+        rune::Phase::Move => { let [x, y] = drag.window_point(); s.row_drag_to(id, drag.dx, x, y) }
+        rune::Phase::Up => {
+            let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
+            s.row_drag_end(id, drag.cancelled() || clicked);
+            if clicked { s.act(id, |tab| tab.handle_click(uid)); }
+        }
+    })
+}
+
 /// `element` with the handler `press` names.
 fn give(element: El, press: Press, at: &At, t: &Look) -> El {
     let (id, uid) = (at.id, at.uid);
@@ -162,15 +176,7 @@ fn give(element: El, press: Press, at: &At, t: &Look) -> El {
                 });
             })
         }
-        Press::Drag(None) => element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _| match drag.phase {
-            rune::Phase::Down => { s.act(id, |tab| tab.drag_start(uid)); }
-            rune::Phase::Move => { let [x, y] = drag.window_point(); s.row_drag_to(id, drag.dx, x, y) }
-            rune::Phase::Up => {
-                let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
-                s.row_drag_end(id, drag.cancelled() || clicked);
-                if clicked { s.act(id, |tab| tab.handle_click(uid)); }
-            }
-        }),
+        Press::Drag(None) => row_drag(element, id, uid),
         Press::Field(menu) => {
             let Some(Row { key, kind: Kind::Field { name, item, .. }, .. }) = at.row else { return element };
             let (key, name, item, anchor) = (key.clone(), name.clone(), item.clone(), format!("fv:{id}:{key}"));
@@ -732,6 +738,9 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
         }).pl(GUTTER).pt(8.0));
     } else if tab.spec.layout == "cards" || tab.spec.layout == "icons" {
         body = body.child(col().w_full().pl(GUTTER).pt(8.0).child(grid(tab, t)));
+    } else if tab.spec.layout == "kanban" {
+        let window_focus = s.palette.is_some();
+        body = body.child(kanban(tab, active && !window_focus, cx, t));
     } else {
         let window_focus = s.palette.is_some();
         body = body.child(rows(tab, active && !window_focus, cx, t));
@@ -741,7 +750,9 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
     // Web's centred column: the text up to 720 wide after the gutter, with a right margin that shrinks first in a narrow pane.
     let width = cx.window_layout(&format!("page:{id}")).map_or(1000.0, |rect| rect[2]);
     let right = 16.0 + (width - look::COLUMN - GUTTER - 16.0).clamp(0.0, GUTTER - 12.0);
-    let column = col().w_full().items_center().pt(10.0).pb(40.0).child(body.max_w(look::COLUMN + GUTTER + right).pr(right));
+    // A Kanban board takes the whole window, as web's `.page:has(.layout-kanban)` does; other pages keep the centred column.
+    let body = if tab.spec.layout == "kanban" { body } else { body.max_w(look::COLUMN + GUTTER + right).pr(right) };
+    let column = col().w_full().items_center().pt(10.0).pb(40.0).child(body);
     let at = cx.window_layout(&format!("page:{id}")).unwrap_or([0.0, 0.0, 1000.0, 640.0]);
     let page = col().key(format!("page:{id}")).w_full().grow(1.0).shrink().min_h(0.0);
     let page = if tab.trash.is_some() { page.child(variant_marker("kind", "trash")).child(variant_marker("state", "ideal")) } else { reporting(page, tab.screen.as_ref(), &["kind", "state"]) };
@@ -1112,33 +1123,37 @@ fn tile_glyph(tab: &Tab, line: &Line, t: &Look) -> El {
 }
 
 /// The page's rows; `cursor` when the row cursor shows (the tab is active and no window field has focus).
-fn rows(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
+/// What the rows of `tab` draw by: its focused line and that line's neighbours for the arrow keys, whether the row cursor shows, and the drop marker.
+fn shown_by(tab: &Tab, cursor: bool, cx: &mut Cx<State>) -> Shown {
     let focused = tab.focused();
     let nav = focused.map(|i| Nav {
         caret_x: cx.caret(&tab.lines[i].field()).map(|caret| caret[0]),
         prev: tab.editable(i, -1).and_then(|j| cx.window_layout(&tab.lines[j].field()).map(|rect| (tab.lines[j].field(), rect))),
         next: tab.editable(i, 1).and_then(|j| cx.window_layout(&tab.lines[j].field()).map(|rect| (tab.lines[j].field(), rect))),
     });
+    Shown { focused, nav, cursor, marker: tab.drop_marker() }
+}
+
+fn rows(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
     let contents = tab.screen.as_ref().and_then(|page| part(page, Component::Contents));
     if tab.lines.is_empty() { return reporting(el().key("rows"), contents, &["kind", "state"]); }
     if tab.drag.is_some() || tab.incoming.is_some() || tab.band.is_some() {
         let mut rects = tab.rects.borrow_mut();
         rects.rows = tab.lines.iter().filter_map(|line| cx.window_layout(&format!("row:{}", line.uid)).map(|rect| (line.row.key.clone(), rect))).collect();
     }
-    let marker = tab.drop_marker();
-    let shown = Shown { focused, nav, cursor, marker };
+    let shown = shown_by(tab, cursor, cx);
     if tab.lines.len() < VIRTUAL_FROM {
         // The Comments section follows the entries and is not part of the contents (web's `.comments-section`).
         let (comments, entries): (Vec<usize>, Vec<usize>) = (0..tab.lines.len()).partition(|&i| tab.after(&tab.lines[i]));
         let mut list = reporting(col().key("rows").w_full().pt(4.0), contents, &["kind", "state"]);
         for i in entries {
-            if let Some((at, depth)) = marker && at == i { list = list.child(drop_bar(depth, t)); }
+            if let Some((at, depth)) = shown.marker && at == i { list = list.child(drop_bar(depth, t)); }
             let line = &tab.lines[i];
             if field_marker_above(tab, &line.row.key) && let Some(bar) = field_drop_bar(tab, &line.row.key, line.row.depth, t) { list = list.child(bar); }
             list = list.child(line_view(tab, i, &shown, t));
             if !field_marker_above(tab, &line.row.key) && let Some(bar) = field_drop_bar(tab, &line.row.key, line.row.depth, t) { list = list.child(bar); }
         }
-        if let Some((at, depth)) = marker && at == tab.lines.len() { list = list.child(drop_bar(depth, t)); }
+        if let Some((at, depth)) = shown.marker && at == tab.lines.len() { list = list.child(drop_bar(depth, t)); }
         return comments.into_iter().fold(col().w_full().child(list), |page, i| page.child(line_view(tab, i, &shown, t)));
     }
     // A long page builds and lays out only the rows near the viewport; a row's key is `row:<uid>`, as on a short page.
@@ -1484,3 +1499,68 @@ fn grid(tab: &Tab, t: &Look) -> El {
     }
     sections.child(tiles).key("grid-sections")
 }
+
+const COLUMN_W: f32 = 280.0;
+
+/// The Kanban board (LAY-25, LAY-26): the page's columns side by side, each a heading over its cards, scrolling sideways when they
+/// do not fit. A column's heading drags its column (LAY-27), and a card's grip drags the card into the column under the pointer.
+fn kanban(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
+    let contents = tab.screen.as_ref().and_then(|page| part(page, Component::Contents));
+    if tab.lines.is_empty() { return reporting(el().key("rows"), contents, &["kind", "state"]); }
+    let columns = board::columns(tab);
+    if tab.drag.is_some() || tab.incoming.is_some() || tab.band.is_some() {
+        let mut rects = tab.rects.borrow_mut();
+        rects.rows = tab.lines.iter().filter_map(|line| cx.window_layout(&format!("row:{}", line.uid)).map(|rect| (line.row.key.clone(), rect))).collect();
+        rects.columns = (0..columns.len()).map(|c| cx.window_layout(&format!("column:{c}"))).collect();
+    }
+    let shown = shown_by(tab, cursor, cx);
+    let bar = tab.drag.as_ref().and_then(|drag| drag.bar);
+    let mut lanes = row().key("board").w_full().gap(10.0).pt(4.0).pb(12.0).pl(48.0).pr(16.0).scroll_x();
+    for (c, column) in columns.iter().enumerate() {
+        if bar == Some(Bar::Column { column: c, before: true }) { lanes = lanes.child(board_bar(t)); }
+        let mut stack = col().key(format!("column:{c}")).w(COLUMN_W).min_h(36.0).gap(4.0).px(6.0).pt(4.0).pb(8.0).radius(12.0).fill(t.text.alpha(0.04));
+        if let Some(head) = column.head {
+            let count = column.cards.iter().filter(|&&i| matches!(tab.lines[i].row.kind, Kind::Item { .. } | Kind::Text { .. })).count();
+            stack = stack.child(row().w_full().center_y().child(line_view(tab, head, &shown, t).grow(1.0).shrink().min_w(0.0)).child(text(count.to_string()).font(look::SMALL).color(t.faint).px(8.0)));
+        }
+        for &i in &column.cards {
+            if bar == Some(Bar::Card { column: c, before: Some(i) }) { stack = stack.child(card_bar(t)); }
+            let item = match tab.lines[i].row.kind {
+                Kind::Text { .. } | Kind::Item { .. } | Kind::Draft { .. } => card(tab, i, t),
+                _ => line_view(tab, i, &shown, t),
+            };
+            stack = stack.child(item);
+        }
+        if bar == Some(Bar::Card { column: c, before: None }) { stack = stack.child(card_bar(t)); }
+        lanes = lanes.child(stack);
+        if bar == Some(Bar::Column { column: c, before: false }) { lanes = lanes.child(board_bar(t)); }
+    }
+    let comments: Vec<usize> = (0..tab.lines.len()).filter(|&i| tab.after(&tab.lines[i])).collect();
+    let page = comments.into_iter().fold(col().w_full().child(lanes), |page, i| page.child(line_view(tab, i, &shown, t)));
+    reporting(page, contents, &["kind", "state"])
+}
+
+/// A card of the board (LAY-25): its glyph and title, a todo's label, and a grip beside it that drags it. It is a Cards tile widened
+/// to its column.
+fn card(tab: &Tab, i: usize, t: &Look) -> El {
+    let line = &tab.lines[i];
+    let (id, uid) = (tab.id, line.uid);
+    let dragged = tab.drag.as_ref().is_some_and(|drag| drag.uid == uid);
+    let mut tile = col().w_full().gap(4.0).px(10.0).py(8.0).radius(8.0).fill(if dragged { t.hover } else { t.bg }).border(1.0, t.border).hover_fill(t.row_hover)
+        .child(row().w_full().gap(GLYPH_GAP).center_y().child(tile_glyph(tab, line, t)).child(text(line.row.text.clone()).font(look::STRONG).color(t.text).max_lines(3).grow(1.0).shrink().min_w(0.0)));
+    if let Some(preview) = &line.row.preview { tile = tile.child(text(preview.clone()).font(look::SMALL).color(t.text_secondary).max_lines(2).w_full().pl(26.0)); }
+    if let Some(todo) = line.row.todo().filter(|todo| !todo.label.is_empty()) { tile = tile.child(text(todo.label.clone()).font(look::SMALL).color(t.text_secondary)); }
+    let open = activates(tile.child(action_marker("item.open", None)), id, uid).grow(1.0).shrink().min_w(0.0);
+    row().key(format!("row:{uid}")).w_full().hover_group_pointer().gap(2.0).center_y().child(open).child(card_grip(id, uid, t))
+}
+
+/// The grip beside a card, which shows on the card's hover and drags the card (`row_drag`).
+fn card_grip(id: TabId, uid: u64, t: &Look) -> El {
+    row_drag(row().key(format!("handle:{uid}")).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::GRIP, 14.0).color(t.faint)), id, uid)
+}
+
+/// Where a drop lands among a column's cards.
+fn card_bar(t: &Look) -> El { el().key("drop-marker").w_full().h(2.0).radius(1.0).fill(t.accent) }
+
+/// Where a column drop lands beside a column.
+fn board_bar(t: &Look) -> El { el().key("drop-marker").w(2.0).min_h(160.0).radius(1.0).fill(t.accent) }

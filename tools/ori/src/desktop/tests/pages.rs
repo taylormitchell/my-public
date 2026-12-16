@@ -18,11 +18,54 @@ fn navigation() {
         println!("{}", if local { "\nRust engine in process" } else { "Ori server" });
         walk(Run::start_with(4797, local));
     }
+    let mut run = Run::start(4806);
+    kanban(&mut run);
+    run.finish();
     let mut run = Run::start(4805);
     drags_into_children(&mut run);
     settings_form(&mut run);
     assignee_opens(&mut run);
     run.finish();
+}
+
+/// The scratch page of headings and cards that the Kanban checks use.
+const BOARD: &str = "drawer/kanban-board";
+
+/// The board's columns as the window holds them: each heading's words and its cards' words, left to right.
+fn board_shape(run: &Run) -> Vec<(String, Vec<String>)> {
+    let tab = run.rt.state.tab();
+    ori_desktop::board::columns(tab).iter().map(|column| {
+        let head = column.head.map_or(String::new(), |i| tab.lines[i].edit.text.clone());
+        (head, column.cards.iter().map(|&i| tab.lines[i].edit.text.clone()).collect())
+    }).collect()
+}
+
+/// A page with headings is a Kanban board (LAY-25, LAY-26): a column per heading with its cards under it. A card dragged into
+/// another column moves into that heading's section, and a column's heading drags its whole column (LAY-27).
+fn kanban(run: &mut Run) {
+    run.rt.update(|s, _| s.tab_mut().open(BOARD));
+    run.settle();
+    run.tap(&format!("page-menu:{}", run.rt.state.tab().id));
+    let _ = run.rt.resolve_popup(Some("layout:kanban"));
+    run.settle();
+    let want = vec![("Next".to_owned(), vec!["plan-the-sprint.md".to_owned(), "write-the-parser.md".to_owned()]), ("Doing".to_owned(), vec!["test-the-board.md".to_owned(), "parser-notes.md".to_owned()])];
+    let shape = board_shape(run);
+    run.check("the Kanban layout draws a column per heading, with its cards under it", run.rt.state.tab().spec.layout == "kanban" && shape == want && run.rt.find("column:1").is_some(), format!("{shape:?} layout {}", run.rt.state.tab().spec.layout));
+    let preview = run.rt.state.tab().lines.iter().find(|line| line.edit.text == "parser-notes.md").and_then(|line| line.row.preview.clone());
+    run.check("a file card previews its first lines", preview.as_deref() == Some("Handles nested lists. First pass only."), format!("{preview:?}"));
+
+    let test = run.rect(&format!("row:{}", run.uid("test-the-board.md")));
+    let doing = run.rect("column:1");
+    run.drag(&format!("handle:{}", run.uid("write-the-parser.md")), doing[0] + doing[2] / 2.0, test[1] + test[3] - 3.0);
+    let moved = board_shape(run);
+    let landed = vec![("Next".to_owned(), vec!["plan-the-sprint.md".to_owned()]), ("Doing".to_owned(), vec!["test-the-board.md".to_owned(), "write-the-parser.md".to_owned(), "parser-notes.md".to_owned()])];
+    run.check("dragging a card into another column moves it into that heading's section", moved == landed, format!("{moved:?} status {:?}", run.rt.state.tab().status));
+
+    let next = run.rect("column:0");
+    run.drag(&format!("handle:{}", run.uid("Doing")), next[0] + 4.0, next[1] + 20.0);
+    let reordered = board_shape(run);
+    let swapped = vec![("Doing".to_owned(), vec!["test-the-board.md".to_owned(), "write-the-parser.md".to_owned(), "parser-notes.md".to_owned()]), ("Next".to_owned(), vec!["plan-the-sprint.md".to_owned()])];
+    run.check("dragging a column's heading moves its whole column before the one it lands on", reordered == swapped, format!("{reordered:?} status {:?}", run.rt.state.tab().status));
 }
 
 /// The Settings sheet draws the form's Chips on rows section, and a choice changed in it goes into the patch as `display.chips`.

@@ -4,9 +4,11 @@
 //! pane's page the drag aims at that page's tree (`Incoming`), and the release moves the rows there.
 
 use crate::app::State;
+use crate::board::{self, Column};
 use crate::panes::TabId;
-use crate::tab::{Status, Tab};
+use crate::tab::{Line, Status, Tab};
 use crate::placement::{self, Candidate, Drag, Target};
+use serde_json::json;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -23,7 +25,15 @@ pub struct Dragging {
     pub target: Option<Target>,
     /// The selection the row is in, which it carries with it.
     selection: Vec<(String, String)>,
+    /// On a Kanban board: the drag moves a card or a column, which is the row's heading (LAY-27), and the indicator it shows.
+    board: bool,
+    column: bool,
+    pub bar: Option<Bar>,
 }
+
+/// Where a board drop's indicator draws: before a card of a column or at its foot, or on one side of a column (LAY-27).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Bar { Card { column: usize, before: Option<usize> }, Column { column: usize, before: bool } }
 
 /// A row drag from another pane's tab over this tab's page: where it would land here.
 pub struct Incoming {
@@ -37,9 +47,9 @@ pub struct Incoming {
     aim: (f32, f32),
 }
 
-/// Where the rows were drawn in the last frame, by row key; the view keeps it while a drag is live.
+/// Where the rows and a board's columns were drawn in the last frame, by row key and by column; the view keeps it while a drag is live.
 #[derive(Default)]
-pub struct Rects { pub rows: HashMap<String, [f32; 4]> }
+pub struct Rects { pub rows: HashMap<String, [f32; 4]>, pub columns: Vec<Option<[f32; 4]>> }
 
 /// The tree target in the gap under `y` among `candidates`, at the depth `depth` (by default the row above the gap's) plus the
 /// pointer's sideways travel `dx` asks for.
@@ -61,16 +71,60 @@ fn marker(tab: &Tab, plan: &Drag, target: &Target) -> Option<(usize, usize)> {
             let at = below.as_deref().and_then(index_of).or_else(|| above.as_deref().and_then(index_of).map(|i| i + 1)).unwrap_or(tab.lines.len());
             Some((at, tab.lines.get(at).map_or(0, |line| line.row.depth)))
         }
+        (Target::Section { .. }, _) => None,
     }
+}
+
+/// The drop of a drag over a board (LAY-27): a column's heading beside the column the pointer is nearest, and any other row into
+/// the column under the pointer, at the gap the pointer shows, as `resolve_drop` or the flat list's neighbours give it.
+fn board_drop(columns: &[Column], lines: &[Line], drag: &Dragging, rects: &Rects, x: f32, y: f32, page: &str) -> Option<(Target, Bar)> {
+    let distance = |column: usize| match rects.columns.get(column).copied().flatten() {
+        Some(rect) if x < rect[0] => rect[0] - x,
+        Some(rect) if x > rect[0] + rect[2] => x - rect[0] - rect[2],
+        Some(_) => 0.0,
+        None => f32::INFINITY,
+    };
+    let nearest = (0..columns.len()).min_by(|a, b| distance(*a).total_cmp(&distance(*b)))?;
+    if drag.column {
+        let centre = |column: usize| rects.columns.get(column).copied().flatten().map(|rect| rect[0] + rect[2] / 2.0);
+        let heads: Vec<(usize, usize)> = columns.iter().enumerate().filter_map(|(c, column)| column.head.map(|head| (c, head))).collect();
+        let next = heads.iter().copied().find(|(c, _)| centre(*c).is_some_and(|mid| mid > x));
+        let (c, head) = next.or(heads.last().copied())?;
+        let row = &lines[head].row;
+        let position = if next.is_some() { "above" } else { "below" };
+        let target = json!({ "parentPath": row.directory, "relativeTo": row.path, "position": position, "depth": 0, "into": null });
+        return Some((Target::Section { target }, Bar::Column { column: c, before: next.is_some() }));
+    }
+    let plan = drag.plan.as_ref()?;
+    let column = &columns[nearest];
+    let cards: Vec<usize> = column.cards.iter().copied().filter(|&i| lines[i].row.key != drag.key).collect();
+    let before = cards.iter().copied().find(|&i| rects.rows.get(&lines[i].row.key).is_some_and(|rect| rect[1] + rect[3] / 2.0 >= y));
+    let threshold = before.unwrap_or_else(|| column.cards.last().or(column.head.as_ref()).map_or(0, |&i| i + 1));
+    let index: HashMap<&str, usize> = lines.iter().enumerate().map(|(i, line)| (line.row.key.as_str(), i)).collect();
+    let order: Vec<&str> = match plan {
+        Drag::Tree { candidates, .. } => candidates.iter().map(|candidate| candidate.key.as_str()).collect(),
+        Drag::Flat { keys, .. } => keys.iter().filter(|key| **key != drag.key).map(String::as_str).collect(),
+    };
+    let gap = order.iter().position(|key| index.get(key).is_some_and(|&i| i >= threshold)).unwrap_or(order.len());
+    let target = match plan {
+        Drag::Tree { json, .. } => {
+            let target = placement::resolve(json, gap, 0, page)?;
+            Target::Tree { depth: target["depth"].as_u64().unwrap_or(0) as usize, target, gap }
+        }
+        Drag::Flat { .. } => Target::Flat { above: gap.checked_sub(1).and_then(|at| order.get(at)).map(|key| key.to_string()), below: order.get(gap).map(|key| key.to_string()), gap },
+    };
+    Some((target, Bar::Card { column: nearest, before }))
 }
 
 impl Tab {
     pub fn drag_start(&mut self, uid: u64) {
         let Some(line) = self.lines.iter().find(|line| line.uid == uid).filter(|line| !line.row.is_draft() && !line.row.path.is_empty()) else { return };
         let (key, depth) = (line.row.key.clone(), line.row.depth);
+        let board = self.spec.layout == "kanban";
+        let column = board && board::heads(line);
         let (spec, asked) = (self.spec.clone(), key.clone());
         let selection = if self.is_selected(uid) { self.selection_names() } else { Vec::new() };
-        self.drag = Some(Dragging { uid, key, depth, plan: None, target: None, selection: selection.clone() });
+        self.drag = Some(Dragging { uid, key, depth, plan: None, target: None, selection: selection.clone(), board, column, bar: None });
         self.run("drag", move |worker| { let selection = placement::current_keys(worker, &selection); placement::start_drag(worker, &spec, &selection, &asked) }, move |s, plan, _| match plan {
             Ok(mut plan) => if let Some(drag) = s.drag.as_mut().filter(|drag| drag.uid == uid) {
                 let shown: Vec<String> = s.lines.iter().map(|line| line.row.key.clone()).collect();
@@ -81,12 +135,20 @@ impl Tab {
         });
     }
 
-    /// The pointer moved `dx` across since the press and is at `y` in the window: find the gap under it and where a drop there lands.
+    /// The pointer moved `dx` across since the press and is at `x`, `y` in the window: find the gap under it and where a drop there lands.
     /// On a flat page a gap inside an expanded row's children lands there as on a tree, and any other gap along the flat list.
-    pub fn drag_to(&mut self, dx: f32, y: f32) {
+    /// On a board the drop is the column under the pointer (`board_drop`).
+    pub fn drag_to(&mut self, dx: f32, x: f32, y: f32) {
         let page = self.spec.path.clone();
+        let columns = board::columns(self);
         let rects = self.rects.borrow();
         let Some(drag) = &mut self.drag else { return };
+        if drag.board {
+            let found = board_drop(&columns, &self.lines, drag, &rects, x, y, &page);
+            drag.bar = found.as_ref().map(|(_, bar)| *bar);
+            drag.target = found.map(|(target, _)| target);
+            return;
+        }
         let Some(plan) = &drag.plan else { return };
         let above = |key: &str| rects.rows.get(key).is_some_and(|rect| rect[1] + rect[3] / 2.0 < y);
         drag.target = match plan {
@@ -155,7 +217,7 @@ impl Tab {
     fn drop_incoming(&mut self, incoming: Incoming, source: crate::page::Spec, selection: Vec<(String, String)>) {
         let (spec, key, (dx, y)) = (self.spec.clone(), incoming.key, incoming.aim);
         let aimed = incoming.target;
-        let rects = Rects { rows: self.rects.borrow().rows.clone() };
+        let rects = Rects { rows: self.rects.borrow().rows.clone(), columns: Vec::new() };
         self.run("place", move |worker| {
             let target = match aimed {
                 Some(target) => Some(target),
@@ -197,7 +259,7 @@ impl State {
                 if let Some(drag) = self.tabs.get_mut(&from).and_then(|tab| tab.drag.as_mut()) { drag.target = None; }
                 if let Some(tab) = self.tabs.get_mut(&over) { tab.aim_incoming(from, &key, x, y); }
             }
-            _ => { self.act(from, |tab| tab.drag_to(dx, y)); }
+            _ => { self.act(from, |tab| tab.drag_to(dx, x, y)); }
         }
     }
 

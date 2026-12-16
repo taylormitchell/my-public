@@ -1137,6 +1137,7 @@ pub fn spec() -> AppSpec<State> {
             ("picker", |s| s.picker.open = true),
             ("settled", |s| s.settle_blocking()),
             ("cards", |s| { s.settle_blocking(); s.tab_mut().set_layout("cards"); s.settle_blocking() }),
+            ("kanban", |s| { s.settle_blocking(); s.tab_mut().set_layout("kanban"); s.settle_blocking() }),
             ("status", |s| { s.settle_blocking(); s.tab_mut().set_grouping("status"); s.settle_blocking() }),
             ("comments", |s| { s.settle_blocking(); let tab = s.tab_mut(); tab.spec.comments_open = true; tab.reload(); s.settle_blocking() }),
             ("search", |s| { s.settle_blocking(); s.open_palette(crate::palette::Mode::Commands); if let Some(palette) = &mut s.palette { palette.search.edit.replace_text("groc"); } s.settle_palette(); }),

@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-pub const LAYOUTS: &[(&str, &str)] = &[("document", "Document"), ("list", "List"), ("cards", "Cards"), ("icons", "Icons")];
+pub const LAYOUTS: &[(&str, &str)] = &[("document", "Document"), ("list", "List"), ("cards", "Cards"), ("icons", "Icons"), ("kanban", "Kanban")];
 pub const GROUPINGS: &[(&str, &str)] = &[("none", "None"), ("attention", "Attention"), ("agent", "Agent"), ("status", "Status"), ("type", "Type"), ("parent", "Parent")];
 
 /// Everything a page build reads besides the workspace: the page and the disclosure the user chose on it.
@@ -201,6 +201,8 @@ pub struct Row {
     pub text: String,
     pub expandable: bool,
     pub expanded: bool,
+    /// A Kanban card's preview (LAY-25): a todo's description or next action, or a file's first lines, set by `build`.
+    pub preview: Option<String>,
 }
 
 impl Row {
@@ -384,10 +386,17 @@ pub fn current(worker: &Worker, spec: &Spec) -> bool {
 fn build(worker: &mut Worker, spec: &Spec) -> Result<Built> {
     let built = worker.store.build(&spec.page(&worker.contents), spec.options())?;
     worker.options = Some(built.options.clone());
-    worker.contents = built.rows.iter().filter(|row| matches!(row["content"].as_str(), Some("markdown" | "text"))).filter_map(|row| Some((row["key"].as_str()?.to_owned(), row["entryPath"].as_str()?.to_owned()))).collect();
     worker.built = Some(format!("{spec:?}"));
     let resolver = worker.store.resolver();
-    let rows: Vec<Row> = built.rows.iter().filter_map(|row| convert(&resolver, row, &Value::Null)).collect();
+    let mut rows: Vec<Row> = built.rows.iter().filter_map(|row| convert(&resolver, row, &Value::Null)).collect();
+    let mut contents: BTreeMap<String, String> = built.rows.iter().filter(|row| matches!(row["content"].as_str(), Some("markdown" | "text"))).filter_map(|row| Some((row["key"].as_str()?.to_owned(), row["entryPath"].as_str()?.to_owned()))).collect();
+    if spec.layout == "kanban" {
+        for row in &mut rows {
+            row.preview = card_preview(&resolver, row);
+            if card_file(row) { contents.insert(row.key.clone(), row.path.clone()); }
+        }
+    }
+    worker.contents = contents;
     let fields: Vec<Row> = built.fields["rows"].as_array().into_iter().flatten().filter_map(|row| convert(&resolver, row, &built.item)).collect();
     let unset = built.fields["unset"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
     let content = built.content.as_ref().and_then(|read| {
@@ -447,12 +456,44 @@ pub fn field_text(value: &Value) -> String {
     }
 }
 
+const PREVIEW_LENGTH: usize = 400;
+
+/// Whether a Kanban card is a file, whose first lines it previews, so its text is read (LAY-25); a todo or folder is not.
+fn card_file(row: &Row) -> bool {
+    match &row.kind {
+        Kind::Text { as_file: true, .. } => true,
+        Kind::Item { item, .. } => row.todo().is_none() && !is_directory(item) && item["entryKind"] == "file",
+        _ => false,
+    }
+}
+
+/// A Kanban card's preview, as web's `tilePreview` gives it (LAY-25): a todo's description or next action, else a file's first lines.
+fn card_preview(store: &ori_store::Resolver, row: &Row) -> Option<String> {
+    if let Some(item) = row.item().filter(|_| row.todo().is_some()) {
+        let field = ["description", "next"].into_iter().find_map(|name| item["frontmatter"][name].as_str().map(str::trim).filter(|text| !text.is_empty()))?;
+        return Some(plain_markdown(field));
+    }
+    if !card_file(row) { return None; }
+    let body = store.text(&row.path)?;
+    Some(if row.path.ends_with(".md") { plain_markdown(without_frontmatter(&body)) } else { body.trim().chars().take(PREVIEW_LENGTH).collect() })
+}
+
+/// Markdown as the words a reader sees, on one line of at most `PREVIEW_LENGTH` characters.
+fn plain_markdown(markdown: &str) -> String {
+    let lines: Vec<&str> = markdown.lines().map(|line| line.trim().trim_start_matches(['#', '>', '-', '*', '+']).trim()).filter(|line| !line.is_empty()).collect();
+    lines.join(" ").replace("**", "").replace(['*', '`'], "").chars().take(PREVIEW_LENGTH).collect()
+}
+
+fn without_frontmatter(body: &str) -> &str {
+    body.strip_prefix("---").and_then(|rest| rest.split_once("\n---")).map_or(body, |(_, after)| after.trim_start_matches(['\r', '\n']))
+}
+
 fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Row> {
     let string = |key: &str| raw[key].as_str().unwrap_or_default().to_owned();
     let count = |key: &str| raw[key].as_u64().unwrap_or(0) as usize;
     let mut row = Row {
         key: string("key"), kind: Kind::Other, path: string("entryPath"), directory: string("directoryPath"), depth: count("depth"),
-        text: String::new(), expandable: raw["expandable"].as_bool().unwrap_or(false), expanded: raw["expanded"].as_bool().unwrap_or(false),
+        text: String::new(), expandable: raw["expandable"].as_bool().unwrap_or(false), expanded: raw["expanded"].as_bool().unwrap_or(false), preview: None,
     };
     row.kind = match raw["kind"].as_str()? {
         "text-item" => {

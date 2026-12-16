@@ -1,5 +1,6 @@
 pub mod agents;
 pub mod app;
+pub mod board;
 pub mod calendar;
 pub mod client;
 pub mod clipboard;
