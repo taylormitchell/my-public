@@ -36,6 +36,7 @@ struct OriApp: App {
                 scheduleRefresh()
                 Telemetry.shared.log("background", context: workspace.status.telemetry)
                 Telemetry.shared.flushInBackground()
+                if !workspace.status.unsent.isEmpty { Task { await workspace.sync("background") } }
             default: break
             }
         }
