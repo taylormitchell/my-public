@@ -36,7 +36,11 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-const TODAY: &str = "2026-12-14";
+/// The engine reads the machine's date wherever a request carries none, so the harness's day is the real one.
+fn today() -> &'static str {
+    static TODAY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    TODAY.get_or_init(|| chrono::Local::now().format("%Y-%m-%d").to_string())
+}
 const TZ: &str = "America/Toronto";
 const QUERIES: [&str; 2] = ["Today", "Recent"];
 
@@ -397,7 +401,7 @@ struct Sim {
 }
 
 fn page_options(path: &str, layout: &str, input: &str, expanded: &BTreeMap<String, String>) -> Value {
-    json!({"mode":"page","path":path,"today":TODAY,"layout":layout,"expandedRows":expanded.keys().collect::<Vec<_>>(),"expandedMetadataFields":[],"revealedCollections":[],"collapsedHeadings":[],"groupings":{},"todoProperties":true,"scoped":true,"crossedSymlink":false,"selectionActive":false,"selectionRowKeys":[],"showHidden":false,"zoomStack":[],
+    json!({"mode":"page","path":path,"today":today(),"layout":layout,"expandedRows":expanded.keys().collect::<Vec<_>>(),"expandedMetadataFields":[],"revealedCollections":[],"collapsedHeadings":[],"groupings":{},"todoProperties":true,"scoped":true,"crossedSymlink":false,"selectionActive":false,"selectionRowKeys":[],"showHidden":false,"zoomStack":[],
         "screen": {"client": {"platform": "desktop", "input": input}, "ui": {"metadataFlipped": false}}})
 }
 
@@ -433,9 +437,9 @@ impl Sim {
             pages.push(name.clone());
             entries.push(name.clone());
             for (j, due) in folder.todos.iter().enumerate() {
-                let mut body = json!({"parentPath": name, "title": format!("todo {i}-{j}"), "asOf": TODAY, "timeZone": TZ});
+                let mut body = json!({"parentPath": name, "title": format!("todo {i}-{j}"), "asOf": today(), "timeZone": TZ});
                 if *due {
-                    body["schedule"] = json!({"by": TODAY});
+                    body["schedule"] = json!({"by": today()});
                 }
                 entries.push(make("/todo/create", body)["path"].as_str().unwrap().to_string());
             }
@@ -447,7 +451,7 @@ impl Sim {
                 let sub = make("/directory/create", json!({"parentPath": name, "title": format!("Sub{i}")}));
                 pages.push(sub["path"].as_str().unwrap().to_string());
                 entries.push(sub["path"].as_str().unwrap().to_string());
-                let deep = make("/todo/create", json!({"parentPath": sub["path"], "title": format!("deep {i}"), "asOf": TODAY, "timeZone": TZ, "schedule": {"by": TODAY}}));
+                let deep = make("/todo/create", json!({"parentPath": sub["path"], "title": format!("deep {i}"), "asOf": today(), "timeZone": TZ, "schedule": {"by": today()}}));
                 make("/file/create-many", json!({"parentPath": deep["path"], "texts": [format!("deep text {i}")], "position": "end"}));
             }
         }
@@ -660,7 +664,7 @@ impl Sim {
                 stat(&format!("{command} on {} {}", self.class(&row), plan["effects"]));
                 protected = target.map(|p| (p.clone(), body_files(&self.root, &p), format!("{command} of row {key}")));
                 let rows = plan["rows"].clone();
-                let result = post(&self.host, "/view/remove", json!({"rows": rows, "command": command, "asOf": TODAY, "timeZone": TZ}));
+                let result = post(&self.host, "/view/remove", json!({"rows": rows, "command": command, "asOf": today(), "timeZone": TZ}));
                 self.log.push(format!("{command} row {key} plan {rows} -> {}", ok(&result)));
                 let reply = result.map_err(|e| format!("AVAILABLE: {id} was available but the engine refused: {e}"))?;
                 mutated = true;
@@ -685,7 +689,7 @@ impl Sim {
                 } else {
                     row["entryPath"].as_str().unwrap().to_string()
                 };
-                let result = post(&self.host, "/todo/complete", json!({"path": path, "completed": display != "done", "asOf": TODAY, "timeZone": TZ}));
+                let result = post(&self.host, "/todo/complete", json!({"path": path, "completed": display != "done", "asOf": today(), "timeZone": TZ}));
                 self.log.push(format!("Complete {path} -> {}", ok(&result)));
                 result.map_err(|e| format!("AVAILABLE: complete refused: {e}"))?;
                 mutated = true;
@@ -748,7 +752,7 @@ impl Sim {
                 let mut body = placement(&job["placement"]);
                 let result = if job["type"] == "todo" {
                     body["title"] = job["text"].clone();
-                    body["asOf"] = json!(TODAY);
+                    body["asOf"] = json!(today());
                     body["timeZone"] = json!(TZ);
                     // As the desktop does for every todo: the view it is made in, which makes it a match beside a query's results.
                     let view = self.creation(json!({"kind": "view", "directoryPath": job["placement"]["directoryPath"], "relativeTo": job["placement"]["relativeTo"]}));
@@ -860,7 +864,7 @@ impl Sim {
                 let folders: Vec<&String> = self.pages.iter().filter(|p| !p.is_empty() && !QUERIES.contains(&p.as_str())).collect();
                 let Some(destination) = folders.get(*i as usize % folders.len().max(1)).map(|p| p.to_string()) else { return Ok(()) };
                 protected = self.protected_target(&row).map(|p| (p.clone(), body_files(&self.root, &p), format!("Move of row {key}")));
-                let result = post(&self.host, "/view/move", json!({"rows": commands["move"], "parentPath": destination, "position": "end", "asOf": TODAY, "timeZone": TZ}));
+                let result = post(&self.host, "/view/move", json!({"rows": commands["move"], "parentPath": destination, "position": "end", "asOf": today(), "timeZone": TZ}));
                 self.log.push(format!("MoveTo {destination} row {key} plan {} -> {}", commands["move"], ok(&result)));
                 stat(&format!("Move {} {}", self.class(&row), if result.is_ok() { "ok" } else { "refused" }));
                 mutated = result.is_ok();
