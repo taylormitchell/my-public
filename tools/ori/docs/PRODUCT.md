@@ -4,7 +4,7 @@ This page is the product in one read. It does not list behaviors. It gives the f
 
 ## What Ori is
 
-Ori is a thin layer over files and folders. Every item is a file or a folder. A todo, a heading, a query, or a link is a file or folder that means something more. There are three clients: the TUI, the web on desktop, and the web on a phone. They are one product.
+Ori is a thin layer over files and folders. Every item is a file or a folder. A todo, a heading, a query, or a link is a file or folder that means something more. Its clients (principle 3) are one product.
 
 ## Principles
 
