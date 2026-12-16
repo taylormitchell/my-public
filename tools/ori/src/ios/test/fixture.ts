@@ -88,6 +88,9 @@ export async function buildFixture(root: string) {
     await texts(base, ["# Test section", "A plain text item under the heading", "## Second section", "Another text item"]);
     await ori.link.clip({ parentPath: base, url: "https://example.com/page", title: "Example link" }, options);
 
+    const kanban = await dir(base, "kanban");
+    await texts(kanban, ["# Backlog", "Kanban card A", "Kanban card B", "# Doing", "Kanban card C"]);
+
     const step2 = await dir(base, "step2");
     for (const title of ["Step2 todo A", "Step2 todo B", "Step2 todo C"]) await todo(step2, title);
     for (const name of ["Step2 folder", "Step2 target"]) await placeholder(await dir(step2, name));

@@ -97,3 +97,9 @@ LAY-07: In Cards the hover Open control also opens a cell, and a cell's hover co
 LAY-11, LAY-19: The header menu's sheet offers View as and Group by. Cards shows two columns and Icons three.
 
 LAY-25: A Kanban column is most of the screen wide and the board snaps to a column's left edge as it scrolls; a card moves by press, hold and drag.
+
+### iOS
+
+LAY-25, LAY-26: The board's columns are drawn as on the web phone, and a column's cards are Cards cells laid out denser.
+
+LAY-27: A card moves to another column by its menu's Move to column…, which lists the columns with a heading and puts the card at the end of the chosen section, not by a drag across columns (PA-62).

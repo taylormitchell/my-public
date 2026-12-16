@@ -99,6 +99,7 @@ struct RowMenuItems: View {
         if let sheet = runner.commands([target])?.phone {
             CommandMenuItems(sheet: sheet, targets: [target], runner: runner, perform: perform) { presenter.sheet = .commands(paths: [target.entryPath]) }
         }
+        KanbanMoveMenu(target: target)
     }
 }
 

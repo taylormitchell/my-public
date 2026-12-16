@@ -3,7 +3,7 @@ import SwiftUI
 
 /// How a container's entries are arranged on this device (LAY-01); like the web client's, it is never stored in the workspace.
 enum PageLayout: String, CaseIterable, Identifiable {
-    case document, list, cards, icons
+    case document, list, cards, icons, kanban
 
     var id: String { rawValue }
     var label: String { rawValue.capitalized }
@@ -277,8 +277,10 @@ struct OriGridView: View {
     }
 }
 
-private struct CardTile: View {
+struct CardTile: View {
     let row: OriRow
+    /// A Kanban card: denser, with no minimum height, a title of up to three lines and a summary of two (LAY-25).
+    var board = false
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav
 
@@ -288,12 +290,12 @@ private struct CardTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     if let item { TileGlyph(item: item, todo: row.todo, size: 22) }
-                    Text(title).font(.headline).lineLimit(1).foregroundStyle(.primary)
+                    Text(title).font(.headline).lineLimit(board ? 3 : 1).foregroundStyle(.primary)
                 }
-                if let summary { Text(summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(4).multilineTextAlignment(.leading) }
+                if let summary { Text(summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(board ? 2 : 4).multilineTextAlignment(.leading) }
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 136, alignment: .topLeading)
+            .padding(board ? 10 : 12)
+            .frame(maxWidth: .infinity, minHeight: board ? nil : 136, alignment: .topLeading)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
@@ -305,7 +307,8 @@ private struct CardTile: View {
     private var content: (OriItem?, String, String?) {
         switch row.kind {
         case .item(let item):
-            let description = item.item.frontmatter["description"]?.string ?? (item.item.isContainer ? nil : item.item.renderedText)
+            let next = item.item.isTodo ? item.item.frontmatter["next"]?.string : nil
+            let description = item.item.frontmatter["description"]?.string ?? next ?? (item.item.isContainer ? nil : item.item.renderedText)
             return (item.item, item.item.label, description?.trimmed)
         case .text(let item, _): return (nil, item.renderedText ?? "", nil)
         case .heading(let item, _, _, _): return (nil, item.headingText, nil)

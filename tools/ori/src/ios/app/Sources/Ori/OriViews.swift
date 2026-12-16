@@ -65,7 +65,10 @@ struct OriPageView: View {
         .onAppear { store.show(path); OriRecents.note(path) }
         .onDisappear { store.hide(path) }
         .overlay { unavailable(rows == nil) }
-        .overlay { if options.layout.isGrid, rows != nil { OriGridView(path: path).environmentObject(selection) } }
+        .overlay {
+            if rows != nil, options.layout == .kanban { OriKanbanView(path: path).environmentObject(selection) }
+            else if options.layout.isGrid, rows != nil { OriGridView(path: path).environmentObject(selection) }
+        }
         .searchBar(page: path, plus: true, hidden: selection.active || composer.page == path)
         .banner()
         .environment(\.pagePath, path)
@@ -98,7 +101,7 @@ struct OriPageView: View {
     }
 }
 
-private struct GroupHeader: View {
+struct GroupHeader: View {
     let node: ScreenNode
     let press: () -> Void
 

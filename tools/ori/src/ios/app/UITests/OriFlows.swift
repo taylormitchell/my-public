@@ -223,6 +223,31 @@ final class OriFlows: XCTestCase {
         try shot("21-query-notice")
     }
 
+    /// Kanban (LAY-25 to LAY-27): the first column's cards show, the board scrolls to the next column, and Move to column… puts a card at the end of the column picked.
+    func testKanbanColumns() throws {
+        launch(open: "ios-test/kanban")
+        XCTAssertTrue(app.buttons["View Options"].waitForExistence(timeout: 20))
+        tap("View Options")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "View As")).firstMatch.tap()
+        tap("Kanban")
+        let board = app.scrollViews["kanban"]
+        XCTAssertTrue(board.waitForExistence(timeout: 20))
+        try shot("22-kanban")
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: board.buttons["kanban-card-a.md"])
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 20), .completed, "card A is not on screen")
+        board.buttons["kanban-card-a.md"].press(forDuration: 1.2)
+        tap("Move to column…")
+        tap("Doing")
+        board.swipeLeft()
+        let moved = board.buttons["kanban-card-a.md"]
+        let last = board.buttons["kanban-card-c.md"]
+        XCTAssertTrue(moved.waitForExistence(timeout: 20))
+        XCTAssertTrue(last.waitForExistence(timeout: 20))
+        XCTAssertLessThan(abs(moved.frame.minX - last.frame.minX), 2, "card A sits in the Doing column")
+        XCTAssertGreaterThan(moved.frame.minY, last.frame.minY, "card A is at the end of Doing")
+        try shot("23-kanban-moved")
+    }
+
     private func waitForLabel(_ element: XCUIElement, _ label: String) -> Bool {
         let deadline = Date().addingTimeInterval(15)
         while Date() < deadline {
