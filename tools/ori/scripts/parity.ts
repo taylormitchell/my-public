@@ -409,7 +409,9 @@ for (const client of PARITY_CLIENTS) {
 for (const [title, list] of [["catalogue drift", drift], ["desktop HANDLES drift", desktop.drift], ["stale exceptions", stale], ["invalid exceptions", invalid]] as const) {
   if (list.length) console.log(`\n${title}:\n${list.map((line) => `  ${line}`).join("\n")}`);
 }
-if (check && (gaps.size || drift.length || desktop.drift.length || stale.length || invalid.length)) {
+// The TUI is paused (AGENTS.md, Clients): its gaps are reported but never fail the check.
+const failing = [...gaps.keys()].filter((client) => client !== "tui");
+if (check && (failing.length || drift.length || desktop.drift.length || stale.length || invalid.length)) {
   console.log("\nEach gap needs the command wired in that client, or an entry in design/behavior/parity-exceptions.json citing a PA row in platform-adaptations.md (an adaptation) or a todo (a known gap). Remove a stale entry; fix an invalid one. `bun scripts/parity.ts` rewrites design/parity/commands.md.");
   process.exitCode = 1;
 }
