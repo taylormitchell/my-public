@@ -1,15 +1,16 @@
 {
   "native": {
-    "ranAt": "2026-12-16T02:09:00.069Z",
+    "ranAt": "2026-12-16T14:24:31.629Z",
     "host": "my-macbook",
-    "changeset": 27505,
-    "commit": "cd02902e34",
-    "inputs": "b9ca58a36f8212d5",
+    "changeset": 27564,
+    "commit": "7424518c14",
+    "inputs": "0b290300039e176d",
     "results": [
       {
         "client": "desktop",
         "subject": "cargo-tests",
-        "status": "ok"
+        "status": "error",
+        "error": "type a letter: p50 1.00 ms, p95 1.36 ms\nrow cursor down: p50 0.59 ms, p95 0.63 ms\nscroll: p50 0.12 ms, p95 0.13 ms\na rebuilt page lands: p95 0.99 ms\nok   drawer/rune-spike: typing, the row cursor and the scroll did what they were timed doing: typed true, cursor moved 6, scrolled to 0\n\ndrawer/big: 2700 rows\nok   drawer/big: the rows fill the page's viewport: last row ends at 1478, the viewport at 520\ntype a letter: p50 4.21 ms, p95 5.30 ms\nrow cursor down: p50 3.29 ms, p95 4.72 ms\nscroll: p50 1.58 ms, p95 1.92 ms\na rebuilt page lands: p95 11.12 ms\nok   drawer/big: typing, the row cursor and the scroll did what they were timed doing: typed true, cursor moved 30, scrolled to 2860\nFAIL a page of 2,700 rows commits a frame in under 8 ms (p95): 11.12 ms\nok   a normal page commits a frame in under 4 ms (p95): 1.36 ms\n\nthread 'frame_times' (50972112) panicked at tests/harness/mod.rs:143:9:\n1 failures:\na page of 2,700 rows commits a frame in under 8 ms (p95): 11.12 ms\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    frame_times\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.86s\n\n    Finished `release` profile [optimized] target(s) in 0.68s\n     Running tests/frames.rs (target/release/build/ori-desktop/36c919b53c58ef38/out/frames-36c919b53c58ef38)\nerror: test failed, to rerun pass `--test frames`\n\n\nrunning 1 test\ntest frame_times ... FAILED\n\nfailures:\n\n---- frame_times stdout ----\n\ndrawer/rune-spike: 7 rows\nok   drawer/rune-spike: the rows fill the page's viewport: last row ends at 374, the viewport at 520\ntype a letter: p50 1.15 ms, p95 1.52 ms\nrow cursor down: p50 0.59 ms, p95 0.63 ms\nscroll: p50 0.12 ms, p95 0.32 ms\na rebuilt page lands: p95 1.11 ms\nok   drawer/rune-spike: typing, the row cursor and the scroll did what they were timed doing: typed true, cursor moved 6, scrolled to 0\n\ndrawer/big: 2700 rows\nok   drawer/big: the rows fill the page's viewport: last row ends at 1478, the viewport at 520\ntype a letter: p50 4.41 ms, p95 5.05 ms\nrow cursor down: p50 3.33 ms, p95 4.08 ms\nscroll: p50 1.57 ms, p95 1.90 ms\na rebuilt page lands: p95 10.84 ms\nok   drawer/big: typing, the row cursor and the scroll did what they were timed doing: typed true, cursor moved 30, scrolled to 2860\nFAIL a page of 2,700 rows commits a frame in under 8 ms (p95): 10.84 ms\nok   a normal page commits a frame in under 4 ms (p95): 1.52 ms\n\nthread 'frame_times' (50973938) panicked at tests/harness/mod.rs:143:9:\n1 failures:\na page of 2,700 rows commits a frame in under 8 ms (p95): 10.84 ms\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    frame_times\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.86s\n\n    Finished `release` profile [optimized] target(s) in 0.45s\n     Running tests/frames.rs (target/release/build/ori-desktop/36c919b53c58ef38/out/frames-36c919b53c58ef38)\nerror: test failed, to rerun pass `--test frames`\n\n\nrunning 1 test\ntest markdown ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.59s\n\n    Finished `release` profile [optimized] target(s) in 0.76s\n     Running tests/markdown.rs (target/release/build/ori-desktop/37ebbf9d637fcec1/out/markdown-37ebbf9d637fcec1)"
       },
       {
         "client": "web-desktop",
