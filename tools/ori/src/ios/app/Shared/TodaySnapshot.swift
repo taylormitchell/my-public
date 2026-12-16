@@ -9,6 +9,8 @@ struct TodaySnapshot: Codable {
         var agent: AgentState?
         /// The overdue chip's text ("Dec 3"), when the todo is overdue.
         var overdue: String?
+        /// The link provider's mark the glyph draws in the agent's place, when the todo has one; absent in snapshots written before it existed.
+        var mark: LinkMark?
 
         var id: String { path }
     }

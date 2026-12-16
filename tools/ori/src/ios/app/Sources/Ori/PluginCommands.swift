@@ -82,7 +82,9 @@ extension OriStore {
     /// Loads the plugin commands once my-pc answers, and gives them to `ori-view`, which offers them where their `when` applies.
     func loadPlugins() async {
         guard pluginCommands.isEmpty, let data = try? await api.pluginsAnswer(), let answer = try? JSONDecoder().decode(PluginsAnswer.self, from: data) else { return }
-        try? source.core.setPlugins(answer: String(decoding: data, as: UTF8.self))
+        let json = String(decoding: data, as: UTF8.self)
+        try? source.core.setPlugins(answer: json)
+        pluginsJSON = json
         pluginCommands = Dictionary(answer.commands.map { ($0.id, $0) }) { first, _ in first }
         source.invalidate()
         liveRevision += 1

@@ -138,7 +138,7 @@ struct TodayWidgetView: View {
 
     /// Red when overdue, the same mark the row's chip gives in the app.
     private func glyph(_ row: TodaySnapshot.Row, size: CGFloat) -> some View {
-        TodoGlyph(state: row.state, agent: row.agent, size: size)
+        TodoGlyph(state: row.state, agent: row.agent, mark: row.mark, size: size)
             .foregroundStyle(row.overdue == nil ? Color.primary : Color.red)
     }
 

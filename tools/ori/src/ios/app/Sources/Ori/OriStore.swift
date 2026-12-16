@@ -325,6 +325,8 @@ final class OriStore: ObservableObject {
     @Published var liveRevision = 0
     /// The commands plugins add, by id, once my-pc has answered (`loadPlugins`).
     var pluginCommands: [String: PluginCommandSpec] = [:]
+    /// `/plugins/commands` as my-pc answered it, which the settings form takes as it is.
+    var pluginsJSON = ""
 
     private func refreshLive() async {
         var shown: [String: LiveDetails] = [:]

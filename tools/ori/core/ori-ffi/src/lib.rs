@@ -158,6 +158,19 @@ pub fn field_links(links: Vec<String>, titles: Vec<LinkMetadata>) -> Vec<FieldLi
     links.iter().map(|link| ori_view::field_link(link, &titles)).map(|link| FieldLink { link: link.link, label: link.label, kind: link.kind.into(), open: link.open }).collect()
 }
 
+/// The settings form (`ori-view`'s `settings_form`) for the `/plugins/commands` answer, the stored `display` and `integrations`, each as JSON; a plugins answer that does not parse counts as none.
+#[uniffi::export]
+pub fn settings_form(plugins_json: String, display_json: String, integrations_json: String) -> String {
+    let plugins = if serde_json::from_str::<serde_json::Value>(&plugins_json).is_ok() { plugins_json } else { "{}".to_owned() };
+    ori_view::settings_form(&plugins, &display_json, &integrations_json).unwrap_or_else(|_| r#"{"sections":[]}"#.to_owned())
+}
+
+/// The `/settings/update` patch (`ori-view`'s `settings_patch`) for the `[{target, value}]` changes the form collected, given the stored `display`, each as JSON.
+#[uniffi::export]
+pub fn settings_patch(changes_json: String, display_json: String) -> String {
+    ori_view::settings_patch(&changes_json, &display_json).unwrap_or_else(|_| "{}".to_owned())
+}
+
 #[derive(uniffi::Record)]
 pub struct LinkedItem {
     pub uri: String,

@@ -58,7 +58,13 @@ struct OriCommandSheet: View {
     }
 
     private func matches(_ entry: CommandEntry) -> Bool {
-        entry.id != nil && (query.isEmpty || entry.label.localizedCaseInsensitiveContains(query))
+        entry.id != nil && (query.isEmpty || shown(entry).localizedCaseInsensitiveContains(query))
+    }
+
+    /// A plugin command in a submenu shows the path of the submenu before its label.
+    private func shown(_ entry: CommandEntry) -> String {
+        guard let family = entry.family, let id = entry.id, store.pluginCommands[id] != nil else { return entry.label }
+        return family
     }
 
     @ViewBuilder private func row(_ entry: CommandEntry, _ targets: [CommandTarget]) -> some View {
@@ -69,7 +75,7 @@ struct OriCommandSheet: View {
                 LabeledContent {
                     if let hint = entry.hint, !hint.isEmpty { Text(hint).foregroundStyle(.secondary).lineLimit(1) }
                 } label: {
-                    Label { Text(entry.label) } icon: { Image(systemName: CommandSymbol.name(entry)).foregroundStyle(Color.accentColor) }
+                    Label { Text(shown(entry)) } icon: { Image(systemName: CommandSymbol.name(entry)).foregroundStyle(Color.accentColor) }
                 }
             }
             .foregroundStyle(.primary)

@@ -11,15 +11,28 @@ struct OriWorkspaceSettings: Codable, Equatable {
     var opencodeServers: [String]
 }
 
+/// What the settings form reads and writes from `/config` beside the settings above (WSP-04): the display settings and each integration's settings.
+struct OriFormSettings: Decodable {
+    let display: JSONValue
+    let integrations: JSONValue
+}
+
 extension OriAPI {
-    private struct SettingsUpdate: Encodable { let patch: OriWorkspaceSettings; let expected: OriWorkspaceSettings? }
+    private struct SettingsUpdate: Encodable { let patch: [String: JSONValue]; let expected: OriWorkspaceSettings }
 
     func settings() async throws -> OriWorkspaceSettings {
         try JSONDecoder().decode(OriWorkspaceSettings.self, from: try await transport.get("/config"))
     }
 
-    func updateSettings(_ patch: OriWorkspaceSettings, expected: OriWorkspaceSettings) async throws {
-        _ = try await transport.call("/settings/update", body: JSONEncoder().encode(SettingsUpdate(patch: patch, expected: expected)))
+    func formSettings() async throws -> OriFormSettings {
+        try JSONDecoder().decode(OriFormSettings.self, from: try await transport.get("/config"))
+    }
+
+    /// Saves the settings; `form` holds the `display` and `integrations` the settings form changed, merged into the patch.
+    func updateSettings(_ patch: OriWorkspaceSettings, expected: OriWorkspaceSettings, form: [String: JSONValue] = [:]) async throws {
+        var fields = try JSONDecoder().decode([String: JSONValue].self, from: JSONEncoder().encode(patch))
+        fields.merge(form) { _, changed in changed }
+        _ = try await transport.call("/settings/update", body: JSONEncoder().encode(SettingsUpdate(patch: fields, expected: expected)))
     }
 }
 

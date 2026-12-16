@@ -15,6 +15,8 @@ struct CommandEntry: Decodable {
     let destructive: Bool?
     let slot: String?
     let icon: String?
+    /// On a row of More: its label with the path of the submenu it came from.
+    var family: String?
 
     var key: String { id ?? "~\(label)" }
 }
