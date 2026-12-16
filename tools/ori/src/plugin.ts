@@ -9,8 +9,10 @@ import { z } from "zod";
 import type { OriClient } from "./sdk/client";
 import type { OriItem, OriLinkDetails } from "./server/contracts";
 import type { SettingField } from "./shared/display-settings";
+import { LinkMarkSchema } from "./shared/link-mark";
 
 export type { SettingField } from "./shared/display-settings";
+export { LinkMarkSchema, type LinkMark } from "./shared/link-mark";
 
 /**
  * The shared live-state vocabulary every client knows how to draw: working spins, attention (needs your approval or action) shows `!`,
@@ -20,13 +22,6 @@ export const LinkStateSchema = z.enum(["working", "watching", "attention", "ques
 export type LinkState = z.infer<typeof LinkStateSchema>;
 
 export const LinkToneSchema = z.enum(["neutral", "good", "warn", "bad"]);
-
-/**
- * Shapes every client knows how to draw in a todo's checkbox in place of the live state's own: merge (merging, in a merge queue),
- * queue (waiting its turn) and review (awaiting someone's review). The state still decides whether it shows, its color and its grouping.
- */
-export const LinkMarkSchema = z.enum(["merge", "queue", "review"]);
-export type LinkMark = z.infer<typeof LinkMarkSchema>;
 
 /** What a link provider says about one link. */
 export const LinkDetailsSchema = z.object({

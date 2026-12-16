@@ -64,7 +64,7 @@ export function createOriDependencies(
   }
   const changes = new OriChangeTracker(join(options.root, ".ori/cache/index.sqlite"));
   const historySessions = new Set<string>();
-  const rust = new RustHost({
+  const rust: RustHost = new RustHost({
     root: options.root,
     changeSource: {
       soleWriter: () => isSoleWriterWorkspace(options.root),
@@ -78,7 +78,7 @@ export function createOriDependencies(
   });
   const latestHistory = new Map<string, OriHistoryLatest>();
   const repository = new RustFiles(rust.engine);
-  const plugins = new OriPlugins({
+  const plugins: OriPlugins = new OriPlugins({
     root: options.root,
     specs: async () => options.plugins ?? configuredPlugins(),
     runtime: options.runtime,
