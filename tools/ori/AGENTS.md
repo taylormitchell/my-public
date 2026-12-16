@@ -20,14 +20,10 @@ the Rust core's [README](core/README.md), and the other docs in `docs/` own
 source, storage, runtime, API, query-language, and test details, and cite
 behavior contracts by ID rather than restating them.
 
-## Clients
-
-Ori's maintained clients are web, the macOS desktop app, iOS and the CLI. A feature or fix is done when it works in each of them where it applies, not only in the client where it was noticed or is quickest to test. Prefer putting behaviour in the shared core (ori-view, ori-core) so every client gets it from one place; where a client needs its own code, such as a settings control or a widget, add it there too, or say plainly in the report which client is left and why. The TUI is paused since 2026-12-15 (Taylor no longer uses it): avoid new TUI work and don't extend it for new features; keep it building and fix it only when a shared change breaks it.
-
 ## Developer guidance
 
-- [docs/CLIENTS.md](docs/CLIENTS.md): how to see a change in web, iOS, the
-  macOS app and the TUI, and the scratch workspaces each uses.
+- [docs/CLIENTS.md](docs/CLIENTS.md): how to see a change in each client, and
+  the scratch workspaces each uses.
 - Tests: the full `bun run test` takes about 40 seconds and runs nightly, and
   failures get a follow-up. It runs `scripts/test.ts`: the Bun tests in shards,
   the typecheck, and the web journeys together, then the interaction benchmark

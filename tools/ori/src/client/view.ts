@@ -1,13 +1,14 @@
-import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, markdownBlocks as wasmMarkdownBlocks, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, select as wasmSelect, stateLabels } from "./view-wasm/ori_view.js";
+import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, markdownBlocks as wasmMarkdownBlocks, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, select as wasmSelect, settingsForm as wasmSettingsForm, settingsPatch as wasmSettingsPatch, stateLabels } from "./view-wasm/ori_view.js";
 import { todayLocalDate, type TodoSchedule } from "../shared/todo";
 import { commentItem } from "./comments";
 import type { FieldBlockRow, FieldName, FieldRow, FieldState, FieldValueRow } from "./fields";
+import type { PluginCommands } from "./plugins";
 import type { ItemRow, Row, RowState, TodoRowState } from "./rows";
 import type { Node as ScreenNode } from "./screen-types";
 import type { OriClipboard } from "./clipboard";
 import type { OriStoreState } from "./store";
 import type { TodoDisplayState } from "./todo-state";
-import type { DirectoryZoom, OriComment, OriItem } from "./types";
+import type { DirectoryZoom, OriComment, OriItem, SettingsPatch } from "./types";
 import type { DraftType, InsertionPoint, Placement } from "./drafts";
 import type { ViewContext } from "../shared/view-fill";
 import { viewWasmBytes } from "./view-wasm/node";
@@ -430,6 +431,34 @@ export function commandsCatalogue(): Array<{ id: string; name: string; opposite:
 export function phoneSheet(kind: string, entries: PhoneEntry[]): PhoneSheet {
   ready();
   return JSON.parse(wasmPhoneMenu(kind, JSON.stringify(entries))) as PhoneSheet;
+}
+
+/** The setting a settings form field writes: a display setting, a chip's presence, or one field of a plugin's settings. */
+export type SettingTarget = { display: string } | { chips: string } | { integrations: [string, string] };
+export type SettingsFormField = {
+  key: string;
+  label: string;
+  description?: string;
+  kind: "toggle" | "choice" | "text";
+  options?: Array<{ value: string; label: string }>;
+  default: unknown;
+  /** The stored value, or the default when nothing is stored. */
+  value: unknown;
+  target: SettingTarget;
+};
+export type SettingsForm = { sections: Array<{ title: string; fields: SettingsFormField[] }> };
+export type SettingChange = { target: SettingTarget; value: unknown };
+
+/** The settings form: the display settings, the chips on rows and each plugin's declared settings, with the value each holds now. */
+export function settingsForm(plugins: PluginCommands | null, display: unknown, integrations: unknown): SettingsForm {
+  ready();
+  return JSON.parse(wasmSettingsForm(JSON.stringify(plugins ?? {}), JSON.stringify(display), JSON.stringify(integrations))) as SettingsForm;
+}
+
+/** The `/settings/update` patch for the changes made on the settings form, given the stored display settings. */
+export function settingsPatch(changes: SettingChange[], display: unknown): SettingsPatch {
+  ready();
+  return JSON.parse(wasmSettingsPatch(JSON.stringify(changes), JSON.stringify(display))) as SettingsPatch;
 }
 
 export type FieldScope = { base: string; depth: number; away?: boolean };

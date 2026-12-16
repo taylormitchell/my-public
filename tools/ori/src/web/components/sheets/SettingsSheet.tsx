@@ -9,7 +9,7 @@ import { useSheet } from "../../lib/sheet";
 import { BottomSheet } from "../ui/BottomSheet";
 import { SearchPanel } from "../ui/SearchPanel";
 import { useItemSearch } from "./search";
-import { CHIP_KINDS, ChipPresenceSchema, DISPLAY_SETTINGS, DisplaySettingsSchema, type SettingField } from "../../../shared/display-settings";
+import { settingsForm, settingsPatch, type SettingChange, type SettingsFormField } from "../../../client/view";
 
 type DestinationKey = "defaultParent" | "todoParent" | "viewParent" | "notesParent";
 const destinationFields: Array<[DestinationKey, string]> = [
@@ -27,10 +27,8 @@ export function SettingsSheet() {
   const queriesByPath = useOriStore((state) => state.queriesByPath);
   const routeLevels = useOriStore((state) => state.routeLevels);
   const searchLoading = useOriStore((state) => state.searchLoading);
-  const pluginSettings = useOriStore((state) => state.plugins?.settings ?? []);
-  const providers = useOriStore((state) => state.plugins?.providers ?? []);
-  const [display, setDisplay] = useState<Record<string, unknown>>({});
-  const [integrations, setIntegrations] = useState<Record<string, Record<string, unknown>>>({});
+  const plugins = useOriStore((state) => state.plugins);
+  const [changes, setChanges] = useState<Record<string, SettingChange>>({});
   const close = useSheet((state) => state.close);
   const [choosing, setChoosing] = useState<{ key: DestinationKey; label: string } | null>(null);
   const [query, setQuery] = useState("");
@@ -70,14 +68,14 @@ export function SettingsSheet() {
   }, [query, results, directoriesByPath, queriesByPath, currentPath, routeLevels, config, itemsByPath]);
   if (!config) return hasBackendChoice ? <BottomSheet title="Workspace settings" onClose={close}><BackendSetting /></BottomSheet> : null;
   const save = async () => {
+    const changed = Object.values(changes);
     const patch: SettingsPatch = {
       ...values,
       defaultParent: values.defaultParent?.trim() ?? "",
       todoParent: values.todoParent?.trim() ?? "",
       viewParent: values.viewParent?.trim() ?? "",
       notesParent: values.notesParent?.trim() ?? "",
-      ...(Object.keys(display).length ? { display } : {}),
-      ...(Object.keys(integrations).length ? { integrations } : {}),
+      ...(changed.length ? settingsPatch(changed, config.display) : {}),
     };
     const expected = { defaultParent: config.defaultParent, todoParent: config.todoParent, viewParent: config.viewParent, notesParent: config.notesParent, opencodeServers: config.opencodeServers };
     if (!await store.getState().saveSettings(patch, expected)) {
@@ -86,12 +84,7 @@ export function SettingsSheet() {
     }
     close();
   };
-  const chips = DisplaySettingsSchema.shape.chips.parse(display.chips ?? config.display.chips);
-  const setChip = (key: string, value: string) => {
-    const { [key]: _, ...rest } = chips;
-    const presence = ChipPresenceSchema.safeParse(value);
-    setDisplay((previous) => ({ ...previous, chips: presence.success ? { ...rest, [key]: presence.data } : rest }));
-  };
+  const sections = settingsForm(plugins, config.display, config.integrations).sections;
   const closeChooser = () => { setChoosing(null); setQuery(""); };
   const chooseDestination = (path: string) => {
     if (!choosing) return;
@@ -134,30 +127,13 @@ export function SettingsSheet() {
         <span>OpenCode servers</span>
         <textarea value={(values.opencodeServers ?? []).join("\n")} onChange={(event) => setValues((previous) => ({ ...previous, opencodeServers: event.target.value.split(/\r?\n/).map((server) => server.trim()).filter(Boolean) }))} />
       </label>
-      <h3 className="settings-section">Display</h3>
-      {Object.entries(DISPLAY_SETTINGS).map(([key, field]) => (
-        <SettingInput key={key} field={field} value={display[key] ?? Reflect.get(config.display, key)} onChange={(value) => setDisplay((previous) => ({ ...previous, [key]: value }))} />
-      ))}
-      <h3 className="settings-section">Chips on rows</h3>
-      {[...CHIP_KINDS, ...providers.map(({ id }): [string, string] => [id, `Plugin status: ${id}`])].map(([key, label]) => (
-        <label className="form-field inline" key={key}>
-          <span>{label}</span>
-          <select aria-label={`${label} chip`} value={chips[key] ?? ""} onChange={(event) => setChip(key, event.target.value)}>
-            <option value="">Default</option>
-            <option value="standing">Always</option>
-            <option value="quiet">On hover</option>
-            <option value="hidden">Hidden</option>
-          </select>
-        </label>
-      ))}
-      {pluginSettings.map((section) => (
-        <section key={section.plugin} aria-label={`${section.name} settings`}>
-          <h3 className="settings-section">{section.name}</h3>
+      {sections.map((section) => (
+        <section key={section.title} aria-label={`${section.title} settings`}>
+          <h3 className="settings-section">{section.title}</h3>
           {section.fields.map((field) => {
-            const stored = config.integrations[section.plugin];
-            const value = integrations[section.plugin]?.[field.key] ?? (typeof stored === "object" && stored !== null ? Reflect.get(stored, field.key) : undefined) ?? field.default;
-            const change = (next: unknown) => setIntegrations((previous) => ({ ...previous, [section.plugin]: { ...previous[section.plugin], [field.key]: next } }));
-            return <SettingInput key={field.key} field={field} value={value} onChange={change} />;
+            const key = JSON.stringify(field.target);
+            const onChange = (value: unknown) => setChanges((previous) => ({ ...previous, [key]: { target: field.target, value } }));
+            return <SettingInput key={key} field={field} value={changes[key]?.value ?? field.value} onChange={onChange} />;
           })}
         </section>
       ))}
@@ -171,12 +147,12 @@ export function SettingsSheet() {
 }
 
 /** One setting a settings form shows, core or a plugin's, drawn from its declaration. */
-function SettingInput({ field, value, onChange }: { field: SettingField; value: unknown; onChange: (value: unknown) => void }) {
+function SettingInput({ field, value, onChange }: { field: SettingsFormField; value: unknown; onChange: (value: unknown) => void }) {
   const description = field.description ? <span className="setting-description">{field.description}</span> : null;
   if (field.kind === "toggle") {
     return (
       <label className="form-field setting-toggle">
-        <input type="checkbox" checked={typeof value === "boolean" ? value : field.default} onChange={(event) => onChange(event.target.checked)} />
+        <input type="checkbox" checked={value === true} onChange={(event) => onChange(event.target.checked)} />
         <span>{field.label}</span>
         {description}
       </label>
@@ -186,10 +162,10 @@ function SettingInput({ field, value, onChange }: { field: SettingField; value: 
     <label className="form-field">
       <span>{field.label}</span>
       {field.kind === "choice"
-        ? <select value={typeof value === "string" ? value : field.default} onChange={(event) => onChange(event.target.value)}>
-            {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        ? <select value={String(value)} onChange={(event) => onChange(event.target.value)}>
+            {(field.options ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
-        : <input value={typeof value === "string" ? value : field.default} onChange={(event) => onChange(event.target.value)} />}
+        : <input value={String(value)} onChange={(event) => onChange(event.target.value)} />}
       {description}
     </label>
   );

@@ -20,6 +20,7 @@ pub mod remove;
 mod rows;
 mod screen;
 pub mod selection;
+mod settings_form;
 mod store;
 mod todo;
 
@@ -205,6 +206,21 @@ pub fn phone_menu(kind: &str, entries: &str) -> Result<String, String> {
     menu::phone_menu_json(kind, entries)
 }
 
+/// The settings form (`settings_form.rs`) for the `plugins` answer, the stored `display` and the stored `integrations`, each as JSON.
+pub fn settings_form(plugins: &str, display: &str, integrations: &str) -> Result<String, String> {
+    let plugins: plugins::Plugins = serde_json::from_str(plugins).map_err(|error| error.to_string())?;
+    let display: Value = serde_json::from_str(display).map_err(|error| error.to_string())?;
+    let integrations: Value = serde_json::from_str(integrations).map_err(|error| error.to_string())?;
+    to_json(&settings_form::settings_form(&plugins, &display, &integrations))
+}
+
+/// The `/settings/update` patch (`settings_form.rs`) for `changes` the form made, given the stored `display`, each as JSON.
+pub fn settings_patch(changes: &str, display: &str) -> Result<String, String> {
+    let changes: Value = serde_json::from_str(changes).map_err(|error| error.to_string())?;
+    let display: Value = serde_json::from_str(display).map_err(|error| error.to_string())?;
+    to_json(&settings_form::settings_patch(&changes, &display))
+}
+
 /// Where a drop lands in the gap between `candidates[gap - 1]` and `candidates[gap]` at the depth the pointer asks for; `candidates` is what `placement`'s `drag-candidates` answered.
 pub fn resolve_drop(candidates: &str, gap: usize, requested_depth: i32, page_path: &str) -> Result<String, String> {
     placement::resolve_drop(candidates, gap, requested_depth, page_path)
@@ -335,6 +351,16 @@ mod wasm {
     #[wasm_bindgen(js_name = phoneMenu)]
     pub fn phone_menu(kind: &str, entries: &str) -> Result<String, JsError> {
         super::phone_menu(kind, entries).map_err(error)
+    }
+
+    #[wasm_bindgen(js_name = settingsForm)]
+    pub fn settings_form(plugins: &str, display: &str, integrations: &str) -> Result<String, JsError> {
+        super::settings_form(plugins, display, integrations).map_err(error)
+    }
+
+    #[wasm_bindgen(js_name = settingsPatch)]
+    pub fn settings_patch(changes: &str, display: &str) -> Result<String, JsError> {
+        super::settings_patch(changes, display).map_err(error)
     }
 
     #[wasm_bindgen(js_name = resolveDrop)]

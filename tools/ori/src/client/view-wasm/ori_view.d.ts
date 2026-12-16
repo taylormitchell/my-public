@@ -6,6 +6,8 @@ export function commandCatalogue(): string;
  */
 export function quickSchedule(schedule: string, action: string, today: string): string;
 export function quickScheduleHint(action: string, today: string): string;
+export function itemExpandable(item: string): boolean;
+export function stateLabels(): string;
 /**
  * What a file with this name is (`files::file_kind`), as JSON.
  */
@@ -22,11 +24,11 @@ export function itemStates(items: string, today: string): string;
 export function draft(request: string): string;
 export function select(request: string): string;
 export function phoneMenu(kind: string, entries: string): string;
+export function settingsForm(plugins: string, display: string, integrations: string): string;
+export function settingsPatch(changes: string, display: string): string;
 export function resolveDrop(candidates: string, gap: number, requested_depth: number, page_path: string): string;
 export function pageGroup(zoom_active: boolean, chosen: string | null | undefined, item: string): string;
 export function groupingLabel(zoom_active: boolean, chosen: string | null | undefined, item: string): string;
-export function itemExpandable(item: string): boolean;
-export function stateLabels(): string;
 export class Store {
   free(): void;
   beginWrite(): number;
@@ -103,6 +105,8 @@ export interface InitOutput {
   readonly quickScheduleHint: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly resolveDrop: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly select: (a: number, b: number, c: number) => void;
+  readonly settingsForm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly settingsPatch: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly stateLabels: (a: number) => void;
   readonly view_commands: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly view_compose: (a: number, b: number, c: number, d: number) => void;

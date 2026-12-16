@@ -1,6 +1,6 @@
 //! What plugins add (docs/PLUGINS.md): the commands they register and what each link provider can do, as the server's `/plugins/commands` answers. A client puts that answer in the `View` as `plugins`.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -8,6 +8,35 @@ use serde_json::Value;
 pub struct Plugins {
     pub commands: Vec<PluginCommand>,
     pub providers: Vec<Provider>,
+    pub settings: Vec<PluginSettings>,
+}
+
+/// The settings a plugin declares for the settings form (`settings_form.rs`), as `/plugins/commands` lists them.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct PluginSettings {
+    pub plugin: String,
+    pub name: String,
+    pub fields: Vec<SettingField>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct SettingField {
+    pub key: String,
+    pub label: String,
+    pub description: Option<String>,
+    /// `toggle`, `choice` or `text`.
+    pub kind: String,
+    pub default: Value,
+    pub options: Vec<SettingOption>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct SettingOption {
+    pub value: String,
+    pub label: String,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

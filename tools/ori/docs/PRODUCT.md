@@ -16,7 +16,7 @@ Ori is a thin layer over files and folders. Every item is a file or a folder. A 
 
 > you want primitives and product concepts that are consistent with each other and that are general. If you don't have that, then a user of the app can't easily build up an intuition for how the app behaves in different contexts if you have just a bunch of ad hoc rules.
 
-**3. One product, three clients.** A command has one name, one meaning, and one outcome everywhere. Clients differ only where the platform forces it: input device, screen size, or what a terminal or browser can do. The platform may change how you reach something. It does not change what you can do or what you can find out. A request made while using one client applies to all three unless a platform reason says otherwise.
+**3. One product, every client.** Ori's maintained clients are web (desktop and phone layouts), the macOS app, iOS and the CLI. A command has one name, one meaning, and one outcome in each. Clients differ only where the platform forces it: input device, screen size, or what a terminal or browser can do. The platform may change how you reach something. It does not change what you can do or what you can find out. So a request made while using one client is a change to the product: it is finished when every maintained client it applies to has it, or when the report names the client left out and why. Behaviour lives in the shared core (`core/ori-view`, `core/ori-data`) wherever it can, so a change reaches every client from one place and only drawing is written per client. The TUI has been paused since 2026-12-15, because Taylor no longer uses it: it is kept building and fixed when a shared change breaks it, and new work leaves it out.
 
 > the commands and shortcuts and things like that are consistent across them. There are going to be differences ... but ... they can be actually more similar than they are right now.
 
@@ -39,12 +39,13 @@ In the product:
 - **A small screen removes something instead of moving it.** Hiding is fine when the thing is one step away. It is a smell when the phone cannot see or do it at all.
 - **One thing has two names.** Example: "Open" on the web and "Open file" in the TUI for the same command.
 - **Something works from one surface only.** Example: a command in the menu that Cmd+K cannot run.
+- **A change reached the client it was noticed in and stopped there.** The other clients drift quietly, and the next request about them repeats the work.
 
 In the code:
 
 - **A list of commands written by hand for one surface or one type.** The next command added will be missing from it.
-- **Logic about what a command does, or which rows a view shows, inside `src/tui` or `src/web`.** Client folders hold input and rendering. What happens belongs in `src/client`, written once.
-- **A check for phone, desktop, or TUI that changes an outcome.** Such checks should change layout and input only, and "phone" should be decided in one place.
+- **Logic about what a command does, or which rows a view shows, inside a client's folder (`src/web`, `src/desktop`, `src/ios`).** Client folders hold input and rendering. What happens belongs in the shared core, written once.
+- **A check for phone or desktop that changes an outcome.** Such checks should change layout and input only, and "phone" should be decided in one place.
 - **A check on an item's type where the rule is about every item.**
 - **A command found by its label text.**
 - **A difference between clients with no comment saying which platform property forces it.**

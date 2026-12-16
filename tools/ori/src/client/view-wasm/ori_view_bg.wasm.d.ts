@@ -31,6 +31,8 @@ export const quickSchedule: (a: number, b: number, c: number, d: number, e: numb
 export const quickScheduleHint: (a: number, b: number, c: number, d: number, e: number) => void;
 export const resolveDrop: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const select: (a: number, b: number, c: number) => void;
+export const settingsForm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+export const settingsPatch: (a: number, b: number, c: number, d: number, e: number) => void;
 export const stateLabels: (a: number) => void;
 export const view_commands: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const view_compose: (a: number, b: number, c: number, d: number) => void;

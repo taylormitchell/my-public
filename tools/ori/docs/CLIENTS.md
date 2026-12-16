@@ -1,6 +1,6 @@
 # Seeing a change in each client
 
-Ori has four interactive clients: web (desktop and phone layouts, `src/web`), the native iOS app (`src/ios`), the native macOS app (`src/desktop`, Rune), and the TUI (`src/tui`). The TUI is paused: it gets no new features and is only kept building and fixed when a shared change breaks it, so a change is done when it works in web, iOS, the macOS app and the CLI where it applies ([AGENTS.md](../AGENTS.md), Clients). Rows, placement, commands and other display rules come from the shared `ori-view` crate, so a change there shows up in every client; a change to one client's drawing shows only there. Ori web is the reference for look and behaviour ([design/AGENTS.md](../design/AGENTS.md)).
+Ori has four interactive clients: web (desktop and phone layouts, `src/web`), the native iOS app (`src/ios`), the native macOS app (`src/desktop`, Rune), and the TUI (`src/tui`). Which clients are maintained, and why the TUI is paused, is principle 3 in [PRODUCT.md](PRODUCT.md). Rows, placement, commands and other display rules come from the shared `ori-view` crate, so a change there shows up in every client; a change to one client's drawing shows only there. Ori web is the reference for look and behaviour ([design/AGENTS.md](../design/AGENTS.md)).
 
 When a change is visible, look at it in each client it reaches. Each one has a way to show you its real output on a scratch workspace:
 
