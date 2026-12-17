@@ -240,19 +240,20 @@ export function groupedRows(state: RowState, path: string, extra?: ViewOptions):
   return build(state, path, "grouped", extra);
 }
 
-type GroupState = Pick<RowState, "itemsByPath"> & Partial<Pick<RowState, "zoomStack" | "groupings">>;
+type GroupState = Pick<RowState, "itemsByPath"> & Partial<Pick<RowState, "zoomStack" | "groupings" | "layout">>;
 const groupMemo = new WeakMap<object, Map<string, { group: string | null; label: string | null }>>();
 
 function groupOf(state: GroupState, path: string): { group: string | null; label: string | null } {
   const item = state.itemsByPath[path];
   const zoom = Boolean(state.zoomStack?.length);
   const chosen = state.groupings?.[path]?.by;
-  const memoKey = `${zoom}:${chosen}`;
+  const layout = state.layout ?? null;
+  const memoKey = `${layout}:${zoom}:${chosen}`;
   const memo = item ? groupMemo.get(item) ?? (groupMemo.set(item, new Map()), groupMemo.get(item)!) : null;
   const known = memo?.get(memoKey);
   if (known) return known;
   const json = item ? JSON.stringify(item) : "null";
-  const result = { group: JSON.parse(wasmPageGroup(zoom, chosen, json)) as string | null, label: JSON.parse(wasmGroupingLabel(zoom, chosen, json)) as string | null };
+  const result = { group: JSON.parse(wasmPageGroup(layout, zoom, chosen, json)) as string | null, label: JSON.parse(wasmGroupingLabel(layout, zoom, chosen, json)) as string | null };
   memo?.set(memoKey, result);
   return result;
 }

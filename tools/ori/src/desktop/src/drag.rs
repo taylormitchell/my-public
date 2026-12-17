@@ -91,8 +91,10 @@ fn board_drop(columns: &[Column], lines: &[Line], drag: &Dragging, rects: &Rects
         let next = heads.iter().copied().find(|(c, _)| centre(*c).is_some_and(|mid| mid > x));
         let (c, head) = next.or(heads.last().copied())?;
         let row = &lines[head].row;
-        let position = if next.is_some() { "above" } else { "below" };
-        let target = json!({ "parentPath": row.directory, "relativeTo": row.path, "position": position, "depth": 0, "into": null });
+        let target = match next.and_then(|_| row.key.rsplit_once(":heading:")) {
+            Some((_, heading)) => json!({ "parentPath": row.directory, "relativeTo": heading, "position": "above", "depth": 0, "into": null }),
+            None => json!({ "parentPath": row.directory, "relativeTo": null, "position": "end", "depth": 0, "into": null }),
+        };
         return Some((Target::Section { target }, Bar::Column { column: c, before: next.is_some() }));
     }
     let plan = drag.plan.as_ref()?;
@@ -118,9 +120,9 @@ fn board_drop(columns: &[Column], lines: &[Line], drag: &Dragging, rects: &Rects
 
 impl Tab {
     pub fn drag_start(&mut self, uid: u64) {
-        let Some(line) = self.lines.iter().find(|line| line.uid == uid).filter(|line| !line.row.is_draft() && !line.row.path.is_empty()) else { return };
-        let (key, depth) = (line.row.key.clone(), line.row.depth);
         let board = self.spec.layout == "kanban";
+        let Some(line) = self.lines.iter().find(|line| line.uid == uid).filter(|line| !line.row.is_draft() && (!line.row.path.is_empty() || (board && matches!(line.row.kind, crate::page::Kind::Group)))) else { return };
+        let (key, depth) = (line.row.key.clone(), line.row.depth);
         let column = board && board::heads(line);
         let (spec, asked) = (self.spec.clone(), key.clone());
         let selection = if self.is_selected(uid) { self.selection_names() } else { Vec::new() };

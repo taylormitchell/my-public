@@ -11,9 +11,9 @@ enum PageLayout: String, CaseIterable, Identifiable {
     var isFlat: Bool { self != .document }
 }
 
-/// What sorts a page's entries into groups, besides headings (LAY-19).
+/// What sorts a page's entries into groups: its top-level headings, or whatever else a layout makes of them (LAY-19).
 enum PageGrouping: String, CaseIterable, Identifiable {
-    case none, attention, agent, status, type, parent
+    case none, heading, attention, agent, status, type, parent
 
     var id: String { rawValue }
     var label: String { rawValue.capitalized }
@@ -40,8 +40,9 @@ final class OriViewOptions: ObservableObject {
         guard let directory, let body = try? JSONEncoder().encode(directory) else { return (.none, PageGrouping.none.label) }
         let item = String(decoding: body, as: UTF8.self), chosen = groupings[page]?.rawValue
         func decoded(_ text: String?) -> String? { text.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8), options: .fragmentsAllowed) as? String } }
-        let choice = decoded(try? viewPageGroup(zoomActive: false, chosen: chosen, item: item)).flatMap(PageGrouping.init(rawValue:)) ?? .none
-        return (choice, decoded(try? viewGroupingLabel(zoomActive: false, chosen: chosen, item: item)) ?? choice.label)
+        let layout = self.layout.rawValue
+        let choice = decoded(try? viewPageGroup(layout: layout, zoomActive: false, chosen: chosen, item: item)).flatMap(PageGrouping.init(rawValue:)) ?? .none
+        return (choice, decoded(try? viewGroupingLabel(layout: layout, zoomActive: false, chosen: chosen, item: item)) ?? choice.label)
     }
 
     func setGrouping(_ grouping: PageGrouping?, for page: String) {

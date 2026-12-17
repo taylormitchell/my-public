@@ -29,13 +29,14 @@ export function isTileLayout(layout: Layout): boolean {
   return isGridLayout(layout) || layout === "kanban";
 }
 
-export const GROUPINGS = ["none", "attention", "agent", "status", "type", "parent"] as const;
+export const GROUPINGS = ["none", "heading", "attention", "agent", "status", "type", "parent"] as const;
 
-/** What sorts a page's entries into groups: headings in a list, and whatever else a layout makes of them. */
+/** What sorts a page's entries into groups: its top-level headings, or whatever else a layout makes of them. */
 export type Grouping = (typeof GROUPINGS)[number];
 
 export const GROUPING_LABELS: Record<Grouping, string> = {
   none: "None",
+  heading: "Heading",
   attention: "Attention",
   agent: "Agent",
   status: "Status",

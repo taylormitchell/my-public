@@ -7,9 +7,9 @@ use crate::tab::{Line, Tab};
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Column { pub head: Option<usize>, pub cards: Vec<usize> }
 
-/// Whether a line heads a column: a heading the page's rows kept, a group, or the filtered row (LAY-26).
+/// Whether a line heads a column: a group, or the filtered row (LAY-26).
 pub fn heads(line: &Line) -> bool {
-    line.row.depth == 0 && matches!(line.row.kind, Kind::Group | Kind::Filtered { .. } | Kind::Text { heading: Some(_), .. })
+    line.row.depth == 0 && matches!(line.row.kind, Kind::Group | Kind::Filtered { .. })
 }
 
 /// The board's columns, left to right, as indexes of the tab's lines. Comments are not part of the board.

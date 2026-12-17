@@ -228,7 +228,10 @@ fn group_at(cx: &Cx, directory_path: &str, relative_to: Option<&str>) -> Option<
         return None;
     }
     let chosen = cx.options.groupings.get(directory_path).and_then(|grouping| grouping.by.as_deref());
-    let by = rows::page_group_of(!cx.options.zoom_stack.is_empty(), chosen, cx.store.items.get(directory_path).map(|item| &**item))?;
+    let by = rows::page_group_of(cx.options.layout.as_deref(), !cx.options.zoom_stack.is_empty(), chosen, cx.store.items.get(directory_path).map(|item| &**item))?;
+    if by == rows::HEADING {
+        return None;
+    }
     let mut options = cx.options.clone();
     options.mode = Mode::Grouped;
     options.path = directory_path.to_string();

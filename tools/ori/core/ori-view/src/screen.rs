@@ -839,7 +839,7 @@ mod tests {
     }
 
     #[test]
-    fn kanban_columns_are_the_shallowest_headings_in_scope() {
+    fn kanban_columns_are_the_groups_of_the_page() {
         let text = |name: &str, raw: &str| {
             let mut value = entry(&format!("board/{name}"), "file", "md", json!({}));
             value["rawText"] = json!(raw);
@@ -850,13 +850,38 @@ mod tests {
         view.put("item", "board", &entry("board", "directory", "folder", json!({})).to_string()).unwrap();
         let entries = [todo("loose"), text("now.md", "## Now"), text("doing.md", "### Doing"), todo("a"), text("waiting.md", "### Waiting"), todo("b"), text("later.md", "## Later"), todo("c")];
         view.put("listing", "board", &json!({ "entries": entries, "display": { "default": "content" } }).to_string()).unwrap();
-        let shown = |zoom: Value| {
-            let options = json!({ "mode": "page", "path": "board", "today": "2026-12-06", "layout": "kanban", "scoped": true, "zoomStack": zoom }).to_string();
-            let answer: Value = serde_json::from_str(&view.rows(&options).unwrap()).unwrap();
-            answer["rows"].as_array().unwrap().iter().map(|row| format!("{}{}", if row["kind"] == "text-item" { "# " } else { "" }, row["entryPath"].as_str().unwrap().trim_start_matches("board/"))).collect::<Vec<_>>()
+        let shown = |layout: &str, extra: Value, zoom: Value| {
+            let mut options = json!({ "mode": "page", "path": "board", "today": "2026-12-06", "layout": layout, "scoped": true, "zoomStack": zoom });
+            options.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            let answer: Value = serde_json::from_str(&view.rows(&options.to_string()).unwrap()).unwrap();
+            answer["rows"].as_array().unwrap().iter().map(|row| match row["kind"].as_str() {
+                Some("group") => format!("[{}]", row["label"].as_str().unwrap()),
+                _ => format!("{}{}", if row["kind"] == "text-item" { "# " } else { "" }, row["entryPath"].as_str().unwrap().trim_start_matches("board/")),
+            }).collect::<Vec<_>>()
         };
-        assert_eq!(shown(json!([])), ["loose", "# now.md", "a", "b", "# later.md", "c"]);
-        assert_eq!(shown(json!([{ "directoryPath": "board", "entryPath": "board/now.md", "level": 2 }])), ["# doing.md", "a", "# waiting.md", "b"]);
+        assert_eq!(shown("kanban", json!({}), json!([])), ["[No heading]", "loose", "[Now]", "a", "b", "[Later]", "c"]);
+        assert_eq!(shown("kanban", json!({}), json!([{ "directoryPath": "board", "entryPath": "board/now.md", "level": 2 }])), ["[Doing]", "a", "[Waiting]", "b"]);
+        assert_eq!(shown("list", json!({ "groupings": { "board": { "by": "heading" } } }), json!([])), ["[No heading]", "loose", "[Now]", "doing.md", "a", "waiting.md", "b", "[Later]", "c"]);
+        assert_eq!(shown("kanban", json!({ "groupings": { "board": { "by": "status" } } }), json!([])), ["[Ready]", "loose", "now.md", "doing.md", "a", "waiting.md", "b", "later.md", "c"]);
+    }
+
+    #[test]
+    fn a_drop_on_a_heading_group_moves_into_its_section() {
+        let text = |name: &str, raw: &str| {
+            let mut value = entry(&format!("board/{name}"), "file", "md", json!({}));
+            value["rawText"] = json!(raw);
+            value
+        };
+        let todo = |name: &str| entry(&format!("board/{name}"), "directory", "todo", json!({ "status": "ready" }));
+        let mut view = View::new();
+        view.put("item", "board", &entry("board", "directory", "folder", json!({})).to_string()).unwrap();
+        let entries = [todo("loose"), text("now.md", "## Now"), todo("a"), todo("b"), text("later.md", "## Later"), todo("c")];
+        view.put("listing", "board", &json!({ "entries": entries, "display": { "default": "content" } }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "board", "today": "2026-12-06", "layout": "kanban", "scoped": true, "zoomStack": [] }).to_string();
+        let request = |request: Value| -> Value { serde_json::from_str(&view.placement(&options, &request.to_string()).unwrap()).unwrap() };
+        assert_eq!(request(json!({ "op": "flat-drop", "key": "directory:board:entry:board/b", "above": "group:board:heading:board/later.md", "below": "directory:board:entry:board/c" })), json!({ "kind": "reorder", "hostKind": "listing", "hostPath": "board", "paths": ["board/b"], "relativeTo": "board/c", "position": "above" }));
+        assert_eq!(request(json!({ "op": "flat-drop", "key": "group:board:heading:board/later.md", "above": "group:board:heading:board/now.md", "below": "group:board:heading:board/now.md" })), json!({ "kind": "reorder", "hostKind": "listing", "hostPath": "board", "paths": ["board/later.md", "board/c"], "relativeTo": "board/now.md", "position": "above" }));
+        assert_eq!(request(json!({ "op": "flat-drag", "key": "group:board:heading:board/later.md" })), json!({ "keys": ["group:board:heading:(none)", "group:board:heading:board/now.md", "group:board:heading:board/later.md"], "confined": true, "nest": [] }));
     }
 
     #[test]

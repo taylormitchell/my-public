@@ -1,20 +1,20 @@
 import SwiftUI
 
-/// A Kanban column (LAY-26): the row of its heading, or nil for the entries before the first heading, and the cards under it.
+/// A Kanban column (LAY-26): the group row that heads it, or nil for the rows before the first column's heading, and the cards under it.
 struct KanbanColumn: Identifiable {
     let head: OriRow?
     var cards: [OriRow] = []
 
     var id: String { head?.id ?? "kanban-lead" }
 
-    /// The heading's text, which names the column in Move to column….
+    /// The group's label, which names the column in Move to column….
     var title: String? {
-        guard case .heading(let item, _, _, _)? = head?.kind else { return nil }
-        return item.headingText
+        guard case .group? = head?.kind else { return nil }
+        return head?.node?.label
     }
 }
 
-/// The page's rows as its columns, left to right in the page's order, as the web builds them (`kanban.ts`): a heading, group or filtered row
+/// The page's rows as its columns, left to right in the page's order, as the web builds them (`kanban.ts`): a group or filtered row
 /// at the top level heads a column, and the rows up to the next head are its cards.
 func kanbanColumns(_ rows: [OriRow]) -> [KanbanColumn] {
     var columns: [KanbanColumn] = []
@@ -29,17 +29,16 @@ func kanbanColumns(_ rows: [OriRow]) -> [KanbanColumn] {
 private extension OriRow {
     var headsKanbanColumn: Bool {
         switch kind {
-        case .heading, .group, .filtered: true
+        case .group, .filtered: true
         default: false
         }
     }
 
-    /// An entry a column's count includes (LAY-25): not a draft.
-    var isKanbanEntry: Bool {
-        switch kind {
-        case .item, .text: true
-        default: false
-        }
+    /// The heading a group row stands for, from its key `group:<page>:heading:<path>`; nil for any other grouping.
+    var groupedHeadingPath: String? {
+        guard case .group = kind, let range = id.range(of: ":heading:", options: .backwards) else { return nil }
+        let path = String(id[range.upperBound...])
+        return path == "(none)" ? nil : path
     }
 }
 
@@ -94,16 +93,6 @@ private struct KanbanColumnView: View {
 
     @ViewBuilder private func heading(_ row: OriRow) -> some View {
         switch row.kind {
-        case .heading(let item, _, _, _):
-            HStack(spacing: 6) {
-                Text(item.headingText).font(.headline).lineLimit(2)
-                Text("\(column.cards.filter(\.isKanbanEntry).count)").font(.subheadline).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 6)
-            .padding(.top, 4)
-            .contentShape(Rectangle())
-            .rowActions(row)
         case .group:
             if let node = row.node { GroupHeader(node: node, press: { RowPress(store: store, nav: nav).run(node.action) }).rowActions(row) }
         case .filtered:
@@ -141,7 +130,8 @@ struct KanbanMoveMenu: View {
 
     var body: some View {
         let page = target.page.path
-        if OriViewOptions.shared.layout == .kanban, target.kind != .heading, store.listings[page]?.directory.hasQuery == false {
+        let grouping = OriViewOptions.shared.grouping(for: page, saved: store.listings[page]?.directory).choice
+        if OriViewOptions.shared.layout == .kanban, grouping == .heading, target.kind != .heading, store.listings[page]?.directory.hasQuery == false {
             let columns = kanbanColumns(store.rows(page))
             if columns.contains(where: { $0.title != nil }) {
                 Menu {
@@ -153,10 +143,10 @@ struct KanbanMoveMenu: View {
         }
     }
 
-    /// The card lands below the column's last entry, which puts it at the end of the heading's section; a card already last does not move.
+    /// The card lands below the column's last entry, or under its heading when the column is empty, which puts it in the heading's section; a card already last does not move.
     private func move(to column: KanbanColumn) {
         let page = target.page.path
-        guard let anchor = column.cards.compactMap({ $0.target?.entryPath }).last ?? column.head?.target?.entryPath, anchor != target.entryPath else { return }
+        guard let anchor = column.cards.compactMap({ $0.target?.entryPath }).last ?? column.head?.groupedHeadingPath, anchor != target.entryPath else { return }
         Task {
             _ = await store.predicting(["kind": "move", "paths": [target.entryPath], "parentPath": page, "relativeTo": anchor, "position": "below"], failure: "Could not move") {
                 try await store.api.move([target.entryPath], to: page, relativeTo: anchor, position: .below)

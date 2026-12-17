@@ -333,7 +333,7 @@ impl<'a> Placement<'a> {
     }
 
     pub(crate) fn page_group(&self, path: &str) -> Option<String> {
-        rows::page_group_of(!self.options.zoom_stack.is_empty(), self.options.groupings.get(path).and_then(|grouping| grouping.by.as_deref()), self.store.items.get(path).map(|item| &**item))
+        rows::page_group_of(self.options.layout.as_deref(), !self.options.zoom_stack.is_empty(), self.options.groupings.get(path).and_then(|grouping| grouping.by.as_deref()), self.store.items.get(path).map(|item| &**item))
     }
 
     /// Which group each row of a page sits in under its grouping, in display order; the filtered rows at the end are a group of their own.
@@ -415,7 +415,7 @@ impl<'a> Placement<'a> {
 
     /// The rest of a folded heading's section, which the heading stands for (PLC-11), as a Kanban column's heading stands for its column (LAY-27). `with_results` includes the result references of a query's list.
     fn folded_section(&self, directory_path: &str, entry_path: &str, with_results: bool) -> Option<(usize, Vec<String>)> {
-        if !rows::is_kanban(&self.options) && !self.options.collapsed_headings.contains(&entry_row_key(directory_path, entry_path)) {
+        if !self.options.collapsed_headings.contains(&entry_row_key(directory_path, entry_path)) {
             return None;
         }
         if self.options.zoom_stack.iter().any(|scope| scope.directory_path == directory_path && scope.entry_path == entry_path) {
@@ -461,7 +461,7 @@ impl<'a> Placement<'a> {
         for row in rows.iter().filter(|row| is_placed(row)) {
             let mut next = vec![placement_path(row).to_string()];
             if let Row::TextItem { collapsed, directory_path, entry_path, .. } = row {
-                if *collapsed || rows::is_kanban(&self.options) {
+                if *collapsed {
                     next.extend(self.folded_section(directory_path, entry_path, with_results).map(|(_, paths)| paths).unwrap_or_default());
                 }
             }
@@ -511,6 +511,21 @@ impl<'a> Placement<'a> {
         };
         let relative_to = anchor.map(|anchor| if position == Position::Above { placement_path(anchor).to_string() } else { self.row_below_anchor(anchor, moving, true) });
         Ok(GroupDrop { paths, group, host_kind: host.kind, host_path: host.path.clone(), position: if anchor.is_some() { position } else { Position::End }, relative_to })
+    }
+
+    /// A drop on a heading's group moves the rows into that section, placed by the directory's order (LAY-23, LAY-27): beside the row the gap is by, else under the heading itself. A query's results have no section to join.
+    fn section_drop(&self, paths: Vec<String>, moving: &Row, host: &Host, anchor: Option<&Row>, position: Position, heading: Option<&str>) -> Structure {
+        if host.kind == HostKind::Query {
+            return refused("Rows cannot be dropped on a heading's group in a query");
+        }
+        let parent_path = host.path.clone();
+        let destination = match (anchor, position, heading) {
+            (Some(anchor), Position::Above, _) => Destination { parent_path, relative_to: Some(placement_path(anchor).to_string()), position: Position::Above },
+            (Some(anchor), _, _) => Destination { parent_path, relative_to: Some(self.row_below_anchor(anchor, Some(moving), false)), position: Position::Below },
+            (None, _, Some(heading)) => Destination { parent_path, relative_to: Some(heading.to_string()), position: Position::Below },
+            (None, _, None) => Destination { parent_path, relative_to: None, position: Position::End },
+        };
+        self.place(paths, Some(moving), directory_of(moving), &destination)
     }
 
     /// The entry directly above `index` in the same listing.
@@ -606,6 +621,10 @@ impl<'a> Placement<'a> {
         let across = edge.and_then(|edge| if above { edge.checked_sub(1) } else { Some(edge + 1) }).and_then(|index| host.rows.get(index));
         if let (Some(group), Some(across)) = (group.as_ref(), across) {
             if let Some(other) = across.group.as_ref().filter(|other| *other != group) {
+                let position = if above { Position::Below } else { Position::Above };
+                if self.page_group(&host.path).as_deref() == Some(rows::HEADING) {
+                    return Some(self.section_drop(self.carried_paths(targets, true), first, &host, Some(&across.row), position, None));
+                }
                 return Some(match self.group_drop(self.carried_paths(targets, true), &host, Some(other), Some(&across.row), if above { Position::Below } else { Position::Above }, None) {
                     Ok(drop) => Structure::Group { drop },
                     Err(reason) => refused(reason),
@@ -664,8 +683,43 @@ impl<'a> Placement<'a> {
         }).collect()
     }
 
+    /// The heading a group key on this page names, where the group is a heading's (LAY-20); none for the No heading group.
+    fn heading_of_group(&self, key: &str) -> Option<String> {
+        key.strip_prefix(&format!("group:{}:{}:", self.options.path, rows::HEADING)).filter(|heading| *heading != "(none)").map(str::to_string)
+    }
+
+    /// The heading of a column this page's board draws by heading (LAY-27): dragging it carries its whole section.
+    fn column_heading(&self, key: &str) -> Option<String> {
+        let row = self.row(key)?;
+        if !rows::is_kanban(&self.options) || !matches!(row, Row::Group { depth: 0, .. }) || self.page_group(&self.options.path).as_deref() != Some(rows::HEADING) {
+            return None;
+        }
+        self.heading_of_group(key)
+    }
+
+    /// The paths of a heading's section, the heading first, which dragging its column carries (LAY-27).
+    fn section_paths(&self, heading: &str) -> Vec<String> {
+        let Some(listing) = self.store.listings.get(&self.options.path) else { return vec![] };
+        let Some(level) = listing.entries.iter().find(|entry| entry.path == heading).and_then(|entry| entry.raw_text.as_deref()).and_then(rows::heading_level) else { return vec![] };
+        rows::section_sequence(&listing.entries, heading, level, &[], &[])
+    }
+
+    /// Moves a heading's section before the column `next` names, or to the end of the page when there is none (LAY-27).
+    fn column_drop(&self, heading: &str, relative_to: Option<String>, position: Position) -> Structure {
+        let page = self.options.path.clone();
+        let paths = self.section_paths(heading);
+        let anchored = relative_to.as_ref().is_none_or(|relative_to| self.store.listings.get(&page).is_some_and(|listing| listing.entries.iter().any(|entry| entry.path == *relative_to)));
+        if paths.is_empty() || !anchored {
+            return Structure::None;
+        }
+        self.place(paths, None, Some(page.as_str()), &Destination { parent_path: page.clone(), relative_to, position })
+    }
+
     /// The request a drop of the row at `key` makes: the dragged row, or its selected run, placed at `target`.
     fn drop(&self, key: &str, target: &Destination) -> Structure {
+        if let Some(heading) = self.column_heading(key) {
+            return self.column_drop(&heading, target.relative_to.clone(), target.position);
+        }
         let Some(row) = self.row(key) else { return Structure::None };
         let rows = match self.dragged_rows(&row) {
             Some(rows) => rows,
@@ -747,6 +801,10 @@ impl<'a> Placement<'a> {
 
     /// What a drag of a query's list or a grouped page's row moves among: its host's row and group heading keys, and whether it stays inside its group.
     fn flat_drag(&self, key: &str) -> Option<serde_json::Value> {
+        if self.column_heading(key).is_some() {
+            let keys: Vec<&str> = self.rows.iter().filter(|row| matches!(row, Row::Group { depth: 0, .. })).map(Row::key).collect();
+            return Some(serde_json::json!({ "keys": keys, "confined": true, "nest": [] }));
+        }
         let row = self.row(key).filter(is_placed)?;
         let host = self.reorder_host(&row)?;
         let current = host.rows.iter().find(|candidate| candidate.row.key() == key)?;
@@ -758,6 +816,15 @@ impl<'a> Placement<'a> {
 
     /// The request dropping the row, or its selected run, between `above` and `below` makes: a move within its group, or a write of another group's value. What is above the gap decides the group: a row's own group, or the group a heading leads (LAY-23).
     fn flat_drop(&self, key: &str, above: Option<&str>, below: Option<&str>) -> Structure {
+        if let Some(heading) = self.column_heading(key) {
+            return match below {
+                Some(below) => match self.heading_of_group(below) {
+                    Some(next) => self.column_drop(&heading, Some(next), Position::Above),
+                    None => Structure::None,
+                },
+                None => self.column_drop(&heading, None, Position::End),
+            };
+        }
         let Some((row, host)) = self.row(key).filter(is_placed).and_then(|row| self.reorder_host(&row).map(|host| (row, host))) else { return Structure::None };
         let Some(moving) = self.dragged_rows(&row) else { return refused(SCATTERED) };
         let candidate_of = |key: &str| host.rows.iter().find(|candidate| candidate.row.key() == key);
@@ -788,6 +855,10 @@ impl<'a> Placement<'a> {
         };
         let paths = self.carried_paths(&moving, true);
         if target != current {
+            if self.page_group(&host.path).as_deref() == Some(rows::HEADING) {
+                let heading = target.as_deref().and_then(|key| key.strip_prefix(&format!("group:{}:{}:", host.path, rows::HEADING)));
+                return self.section_drop(paths, &moving[0], &host, anchor, position, heading);
+            }
             return match self.group_drop(paths, &host, target.as_deref(), anchor, position, Some(&moving[0])) {
                 Ok(drop) => Structure::Group { drop },
                 Err(reason) => refused(reason),

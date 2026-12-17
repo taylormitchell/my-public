@@ -300,7 +300,6 @@ export function EntryList({ pagePath, rowsOf, rowState, scopedRows }: { pagePath
                   {column.head ? (
                     <div className="kanban-column-head" data-kanban-head>
                       {renderRow(column.head, true)}
-                      {column.head.kind === "text-item" ? <span className="kanban-count">{column.cards.filter((row) => row.kind === "item" || row.kind === "text-item").length}</span> : null}
                     </div>
                   ) : null}
                   <div className="kanban-cards">{column.cards.map((row) => renderRow(row, true))}</div>

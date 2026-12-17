@@ -3,7 +3,7 @@ import { hasQuerySource, savedListingField } from "../../shared/directory";
 import { GROUPING_LABELS, GROUPINGS, LAYOUT_LABELS, LAYOUTS, type Grouping, type Layout } from "../../shared/layout";
 import { store } from "./api";
 import type { Row } from "../../client/rows";
-import { directoryRows, queryViewRows } from "../../client/view";
+import { directoryRows, pageGroup, queryViewRows } from "../../client/view";
 import type { SheetAction } from "./sheet";
 import type { IconName } from "../components/ui/Icon";
 
@@ -37,6 +37,7 @@ export function groupingChoices(): SheetAction[] {
   const query = state.queriesByPath[path];
   const stored = savedListingField(state.itemsByPath[path], "group");
   const chosen = state.groupings[path]?.by;
+  const shown = pageGroup(state, path) ?? "none";
   const choice = (label: string, by: Grouping | undefined, current: boolean): SheetAction => ({
     label,
     flatLabel: `Group by: ${label}`,
@@ -45,6 +46,6 @@ export function groupingChoices(): SheetAction[] {
   });
   return [
     ...(stored ? [choice(`As saved (${stored})`, undefined, chosen === undefined)] : []),
-    ...GROUPINGS.filter((by) => by !== "parent" || query).map((by) => choice(GROUPING_LABELS[by], by, chosen === by || (!stored && !chosen && by === "none"))),
+    ...GROUPINGS.filter((by) => by !== "parent" || query).map((by) => choice(GROUPING_LABELS[by], by, chosen === by || (!stored && !chosen && by === shown))),
   ];
 }

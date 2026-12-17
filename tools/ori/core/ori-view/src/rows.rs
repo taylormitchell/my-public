@@ -248,14 +248,6 @@ impl Ctx<'_> {
         self.options.layout.as_deref().is_none_or(|layout| layout == "document")
     }
 
-    /// The heading level a Kanban page's columns are, from the shallowest heading among the page's own entries; none in another layout, in an expansion or while the page is grouped (LAY-26).
-    fn column_level(&self, directory_path: &str, list: &[&Arc<Entry>], depth: usize, scope_path: Option<&str>) -> Option<usize> {
-        if !is_kanban(self.options) || depth > 0 || self.page_group(directory_path).is_some() {
-            return None;
-        }
-        list.iter().filter(|entry| Some(entry.path.as_str()) != scope_path).filter_map(|entry| entry.raw_text.as_deref().and_then(heading_level)).min()
-    }
-
     fn pending(&self, path: &str) -> bool {
         self.options.pending_removals.values().any(|paths| paths.iter().any(|removed| path == removed || path.strip_prefix(removed.as_str()).is_some_and(|rest| rest.starts_with('/'))))
     }
@@ -276,7 +268,7 @@ impl Ctx<'_> {
     }
 
     fn page_group(&self, page_path: &str) -> Option<String> {
-        page_group_of(!self.options.zoom_stack.is_empty(), self.options.groupings.get(page_path).and_then(|grouping| grouping.by.as_deref()), self.store.items.get(page_path).map(|item| &**item))
+        page_group_of(self.options.layout.as_deref(), !self.options.zoom_stack.is_empty(), self.options.groupings.get(page_path).and_then(|grouping| grouping.by.as_deref()), self.store.items.get(page_path).map(|item| &**item))
     }
 
     fn item_state(&self, item: &Value) -> ItemState {
@@ -288,25 +280,30 @@ pub(crate) fn is_kanban(options: &Options) -> bool {
     options.layout.as_deref() == Some("kanban")
 }
 
-/// The grouping a page shows on this device: its choice, even None, over the folder's saved default; none while a section is zoomed.
-pub fn page_group_of(zoom_active: bool, chosen: Option<&str>, page_item: Option<&Value>) -> Option<String> {
+pub(crate) const HEADING: &str = "heading";
+
+/// The grouping a page shows on this device: its choice, even None, over the folder's saved default. A Kanban board with neither groups by heading (LAY-26), and a zoomed section groups only on a board; elsewhere a zoomed section has none.
+pub fn page_group_of(layout: Option<&str>, zoom_active: bool, chosen: Option<&str>, page_item: Option<&Value>) -> Option<String> {
+    let kanban = layout == Some("kanban");
     if zoom_active {
-        return None;
+        return kanban.then(|| HEADING.to_string());
     }
-    if let Some(by) = chosen {
-        return if by == "none" { None } else { Some(by.to_string()) };
+    match chosen {
+        Some("none") => None,
+        Some(by) => Some(by.to_string()),
+        None => page_item.and_then(|item| saved_listing_field(item, "group")).map(str::to_string).or_else(|| kanban.then(|| HEADING.to_string())),
     }
-    page_item.and_then(|item| saved_listing_field(item, "group")).map(str::to_string)
 }
 
 /// What the Group by control shows for this page, or None where grouping does not apply.
-pub fn grouping_label_of(zoom_active: bool, chosen: Option<&str>, page_item: Option<&Value>) -> Option<String> {
+pub fn grouping_label_of(layout: Option<&str>, zoom_active: bool, chosen: Option<&str>, page_item: Option<&Value>) -> Option<String> {
     if zoom_active {
         return None;
     }
-    let by = page_group_of(zoom_active, chosen, page_item).unwrap_or_else(|| "none".into());
+    let by = page_group_of(layout, false, chosen, page_item).unwrap_or_else(|| "none".into());
     Some(match by.as_str() {
         "none" => "None".into(),
+        "heading" => "Heading".into(),
         "attention" => "Attention".into(),
         "agent" => "Agent".into(),
         "status" => "Status".into(),
@@ -575,7 +572,6 @@ fn append_entries(ctx: &Ctx, rows: &mut Vec<Row>, directory_path: &str, src: &'s
         }
         None => list.iter().map(|entry| Slot::Entry(entry.path.clone())).collect(),
     };
-    let columns = ctx.column_level(directory_path, list, depth, scope_path);
     let mut folded_until = 0;
     for (index, slot) in sequence.iter().enumerate() {
         if index < folded_until {
@@ -593,13 +589,6 @@ fn append_entries(ctx: &Ctx, rows: &mut Vec<Row>, directory_path: &str, src: &'s
         let entry = entries_by_path[path.as_str()];
         let key = entry_row_key(directory_path, &entry.path);
         let level = entry.raw_text.as_deref().and_then(heading_level);
-        // Kanban: a heading at the column level heads a column, and a deeper one does not show, so its entries join the column (LAY-26). The zoomed heading stays for `scope_rows` to cut at.
-        if let (Some(columns), Some(level), Some(raw)) = (columns, level, &entry.raw_text) {
-            if level == columns || Some(entry.path.as_str()) == scope_path {
-                rows.push(Row::TextItem { key, directory_path: directory_path.into(), entry_path: entry.path.clone(), raw_text: raw.clone(), heading_level: Some(level), collapsed: false, depth, as_file: false, expandable: false });
-            }
-            continue;
-        }
         if let (Some(raw), true) = (&entry.raw_text, shows) {
             let collapsed = ctx.page_group(directory_path).is_none() && Some(entry.path.as_str()) != scope_path && level.is_some() && ctx.options.collapsed_headings.contains(&key) && !ctx.unfolded.contains(&key);
             let as_file = level.is_none() && ctx.display_of(directory_path, &entry.name, DisplayKind::Markdown) == "file";
@@ -1100,6 +1089,50 @@ fn field_groups(ctx: &Ctx, page_path: &str, runs: Vec<Run>, field: &str) -> Vec<
     present.into_iter().chain(empty).collect()
 }
 
+/// A page's rows under its top-level headings (LAY-19, LAY-22): the entries before the first heading form a "No heading" group, first, and a query's results are under none. A deeper heading joins its top-level group, and a Kanban board hides it (LAY-26). A zoomed section's own heading is not a group.
+fn heading_groups(ctx: &Ctx, page_path: &str, runs: Vec<Run>) -> Vec<Group> {
+    let entries: &[Arc<Entry>] = match ctx.store.queries.get(page_path) {
+        Some(query) => &query.children,
+        None => ctx.store.listings.get(page_path).map_or(&[], |listing| &listing.entries),
+    };
+    let levels: HashMap<&str, (usize, String)> = entries.iter().filter_map(|entry| {
+        let raw = entry.raw_text.as_deref()?;
+        Some((entry.path.as_str(), (heading_level(raw)?, plain_title_text(raw.trim_start_matches('#').trim()))))
+    }).collect();
+    let heads: Vec<Option<(String, usize, String)>> = runs
+        .iter()
+        .map(|run| {
+            let (directory, path): (&str, &str) = match &run.rows[0] {
+                Row::TextItem { directory_path, entry_path, .. } | Row::Item { directory_path: Some(directory_path), entry_path, .. } => (directory_path.as_str(), entry_path.as_str()),
+                _ => return None,
+            };
+            if directory != page_path {
+                return None;
+            }
+            levels.get(path).map(|(level, label)| (path.to_string(), *level, label.clone()))
+        })
+        .collect();
+    let scope = ctx.zoom_of(page_path).map(|zoom| zoom.entry_path.as_str());
+    let top = heads.iter().flatten().filter(|(path, _, _)| Some(path.as_str()) != scope).map(|(_, level, _)| *level).min();
+    let kanban = is_kanban(ctx.options);
+    let mut groups = vec![Group { key: NO_VALUE.into(), label: "No heading".into(), rank: 0, runs: vec![] }];
+    let mut current = 0;
+    for (run, head) in runs.into_iter().zip(heads) {
+        match head {
+            Some((path, _, _)) if Some(path.as_str()) == scope => {}
+            Some((path, level, label)) if Some(level) == top => {
+                groups.push(Group { key: path, label, rank: 0, runs: vec![] });
+                current = groups.len() - 1;
+            }
+            Some(_) if kanban => {}
+            None if matches!(run.rows[0], Row::Item { result_of: Some(_), .. }) => groups[0].runs.push(run),
+            _ => groups[current].runs.push(run),
+        }
+    }
+    groups.retain(|group| !group.runs.is_empty());
+    groups
+}
+
 /// A page's rows under its grouping's headings, in group order. The filtered row and what it reveals stay last, since they are what the page has set aside.
 fn grouped_page_rows(ctx: &Ctx, page_path: &str, rows: Vec<Row>) -> Vec<Row> {
     let Some(by) = ctx.page_group(page_path) else { return rows };
@@ -1111,7 +1144,11 @@ fn grouped_page_rows(ctx: &Ctx, page_path: &str, rows: Vec<Row>) -> Vec<Row> {
     let mut rows = rows;
     let tail = rows.split_off(filtered.unwrap_or(rows.len()));
     let runs = row_runs(rows, depth);
-    let groups = if matches!(by.as_str(), "attention" | "agent" | "status" | "type" | "parent") { named_groups(ctx, runs, &by) } else { field_groups(ctx, page_path, runs, &by) };
+    let groups = match by.as_str() {
+        HEADING => heading_groups(ctx, page_path, runs),
+        "attention" | "agent" | "status" | "type" | "parent" => named_groups(ctx, runs, &by),
+        _ => field_groups(ctx, page_path, runs, &by),
+    };
     let mut out = vec![];
     for group in groups {
         let key = format!("group:{page_path}:{by}:{}", group.key);

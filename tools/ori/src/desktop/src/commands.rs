@@ -301,7 +301,7 @@ fn layout_choices(tab: &Tab) -> Vec<Entry> {
     if !tab.header.content.is_none() || tab.runs_web() { return Vec::new(); }
     let layouts = page::LAYOUTS.iter().map(|(name, title)| Entry::Choice { id: format!("layout:{name}"), label: (*title).into(), checked: tab.spec.layout == *name }).collect();
     let mut out = vec![Entry::Submenu { label: "View as".into(), children: layouts }];
-    let grouping = ori_view::grouping_label(false, tab.spec.grouping.clone(), &tab.header.item.to_string()).ok().and_then(|label| serde_json::from_str::<Option<String>>(&label).ok().flatten());
+    let grouping = ori_view::grouping_label(Some(tab.spec.layout.clone()), false, tab.spec.grouping.clone(), &tab.header.item.to_string()).ok().and_then(|label| serde_json::from_str::<Option<String>>(&label).ok().flatten());
     if let Some(current) = grouping {
         let choices = page::GROUPINGS.iter().map(|(name, title)| Entry::Choice { id: format!("group:{name}"), label: (*title).into(), checked: *title == current }).collect();
         out.push(Entry::Submenu { label: "Group by".into(), children: choices });

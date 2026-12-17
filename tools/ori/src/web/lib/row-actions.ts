@@ -419,6 +419,7 @@ type ReorderRow = PlacedRow;
  * another group would have to change what sorted the row there.
  */
 export function queryOrderDrag(row: Row): FlatDrag | null {
+  if (row.kind === "group") return columnDrag(row);
   if (row.kind !== "text-item" && row.kind !== "item") return null;
   const state = store.getState();
   const flat = flatDrag(state, row.key);
@@ -435,6 +436,24 @@ export function queryOrderDrag(row: Row): FlatDrag | null {
       }
     },
     into: dropIntoContainer(row, flat.keys),
+  };
+}
+
+/** A Kanban column's heading, dragged along the columns, moves its whole section (LAY-27). */
+function columnDrag(row: Row): FlatDrag | null {
+  const state = store.getState();
+  const flat = flatDrag(state, row.key);
+  if (!flat) return null;
+  return {
+    ...flat,
+    drop: ({ above, below }) => {
+      const plan = flatDrop(state, row.key, above, below);
+      if (plan.kind === "refused") state.setStatus(plan.reason);
+      else if (plan.kind === "reorder") {
+        const { kind: _, ...reorder } = plan;
+        void state.reorderEntries(reorder);
+      }
+    },
   };
 }
 

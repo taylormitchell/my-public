@@ -84,7 +84,7 @@ function InlineProperties({ row, node }: { row: Extract<Row, { kind: "properties
 function GroupHeading({ row, node }: { row: Row; node: Node }) {
   const press = useAction(row);
   return (
-    <button type="button" className="group-label" {...stamp(node)} data-group-key={row.key} style={indentStyle(row.depth)} aria-expanded={!node.collapsed} onClick={() => press(node.action!)}>
+    <button type="button" className="group-label" {...stamp(node)} data-row-key={row.key} data-group-key={row.key} style={indentStyle(row.depth)} aria-expanded={!node.collapsed} onClick={() => press(node.action!)}>
       <span className="fold"><Icon name="expand" size={14} /></span>
       {node.label || "(none)"}
       <span className="count">{node.count}</span>

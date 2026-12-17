@@ -27,8 +27,8 @@ export function phoneMenu(kind: string, entries: string): string;
 export function settingsForm(plugins: string, display: string, integrations: string): string;
 export function settingsPatch(changes: string, display: string): string;
 export function resolveDrop(candidates: string, gap: number, requested_depth: number, page_path: string): string;
-export function pageGroup(zoom_active: boolean, chosen: string | null | undefined, item: string): string;
-export function groupingLabel(zoom_active: boolean, chosen: string | null | undefined, item: string): string;
+export function pageGroup(layout: string | null | undefined, zoom_active: boolean, chosen: string | null | undefined, item: string): string;
+export function groupingLabel(layout: string | null | undefined, zoom_active: boolean, chosen: string | null | undefined, item: string): string;
 export class Store {
   free(): void;
   beginWrite(): number;
@@ -94,11 +94,11 @@ export interface InitOutput {
   readonly commandCatalogue: (a: number) => void;
   readonly draft: (a: number, b: number, c: number) => void;
   readonly fileKind: (a: number, b: number, c: number) => void;
-  readonly groupingLabel: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly groupingLabel: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly itemExpandable: (a: number, b: number, c: number) => void;
   readonly itemStates: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly markdownBlocks: (a: number, b: number, c: number) => void;
-  readonly pageGroup: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly pageGroup: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly parseDelimited: (a: number, b: number, c: number, d: number) => void;
   readonly phoneMenu: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly quickSchedule: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;

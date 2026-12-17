@@ -721,14 +721,14 @@ pub fn view_item_states(items: String, today: String) -> Result<String, EngineEr
 
 /// The grouping a page shows, as JSON (a string or null).
 #[uniffi::export]
-pub fn view_page_group(zoom_active: bool, chosen: Option<String>, item: String) -> Result<String, EngineError> {
-    view::page_group(zoom_active, chosen, &item).map_err(invalid)
+pub fn view_page_group(layout: Option<String>, zoom_active: bool, chosen: Option<String>, item: String) -> Result<String, EngineError> {
+    view::page_group(layout, zoom_active, chosen, &item).map_err(invalid)
 }
 
 /// What the Group by control shows, as JSON (a string or null).
 #[uniffi::export]
-pub fn view_grouping_label(zoom_active: bool, chosen: Option<String>, item: String) -> Result<String, EngineError> {
-    view::grouping_label(zoom_active, chosen, &item).map_err(invalid)
+pub fn view_grouping_label(layout: Option<String>, zoom_active: bool, chosen: Option<String>, item: String) -> Result<String, EngineError> {
+    view::grouping_label(layout, zoom_active, chosen, &item).map_err(invalid)
 }
 
 /// One draft event or stateless creation rule (see `ori-view`'s `draft`), as JSON.

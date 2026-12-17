@@ -230,14 +230,14 @@ fn page_item(item: &str) -> Result<Option<Value>, String> {
     serde_json::from_str(item).map_err(|error| error.to_string())
 }
 
-/// The grouping a page shows on this device, as JSON: `zoom_active` while a section is zoomed, `chosen` the page's own choice, `item` the page's item.
-pub fn page_group(zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, String> {
-    to_json(&rows::page_group_of(zoom_active, chosen.as_deref(), page_item(item)?.as_ref()))
+/// The grouping a page shows on this device, as JSON: `layout` the page's layout, `zoom_active` while a section is zoomed, `chosen` the page's own choice, `item` the page's item.
+pub fn page_group(layout: Option<String>, zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, String> {
+    to_json(&rows::page_group_of(layout.as_deref(), zoom_active, chosen.as_deref(), page_item(item)?.as_ref()))
 }
 
 /// What the Group by control shows for the page, as JSON: a string, or null where grouping does not apply.
-pub fn grouping_label(zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, String> {
-    to_json(&rows::grouping_label_of(zoom_active, chosen.as_deref(), page_item(item)?.as_ref()))
+pub fn grouping_label(layout: Option<String>, zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, String> {
+    to_json(&rows::grouping_label_of(layout.as_deref(), zoom_active, chosen.as_deref(), page_item(item)?.as_ref()))
 }
 
 /// Whether a row for the item reveals contents beneath it (DIS-02), for rows the client makes itself.
@@ -369,13 +369,13 @@ mod wasm {
     }
 
     #[wasm_bindgen(js_name = pageGroup)]
-    pub fn page_group(zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, JsError> {
-        super::page_group(zoom_active, chosen, item).map_err(error)
+    pub fn page_group(layout: Option<String>, zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, JsError> {
+        super::page_group(layout, zoom_active, chosen, item).map_err(error)
     }
 
     #[wasm_bindgen(js_name = groupingLabel)]
-    pub fn grouping_label(zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, JsError> {
-        super::grouping_label(zoom_active, chosen, item).map_err(error)
+    pub fn grouping_label(layout: Option<String>, zoom_active: bool, chosen: Option<String>, item: &str) -> Result<String, JsError> {
+        super::grouping_label(layout, zoom_active, chosen, item).map_err(error)
     }
 
     #[wasm_bindgen(js_name = itemExpandable)]
