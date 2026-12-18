@@ -8,7 +8,6 @@ use crate::board::{self, Column};
 use crate::panes::TabId;
 use crate::tab::{Line, Status, Tab};
 use crate::placement::{self, Candidate, Drag, Target};
-use serde_json::json;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -71,7 +70,6 @@ fn marker(tab: &Tab, plan: &Drag, target: &Target) -> Option<(usize, usize)> {
             let at = below.as_deref().and_then(index_of).or_else(|| above.as_deref().and_then(index_of).map(|i| i + 1)).unwrap_or(tab.lines.len());
             Some((at, tab.lines.get(at).map_or(0, |line| line.row.depth)))
         }
-        (Target::Section { .. }, _) => None,
     }
 }
 
@@ -87,15 +85,11 @@ fn board_drop(columns: &[Column], lines: &[Line], drag: &Dragging, rects: &Rects
     let nearest = (0..columns.len()).min_by(|a, b| distance(*a).total_cmp(&distance(*b)))?;
     if drag.column {
         let centre = |column: usize| rects.columns.get(column).copied().flatten().map(|rect| rect[0] + rect[2] / 2.0);
-        let heads: Vec<(usize, usize)> = columns.iter().enumerate().filter_map(|(c, column)| column.head.map(|head| (c, head))).collect();
+        let heads: Vec<(usize, usize)> = columns.iter().enumerate().filter_map(|(c, column)| column.head.map(|head| (c, head))).filter(|(_, head)| lines[*head].row.key != drag.key).collect();
         let next = heads.iter().copied().find(|(c, _)| centre(*c).is_some_and(|mid| mid > x));
-        let (c, head) = next.or(heads.last().copied())?;
-        let row = &lines[head].row;
-        let target = match next.and_then(|_| row.key.rsplit_once(":heading:")) {
-            Some((_, heading)) => json!({ "parentPath": row.directory, "relativeTo": heading, "position": "above", "depth": 0, "into": null }),
-            None => json!({ "parentPath": row.directory, "relativeTo": null, "position": "end", "depth": 0, "into": null }),
-        };
-        return Some((Target::Section { target }, Bar::Column { column: c, before: next.is_some() }));
+        let (c, _) = next.or(heads.last().copied())?;
+        let target = Target::Flat { above: None, below: next.map(|(_, head)| lines[head].row.key.clone()), gap: 0 };
+        return Some((target, Bar::Column { column: c, before: next.is_some() }));
     }
     let plan = drag.plan.as_ref()?;
     let column = &columns[nearest];
@@ -166,6 +160,7 @@ impl Tab {
     /// The release: drop the row where the pointer last was, unless the drag was cancelled.
     pub fn drag_end(&mut self, cancelled: bool) {
         let Some(drag) = self.drag.take() else { return };
+        eprintln!("DBG drag_end key={} column={} board={} target={:?} cancelled={cancelled}", drag.key, drag.column, drag.board, drag.target);
         let Some(target) = drag.target.filter(|_| !cancelled) else { return };
         let into = match &target {
             Target::Tree { target, .. } if target["into"]["expanded"] == false => target["into"]["key"].as_str().zip(target["into"]["path"].as_str()).map(|(key, path)| (key.to_owned(), path.to_owned())),
@@ -176,6 +171,7 @@ impl Tab {
         self.run("place", move |worker| {
             let selection = placement::current_keys(worker, &selection);
             let structure = placement::ask(worker, &spec, &selection, placement::drop_request(&key, &target))?;
+            eprintln!("DBG structure {structure}");
             if let Some(request) = crate::page::structure_request(&structure) { crate::page::predict(worker, tab, &spec, request); }
             let mut applied = placement::apply(worker, &structure)?;
             if applied.expand.is_none() && matches!(structure["kind"].as_str(), Some("move" | "view-move")) { applied.expand = into; }

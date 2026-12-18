@@ -26,8 +26,6 @@ pub enum Drag {
 pub enum Target {
     Tree { target: Value, gap: usize, depth: usize },
     Flat { above: Option<String>, below: Option<String>, gap: usize },
-    /// A Kanban column's heading dropped beside another column (LAY-27): its `drop` takes the column's whole section.
-    Section { target: Value },
 }
 
 /// What applying a placement changed, for the window: each moved path, and the container to expand.
@@ -108,7 +106,7 @@ pub fn drop_paths_request(paths: &[String], target: &Value) -> Value {
 /// The structure a drop at `target` makes.
 pub fn drop_request(key: &str, target: &Target) -> Value {
     match target {
-        Target::Tree { target, .. } | Target::Section { target } => json!({ "op": "drop", "key": key, "target": { "parentPath": target["parentPath"], "relativeTo": target["relativeTo"], "position": target["position"] } }),
+        Target::Tree { target, .. } => json!({ "op": "drop", "key": key, "target": { "parentPath": target["parentPath"], "relativeTo": target["relativeTo"], "position": target["position"] } }),
         Target::Flat { above, below, .. } => json!({ "op": "flat-drop", "key": key, "above": above, "below": below }),
     }
 }
