@@ -1558,7 +1558,7 @@ fn card(tab: &Tab, i: usize, t: &Look) -> El {
 
 /// The grip beside a card, which shows on the card's hover and drags the card (`row_drag`).
 fn card_grip(id: TabId, uid: u64, t: &Look) -> El {
-    row_drag(row().key(format!("handle:{uid}")).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::GRIP, 14.0).color(t.faint)), id, uid)
+    row_drag(row().key(format!("handle:{uid}")).w(20.0).h(ROW_H).center().radius(4.0).hover_fill(t.pressed).child(icon(&look::GRIP, 14.0).color(t.faint)), id, uid)
 }
 
 /// Where a drop lands among a column's cards.
