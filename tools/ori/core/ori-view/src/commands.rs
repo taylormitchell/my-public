@@ -630,13 +630,13 @@ pub(crate) fn moves(cx: &Cx) -> Option<Vec<remove::Moving>> {
     cx.targets.iter().map(|target| remove::move_of_row(cx.store, &target.row, cx.current())).collect()
 }
 
-/// Whether Delete does something other than Remove on the targets, so menus offer it beside Remove.
+/// Whether Delete does something other than Remove on the targets, so menus offer it beside Remove or in its place.
 pub(crate) fn delete_differs(cx: &Cx) -> bool {
     let effects = |command| removals(cx, command).map(|removals| removals.into_iter().map(|(_, effects)| effects).collect::<Vec<_>>());
-    effects(remove::Command::Delete).is_some_and(|deleted| effects(remove::Command::Remove).is_some_and(|removed| removed != deleted))
+    effects(remove::Command::Delete).is_some_and(|deleted| effects(remove::Command::Remove).is_none_or(|removed| removed != deleted))
 }
 
-/// Why Remove, Delete or Cut can't take the targets: the first that is on the page only through a query or another row.
+/// Why Remove can't take the targets: the first that is on the page only through a query or another row.
 fn refusal(cx: &Cx, id: &str) -> String {
     let verb = nm(id).to_lowercase();
     cx.targets.iter().find_map(|target| remove::refusal(&target.row, cx.current(), &verb)).unwrap_or_else(|| format!("{} is unavailable here", nm(id)))
@@ -1258,7 +1258,7 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         "item.copy-links" => Rule::when(every(cx, referenced)),
         "item.cut" => {
             let field = cx.field();
-            Rule::when(match &field { Some(field) => can_clear(field), None => removals(cx, remove::Command::Delete).is_some() })
+            Rule::when(match &field { Some(field) => can_clear(field), None => removals(cx, remove::Command::Cut).is_some() })
                 .reason(match &field { Some(field) => unclearable(field), None => refusal(cx, id) })
         }
         "item.paste" => paste_rule(cx, cursor_placement(cx), false),
@@ -1288,11 +1288,10 @@ fn rule(cx: &Cx, id: &str) -> Rule {
             },
         },
         "item.delete" => match removals(cx, remove::Command::Delete) {
-            Some(removals) if removals.iter().all(|(_, effects)| effects.iter().all(|effect| effect.deletes())) => {
+            Some(_) => {
                 let name = if only_links(cx) { "Delete link".to_string() } else { nm(id) };
                 Rule::when(true).label(if cx.targets.len() > 1 { format!("{name} {} selected", cx.targets.len()) } else { name })
             }
-            Some(removals) => Rule::when(true).label(remove::label(&removals.into_iter().map(|(_, effects)| effects).collect::<Vec<_>>())).destructive(false).icon("close"),
             None => Rule::when(false).reason(refusal(cx, id)),
         },
         "item.show-as-content" => display_rule(cx, "content"),
@@ -1571,8 +1570,9 @@ pub fn run(store: &Store, built: &Built, key: &str, options: Options, request: &
     let differs = delete_differs(&cx);
     let remove = removals(&cx, remove::Command::Remove).map(|removals| removal_plan(&removals, differs));
     let delete = removals(&cx, remove::Command::Delete).map(|removals| removal_plan(&removals, differs));
+    let cut = removals(&cx, remove::Command::Cut).map(|removals| removal_plan(&removals, differs));
     let moving = moves(&cx);
-    to_json(&serde_json::json!({ "move": moving, "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()), "remove": remove, "delete": delete }))
+    to_json(&serde_json::json!({ "move": moving, "commands": commands, "menu": menu.as_ref().map(|menu| menu.menu_json()), "phone": menu.as_ref().map(|menu| menu.phone_json()), "phoneKind": menu.as_ref().map(|menu| menu.phone_kind.clone()), "unlisted": menu.as_ref().map(|menu| menu.unlisted.clone()), "remove": remove, "delete": delete, "cut": cut }))
 }
 
 #[cfg(test)]

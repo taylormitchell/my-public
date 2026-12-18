@@ -319,7 +319,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-209 | 2026-12-12 | Cut, and so `dd`, works on query results | partly superseded by ORI-212 | [2026-12.md](2026-12.md) |
 | ORI-210 | 2026-12-12 | Remove takes a row off its page by undoing why it is there | partly superseded by ORI-212 | [2026-12.md](2026-12.md) |
 | ORI-211 | 2026-12-13 | Pull to refresh on the phone runs a sync | current | [2026-12.md](2026-12.md) |
-| ORI-212 | 2026-12-13 | Only a row that lives in the page's folder deletes its file; every other row acts like a link | current | [2026-12.md](2026-12.md) |
+| ORI-212 | 2026-12-13 | Only a row that lives in the page's folder deletes its file; every other row acts like a link | partly superseded by ORI-227 | [2026-12.md](2026-12.md) |
 | ORI-213 | 2026-12-13 | Move gives a row the destination's reason to be there and takes away the source's | current | [2026-12.md](2026-12.md) |
 | ORI-215 | 2026-12-14 | A draft shows its type's glyph at once, except a heading | current | [2026-12.md](2026-12.md) |
 | ORI-216 | 2026-12-14 | Open to the Right opens a row in the pane to the right, reusing it or splitting one off | current | [2026-12.md](2026-12.md) |
@@ -333,6 +333,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-224 | 2026-12-16 | Kanban shows a page's headings as columns | partly superseded by ORI-225 | [2026-12.md](2026-12.md) |
 | ORI-225 | 2026-12-16 | Kanban's columns come from Group by, and Heading is a Group by option | current | [2026-12.md](2026-12.md) |
 | ORI-226 | 2026-12-18 | Add comment is a quick note box | current | [2026-12.md](2026-12.md) |
+| ORI-227 | 2026-12-18 | Delete works on every row, and dd cuts where Remove has nothing to take away | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

@@ -4,8 +4,9 @@
 //! the standing rules. The rules are stated against facts on disk, not against the current spec, and change only by Taylor's
 //! decision (`areas/dev/research-testing-that-would-catch-ori-and-app-bugs-automatically`):
 //!
-//! 1. SAFETY: Remove, Delete, Cut and Move of a row that is not a physical child of the page (a query match, a link, a row
-//!    living elsewhere) leave the target's own files unchanged (ORI-212, ORI-213).
+//! 1. SAFETY: Remove and Move of a row that is not a physical child of the page (a query match, a link, a row living
+//!    elsewhere) leave the target's own files unchanged (ORI-212, ORI-213); so do Delete and Cut, except of the item the
+//!    row is when their plan deletes it, never through a link (ORI-227).
 //! 2. CONSERVATION: no text or todo is lost, wherever it ends up (workspace or trash), except by an edit of that text.
 //! 3. UNDO: undo restores the live tree as it was before the action, and redo puts the action back.
 //! 4. PLACEMENT: an item created from a draft lands where the core placed the draft.
@@ -653,14 +654,15 @@ impl Sim {
                 let key = row["key"].as_str().unwrap().to_string();
                 let commands = self.commands(&key);
                 let (id, plan, command) = match action {
-                    Action::Cut => ("item.cut", &commands["delete"], "Cut"),
+                    Action::Cut => ("item.cut", &commands["cut"], "Cut"),
                     Action::Remove => ("item.remove", &commands["remove"], "Remove"),
                     _ => ("item.delete", &commands["delete"], "Delete"),
                 };
                 if !Self::available(&commands, id) || plan.is_null() {
                     return Ok(());
                 }
-                let target = self.protected_target(&row);
+                let deletes = |path: &String| plan["rows"].as_array().is_some_and(|rows| rows.iter().any(|r| r["delete"].as_str() == Some(path.as_str())));
+                let target = self.protected_target(&row).filter(|path| matches!(action, Action::Remove) || !deletes(path));
                 stat(&format!("{command} on {} {}", self.class(&row), plan["effects"]));
                 protected = target.map(|p| (p.clone(), body_files(&self.root, &p), format!("{command} of row {key}")));
                 let rows = plan["rows"].clone();

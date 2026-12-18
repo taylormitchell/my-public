@@ -1372,7 +1372,7 @@ const ACTIONS = {
         if (await clearField(context, field) && text) copy(context, [{ kind: "text", text }], `Cut ${fieldTitle(field)}`);
         return;
       }
-      const plan = commandAnswers(context).delete!;
+      const plan = commandAnswers(context).cut!;
       const result = await context.store.getState().cutRows(plan.rows, capturedFor(context, plan.rows));
       if (!result) return;
       const state = context.store.getState();

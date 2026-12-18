@@ -75,8 +75,10 @@ struct RowCommands: Decodable {
     let commands: [CommandInfo]
     let phone: PhoneCommands?
     let remove: RemovePlan?
-    /// What Delete and Cut do: Remove's plan, except that a link placed here loses only the link.
+    /// What Delete does: deletes the item each row is, and only the link on a link row.
     let delete: RemovePlan?
+    /// What Cut does: Remove's plan where a query match has a fact to take away, else Delete's.
+    let cut: RemovePlan?
     let move: [MoveRow]?
     /// Commands the sheets do not list, which a search of More… still finds.
     let unlisted: [String]?

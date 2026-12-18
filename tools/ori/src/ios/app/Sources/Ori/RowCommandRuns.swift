@@ -49,7 +49,7 @@ extension CommandRunner {
     }
 
     func cut(_ targets: [CommandTarget], _ finish: @escaping () -> Void) {
-        guard let plan = commands(targets)?.delete else { return finish() }
+        guard let plan = commands(targets)?.cut else { return finish() }
         Task {
             let paths = plan.rows.compactMap { $0.delete ?? $0.unmatch?.path }
             _ = await store.predicting(["kind": "remove", "paths": paths], failure: "Could not cut") {

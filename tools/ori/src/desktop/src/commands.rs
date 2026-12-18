@@ -60,7 +60,7 @@ pub struct Listed { pub label: String, pub hint: Option<String>, pub available: 
 
 /// `ori-view`'s answer for some targets: every command's evaluation, and the menu it composes for them.
 #[derive(Clone, Debug, Default)]
-pub struct Answer { pub commands: HashMap<String, Listed>, pub entries: Vec<Value>, pub title: Option<String>, pub unlisted: Vec<String>, pub remove: Value, pub delete: Value, pub moving: Value }
+pub struct Answer { pub commands: HashMap<String, Listed>, pub entries: Vec<Value>, pub title: Option<String>, pub unlisted: Vec<String>, pub remove: Value, pub delete: Value, pub cut: Value, pub moving: Value }
 
 impl Answer {
     fn parse(value: Value) -> Answer {
@@ -73,6 +73,7 @@ impl Answer {
             unlisted: value["unlisted"].as_array().into_iter().flatten().filter_map(|id| id.as_str().map(str::to_owned)).collect(),
             remove: value["remove"].clone(),
             delete: value["delete"].clone(),
+            cut: value["cut"].clone(),
             moving: value["move"].clone(),
         }
     }
@@ -526,7 +527,7 @@ impl Tab {
             "todo.calendar.block" | "todo.calendar.link" => if let Some(path) = paths.first().cloned() { self.effects.push(Effect::Calendar { path, block: id == "todo.calendar.block" }) },
             "item.message-assignee" => if let Some(item) = if header { Some(self.header.item.clone()) } else { first.and_then(|i| self.lines[i].row.item().cloned()) } { self.effects.push(Effect::Message(item)) },
             "item.copy" | "item.copy-links" | "item.copy-rendered" => self.copy_rows(targets, id),
-            "item.cut" => self.cut_rows(answer.delete["rows"].clone()),
+            "item.cut" => self.cut_rows(answer.cut["rows"].clone()),
             "item.paste" | "item.paste-below" | "item.paste-above" | "item.paste-inside" | "item.paste-symlink-below" | "item.paste-symlink-above" | "item.paste-symlink-inside" => self.paste(targets, id),
             "trash.open" => self.open_trash(),
             "file.add" => { let parent = self.spec.path.clone(); self.effects.push(Effect::AddFiles(parent)) }

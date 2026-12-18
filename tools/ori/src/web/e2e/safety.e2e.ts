@@ -287,7 +287,7 @@ test("Delete is instant and reversible, and Trash can restore or permanently del
   await poll(async () => (await api.trash.list(options)).entries.some((entry) => entry.originalPath === trashed)).toBe(false);
 });
 
-test("dd, Remove and Delete take a row that lives elsewhere off the page, never its item", async ({ page }) => {
+test("Remove takes a row that lives elsewhere off the page and never touches its item; Delete and dd act on the item itself", async ({ page }) => {
   const dir = await newFolder("membership");
   const source = await api.directory.create({ parentPath: dir.path, title: "source", position: "end" }, options);
   const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA");
@@ -320,27 +320,28 @@ test("dd, Remove and Delete take a row that lives elsewhere off the page, never 
   expect(await lives()).toEqual(expect.arrayContaining([due.path, other.path, old.path]));
   await focus("Other due chore");
   await page.keyboard.press("ControlOrMeta+Backspace");
-  await poll(() => by(other.path)).not.toBe(yesterday);
-  expect(await lives()).toEqual(expect.arrayContaining([due.path, other.path, old.path]));
+  await poll(lives).not.toContain(other.path);
+  await undo(page);
+  await poll(lives).toContain(other.path);
 
   await page.goto(addressUrl(recent.path));
   await expect(live).toContainText("Opened");
-  const refusals = [["remove", ["Backspace"]], ["cut", ["d", "d"]], ["delete", ["ControlOrMeta+Backspace"]]] as const;
-  for (const [verb, keys] of refusals) {
-    await focus("Old chore");
-    for (const key of keys) await page.keyboard.press(key);
-    await expect(live).toContainText(`Can't ${verb} Old chore here`);
-    await expect(row("Old chore")).toBeVisible();
-  }
   await focus("Old chore");
+  await page.keyboard.press("Backspace");
+  await expect(live).toContainText("Can't remove Old chore here");
   await page.keyboard.press("ArrowRight");
-  for (const [verb, keys] of refusals) {
-    await focus("Sub chore");
-    for (const key of keys) await page.keyboard.press(key);
-    await expect(live).toContainText(`Can't ${verb} Sub chore here`);
-  }
-  expect(await lives()).toEqual(expect.arrayContaining([due.path, other.path, old.path]));
+  await focus("Sub chore");
+  await page.keyboard.press("Backspace");
+  await expect(live).toContainText("Can't remove Sub chore here");
   expect(await paths(old.path)).toContain(sub.path);
+  await page.keyboard.press("ControlOrMeta+Backspace");
+  await poll(() => paths(old.path)).not.toContain(sub.path);
+  await focus("Old chore");
+  await page.keyboard.press("d");
+  await page.keyboard.press("d");
+  await poll(lives).not.toContain(old.path);
+  await undo(page);
+  await poll(lives).toContain(old.path);
 
   await page.goto(addressUrl(links.path));
   await focus("Old chore");

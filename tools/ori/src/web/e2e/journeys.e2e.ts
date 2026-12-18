@@ -761,8 +761,9 @@ test("a query shows its own entries with its results, keeps a manual order, and 
   await openRowMenu(rowWithText(page, "Alpha result"));
   const sheet = page.getByRole("dialog", { name: "Alpha result" });
   await sheet.getByRole("button", { name: "More", exact: true }).tap();
-  await expect(sheet.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
-  await expect(sheet.getByRole("button", { name: "Cut", exact: true })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "Delete", exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Cut", exact: true })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
 

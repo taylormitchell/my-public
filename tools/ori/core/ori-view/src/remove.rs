@@ -204,12 +204,14 @@ pub fn expression_of(item: &Value) -> Option<String> {
     }
 }
 
-/// Which command a row's plan is for. Delete and Cut share one plan; Remove also takes away the fact a link's target
-/// matches the page's query by.
+/// Which command a row's plan is for. Delete acts on the file or folder the row is; Remove on why the row is on its page,
+/// also taking away the fact a link's target matches the page's query by; Cut as Remove does where a query match has a
+/// fact to take away, else as Delete does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     Remove,
     Delete,
+    Cut,
 }
 
 /// Whether a placement in `directory` lies inside `page`, the folder being viewed: in it, or in a folder below it shown
@@ -218,29 +220,30 @@ fn inside(directory: &str, page: &str) -> bool {
     page.is_empty() || directory == page || directory.strip_prefix(page).is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// What Remove, Delete and Cut do to a row. Only a row that is physically inside the page acts on its file or folder: an
-/// item or text that lives here is deleted, a link placed here is deleted without its target, and the opened item and a
-/// comment are deleted. Every other row acts on its place in the view and never moves or deletes its target: a query
-/// match loses the fact its query selects it by. None when there is nothing to take away, such as a match of a query that
-/// selects on nothing Remove can change, or a row shown inside an expanded match or link.
+/// What Remove, Delete and Cut do to a row. A row that is physically inside the page acts on its file or folder under all
+/// three: an item or text that lives here is deleted, a link placed here is deleted without its target, and the opened
+/// item and a comment are deleted. On any other row Remove acts on its place in the view: a query match loses the fact
+/// its query selects it by, and Cut does the same. Delete deletes the item the row is, and so does Cut where Remove has
+/// nothing to take away. None only for Remove there, such as on a match of a query that selects on nothing Remove can
+/// change, or a row shown inside an expanded match or link.
 pub(crate) fn of_row(store: &Store, row: &Row, page: &str, command: Command) -> Option<(Removal, Vec<Effect>)> {
     let deleted = |path: &str, link: bool| (Removal { delete: Some(path.to_string()), link, unmatch: None }, vec![if link { Effect::DeleteLink } else { Effect::DeleteItem }]);
     let query_expression = |path: &str| store.queries.get(path).and_then(|query| query.expression.clone()).or_else(|| store.items.get(path).and_then(|item| expression_of(item)));
     match row {
-        Row::TextItem { entry_path, directory_path, .. } => (!entry_path.is_empty() && inside(directory_path, page)).then(|| deleted(entry_path, false)),
+        Row::TextItem { entry_path, directory_path, .. } => (!entry_path.is_empty() && (command != Command::Remove || inside(directory_path, page))).then(|| deleted(entry_path, false)),
         Row::Item { directory_path, entry_path, value, symlink, result_of, .. } => {
             if entry_path.is_empty() {
                 return None;
             }
             if let Some(directory) = directory_path.as_deref().filter(|_| entry_path != page) {
                 if !inside(directory, page) {
-                    return None;
+                    return (command != Command::Remove).then(|| deleted(entry_path, is_link(value, *symlink)));
                 }
                 if !is_link(value, *symlink) {
                     return Some(deleted(entry_path, false));
                 }
                 let (mut removal, mut effects) = deleted(entry_path, true);
-                if command == Command::Delete {
+                if command != Command::Remove {
                     return Some((removal, effects));
                 }
                 let target = text(value, "targetPath").unwrap_or_else(|| item_path(value));
@@ -252,8 +255,11 @@ pub(crate) fn of_row(store: &Store, row: &Row, page: &str, command: Command) -> 
                 return Some((removal, effects));
             }
             let Some(query) = result_of else { return Some(deleted(entry_path, false)) };
-            let found = query_expression(query).and_then(|expression| unmatch(&expression, value))?;
-            Some((Removal { delete: None, link: false, unmatch: Some(Match { path: item_path(value).to_string(), query: query.clone() }) }, vec![found.effect]))
+            let found = if command == Command::Delete { None } else { query_expression(query).and_then(|expression| unmatch(&expression, value)) };
+            match found {
+                Some(found) => Some((Removal { delete: None, link: false, unmatch: Some(Match { path: item_path(value).to_string(), query: query.clone() }) }, vec![found.effect])),
+                None => (command != Command::Remove).then(|| deleted(entry_path, is_link(value, *symlink))),
+            }
         }
         _ => None,
     }
@@ -307,8 +313,8 @@ pub(crate) fn move_of_row(store: &Store, row: &Row, page: &str) -> Option<Moving
     }
 }
 
-/// Why Remove, Delete or Cut (`verb`) can't take a row: it is on the page through a query or another row, and nothing
-/// about that can be taken away, so the target is left alone. None for a row the commands never take.
+/// Why Remove (`verb`) can't take a row: it is on the page through a query or another row, and nothing about that can be
+/// taken away, so the target is left alone. None for a row the commands never take.
 pub(crate) fn refusal(row: &Row, page: &str, verb: &str) -> Option<String> {
     let (title, query) = match row {
         Row::TextItem { entry_path, directory_path, .. } if !inside(directory_path, page) => (crate::json::base_name(entry_path).to_string(), false),
@@ -317,7 +323,7 @@ pub(crate) fn refusal(row: &Row, page: &str, verb: &str) -> Option<String> {
         _ => return None,
     };
     let why = if query { "this page's query selects it by nothing that can be taken away" } else { "it lives in another folder" };
-    Some(format!("Can't {verb} {title} here: {why}. Open it where it lives to delete it."))
+    Some(format!("Can't {verb} {title} here: {why}. Delete deletes the item itself."))
 }
 
 fn title_of(item: &Value) -> String {

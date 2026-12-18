@@ -410,8 +410,10 @@ export type RowCommands = {
   remove: RemovePlan | null;
   /** What Move does to each target (ORI-213); null where they cannot move. */
   move: MovePlanRow[] | null;
-  /** What Delete and Cut do to the targets: Remove's plan, except that a link placed here loses only the link; null where they cannot take them. */
+  /** What Delete does to the targets: deletes the item each row is, and only the link on a link row; null where it cannot take them. */
   delete: RemovePlan | null;
+  /** What Cut does to the targets: Remove's plan where a query match has a fact to take away, else Delete's; null where it cannot take them. */
+  cut: RemovePlan | null;
 };
 
 /**
