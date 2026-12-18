@@ -68,6 +68,8 @@ fn kanban(run: &mut Run) {
 
     let next = run.rect("column:0");
     let doing_head = { let tab = run.rt.state.tab(); tab.lines[(0..tab.lines.len()).find(|&i| head_label(tab, i) == "Doing").expect("no Doing column")].uid };
+    eprintln!("DBG handle rect {:?} column0 {:?} col1 {:?}", run.rect(&format!("handle:{doing_head}")), next, run.rect("column:1"));
+    for e in run.rt.elements() { let r = e.rect; if r[0] <= 810.0 && 810.0 <= r[0] + r[2] && r[1] <= 149.0 && 149.0 <= r[1] + r[3] { eprintln!("DBG at point {:?} {:?}", e.key, r); } }
     run.drag(&format!("handle:{doing_head}"), next[0] + 4.0, next[1] + 20.0);
     let reordered = board_shape(run);
     let swapped = vec![("Doing".to_owned(), vec!["test-the-board.md".to_owned(), "write-the-parser.md".to_owned(), "parser-notes.md".to_owned()]), ("Next".to_owned(), vec!["plan-the-sprint.md".to_owned()])];

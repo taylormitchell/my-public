@@ -114,6 +114,7 @@ fn board_drop(columns: &[Column], lines: &[Line], drag: &Dragging, rects: &Rects
 
 impl Tab {
     pub fn drag_start(&mut self, uid: u64) {
+        eprintln!("DBG drag_start uid={uid}");
         let board = self.spec.layout == "kanban";
         let Some(line) = self.lines.iter().find(|line| line.uid == uid).filter(|line| !line.row.is_draft() && (!line.row.path.is_empty() || (board && matches!(line.row.kind, crate::page::Kind::Group)))) else { return };
         let (key, depth) = (line.row.key.clone(), line.row.depth);
