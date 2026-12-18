@@ -1521,7 +1521,9 @@ fn kanban(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
         let mut stack = col().key(format!("column:{c}")).w(COLUMN_W).min_h(36.0).gap(4.0).px(6.0).pt(4.0).pb(8.0).radius(12.0).fill(t.text.alpha(0.04));
         if let Some(head) = column.head {
             let count = column.cards.iter().filter(|&&i| matches!(tab.lines[i].row.kind, Kind::Item { .. } | Kind::Text { .. })).count();
-            stack = stack.child(row().w_full().center_y().child(line_view(tab, head, &shown, t).grow(1.0).shrink().min_w(0.0)).child(text(count.to_string()).font(look::SMALL).color(t.faint).px(8.0)));
+            let mut top = row().w_full().center_y().hover_group_pointer().child(line_view(tab, head, &shown, t).grow(1.0).shrink().min_w(0.0)).child(text(count.to_string()).font(look::SMALL).color(t.faint).px(8.0));
+            if matches!(tab.lines[head].row.kind, Kind::Group) { top = top.child(card_grip(tab.id, tab.lines[head].uid, t)); }
+            stack = stack.child(top);
         }
         for &i in &column.cards {
             if bar == Some(Bar::Card { column: c, before: Some(i) }) { stack = stack.child(card_bar(t)); }
