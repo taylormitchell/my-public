@@ -133,7 +133,7 @@ fn press(part: &Part, at: &At) -> Option<Press> {
 /// A row's drag handle: a press and move carries the row (`drag_start`, `row_drag_to`), and a click without a move opens its menu.
 fn row_drag(element: El, id: TabId, uid: u64) -> El {
     element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _: &mut Tx| match drag.phase {
-        rune::Phase::Down => { s.act(id, |tab| tab.drag_start(uid)); }
+        rune::Phase::Down => { eprintln!("DBG row_drag down uid={uid}"); s.act(id, |tab| tab.drag_start(uid)); }
         rune::Phase::Move => { let [x, y] = drag.window_point(); s.row_drag_to(id, drag.dx, x, y) }
         rune::Phase::Up => {
             let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
@@ -1521,7 +1521,7 @@ fn kanban(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
         let mut stack = col().key(format!("column:{c}")).w(COLUMN_W).min_h(36.0).gap(4.0).px(6.0).pt(4.0).pb(8.0).radius(12.0).fill(t.text.alpha(0.04));
         if let Some(head) = column.head {
             let count = column.cards.iter().filter(|&&i| matches!(tab.lines[i].row.kind, Kind::Item { .. } | Kind::Text { .. })).count();
-            let mut top = row().w_full().center_y().hover_group_pointer().child(line_view(tab, head, &shown, t).grow(1.0).shrink().min_w(0.0)).child(text(count.to_string()).font(look::SMALL).color(t.faint).px(8.0));
+            let mut top = row().key(format!("row:{}", tab.lines[head].uid)).w_full().center_y().hover_group_pointer().child(line_view(tab, head, &shown, t).grow(1.0).shrink().min_w(0.0)).child(text(count.to_string()).font(look::SMALL).color(t.faint).px(8.0));
             if matches!(tab.lines[head].row.kind, Kind::Group) { top = top.child(card_grip(tab.id, tab.lines[head].uid, t)); }
             stack = stack.child(top);
         }
