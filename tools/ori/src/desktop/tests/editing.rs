@@ -236,15 +236,15 @@ fn outliner_editing() {
     let linked = listing["entries"].as_array().into_iter().flatten().any(|entry| entry["entryKind"] == "symlink" && entry["targetPath"].as_str().is_some_and(|path| path.ends_with("buy-groceries")));
     run.check("`/link` offers Link to item, which chooses an item in the palette and links it", option == Some("Link to item".into()) && chooser && at.is_some() && linked, format!("{option:?} chooser {chooser} at {at:?}"));
 
-    // Add comment on a todo row: the sheet saves a comment on the todo.
+    // Add comment on a todo row: Enter in the sheet's field saves a comment on the todo.
     let uid = run.uid("Buy groceries");
     run.rt.update(move |s, _| { let id = s.active_id().unwrap(); let tab = s.tab_mut(); let targets = tab.targets_of(uid); tab.run_command(&targets, "comment.add", &Default::default()); s.take_effects(id); });
     run.settle();
-    let sheet = run.rt.find("comment-input:0").is_some();
+    let sheet = run.rt.find("comment-input").is_some();
     run.typed("Bought the eggs");
-    run.tap("comment-save");
+    run.press("Enter", Key::Enter, NONE);
     let comments = run.rt.state.tab().conn.client.call("/comments/list", serde_json::json!({ "path": format!("{PAGE}/buy-groceries") })).unwrap_or_default().to_string();
-    run.check("Add comment opens its sheet and saves a comment on the todo", sheet && comments.contains("Bought the eggs") && run.rt.find("comment-input:0").is_none(), format!("sheet {sheet} {comments}"));
+    run.check("Add comment opens its sheet and saves a comment on the todo", sheet && comments.contains("Bought the eggs") && run.rt.find("comment-input").is_none(), format!("sheet {sheet} {comments}"));
 
     // Another client's change arrives through /changes/poll; the row being edited keeps its unsaved text.
     run.click("Short note", 10);

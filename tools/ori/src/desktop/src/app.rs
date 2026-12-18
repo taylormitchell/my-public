@@ -910,7 +910,7 @@ impl State {
                         let anchor = self.tabs.get(&id).and_then(|tab| row.or_else(|| tab.cursor.and_then(|i| tab.lines.get(i)).map(|line| line.uid))).map_or_else(|| format!("page-menu:{id}"), |uid| format!("row:{uid}"));
                         tx.popup_menu(menu, anchor.as_str(), move |s: &mut State, picked, _| if let Some(name) = picked { let name = name.to_owned(); s.act(id, |tab| tab.add_picked_field(row, &name)); });
                     }
-                    other @ (crate::commands::Effect::Comment { .. } | crate::commands::Effect::CommentChoices(_) | crate::commands::Effect::TrashPreview(_) | crate::commands::Effect::DeleteFailed { .. } | crate::commands::Effect::CloseSheet | crate::commands::Effect::SheetError(_) | crate::commands::Effect::MigrationStatus(_)) => self.sheet_effect(id, other),
+                    other @ (crate::commands::Effect::Comment { .. } | crate::commands::Effect::TrashPreview(_) | crate::commands::Effect::DeleteFailed { .. } | crate::commands::Effect::CloseSheet | crate::commands::Effect::SheetError(_) | crate::commands::Effect::MigrationStatus(_)) => self.sheet_effect(id, other),
                     crate::commands::Effect::Status { paths, current } => {
                         let menu = rune::PopupMenu::new().items(crate::fields::STATUSES.iter().map(|status| rune::PopupItem::new(*status, crate::fields::status_label(status)).checked(*status == current)));
                         let anchor = self.tabs.get(&id).and_then(|tab| tab.cursor.and_then(|i| tab.lines.get(i)).map(|line| format!("row:{}", line.uid))).unwrap_or_else(|| format!("page-menu:{id}"));
@@ -934,7 +934,6 @@ impl State {
         use crate::sheets::Sheet;
         match effect {
             Effect::Comment { path, about } => self.open_comment(id, path, about),
-            Effect::CommentChoices(choices) => if let Some(form) = self.comment_form() { form.choices = choices },
             Effect::TrashPreview(preview) => { self.palette = None; self.sheet = Some(Sheet::Preview(preview)) }
             Effect::DeleteFailed { error, ids } => if let Some(Sheet::Confirm(confirm)) = &mut self.sheet {
                 confirm.deleting = false;

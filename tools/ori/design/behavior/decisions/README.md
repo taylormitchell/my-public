@@ -204,7 +204,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-93 | 2026-11-09 | Schema 3 rolls out as a held step | current | [2026-11.md](2026-11.md) |
 | DEC-60 | 2026-11-09 | Comment files, identity, title, and time | current | [2026-11.md](2026-11.md) |
 | DEC-61 | 2026-11-09 | The Comments section and comment rows | current | [2026-11.md](2026-11.md) |
-| DEC-62 | 2026-11-09 | Adding, editing, and removing comments | current | [2026-11.md](2026-11.md) |
+| DEC-62 | 2026-11-09 | Adding, editing, and removing comments | partly superseded by ORI-226 | [2026-11.md](2026-11.md) |
 | DEC-63 | 2026-11-09 | About, comment addresses, and moves | current | [2026-11.md](2026-11.md) |
 | DEC-64 | 2026-11-09 | Comments in queries and activity | partly superseded by ORI-128 | [2026-11.md](2026-11.md) |
 | DEC-65 | 2026-11-09 | The schema 3 step | current | [2026-11.md](2026-11.md) |
@@ -332,6 +332,7 @@ Status values are "current", "superseded by <ID>", "partly superseded by <ID>", 
 | ORI-223 | 2026-12-15 | Blocked outranks a link provider's state on the checkbox | current | [2026-12.md](2026-12.md) |
 | ORI-224 | 2026-12-16 | Kanban shows a page's headings as columns | partly superseded by ORI-225 | [2026-12.md](2026-12.md) |
 | ORI-225 | 2026-12-16 | Kanban's columns come from Group by, and Heading is a Group by option | current | [2026-12.md](2026-12.md) |
+| ORI-226 | 2026-12-18 | Add comment is a quick note box | current | [2026-12.md](2026-12.md) |
 | OD-01 | 2026-10-10 | Upvote editing | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-05 | 2026-10-10 | Metadata, link file, and settings source on the web | resolved by ORI-126 | [2026-10.md](2026-10.md) |
 | OD-10 | 2026-10-10 | Name collisions on moves | resolved by ORI-126 | [2026-10.md](2026-10.md) |

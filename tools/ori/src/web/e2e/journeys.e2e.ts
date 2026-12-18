@@ -233,17 +233,15 @@ test.describe("todo fields", () => {
     await openHeaderMenu(page);
     await tapAction(page, "Add comment…");
     const commentForm = page.getByRole("dialog", { name: "Add comment" });
-    await commentForm.getByLabel("Summary").fill("Booked the hotel");
-    await commentForm.getByRole("button", { name: "Decision", exact: true }).tap();
-    await commentForm.getByRole("button", { name: "Save", exact: true }).tap();
+    await commentForm.getByLabel("Comment").fill("Booked the hotel");
+    await commentForm.getByRole("button", { name: "Add", exact: true }).tap();
     await expect(comments.locator(".comments-heading")).toContainText("1");
     await comments.locator(".comments-heading").tap();
     const added = comments.locator(".comment-row").first();
     await expect(added).toContainText("Booked the hotel");
-    await expect(added).toContainText("decision");
     await expect(added.locator(".comment-byline")).not.toContainText("Taylor");
     const [comment] = (await api.comments.list({ path: todo.path }, options)).entries;
-    expect(comment).toMatchObject({ summary: "Booked the hotel", tag: "decision", author: null });
+    expect(comment).toMatchObject({ body: "Booked the hotel", author: null });
     await added.locator(".comment-main").tap();
     await poll(() => routePath(page)).toBe(comment!.path);
     await page.locator(".comment-page h1").tap();
@@ -252,7 +250,7 @@ test.describe("todo fields", () => {
     await titleField.press("Escape");
     await poll(async () => (await api.comments.get({ path: comment!.path }, options)).summary).toBe("Hotel booked");
     await undo(page);
-    await poll(async () => (await api.comments.get({ path: comment!.path }, options)).summary).toBe("Booked the hotel");
+    await poll(async () => (await api.comments.get({ path: comment!.path }, options)).summary ?? null).toBeNull();
     await expect(page.locator(".comment-page h1")).toHaveText("Booked the hotel");
 
     // The short sheet and More together are the row's whole menu, which search lists flat.

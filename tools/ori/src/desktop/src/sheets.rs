@@ -135,7 +135,7 @@ impl State {
             Some(Sheet::Calendar(form)) if i < form.edits.len() => &mut form.edits[i],
             Some(Sheet::Query(form)) => &mut form.edit,
             Some(Sheet::Facets(form)) => &mut form.search,
-            Some(Sheet::Comment(form)) if i < form.edits.len() => &mut form.edits[i],
+            Some(Sheet::Comment(form)) => &mut form.edit,
             _ => &mut self.scratch,
         }
     }
@@ -153,7 +153,7 @@ pub fn sheet(s: &State, t: &Look) -> El {
         Sheet::Schedule(form) => (if form.paths.len() > 1 { format!("Schedule {} todos", form.paths.len()) } else { "Schedule".to_owned() }, crate::schedule::body(form, t)),
         Sheet::Query(form) => (form.title(), crate::queries::query_body(form, t)),
         Sheet::Facets(form) => (form.title().to_owned(), crate::queries::facet_body(form, t)),
-        Sheet::Comment(form) => ("Add comment".to_owned(), crate::comments::body(form, t)),
+        Sheet::Comment(form) => (format!("Comment on {}", form.on), crate::comments::body(form, t)),
         Sheet::Confirm(confirm) => ("Delete permanently".to_owned(), crate::trash::confirm_body(confirm, t)),
         Sheet::Preview(preview) => (preview.title.clone(), crate::trash::preview_body(preview, t)),
         Sheet::Migrations(migrations) => ("Workspace migrations".to_owned(), migrations_body(migrations, t)),

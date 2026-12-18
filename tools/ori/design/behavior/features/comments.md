@@ -18,7 +18,7 @@ A comment is a dated note on one directory, stored as one file in its `.ori/comm
 
 **COM-05 Comment rows.** A comment row shows a speech-bubble glyph, the title on one line, a chip for its tag and a `↳` chip naming what it is about (COM-10) when it has them, a dim line with author and time, and an Open control. Activation opens the comment (COM-07). Rows focus and select like item rows. A comment row offers Open, Copy link (COM-08), and Delete (COM-09); placement commands, Cut, Paste, and drag are unavailable on it, with that reason ([commands-and-choosers.md](../patterns/commands-and-choosers.md) CMD-09). Why: ORI-91, DEC-61.
 
-**COM-06 Add a comment.** Add comment… opens a form ([commands-and-choosers.md](../patterns/commands-and-choosers.md) CMD-05) with Summary, Body, Tag (none or decision), and About, a chooser of the directory's children. Save is refused until summary or body has text. On a directory row, the opened directory, or its Add a comment row, it comments on that directory. On any other entry row it comments on the entry's directory with About set to that entry. On a symlink row it acts on the target ([links-and-symlinks.md](links-and-symlinks.md) LNK-01). A user-added comment has no author. The new comment is first in its section, and adding it is one undo step ([undo-history.md](../patterns/undo-history.md) UND-02). Adding a comment to a todo moves its activity ([queries.md](queries.md) QRY-15). Why: ORI-91, DEC-62.
+**COM-06 Add a comment.** Add comment… opens a small form ([commands-and-choosers.md](../patterns/commands-and-choosers.md) CMD-05) whose one field is focused and holds the comment's text, which becomes its body; its title comes from the body (COM-03). Its heading names what the comment is on: the entry it is about, otherwise the directory. Enter adds the comment and Shift+Enter starts a new line; Add is refused while the field is empty. The form sets no summary or tag. On a directory row, the opened directory, or its Add a comment row, it comments on that directory. On any other entry row it comments on the entry's directory with About set to that entry; About is never chosen in the form. On a symlink row it acts on the target ([links-and-symlinks.md](links-and-symlinks.md) LNK-01). A user-added comment has no author. The new comment is first in its section, and adding it is one undo step ([undo-history.md](../patterns/undo-history.md) UND-02). Adding a comment to a todo moves its activity ([queries.md](queries.md) QRY-15). Why: ORI-91, DEC-62, ORI-226.
 
 **COM-07 The comment page.** Opening a comment shows its own page ([navigation.md](../patterns/navigation.md) NAV-09): the speech-bubble glyph and title, then Author, When, About (which opens the child it names), and Tag, then the rendered body. The title and body are edited with inline editors ([editing.md](../patterns/editing.md) EDT-04); committing the title writes the summary, and each commit is one undo step. Tag and About are read-only here. The page's commands are Copy link and Delete; Up returns to the directory. It has no drawer, entries, or Comments section. Why: ORI-91, DEC-62.
 
@@ -42,6 +42,8 @@ A comment file whose frontmatter cannot be read shows as a comment titled by its
 
 COM-04: The heading, Add a comment row, comment rows, and "Show N older" row are cursor rows after the page's last row; activating the heading folds or unfolds.
 
+COM-06: The form still has Summary, Body, Tag, and About fields, since the TUI is paused.
+
 ### Web
 
 COM-05: The Open control is a trailing `›`. An agent author is set in the agent color.
@@ -54,4 +56,4 @@ COM-06: The form is a popover where the menu was, or anchored to the Add a comme
 
 ### Web phone
 
-COM-06: The form is a bottom sheet.
+COM-06: The form is a bottom sheet. Enter in its field starts a new line, since a phone keyboard has no Shift+Enter; Add adds the comment.

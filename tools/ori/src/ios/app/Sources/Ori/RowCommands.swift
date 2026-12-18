@@ -191,7 +191,11 @@ struct CommandRunner {
             "todo.schedule.set": { targets, _ in presenter.sheet = .schedule(paths: targets.map(\.item.path)) },
             "todo.reminder.set": { targets, _ in presenter.sheet = .details(path: targets[0].item.path, field: "reminder") },
             "todo.block": { targets, _ in presenter.sheet = .details(path: targets[0].item.path, field: "blocked") },
-            "comment.add": { targets, _ in presenter.sheet = .addComment(path: targets[0].item.path) },
+            "comment.add": { targets, _ in
+                // A directory takes the comment; any other entry gives it to its directory, about the entry (COM-06).
+                let item = targets[0].item.resolved
+                presenter.sheet = item.isContainer ? .addComment(path: item.path) : .addComment(path: (item.path as NSString).deletingLastPathComponent, about: (item.path as NSString).lastPathComponent)
+            },
             "item.message-assignee": { targets, _ in presenter.sheet = .messageAssignee(paths: targets.map(\.item.path)) },
             "todo.assign": { targets, _ in presenter.sheet = .assign(paths: targets.map(\.item.path)) },
             "link.details": { targets, _ in presenter.sheet = .linkDetails(paths: targets.map(\.item.path)) },
