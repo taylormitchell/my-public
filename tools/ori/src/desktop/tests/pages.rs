@@ -31,11 +31,16 @@ fn navigation() {
 /// The scratch page of headings and cards that the Kanban checks use.
 const BOARD: &str = "drawer/kanban-board";
 
+/// The words of a column's heading, which its group row draws from its node.
+fn head_label(tab: &ori_desktop::tab::Tab, line: usize) -> String {
+    tab.lines[line].node.and_then(|node| tab.nodes[node].label.clone()).unwrap_or_default()
+}
+
 /// The board's columns as the window holds them: each heading's words and its cards' words, left to right.
 fn board_shape(run: &Run) -> Vec<(String, Vec<String>)> {
     let tab = run.rt.state.tab();
     ori_desktop::board::columns(tab).iter().map(|column| {
-        let head = column.head.map_or(String::new(), |i| tab.lines[i].edit.text.clone());
+        let head = column.head.map_or(String::new(), |i| head_label(tab, i));
         (head, column.cards.iter().map(|&i| tab.lines[i].edit.text.clone()).collect())
     }).collect()
 }
@@ -62,7 +67,8 @@ fn kanban(run: &mut Run) {
     run.check("dragging a card into another column moves it into that heading's section", moved == landed, format!("{moved:?} status {:?}", run.rt.state.tab().status));
 
     let next = run.rect("column:0");
-    run.drag(&format!("handle:{}", run.uid("Doing")), next[0] + 4.0, next[1] + 20.0);
+    let doing_head = { let tab = run.rt.state.tab(); tab.lines[(0..tab.lines.len()).find(|&i| head_label(tab, i) == "Doing").expect("no Doing column")].uid };
+    run.drag(&format!("handle:{doing_head}"), next[0] + 4.0, next[1] + 20.0);
     let reordered = board_shape(run);
     let swapped = vec![("Doing".to_owned(), vec!["test-the-board.md".to_owned(), "write-the-parser.md".to_owned(), "parser-notes.md".to_owned()]), ("Next".to_owned(), vec!["plan-the-sprint.md".to_owned()])];
     run.check("dragging a column's heading moves its whole column before the one it lands on", reordered == swapped, format!("{reordered:?} status {:?}", run.rt.state.tab().status));
