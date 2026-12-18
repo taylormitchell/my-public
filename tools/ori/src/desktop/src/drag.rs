@@ -114,7 +114,6 @@ fn board_drop(columns: &[Column], lines: &[Line], drag: &Dragging, rects: &Rects
 
 impl Tab {
     pub fn drag_start(&mut self, uid: u64) {
-        eprintln!("DBG drag_start uid={uid}");
         let board = self.spec.layout == "kanban";
         let Some(line) = self.lines.iter().find(|line| line.uid == uid).filter(|line| !line.row.is_draft() && (!line.row.path.is_empty() || (board && matches!(line.row.kind, crate::page::Kind::Group)))) else { return };
         let (key, depth) = (line.row.key.clone(), line.row.depth);
@@ -161,7 +160,6 @@ impl Tab {
     /// The release: drop the row where the pointer last was, unless the drag was cancelled.
     pub fn drag_end(&mut self, cancelled: bool) {
         let Some(drag) = self.drag.take() else { return };
-        eprintln!("DBG drag_end key={} column={} board={} target={:?} cancelled={cancelled}", drag.key, drag.column, drag.board, drag.target);
         let Some(target) = drag.target.filter(|_| !cancelled) else { return };
         let into = match &target {
             Target::Tree { target, .. } if target["into"]["expanded"] == false => target["into"]["key"].as_str().zip(target["into"]["path"].as_str()).map(|(key, path)| (key.to_owned(), path.to_owned())),
@@ -172,7 +170,6 @@ impl Tab {
         self.run("place", move |worker| {
             let selection = placement::current_keys(worker, &selection);
             let structure = placement::ask(worker, &spec, &selection, placement::drop_request(&key, &target))?;
-            eprintln!("DBG structure {structure}");
             if let Some(request) = crate::page::structure_request(&structure) { crate::page::predict(worker, tab, &spec, request); }
             let mut applied = placement::apply(worker, &structure)?;
             if applied.expand.is_none() && matches!(structure["kind"].as_str(), Some("move" | "view-move")) { applied.expand = into; }

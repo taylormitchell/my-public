@@ -133,7 +133,7 @@ fn press(part: &Part, at: &At) -> Option<Press> {
 /// A row's drag handle: a press and move carries the row (`drag_start`, `row_drag_to`), and a click without a move opens its menu.
 fn row_drag(element: El, id: TabId, uid: u64) -> El {
     element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _: &mut Tx| match drag.phase {
-        rune::Phase::Down => { eprintln!("DBG row_drag down uid={uid}"); s.act(id, |tab| tab.drag_start(uid)); }
+        rune::Phase::Down => { s.act(id, |tab| tab.drag_start(uid)); }
         rune::Phase::Move => { let [x, y] = drag.window_point(); s.row_drag_to(id, drag.dx, x, y) }
         rune::Phase::Up => {
             let clicked = drag.dx.abs() + drag.dy.abs() < 3.0 && !drag.cancelled();
@@ -1558,7 +1558,7 @@ fn card(tab: &Tab, i: usize, t: &Look) -> El {
 
 /// The grip beside a card, which shows on the card's hover and drags the card (`row_drag`).
 fn card_grip(id: TabId, uid: u64, t: &Look) -> El {
-    row_drag(row().key(format!("handle:{uid}")).w(20.0).h(ROW_H).center().radius(4.0).hover_fill(t.pressed).child(icon(&look::GRIP, 14.0).color(t.faint)), id, uid)
+    row_drag(row().key(format!("handle:{uid}")).w(20.0).h(ROW_H).center().radius(4.0).group_opacity(0.0, 1.0).hover_fill(t.pressed).child(icon(&look::GRIP, 14.0).color(t.faint)), id, uid)
 }
 
 /// Where a drop lands among a column's cards.

@@ -90,8 +90,6 @@ impl Run {
     /// Drags the element with `key` to `x`, `y` in the window, in steps, letting the worker answer the press first.
     pub fn drag(&mut self, key: &str, x: f32, y: f32) {
         let (from_x, from_y) = self.rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
-        self.rt.pointer_move(from_x, from_y);
-        self.rt.frame(1.0 / 60.0);
         self.rt.pointer_down(from_x, from_y);
         self.settle();
         for step in 1..=8 {

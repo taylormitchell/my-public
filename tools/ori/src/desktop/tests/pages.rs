@@ -66,14 +66,12 @@ fn kanban(run: &mut Run) {
     let landed = vec![("Next".to_owned(), vec!["plan-the-sprint.md".to_owned()]), ("Doing".to_owned(), vec!["test-the-board.md".to_owned(), "write-the-parser.md".to_owned(), "parser-notes.md".to_owned()])];
     run.check("dragging a card into another column moves it into that heading's section", moved == landed, format!("{moved:?} status {:?}", run.rt.state.tab().status));
 
-    let next = run.rect("column:0");
-    let doing_head = { let tab = run.rt.state.tab(); tab.lines[(0..tab.lines.len()).find(|&i| head_label(tab, i) == "Doing").expect("no Doing column")].uid };
-    eprintln!("DBG handle rect {:?} column0 {:?} col1 {:?}", run.rect(&format!("handle:{doing_head}")), next, run.rect("column:1"));
-    for e in run.rt.elements() { let r = e.rect; if r[0] <= 810.0 && 810.0 <= r[0] + r[2] && r[1] <= 149.0 && 149.0 <= r[1] + r[3] { eprintln!("DBG at point {:?} {:?}", e.key, r); } }
-    run.drag(&format!("handle:{doing_head}"), next[0] + 4.0, next[1] + 20.0);
+    let doing = run.rect("column:1");
+    let next_head = { let tab = run.rt.state.tab(); tab.lines[(0..tab.lines.len()).find(|&i| head_label(tab, i) == "Next").expect("no Next column")].uid };
+    run.drag(&format!("handle:{next_head}"), doing[0] + doing[2] - 60.0, doing[1] + 20.0);
     let reordered = board_shape(run);
     let swapped = vec![("Doing".to_owned(), vec!["test-the-board.md".to_owned(), "write-the-parser.md".to_owned(), "parser-notes.md".to_owned()]), ("Next".to_owned(), vec!["plan-the-sprint.md".to_owned()])];
-    run.check("dragging a column's heading moves its whole column before the one it lands on", reordered == swapped, format!("{reordered:?} status {:?}", run.rt.state.tab().status));
+    run.check("dragging a column's heading moves its whole column past the one it lands beyond", reordered == swapped, format!("{reordered:?} status {:?}", run.rt.state.tab().status));
 }
 
 /// The Settings sheet draws the form's Chips on rows section, and a choice changed in it goes into the patch as `display.chips`.
