@@ -893,6 +893,8 @@ impl State {
                         Ok(None) => {}
                         Err(error) => { s.act(id, |tab| tab.status = Status::error(error.to_string())); }
                     }),
+                    // Rune's `open_url` refuses any scheme but web and mail, so agent session links go to the system's `open`.
+                    crate::commands::Effect::OpenUrl(url) if url.starts_with("opencode://") => { let _ = std::process::Command::new("open").arg(&url).spawn(); }
                     crate::commands::Effect::OpenUrl(url) => { let _ = tx.open_url(&url); }
                     crate::commands::Effect::Help => self.sheet = Some(crate::sheets::Sheet::Help),
                     crate::commands::Effect::Settings => self.open_settings(),
