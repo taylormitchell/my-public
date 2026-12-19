@@ -647,6 +647,7 @@ impl Sim {
     fn step(&mut self, action: &Action) -> Result<(), String> {
         self.counter += 1;
         let before_tree = tree(&self.root);
+        let mut last_step_base = None;
         let mut before_survivors = survivors(&self.root, false);
         let before_live = survivors(&self.root, true);
         let before_receipt = self.latest_receipt();
@@ -788,6 +789,8 @@ impl Sim {
                 if *late {
                     self.leave_continuation(continuation)?;
                 }
+                // Leaving the continuation is a second user action, so a second undo step.
+                let after_create = tree(&self.root);
                 loop {
                     let job = self.compose(json!({"event": "next"}))?;
                     if job.is_null() {
@@ -795,6 +798,9 @@ impl Sim {
                     }
                     let left = job["id"].as_str().unwrap_or_default().to_string();
                     self.run_job(&job, &left, &page)?;
+                    if tree(&self.root) != after_create {
+                        last_step_base = Some(after_create.clone());
+                    }
                 }
                 if !self.on_query() {
                     let new: Vec<usize> = self.rows.iter().enumerate().filter(|(_, r)| !keys_before.contains(&r["key"])).map(|(i, _)| i).collect();
@@ -972,7 +978,7 @@ impl Sim {
             if self.latest_receipt() == before_receipt {
                 return Err("UNDO: the action changed the tree but recorded no undo step".into());
             }
-            self.undo_base = Some(before_tree);
+            self.undo_base = Some(last_step_base.unwrap_or(before_tree));
         }
         let after = survivors(&self.root, false);
         let lost: Vec<&String> = before_survivors.difference(&after).take(3).collect();
