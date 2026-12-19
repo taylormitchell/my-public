@@ -29,13 +29,13 @@ Edit source is not an Ori editor: an external program writes the file, so Ori ne
 - An existing text committed empty stays in place as a blank text, whatever the exit. Nothing goes to trash; removing it takes Backspace on its empty editor (BLK-05) or Delete.
 - A text creation draft holding any typed text, even whitespace, commits on any exit.
 - An empty text creation draft becomes a blank text on any exit.
-- A continuation draft that Enter started and in which nothing has been typed or pressed leaves nothing on any exit, so the creation that started it is one Undo step.
+- A continuation draft that Enter started is a draft like any other: left on any exit it becomes a blank text, even when nothing was typed. The bullet Ori gives a list's continuation is not typed text, so leaving one with only that bullet makes a blank text, not a `- ` line.
 - A heading, todo, folder, file, Markdown note, or query draft with empty text cannot be submitted, because those types need a label, title, or name. Enter in an empty todo draft turns it into an empty text draft, and Enter in that commits a blank text, so Enter, Enter, Escape after a todo leaves a blank line. Leaving one by any other route keeps the line as a blank text, with no checkbox or other type; typing `[] ` or `> ` or using the slash menu on it replaces it, and leaving that empty returns the blank text.
 - A blank line inserted into a named file is file content (FIL-04).
 - Committing an empty name or title is rejected: the editor stays open with a message.
 - Committing an empty drawer text field clears it.
 
-Why: ORI-06, DEC-09, DEC-51b, ORI-56, ORI-126, ORI-195.
+Why: ORI-06, DEC-09, DEC-51b, ORI-56, ORI-126, ORI-195, ORI-229.
 
 **EDT-07 Commit failure keeps the draft.** If a commit fails, the editor stays open with its draft and an error, and whatever triggered the exit does not proceed. The user can retry, copy the draft, or use Discard changes where offered.
 

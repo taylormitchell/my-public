@@ -75,8 +75,7 @@ test("writing notes: split and merge text items, change types with slash, search
   await editor(page).press("Enter");
   await expect(editor(page)).toBeFocused();
   await page.keyboard.type("Inserted");
-  // An untouched continuation leaves nothing, so a blank line takes Enter, Enter, Escape (EDT-06).
-  await page.keyboard.press("Enter");
+  // The continuation Enter opens keeps its place as a blank text when left (EDT-06).
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
   await poll(() => texts(dir.path)).toEqual(["First edited", "Inserted", "", "Second"]);

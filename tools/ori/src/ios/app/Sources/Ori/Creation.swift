@@ -155,7 +155,7 @@ final class OriComposer: ObservableObject {
             return ""
         }
         if text.contains("\n"), !allowBreak {
-            // Return alone leaves an untouched continuation untouched, so it closes without a blank line (EDT-06).
+            // Return alone submits what the field holds.
             let line = text.replacingOccurrences(of: "\n", with: "")
             if line != draft.text { _ = self.type(line) }
             submit()

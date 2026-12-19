@@ -67,9 +67,6 @@ pub struct Draft {
     /// A blank text item this draft replaces once it commits (NEW-05).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces_text_item: Option<Value>,
-    /// A continuation Enter started in which nothing has been typed or pressed yet: it leaves nothing on any exit (EDT-06).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub untouched: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replacement_choice: Option<Value>,
     /// What else the client keeps on its draft, such as `pasteLines`, passed through.
@@ -134,7 +131,6 @@ fn block_markup(text: &str) -> bool {
 
 /// Typing into a text draft: `[] ` and `> ` turn it into a todo or folder draft. Typing a heading marker or a bullet at the start of a todo, folder or query draft, such as a todo query's default, makes it a text draft, so what the draft shows is what it creates (NEW-06).
 pub fn type_draft(mut draft: Draft, text: &str) -> Draft {
-    draft.untouched = false;
     if matches!(draft.kind.as_str(), "todo" | "folder" | "query") && draft.prefix.is_none() && block_markup(text) {
         draft.kind = "text".into();
         draft.text = text.to_string();
@@ -153,7 +149,6 @@ pub fn type_draft(mut draft: Draft, text: &str) -> Draft {
 
 /// Choosing a type from the type menu or Change draft type keeps the insertion point (NEW-05).
 pub fn retype_draft(mut draft: Draft, kind: &str, text: &str) -> Draft {
-    draft.untouched = false;
     draft.kind = kind.into();
     draft.text = text.into();
     draft.prefix = None;
@@ -257,8 +252,7 @@ fn edit(draft: &Draft, caret: usize) -> Value {
 }
 
 /// Enter in a creation draft (BLK-03, NEW-04, EDT-06); `next_id` names a continuation.
-pub fn enter_draft(mut draft: Draft, caret: usize, policy: Policy, next_id: &str) -> Value {
-    draft.untouched = false;
+pub fn enter_draft(draft: Draft, caret: usize, policy: Policy, next_id: &str) -> Value {
     if draft.kind == "text" && is_list_prefix_only(&draft.text) {
         let mut cleared = draft;
         cleared.text.clear();
@@ -286,7 +280,6 @@ pub fn enter_draft(mut draft: Draft, caret: usize, policy: Policy, next_id: &str
         prefix: None,
         replaces_text_item: None,
         replacement_choice: None,
-        untouched: true,
         rest: Map::new(),
     };
     if draft.kind != "text" {
@@ -313,10 +306,8 @@ pub fn exit_draft(draft: Draft, policy: Policy) -> Value {
         let caret = len16(&draft.text);
         return edit(&draft, caret);
     }
-    // The bullet a list's continuation starts with is Ori's, not typed (EDT-06).
-    if draft.untouched && (draft.text.is_empty() || is_list_prefix_only(&draft.text)) {
-        return json!({ "kind": "close" });
-    }
+    // The bullet a list's continuation starts with is Ori's, not typed, so it leaves a blank text (EDT-06).
+    let draft = if draft.kind == "text" && is_list_prefix_only(&draft.text) { Draft { text: String::new(), ..draft } } else { draft };
     let unlabeled = needs_label(&draft);
     let empty = unlabeled || js_trim(&draft.text).is_empty();
     if policy.flat && empty && draft.replaces_text_item.is_none() {

@@ -61,7 +61,7 @@ const SAVED: &[&str] = &[
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":true}],"links":[[1,0]],"list":false},"actions":[{"Goto":2},"Expand","Expand","Edit"]}"#,
     // FRAMES: Enter's continuation jumped to the end of the page when the create answered before the reload listed its entry.
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[],"list":false},"actions":[{"Create":{"below":false,"todo":false,"empty":false,"enter":true,"typed":0,"midway":false,"late":true}}]}"#,
-    // DRAFT: Escape in an untouched bullet continuation created a `- ` line.
+    // DRAFT: Escape in a bullet continuation created a `- ` line, not a blank text.
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":false}],"links":[],"list":false},"actions":[{"Create":{"below":false,"todo":false,"empty":false,"enter":true,"typed":3}}]}"#,
     // FRAMES: a text draft in the List layout changed from no glyph to the file glyph of the row it became.
     r#"{"workspace":{"folders":[{"todos":[],"texts":0,"nested":true}],"links":[],"list":true},"actions":[{"Create":{"below":false,"todo":false,"empty":false,"enter":false,"typed":0}}]}"#,
@@ -530,14 +530,53 @@ impl Sim {
         Ok(())
     }
 
-    /// The continuation Enter opens is untouched; leaving it creates nothing (EDT-06).
+    /// Runs the create the queue handed out as a client does: the request, `created`, and the reload that lists the entry. Returns the keys shown before the reload.
+    fn run_job(&mut self, job: &Value, id: &str, page: &str) -> Result<Vec<Value>, String> {
+        let mut body = placement(&job["placement"]);
+        let result = if job["type"] == "todo" {
+            body["title"] = job["text"].clone();
+            body["asOf"] = json!(today());
+            body["timeZone"] = json!(TZ);
+            // As the desktop does for every todo: the view it is made in, which makes it a match beside a query's results.
+            let view = self.creation(json!({"kind": "view", "directoryPath": job["placement"]["directoryPath"], "relativeTo": job["placement"]["relativeTo"]}));
+            if !view.is_null() {
+                body["view"] = view;
+            }
+            post(&self.host, "/todo/create", body).map(|reply| reply["path"].clone())
+        } else if job["type"] == "folder" {
+            body["title"] = job["text"].clone();
+            post(&self.host, "/directory/create", body).map(|reply| reply["path"].clone())
+        } else {
+            body["texts"] = json!([job["text"]]);
+            post(&self.host, "/file/create-many", body).map(|reply| reply["items"][0]["path"].clone())
+        };
+        self.log.push(format!("  created -> {}", ok(&result)));
+        let path = result.map_err(|e| format!("AVAILABLE: create refused: {e}"))?;
+        self.compose(json!({"event": "created", "id": id, "path": path}))?;
+        self.watch("create answered", &Allow::default())?;
+        let keys_before: Vec<Value> = self.rows.iter().map(|r| r["key"].clone()).collect();
+        // A flat layout shows a text as its file, named by the engine from its first words (MOD-07).
+        let named = if job["type"] == "text" && self.layout != "document" { vec![id.to_string()] } else { vec![] };
+        self.reload_watched("reload after the create", &Allow { text: named, ..Allow::default() })?;
+        self.compose(json!({"event": "reloaded", "page": page}))?;
+        self.watch("reloaded", &Allow::default())?;
+        Ok(keys_before)
+    }
+
+    /// Leaving the continuation Enter opens keeps it as a blank text, where a flat layout shows none (EDT-06, LAY-10).
     fn leave_continuation(&mut self, next: Option<String>, policy: &Value) -> Result<(), String> {
         let Some(next) = next else { return Ok(()) };
-        let closed = self.compose(json!({"event": "exit", "policy": policy}))?;
-        if closed["kind"] != "close" {
-            return Err(format!("DRAFT: leaving an untouched continuation does {closed}"));
+        let left = self.compose(json!({"event": "exit", "policy": policy}))?;
+        if policy["flat"] == true {
+            if left["kind"] != "close" {
+                return Err(format!("DRAFT: leaving an empty continuation in a flat layout does {left}"));
+            }
+            return self.watch("continuation left", &Allow { gone: vec![next], ..Allow::default() });
         }
-        self.watch("continuation left", &Allow { gone: vec![next], ..Allow::default() })
+        if left["kind"] != "submit" || left["id"] != next.as_str() {
+            return Err(format!("DRAFT: leaving a continuation does {left}"));
+        }
+        self.watch("continuation left", &Allow { text: vec![next.clone()], glyph: vec![next], ..Allow::default() })
     }
 
     /// Reloads as `refresh` does, and checks the frame it draws against the frame before.
@@ -751,37 +790,18 @@ impl Sim {
                 if job["id"] != id.as_str() {
                     return Err(format!("DRAFT: the queue hands out {job} for draft {id}"));
                 }
-                let mut body = placement(&job["placement"]);
-                let result = if job["type"] == "todo" {
-                    body["title"] = job["text"].clone();
-                    body["asOf"] = json!(today());
-                    body["timeZone"] = json!(TZ);
-                    // As the desktop does for every todo: the view it is made in, which makes it a match beside a query's results.
-                    let view = self.creation(json!({"kind": "view", "directoryPath": job["placement"]["directoryPath"], "relativeTo": job["placement"]["relativeTo"]}));
-                    if !view.is_null() {
-                        body["view"] = view;
-                    }
-                    post(&self.host, "/todo/create", body).map(|reply| reply["path"].clone())
-                } else if job["type"] == "folder" {
-                    body["title"] = job["text"].clone();
-                    post(&self.host, "/directory/create", body).map(|reply| reply["path"].clone())
-                } else {
-                    body["texts"] = json!([job["text"]]);
-                    post(&self.host, "/file/create-many", body).map(|reply| reply["items"][0]["path"].clone())
-                };
-                self.log.push(format!("  created -> {}", ok(&result)));
-                let path = result.map_err(|e| format!("AVAILABLE: create refused: {e}"))?;
+                let keys_before = self.run_job(&job, &id, &page)?;
                 mutated = true;
-                self.compose(json!({"event": "created", "id": id, "path": path}))?;
-                self.watch("create answered", &Allow::default())?;
-                let keys_before: Vec<Value> = self.rows.iter().map(|r| r["key"].clone()).collect();
-                // A flat layout shows a text as its file, named by the engine from its first words (MOD-07).
-                let named = if job["type"] == "text" && self.layout != "document" { vec![id.clone()] } else { vec![] };
-                self.reload_watched("reload after the create", &Allow { text: named, ..Allow::default() })?;
-                self.compose(json!({"event": "reloaded", "page": page}))?;
-                self.watch("reloaded", &Allow::default())?;
                 if *late {
                     self.leave_continuation(continuation, &policy)?;
+                }
+                loop {
+                    let job = self.compose(json!({"event": "next"}))?;
+                    if job.is_null() {
+                        break;
+                    }
+                    let left = job["id"].as_str().unwrap_or_default().to_string();
+                    self.run_job(&job, &left, &page)?;
                 }
                 if !self.on_query() {
                     let new: Vec<usize> = self.rows.iter().enumerate().filter(|(_, r)| !keys_before.contains(&r["key"])).map(|(i, _)| i).collect();

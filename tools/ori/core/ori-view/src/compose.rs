@@ -99,8 +99,6 @@ struct Insertion {
     text: String,
     #[serde(default)]
     caret: Option<usize>,
-    #[serde(default)]
-    untouched: bool,
 }
 
 fn text_type() -> String {
@@ -242,7 +240,7 @@ impl Compose {
         let id = id.unwrap_or_else(|| self.mint());
         let caret = insertion.caret.unwrap_or_else(|| insertion.text.encode_utf16().count());
         let anchor = Anchor { directory_path: insertion.directory_path, relative_to: insertion.relative_to, pending: None, position: insertion.position };
-        let draft = Draft { id: id.clone(), anchor, depth: insertion.depth, kind: insertion.kind, text: insertion.text, prefix: None, replaces_text_item: replaces, untouched: insertion.untouched, replacement_choice: None, rest };
+        let draft = Draft { id: id.clone(), anchor, depth: insertion.depth, kind: insertion.kind, text: insertion.text, prefix: None, replaces_text_item: replaces, replacement_choice: None, rest };
         self.entries.push(Entry { page, draft: draft.clone(), status: Status::Open, created: None });
         json!({ "id": id, "draft": draft, "caret": caret, "left": left })
     }
@@ -326,7 +324,6 @@ impl Compose {
                 let draft = &mut self.entries[index].draft;
                 draft.replacement_choice = Some(choice);
                 draft.text = text;
-                draft.untouched = false;
                 json!({ "draft": draft })
             }
             Event::Paste { text } => {
@@ -334,7 +331,6 @@ impl Compose {
                 let draft = &mut self.entries[index].draft;
                 draft.kind = "text".into();
                 draft.text = text;
-                draft.untouched = false;
                 draft.rest.insert("pasteLines".into(), Value::Bool(true));
                 json!({ "draft": draft })
             }

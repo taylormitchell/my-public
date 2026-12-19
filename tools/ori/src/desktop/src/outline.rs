@@ -176,7 +176,7 @@ impl Tab {
         if keep != text { self.lines[i].edit.replace_text(keep); }
         self.commit(i);
         let row = &self.lines[i].row;
-        let insertion = json!({ "directoryPath": row.directory, "relativeTo": row.path, "position": if above { "above" } else { "below" }, "depth": row.depth, "type": "text", "text": rest, "caret": 0, "untouched": true });
+        let insertion = json!({ "directoryPath": row.directory, "relativeTo": row.path, "position": if above { "above" } else { "below" }, "depth": row.depth, "type": "text", "text": rest, "caret": 0 });
         let started = self.compose(json!({ "event": "start", "page": self.spec.path, "insertion": insertion, "policy": self.policy() }));
         self.left(&started["left"]);
         self.continue_at(i, above, &started["draft"], 0);
@@ -221,7 +221,6 @@ impl Tab {
             let Some(fields) = insertion.as_object_mut() else { return };
             fields.insert("depth".to_owned(), next["point"]["depth"].clone());
             fields.insert("type".to_owned(), next["type"].clone());
-            fields.insert("untouched".to_owned(), json!(true));
             tab.start_draft(insertion);
         });
     }
