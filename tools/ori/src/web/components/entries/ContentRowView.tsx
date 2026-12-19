@@ -82,6 +82,7 @@ function ContentEditor({ row, text, source, hash, caret }: { row: ItemRow; text:
   const editKey = contentEditKey(row.key);
   const [value, setValue] = useState(() => readRecovery(recovery)?.text ?? text);
   const [error, setError] = useState<string | null>(null);
+  // PA-32: Exception: the web has no discard control for inline editors, creation drafts, or recovered text and shows saving only as dimmed text and disabled controls; document editors keep Discard. Why: DEC-51b. Reason: fewer controls in the web editor.
   const [saving, setSaving] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const committed = useRef<Promise<boolean> | null>(null);

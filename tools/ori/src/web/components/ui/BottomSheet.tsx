@@ -14,6 +14,8 @@ export const SheetAnchor = createContext<HTMLElement | undefined>(undefined);
 export const SheetPlacement = createContext<Point | undefined>(undefined);
 
 /**
+ * PA-23: web phone opens full-screen choosers and bottom sheets with native date inputs; web desktop popovers and centered palettes. Why: ORI-47, ORI-67. Reason: the keyboard covers half a phone.
+ *
  * A bottom sheet on touch and narrow screens. On desktop it is a popover at
  * its position or beside its anchor when it has one, and a centered dialog
  * otherwise. A menu is a compact list of items, moved through with the arrow

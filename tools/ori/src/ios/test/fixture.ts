@@ -63,7 +63,7 @@ export async function buildFixture(root: string) {
       ["by-agent", { query: "type:todo assigned:true", group: "agent" }],
     ];
     for (const [title, fields] of queries) await ori.query.create({ parentPath: "views", title, fields }, options);
-    // An engine that does not know `session` lists this view with a notice (QRY-18), which a suite checks; it is written as the real workspace has it.
+    // An engine that does not know `session` lists this view with a notice, which a suite checks; it is written as the real workspace has it.
     await mkdir(join(root, "views/agents"), { recursive: true });
     await writeFile(
       join(root, "views/agents/.ori.json"),

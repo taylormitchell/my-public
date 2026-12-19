@@ -9,7 +9,7 @@ import type { CommentAddRow, CommentFieldRow, CommentRow, CommentsHeadingRow, Co
 
 type SectionRow = CommentsHeadingRow | CommentAddRow | CommentsOlderRow | CommentRow | CommentFieldRow;
 
-/** The Comments section's rows and an opened comment's field rows (COM-04, COM-05, COM-07), one line each. */
+/** The Comments section's rows and an opened comment's field rows (COM-04), one line each. */
 export function CommentSectionRow({
   row,
   selected,

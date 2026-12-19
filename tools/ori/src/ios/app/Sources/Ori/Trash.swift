@@ -34,7 +34,7 @@ extension OriAPI {
     }
 }
 
-/// Trash (ORG-06, ORG-09): removed entries by day, each with where it was and how it was removed. Restore, reveal the original folder, or delete permanently after a confirmation naming exactly what goes.
+/// Trash (ORG-09): removed entries by day, each with where it was and how it was removed. Restore, reveal the original folder, or delete permanently after a confirmation naming exactly what goes.
 struct OriTrashView: View {
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav

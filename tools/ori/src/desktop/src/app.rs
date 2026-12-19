@@ -106,7 +106,7 @@ pub struct SlashMenu {
 }
 
 impl State {
-    /// Follows the focused draft: a typed prefix retypes it (NEW-06), and a leading `/` opens or filters the type menu.
+    /// Follows the focused draft: a typed prefix retypes it, and a leading `/` opens or filters the type menu.
     fn follow_creation(&mut self) {
         let Some(id) = self.active_id() else { self.slash = None; return };
         let Some(tab) = self.tabs.get_mut(&id) else { return };

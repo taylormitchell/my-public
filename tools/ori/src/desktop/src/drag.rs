@@ -24,13 +24,13 @@ pub struct Dragging {
     pub target: Option<Target>,
     /// The selection the row is in, which it carries with it.
     selection: Vec<(String, String)>,
-    /// On a Kanban board: the drag moves a card or a column, which is the row's heading (LAY-27), and the indicator it shows.
+    /// On a Kanban board: the drag moves a card or a column, which is the row's heading, and the indicator it shows.
     board: bool,
     column: bool,
     pub bar: Option<Bar>,
 }
 
-/// Where a board drop's indicator draws: before a card of a column or at its foot, or on one side of a column (LAY-27).
+/// Where a board drop's indicator draws: before a card of a column or at its foot, or on one side of a column.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Bar { Card { column: usize, before: Option<usize> }, Column { column: usize, before: bool } }
 
@@ -73,7 +73,7 @@ fn marker(tab: &Tab, plan: &Drag, target: &Target) -> Option<(usize, usize)> {
     }
 }
 
-/// The drop of a drag over a board (LAY-27): a column's heading beside the column the pointer is nearest, and any other row into
+/// The drop of a drag over a board: a column's heading beside the column the pointer is nearest, and any other row into
 /// the column under the pointer, at the gap the pointer shows, as `resolve_drop` or the flat list's neighbours give it.
 fn board_drop(columns: &[Column], lines: &[Line], drag: &Dragging, rects: &Rects, x: f32, y: f32, page: &str) -> Option<(Target, Bar)> {
     let distance = |column: usize| match rects.columns.get(column).copied().flatten() {

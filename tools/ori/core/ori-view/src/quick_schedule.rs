@@ -13,7 +13,7 @@ fn weekday(today: &str) -> i64 {
     (days_from_civil(year, month, day) + 4).rem_euclid(7)
 }
 
-/// The schedule a quick schedule action writes (SCH-04), the one rule every client and the service share; None when it cannot be computed.
+/// The schedule a quick schedule action writes, the one rule every client and the service share; None when it cannot be computed.
 pub fn quick_schedule(schedule: &Value, action: &str, today: &str) -> Option<Map<String, Value>> {
     parse_date(today)?;
     let item = serde_json::json!({ "frontmatter": { "schedule": schedule } });
@@ -122,6 +122,16 @@ mod tests {
         assert_eq!(by_and_from(Value::Null, "this-weekend", "2026-12-05"), (Some("2026-12-05".into()), Some("2026-12-06".into())));
         assert_eq!(by_and_from(Value::Null, "this-weekend", "2026-12-06"), (Some("2026-12-06".into()), Some("2026-12-06".into())));
         assert_eq!(by_and_from(Value::Null, "this-weekend", "2026-12-07"), (Some("2026-12-12".into()), Some("2026-12-13".into())));
+    }
+
+    #[test]
+    fn later_backs_off_exponentially_and_never_goes_before_the_start() {
+        let first = quick_schedule(&Value::Null, "later", "2026-12-05").unwrap();
+        assert_eq!((first["from"].as_str(), first["by"].as_str(), first["laterCount"].as_i64()), (Some("2026-12-07"), Some("2026-12-07"), Some(1)));
+        let second = quick_schedule(&Value::Object(first), "later", "2026-12-05").unwrap();
+        assert_eq!((second["by"].as_str(), second["laterCount"].as_i64()), (Some("2026-12-11"), Some(2)));
+        let window = json!({ "from": "2026-12-20", "by": "2026-12-21" });
+        assert_eq!(quick_schedule(&window, "later", "2026-12-05").unwrap()["from"].as_str(), Some("2026-12-20"));
     }
 
     #[test]

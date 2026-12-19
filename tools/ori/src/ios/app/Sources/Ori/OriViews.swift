@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An opened folder, todo or query (VW-01): entries as document rows under group headers (LAY-19), inline expansion, the filtered row, and a failure in place of the list when it could not load (ASY-07).
+/// An opened folder, todo or query: entries as document rows under group headers (LAY-19), inline expansion, the filtered row, and a failure in place of the list when it could not load.
 struct OriPageView: View {
     let path: String
     @EnvironmentObject private var store: OriStore
@@ -358,7 +358,7 @@ private struct PhoneChip: View {
     }
 }
 
-/// A todo's glyph: a tap completes or reopens it, press and hold opens the status chooser (TDO-03, TDO-04, PA-05).
+/// A todo's glyph: a tap completes or reopens it, press and hold opens the status chooser (TDO-03, PA-05).
 struct GlyphControl: View {
     let item: OriItem
     var todo: TodoRowState?
@@ -414,6 +414,7 @@ private struct SyncRefreshModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // PA-60: iOS runs a sync when a page is pulled down, since it holds its own copy; the web reads a service's checkout, which Tide keeps current, so its refresh only reloads (ORI-211). Reason: only a client with its own copy has anything to pull.
             .refreshable {
                 syncing = true
                 await workspace.sync("pull")

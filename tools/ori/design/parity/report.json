@@ -1,156 +1,156 @@
 {
   "native": {
-    "ranAt": "2026-12-18T09:06:00.773Z",
+    "ranAt": "2026-12-19T01:21:47.539Z",
     "host": "my-macbook",
-    "changeset": 27971,
+    "changeset": 28096,
     "commit": null,
-    "inputs": "3f68e1d3315a89db",
+    "inputs": "ffa3a24a30551bd6",
     "results": [
       {
         "client": "desktop",
         "subject": "cargo-tests",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:agents",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:agents",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:today-chips",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:today-chips",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:saved-view",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:saved-view",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:grouped",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:grouped",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:view-texts",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:view-texts",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:view-grouped-texts",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:view-grouped-texts",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:todo-empty-inline",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:todo-empty-inline",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:palette",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:palette",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:palette-typed",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:palette-typed",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:todo-page-full",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:todo-page-full",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:todo-links",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:todo-links",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:todo-links-expanded",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:todo-links-expanded",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:markdown-table",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:markdown-table",
+        "status": "ok"
+      },
+      {
+        "client": "web-desktop",
+        "subject": "tree:selection-three",
+        "status": "ok"
+      },
+      {
+        "client": "desktop",
+        "subject": "tree:selection-three",
         "status": "error",
-        "error": "ok   a heading draws at its level's size: [Span { start: 0, end: 2, weight: Some(650.0), mono: false, size: Some(0.01), color: Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 2, end: 6, weight: Some(650.0), mono: false, size: Some(22.0), color: None, bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 12, end: 14, weight: Some(600.0), mono: false, size: Some(0.01), color: Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }]\nok   strong is bold, emphasis italic, inline code mono on a tint: \nok   the preview hides the markers: heading marks, strong and emphasis delimiters, backticks, link brackets: [Span { start: 0, end: 2, weight: Some(650.0), mono: false, size: Some(0.01), color: Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 2, end: 6, weight: Some(650.0), mono: false, size: Some(22.0), color: None, bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 12, end: 14, weight: Some(600.0), mono: false, size: Some(0.01), color: Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 14, end: 18, weight: Some(600.0), mono: false, size: None, color: None, bg: None, bg_pad: 0.0, underline: None, italic: false }]\nok   a fenced block is mono with syntax colours, and the block and the quote get line fills: 2 fills\nok   a Markdown file opens as a preview with Edit in the toolbar, and its task boxes do not change: \"# Plan\\nSome **bold** and *it* with `code`.\\n[[drawer/rune-spike/buy-groceries]] to buy\\n- [ ] call\\n> quoted\\n```rust\\nfn main() {}\\n```\\n\"\nok   a drag across the preview's text selects it and Cmd-C copies it: Some(\"Some bold\")\nok   Cmd-E opens the editor, focused: \nok   the editor shows the markers, dimmed: \nok   Escape in the editor returns to the preview: \nok   a plain click on a link in the preview follows it: drawer/rune-spike/buy-groceries\nok   the file opens in its preview again: drawer/rune-spike/note.md\nok   a click on a task box checks it and saves: clicked true: \"# Plan\\nSome **bold** and *it* with `code`.\\n[[drawer/rune-spike/buy-groceries]] to buy\\n- [x] call\\n> quoted\\n```rust\\nfn main() {}\\n```\\n\"\nok   in the editor a plain click on a link places the caret and stays: drawer/rune-spike/note.md\nok   Cmd-click on a file's item link opens its target: drawer/rune-spike/buy-groceries\nok   a file shown as content selects and copies its text, over the rows' Copy: Some(\"Some bold\")\nok   with no text selected, Cmd-C copies the cursor's row: Status { text: \"Copied note.md\", error: false }\nFAIL typing into a 2,000-line Markdown file commits a frame in under 1.5 ms (p95): p50 2.82 ms, p95 4.42 ms; Return p50 3.68 ms, p95 7.39 ms; typed true\nok   scrolled to the end, the file is styled in full around its end: window Some((99030, 101237)) of 101237, markers up to 101229\nok   Return continues a task list, and on an empty item ends it: \"- [x] one\\n- [ ] two\\n\"\n\nthread 'markdown' (74243669) panicked at tests/harness/mod.rs:143:9:\n1 failures:\ntyping into a 2,000-line Markdown file commits a frame in under 1.5 ms (p95): p50 2.82 ms, p95 4.42 ms; Return p50 3.68 ms, p95 7.39 ms; typed true\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    markdown\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.28s\n\n    Finished `release` profile [optimized] target(s) in 0.66s\n     Running tests/markdown.rs (target/release/build/ori-desktop/37ebbf9d637fcec1/out/markdown-37ebbf9d637fcec1)\nerror: test failed, to rerun pass `--test markdown`\n\n\nrunning 1 test\ntest markdown ... FAILED\n\nfailures:\n\n---- markdown stdout ----\nok   a todo title draws its link underlined and its strong run bold: [Span { start: 0, end: 28, weight: None, mono: false, size: None, color: Some(Color { r: 0.2581829, g: 0.25015837, b: 0.23074007, a: 1.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 28, end: 41, weight: None, mono: false, size: None, color: Some(Color { r: 0.028168157, g: 0.21188124, b: 0.76602894, a: 1.0 }), bg: None, bg_pad: 0.0, underline: Some(Color { r: 0.028168157, g: 0.21188124, b: 0.76602894, a: 0.5 }), italic: false }, Span { start: 41, end: 43, weight: None, mono: false, size: None, color: Some(Color { r: 0.2581829, g: 0.25015837, b: 0.23074007, a: 1.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 44, end: 46, weight: Some(600.0), mono: false, size: None, color: Some(Color { r: 0.2581829, g: 0.25015837, b: 0.23074007, a: 1.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 46, end: 50, weight: Some(600.0), mono: false, size: None, color: None, bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 50, end: 52, weight: Some(600.0), mono: false, size: None, color: Some(Color { r: 0.2581829, g: 0.25015837, b: 0.23074007, a: 1.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }]\nok   a text item row draws its strong run bold: [Span { start: 2, end: 4, weight: Some(600.0), mono: false, size: None, color: Some(Color { r: 0.2581829, g: 0.25015837, b: 0.23074007, a: 1.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 4, end: 8, weight: Some(600.0), mono: false, size: None, color: None, bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 8, end: 10, weight: Some(600.0), mono: false, size: None, color: Some(Color { r: 0.2581829, g: 0.25015837, b: 0.23074007, a: 1.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }]\nok   typing [[ opens the item link picker under the caret, and Enter puts the link in: hits [\"drawer/rune-spike/buy-groceries/eggs.md\", \"drawer/rune-spike/buy-groceries/milk.md\", \"drawer/rune-spike/buy-groceries\", \"drawer/Today/christmas-shopping.md\"], drawn true, text \"A **bold** text item see [[drawer/rune-spike/buy-groceries]]\"\nok   Cmd-click on a title's item link opens its target: drawer/rune-spike/note.md\nok   a heading draws at its level's size: [Span { start: 0, end: 2, weight: Some(650.0), mono: false, size: Some(0.01), color: Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 2, end: 6, weight: Some(650.0), mono: false, size: Some(22.0), color: None, bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 12, end: 14, weight: Some(600.0), mono: false, size: Some(0.01), color: Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }]\nok   strong is bold, emphasis italic, inline code mono on a tint: \nok   the preview hides the markers: heading marks, strong and emphasis delimiters, backticks, link brackets: [Span { start: 0, end: 2, weight: Some(650.0), mono: false, size: Some(0.01), color: Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 2, end: 6, weight: Some(650.0), mono: false, size: Some(22.0), color: None, bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 12, end: 14, weight: Some(600.0), mono: false, size: Some(0.01), color: Some(Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }), bg: None, bg_pad: 0.0, underline: None, italic: false }, Span { start: 14, end: 18, weight: Some(600.0), mono: false, size: None, color: None, bg: None, bg_pad: 0.0, underline: None, italic: false }]\nok   a fenced block is mono with syntax colours, and the block and the quote get line fills: 2 fills\nok   a Markdown file opens as a preview with Edit in the toolbar, and its task boxes do not change: \"# Plan\\nSome **bold** and *it* with `code`.\\n[[drawer/rune-spike/buy-groceries]] to buy\\n- [ ] call\\n> quoted\\n```rust\\nfn main() {}\\n```\\n\"\nok   a drag across the preview's text selects it and Cmd-C copies it: Some(\"Some bold\")\nok   Cmd-E opens the editor, focused: \nok   the editor shows the markers, dimmed: \nok   Escape in the editor returns to the preview: \nok   a plain click on a link in the preview follows it: drawer/rune-spike/buy-groceries\nok   the file opens in its preview again: drawer/rune-spike/note.md\nok   a click on a task box checks it and saves: clicked true: \"# Plan\\nSome **bold** and *it* with `code`.\\n[[drawer/rune-spike/buy-groceries]] to buy\\n- [x] call\\n> quoted\\n```rust\\nfn main() {}\\n```\\n\"\nok   in the editor a plain click on a link places the caret and stays: drawer/rune-spike/note.md\nok   Cmd-click on a file's item link opens its target: drawer/rune-spike/buy-groceries\nok   a file shown as content selects and copies its text, over the rows' Copy: Some(\"Some bold\")\nok   with no text selected, Cmd-C copies the cursor's row: Status { text: \"Copied note.md\", error: false }\nFAIL typing into a 2,000-line Markdown file commits a frame in under 1.5 ms (p95): p50 2.84 ms, p95 5.12 ms; Return p50 3.74 ms, p95 7.26 ms; typed true\nok   scrolled to the end, the file is styled in full around its end: window Some((99030, 101237)) of 101237, markers up to 101229\nok   Return continues a task list, and on an empty item ends it: \"- [x] one\\n- [ ] two\\n\"\n\nthread 'markdown' (74244050) panicked at tests/harness/mod.rs:143:9:\n1 failures:\ntyping into a 2,000-line Markdown file commits a frame in under 1.5 ms (p95): p50 2.84 ms, p95 5.12 ms; Return p50 3.74 ms, p95 7.26 ms; typed true\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    markdown\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.11s\n\n    Finished `release` profile [optimized] target(s) in 0.65s\n     Running tests/markdown.rs (target/release/build/ori-desktop/37ebbf9d637fcec1/out/markdown-37ebbf9d637fcec1)\nerror: test failed, to rerun pass `--test markdown`"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:agents",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:agents",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:today-chips",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:today-chips",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:saved-view",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:saved-view",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:grouped",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:grouped",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:view-texts",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:view-texts",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:view-grouped-texts",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:view-grouped-texts",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:todo-empty-inline",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:todo-empty-inline",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:palette",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:palette",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:palette-typed",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:palette-typed",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:todo-page-full",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:todo-page-full",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:todo-links",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:todo-links",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:todo-links-expanded",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:todo-links-expanded",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:markdown-table",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:markdown-table",
-        "status": "ok"
-      },
-      {
-        "client": "web-desktop",
-        "subject": "tree:selection-three",
-        "status": "ok"
-      },
-      {
-        "client": "desktop",
-        "subject": "tree:selection-three",
-        "status": "ok"
+        "error": "Error: the look server stopped before it was ready\n    at lookServer (/Users/taylormitchell/my/tools/ori/scripts/parity-lib.ts:67:25)\n    at async desktop (/Users/taylormitchell/my/tools/ori/scripts/parity-trees.ts:391:24)\n    at async tree (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:40:47)\n    at async native (/Users/taylormitchell/my/tools/ori/scripts/parity-mac.ts:78:35)\n    at processTicksAndRejections (native:7:39)"
       },
       {
         "client": "web-desktop",
@@ -215,12 +215,14 @@
       {
         "client": "web-desktop",
         "subject": "tree:draft-enter-enter-escape",
-        "status": "ok"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/desktop/draft-enter-enter-escape.txt\n+++ actual web-desktop\n@@ -51,6 +51,12 @@\n             - drag-handle (menu)\n           - label [type:text]\n           - open-control (item.open)\n+        - item [path:home/untitled-2.md placement:placed type:text] (edit)\n+          - gutter\n+            - add-control (create)\n+            - drag-handle (menu)\n+          - label [type:text]\n+          - open-control (item.open)\n         - item [path:home/pick-the-tiles placement:placed type:todo] (item.open)\n           - gutter\n             - add-control (create)\n"
       },
       {
         "client": "desktop",
         "subject": "tree:draft-enter-enter-escape",
-        "status": "ok"
+        "status": "diff",
+        "diff": "--- expected design/parity/trees/desktop/draft-enter-enter-escape.txt\n+++ actual desktop\n@@ -51,6 +51,12 @@\n             - drag-handle (menu)\n           - label [type:text]\n           - open-control (item.open)\n+        - item [path:home/untitled-2.md placement:placed type:text] (edit)\n+          - gutter\n+            - add-control (create)\n+            - drag-handle (menu)\n+          - label [type:text]\n+          - open-control (item.open)\n         - item [path:home/pick-the-tiles placement:placed type:todo] (item.open)\n           - gutter\n             - add-control (create)\n"
       },
       {
         "client": "web-desktop",

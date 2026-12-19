@@ -298,7 +298,7 @@ export interface OriStoreState {
     position: "top" | "above" | "below" | "end";
     onCreated?: (path: string) => void;
   }): Promise<OriItem | null>;
-  /** Adds a file to a folder as one undo step: editable text becomes a file, a database a link, anything else a plain file (LNK-17). */
+  /** Adds a file to a folder as one undo step: editable text becomes a file, a database a link, anything else a plain file. */
   addFile(input: { parentPath: string; file: File }): Promise<OriItem | null>;
   createDatabase(input: { parentPath: string; name: string }): Promise<OriItem | null>;
   renameItem(
@@ -439,7 +439,7 @@ export interface OriStoreState {
     field: "query" | "sort" | "group",
     value: string | null,
   ): Promise<boolean>;
-  /** Stores the order a folder's or todo's drawer lists its fields in, as one undo step (TDO-05). */
+  /** Stores the order a folder's or todo's drawer lists its fields in, as one undo step. */
   setFieldOrder(path: string, names: string[]): Promise<boolean>;
   removeQuery(path: string): Promise<boolean>;
   clearQueryManualOrder(path: string): Promise<boolean>;
@@ -461,7 +461,7 @@ export interface OriStoreState {
   saveVisibility(patch: Partial<VisibilitySettings>): Promise<void>;
   /** Facet counts over the current query view, or the whole index. */
   readFacets(scope: "view" | "all"): Promise<OriFacetField[]>;
-  /** Saves what the view shows as a query (VIS-06). */
+  /** Saves what the view shows as a query. */
   saveViewAsQuery(title: string): Promise<void>;
   search(query: string): Promise<void>;
   /** The commands plugins add and the link providers, as the server lists them; null until loaded. */
@@ -1129,7 +1129,7 @@ export function createOriStore(
 
     /**
      * Runs a creation's reload and calls `onCreated` in the commit that first lists `path` in
-     * `parentPath`, so the draft standing in for it is gone in the frame the entry appears (EDT-09).
+     * `parentPath`, so the draft standing in for it is gone in the frame the entry appears.
      * When no commit lists it, `onCreated` runs once the reload is done.
      */
     const whenListed = async (
@@ -1841,7 +1841,7 @@ export function createOriStore(
         const surviving = selectedRowsInOrder(rows, state.selectionRowKeys, state.selectionHost).map((row) => row.key);
         if (surviving.length === state.selectionRowKeys.length) return;
         get().setRowSelection(state.selectionHost, surviving, state.selectionPickAnchor ?? undefined);
-        // With none left the selection just ends (INT-05), and the change that took them keeps its own message.
+        // With none left the selection just ends, and the change that took them keeps its own message.
         if (surviving.length) set({ status: `${state.selectionRowKeys.length - surviving.length} selected rows are no longer available` });
       },
       selectedRows: (rows) => selectedRowsInOrder(rows, get().selectionRowKeys, get().selectionHost),
@@ -4232,13 +4232,13 @@ export function useOriStoreApi(): OriStore {
   return store;
 }
 
-/** The schedule's date as the clients display it (SCH-08), for feedback that names it. */
+/** The schedule's date as the clients display it, for feedback that names it. */
 function scheduleLabel(schedule: Parameters<typeof scheduleState>[0]): string {
   const { label } = scheduleState(schedule, todayLocalDate());
   return label === "Today" || label === "Tomorrow" ? `for ${label.toLowerCase()}` : label.startsWith("by ") || label.startsWith("from ") ? label : `for ${label}`;
 }
 
-/** A repeating todo's completion names its next date and reminder (SCH-09). */
+/** A repeating todo's completion names its next date and reminder. */
 function advancedFeedback(item: OriItem): string {
   const reminder = todoReminderAtFromItem(item);
   return `Advanced /${item.path} ${scheduleLabel(todoSchedule(item))}${reminder ? `, reminder ${reminderLabel(reminder)}` : ""}`;
@@ -4325,7 +4325,7 @@ function routeForOpen(
     levels.push({ label: placement.at(-1)!, path, crossedSymlink: true });
     return levels;
   }
-  // A comment's location is its directory's route followed by the comment (COM-07).
+  // A comment's location is its directory's route followed by the comment.
   if (isCommentPath(path)) {
     const directoryPath = commentDirectoryPath(path);
     if (directoryPath === state.currentPath) return [...state.routeLevels, { label: "comment", path, crossedSymlink: false }];

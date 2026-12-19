@@ -27,7 +27,7 @@ private struct RowActionsModifier: ViewModifier {
                     RowSummaryPreview(target: target, state: store.state(of: target.item))
                 }
                 .swipeActions(edge: .trailing) {
-                    // PA-59: the full swipe is Remove, named by its effect and red only when it deletes; Delete sits beside it where it differs.
+                    // PA-59: iOS rows also take Remove by a full trailing swipe whose button names the effect ("Later", "Delete link", "Delete"), red only when it deletes, with Delete as a second button where it differs; the web reaches Remove by key and menu (ORI-210). Reason: swiping a row is the touch platform's convention for taking it out of a list.
                     let remove = target.remove
                     Button(role: remove?.deletes == false ? nil : .destructive) { runner.run("item.remove", targets) } label: { Label(remove?.short ?? "Delete", systemImage: remove?.deletes == false ? "minus.circle" : "trash") }.tint(remove?.deletes == false ? .teal : nil)
                     if remove?.differs == true {
@@ -64,7 +64,7 @@ private struct RowActionsModifier: ViewModifier {
         }
     }
 
-    /// A todo or folder is renamed by its title (PRE-03); anything else by its file name.
+    /// A todo or folder is renamed by its title; anything else by its file name.
     private func renameText(_ target: CommandTarget) -> String { renamesTitle(target) ? target.item.label : target.item.name }
     private func renamesTitle(_ target: CommandTarget) -> Bool { target.isTodo || target.kind == .folder }
 

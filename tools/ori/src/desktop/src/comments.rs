@@ -1,4 +1,4 @@
-//! Add comment (COM-06), web's `AddCommentSheet.tsx`: one focused field whose text is the comment. A comment goes on a
+//! Add comment, web's `AddCommentSheet.tsx`: one focused field whose text is the comment. A comment goes on a
 //! folder or todo; on a file it goes on the file's folder, about the file (web's `commentTargetFor`, client logic that
 //! `ori-view` does not own yet). Save posts `/comments/add`.
 

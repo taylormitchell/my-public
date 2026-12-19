@@ -233,7 +233,7 @@ fn markdown_input(input: El, spans: Vec<rune::Span>, styled: &markdown::Styled, 
     markdown_presses(input.line_fills(styled.fills.iter().copied()).decorations(spans), id, field, path)
 }
 
-/// Rendered Markdown with tables (FIL-10, `markdown::pieces`): each run of text drawn as `shown` draws text, each table by
+/// Rendered Markdown with tables (`markdown::pieces`): each run of text drawn as `shown` draws text, each table by
 /// Rune's Markdown with its cells' inline marks and links, scrolling sideways when wider than the page. A link in a cell
 /// opens as one in the file `base`. `presses`: the field and the key path of the column this is keyed in, when a press on
 /// the text follows its links and task boxes as on the whole document.
@@ -528,7 +528,9 @@ fn pane_view(s: &State, cx: &mut Cx<State>, t: &Look, pane: &Pane, lights: f32) 
 }
 
 /// The title bar row, as Obsidian's: with the sidebar hidden the first pane's strip starts after the traffic lights and the
-/// sidebar toggle. A strip along the window's top edge drags the window by its empty stretches.
+/// sidebar toggle. PA-51: the native Mac app draws its window's title bar itself: with the sidebar open, the traffic lights and the
+/// sidebar toggle share the sidebar's top row and the first pane's tab strip begins at the main area's left edge; web desktop has the
+/// toggle in the sidebar header and the breadcrumb row. Reason: only a native window has traffic lights to keep clear of. A strip along the window's top edge drags the window by its empty stretches.
 fn tab_strip(s: &State, t: &Look, pane: &Pane, lights: f32) -> El {
     let pane_id = pane.id;
     let first = s.root.panes().first().is_some_and(|first| first.id == pane.id);
@@ -833,7 +835,7 @@ fn slash_menu(menu: &crate::app::SlashMenu, caret: [f32; 4], t: &Look) -> El {
     list
 }
 
-/// An HTML file running as a page, or a media file the web view shows (FIL-11): the toolbar, then the page edge to edge in
+/// An HTML file running as a page, or a media file the web view shows: the toolbar, then the page edge to edge in
 /// place of the title (FIL-05). Rune leaves the
 /// space empty and the page's web view goes over it (`html.rs`), so the view records where it is for `html::sync`.
 fn html_page(s: &State, tab: &Tab, toolbar: El, cx: &mut Cx<State>) -> El {
@@ -1252,7 +1254,7 @@ fn field_drop_bar(tab: &Tab, key: &str, depth: usize, t: &Look) -> Option<El> {
     tab.field_drag.as_ref().and_then(|drag| drag.marker()).filter(|(unit, _)| *unit == key).map(|_| drop_bar(depth, t))
 }
 
-/// Space beside the rows where a press and drag draws a rubber band (INT-05).
+/// Space beside the rows where a press and drag draws a rubber band.
 fn band_margin(id: TabId, element: El) -> El {
     element.on_drag(move |s: &mut State, drag: &mut rune::Drag, _| {
         s.act(id, |tab| match drag.phase {
@@ -1502,8 +1504,8 @@ fn grid(tab: &Tab, t: &Look) -> El {
 
 const COLUMN_W: f32 = 280.0;
 
-/// The Kanban board (LAY-25, LAY-26): the page's columns side by side, each a heading over its cards, scrolling sideways when they
-/// do not fit. A column's heading drags its column (LAY-27), and a card's grip drags the card into the column under the pointer.
+/// The Kanban board: the page's columns side by side, each a heading over its cards, scrolling sideways when they
+/// do not fit. A column's heading drags its column, and a card's grip drags the card into the column under the pointer.
 fn kanban(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
     let contents = tab.screen.as_ref().and_then(|page| part(page, Component::Contents));
     if tab.lines.is_empty() { return reporting(el().key("rows"), contents, &["kind", "state"]); }
@@ -1542,7 +1544,7 @@ fn kanban(tab: &Tab, cursor: bool, cx: &mut Cx<State>, t: &Look) -> El {
     reporting(page, contents, &["kind", "state"])
 }
 
-/// A card of the board (LAY-25): its glyph and title, a todo's label, and a grip beside it that drags it. It is a Cards tile widened
+/// A card of the board: its glyph and title, a todo's label, and a grip beside it that drags it. It is a Cards tile widened
 /// to its column.
 fn card(tab: &Tab, i: usize, t: &Look) -> El {
     let line = &tab.lines[i];

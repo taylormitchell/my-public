@@ -528,7 +528,7 @@ function OriSurface({
     if (item.type === "comment") return "comment";
     return isDirectoryItem(item) ? "directory" : null;
   });
-  // The opened page's Comments section, or the opened comment (COM-04, COM-07).
+  // The opened page's Comments section, or the opened comment (COM-04).
   useEffect(() => {
     if (openedKind === "comment") void store.getState().loadComment(rowState.currentPath);
     else if (openedKind === "directory" && rowState.zoomStack.length === 0) void store.getState().loadComments(rowState.currentPath);
@@ -747,7 +747,7 @@ function OriSurface({
     return () => clearInterval(timer);
   }, [viewState.hydrated, store]);
 
-  // Tells agents which view this TUI shows and carries out what they ask of it (NAV-16), never under an open editor (NAV-12).
+  // Tells agents which view this TUI shows and carries out what they ask of it (NAV-16), never under an open editor.
   const lastKeyAt = useRef(Date.now());
   useEffect(() => {
     if (!viewState.hydrated) return;
@@ -1429,7 +1429,7 @@ function OriSurface({
     );
   };
 
-  /** Drops a failed creation's pending row; a replacement leaves its blank text item (EDT-09, NEW-05). */
+  /** Drops a failed creation's pending row; a replacement leaves its blank text item (NEW-05). */
   const discardCreation = (failed: PendingRow) => {
     void trackTask(composer.discardCreation(failed.key, creating));
     if (store.getState().selectedRowKey === failed.key) store.getState().selectRow(failed.replaces ? directoryEntryRowKey(failed.directoryPath, failed.replaces) : null);
@@ -1619,7 +1619,7 @@ function OriSurface({
       await commitDraft(false);
       if (draftRef.current) return;
     }
-    // Undo and Redo act on the history once the creations before them have their entries (EDT-09) and the edits their saves.
+    // Undo and Redo act on the history once the creations before them have their entries and the edits their saves.
     if (id === "history.undo" || id === "history.redo") {
       if (!await composer.pendingCreations()) return;
       await Promise.all(editSaves.current);
@@ -2184,7 +2184,7 @@ function OriSurface({
       );
   };
 
-  /** Runs what an event did to a creation draft: keep editing it, close it, or queue its entry's creation and continue at once (EDT-09). */
+  /** Runs what an event did to a creation draft: keep editing it, close it, or queue its entry's creation and continue at once. */
   const runDraftStep = (state: Extract<DraftState, { kind: "new" }>, step: DraftStep): void => {
     if (step.kind === "edit") {
       if (step.draft.type !== state.draft.type || step.draft.text !== draftValueRef.current) showNewDraft(step.draft, state.relativeRowKey, step.caret);
@@ -2458,7 +2458,7 @@ function OriSurface({
     renderer.requestRender();
     if (key.defaultPrevented) return;
     if (key.ctrl && key.name === "c") {
-      // An active editor is committed first, and a failed commit cancels the quit (WSP-07).
+      // An active editor is committed first, and a failed commit cancels the quit.
       if (!draftRef.current) renderer.destroy();
       else void commitDraft(false).then(() => { if (!draftRef.current) renderer.destroy(); });
       return;

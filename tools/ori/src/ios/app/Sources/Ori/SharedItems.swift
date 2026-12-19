@@ -65,7 +65,7 @@ final class SharedItems {
         switch entry.kind {
         case .link:
             guard let url = entry.url else { return }
-            // A link entry named by its title, with the page's metadata and the note as comments (LNK-12, LNK-20).
+            // A link entry named by its title, with the page's metadata and the note as comments (LNK-12).
             let name = fileName(title ?? defaultLinkName(url)) + ".uri"
             _ = try await api.transport.call("/file/create", body: JSONEncoder().encode(Create(parentPath: parent, name: name, body: linkFile(url, entry: entry))))
         case .text:
@@ -87,7 +87,7 @@ final class SharedItems {
         }
     }
 
-    /// LNK-17: text Ori can edit becomes a file here; anything else goes through my-pc's `/fs/add`, which writes the bytes into the workspace on that host (or a database in Ori's database home), since the engine on the phone writes only text.
+    /// text Ori can edit becomes a file here; anything else goes through my-pc's `/fs/add`, which writes the bytes into the workspace on that host (or a database in Ori's database home), since the engine on the phone writes only text.
     private static func add(_ file: URL, name: String, parent: String, api: OriAPI) async throws {
         let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
         if size < 1_000_000, let body = editableText(try Data(contentsOf: file)) {
@@ -131,7 +131,7 @@ final class SharedItems {
         return linkFileText(uri: url, metadata: fields.compactMap { key, value in value.map { LinkMetadata(key: key, value: $0) } })
     }
 
-    /// The last part of the URL's path, or its host (LNK-20).
+    /// The last part of the URL's path, or its host.
     private static func defaultLinkName(_ url: String) -> String {
         guard let parsed = URL(string: url) else { return url }
         let last = parsed.lastPathComponent

@@ -19,14 +19,14 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | Named file | A file shown by its exact filename; text files can be previewed and edited, binary ones and ones over the edit limit cannot. Its type is file. |
 | Content mode | A Markdown file shown in Document as its content; the other mode is file. Set per directory with per-item overrides, stored in the parent's `.ori/meta.json` and undoable (LAY-12). Also called item display. |
 | Link entry | A `.uri` file holding a URI (LNK-12). |
-| Decision | A `.decision.md` file asking Taylor one or more questions, each with options, the first recommended; open, answered, or withdrawn. Its answer is sent to the session that asked (DCN-01, DCN-04). Not a `decision`-tagged comment, which records a decision worth keeping. Why: ORI-201. |
+| Decision | A `.decision.md` file asking Taylor one or more questions, each with options, the first recommended; open, answered, or withdrawn. Its answer is sent to the session that asked (DCN-04). Not a `decision`-tagged comment, which records a decision worth keeping. Why: ORI-201. |
 | Symlink entry | A filesystem symlink placed in a directory; it is the entry and what it points to is its target. Its type is symlink. |
 | Target type | A symlink's target's item type through any chain of symlinks; none if the target is missing, outside the workspace, or in a cycle. |
 | Effective type | A rule's view of an item: its target type for a symlink, its item type otherwise. Never changes what placement commands act on (MOD-11). |
 | Label | What an item shows inline: a todo's title, a folder's or file's name, a text's content (a heading's without its `#`), a link's title or target; cut to one line in breadcrumbs, tabs, and link pills. Why: ORI-169. |
 | Glyph | An item's optional leading mark by type and state: a todo's checkbox, whose shape shows its status (TDO-02) or, while an assigned agent works, watches, needs permission, has a question, or failed, that state in a plain box in the agent's colour (AGT-02); folder, file, and link icons. A text has none. A glyph that is a control does one thing (INT-15): the checkbox completes or reopens the todo even showing an agent's state. Why: ORI-169, ORI-170. |
-| Query | A folder's optional source of results, an expression with a manual result order, in its metadata. A todo can have one too. Not an item type (MOD-10). Why: ORI-129. |
-| Storage metadata | Ori's own files in each directory's `.ori/` and the root's settings, schema version, shared view state, trash, cache, and saved views (MOD-19). Never an entry or row. |
+| Query | A folder's optional source of results, an expression with a manual result order, in its metadata. A todo can have one too. Not an item type. Why: ORI-129. |
+| Storage metadata | Ori's own files in each directory's `.ori/` and the root's settings, schema version, shared view state, trash, cache, and saved views. Never an entry or row. |
 | Trash | `.ori/trash`, where deleted entries wait to be restored or deleted permanently. |
 | Delete | Deletes the file or folder a row is, on every row, to trash with Undo; never erases. On a link it deletes only the link; on a query result it deletes the matched item (ORG-04). Why: ORI-167, ORI-210, ORI-227. |
 | Remove | Takes a row off its page by undoing the reason it is there: deletes a link or an item that lives there, or takes from a query match the fact the query selects it by (ORG-04, QRY-13). Its label names the effect, such as Remove (Later). Remove from favourites, Remove query, and Remove on a drawer's link or calendar event take an entry out of a list. Why: ORI-210. |
@@ -56,7 +56,7 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 
 | Term | Meaning |
 | --- | --- |
-| Comment | A dated note on a directory, one file in `.ori/comments/`; an item but not an entry (COM-01). |
+| Comment | A dated note on a directory, one file in `.ori/comments/`; an item but not an entry. |
 | Comments section | The foldable section at the end of a directory page listing its comments, newest first (COM-04). |
 | About | A comment's optional naming of one child entry by exact name (COM-10). |
 
@@ -89,9 +89,9 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | Chip | A small pill in the column at a row's end showing state: schedule (red when overdue), blocked, reply (an unread update, a dot by default), review, agent, error, link, symlink, or parent. Standing chips (error, reply, review ask, overdue schedule) always show; the rest are quiet and, on a desktop row, show on hover beside the Open control. A chip may act but is never the Open control. Why: ORI-170, ORI-206. |
 | Open control | The "Open" pill at a desktop row's right end, after its chips, shown on hover and keeping its place while hidden; it opens the item (INT-15). Touch has none: a tap on the row or its chevron opens. Why: ORI-170, ORI-206. |
 | Gutter | The hover margin left of a desktop row, holding its Add control, drag handle, and a todo's or heading's disclosure. Why: ORI-170. |
-| Add control | The gutter's "+": starts a draft below the row, or above with Alt (NEW-02). Touch uses the + button or the row menu. Why: ORI-170. |
+| Add control | The gutter's "+": starts a draft below the row, or above with Alt. Touch uses the + button or the row menu. Why: ORI-170. |
 | Drag handle | The gutter's grip: drag to move the row, click for the row menu (PLC-06, CMD-02). Touch presses and holds the row. Why: ORI-170. |
-| Disclosure | The control that expands or collapses a row's contents or folds a heading's section (DIS-01, DIS-02); on a desktop row a todo's and a heading's sits in the gutter. Why: ORI-170. |
+| Disclosure | The control that expands or collapses a row's contents or folds a heading's section (DIS-01); on a desktop row a todo's and a heading's sits in the gutter. Why: ORI-170. |
 | Fit | Whether an item created or converted in a page matches its query; a fitting item is a result, otherwise it stays an own entry (QRY-14). |
 
 ## Interaction state

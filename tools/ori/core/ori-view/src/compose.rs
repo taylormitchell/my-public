@@ -1,5 +1,5 @@
 //! What a page shows between an input and its settled state, for every client: creation drafts from the first key to the
-//! saved entry (NEW-01, EDT-04, EDT-06, EDT-09), and edits of existing rows from the editor to the saved text (EDT-04, EDT-11).
+//! saved entry (NEW-01, EDT-04, EDT-06), and edits of existing rows from the editor to the saved text (EDT-04, EDT-11).
 //! A client feeds events (`event`) and draws what `rows` and `screen` answer, which place each draft among the page's rows and
 //! draw it as the row it becomes, so one item keeps its place, glyph and text in every frame. A created entry's row keeps the
 //! draft's id as its drawing identity (`Node::id`), so no client redraws it as a new row.
@@ -134,7 +134,7 @@ enum Shape {
 enum Event {
     /// A creation command's insertion becomes the open draft; an open draft is left first (EDT-04). `id` and `rest` restore a recovered draft.
     Start { page: String, insertion: Insertion, #[serde(default)] policy: Policy, id: Option<String>, replaces_text_item: Option<Value>, #[serde(default)] rest: Map<String, Value> },
-    /// The open draft's field now holds `text` (NEW-06).
+    /// The open draft's field now holds `text`.
     Type { text: String },
     /// The type menu or Change draft type (NEW-05).
     Retype { #[serde(rename = "type")] kind: String, text: String },
@@ -157,7 +157,7 @@ enum Event {
     Discard { id: String },
     /// An existing row's text (a text item's, or an item's title) starts being edited.
     Edit { page: String, key: String, path: String, text: String, #[serde(default)] text_item: bool },
-    /// Its editor exited with `text`: whether to save it (EDT-05).
+    /// Its editor exited with `text`: whether to save it.
     Commit { key: String, text: String },
     Saved { key: String },
     EditFailed { key: String, error: String },
@@ -252,7 +252,7 @@ impl Compose {
         self.step(index, rule)
     }
 
-    /// Tab or Shift+Tab in the open draft (PLC-05): into the container above it at its depth, at the container's end, which opens;
+    /// Tab or Shift+Tab in the open draft: into the container above it at its depth, at the container's end, which opens;
     /// or out, below its parent entry. Answers the moved draft and the container to expand, or null when it cannot move.
     fn shift(&mut self, direction: Direction) -> Value {
         let Some(index) = self.open() else { return Value::Null };
@@ -351,7 +351,7 @@ impl Compose {
                 None => Value::Null,
             },
             Event::Next => self.next_creation(),
-            // The drafts after it keep following the draft until the rows list its entry, which they then follow (EDT-09).
+            // The drafts after it keep following the draft until the rows list its entry, which they then follow.
             Event::Created { id, path } => {
                 let Some(index) = self.entry(&id) else { return Value::Null };
                 self.entries[index].created = Some(path);
@@ -477,7 +477,7 @@ impl Compose {
         json!({ "open": open, "pending": pending, "edits": edits })
     }
 
-    /// Places the page's drafts among its rows (EDT-09), drops the drafts whose entry the rows list and the saved edits the
+    /// Places the page's drafts among its rows, drops the drafts whose entry the rows list and the saved edits the
     /// rows show, and answers what each edited or born row draws differently.
     pub(crate) fn overlay(&mut self, page: &str, rows: Vec<Row>) -> (Vec<Row>, Overlay) {
         let mut overlay = Overlay::default();

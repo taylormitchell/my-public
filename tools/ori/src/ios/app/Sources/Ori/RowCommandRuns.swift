@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Ori's clipboard on this phone (ST-12 keeps it per device): what Copy, Copy link and Cut stored, as `ori-view`'s clipboard entries, which its Paste rules read.
+/// Ori's clipboard on this phone (kept per device): what Copy, Copy link and Cut stored, as `ori-view`'s clipboard entries, which its Paste rules read.
 @MainActor
 final class OriClipboard {
     static let shared = OriClipboard()
@@ -41,7 +41,7 @@ extension CommandRunner {
         copy(OriClipboard.plainText(entries), status, {})
     }
 
-    /// Insert above and Insert below: the draft starts where `ori-view`'s insertion puts it (PLC-02).
+    /// Insert above and Insert below: the draft starts where `ori-view`'s insertion puts it.
     func insert(_ command: String, _ targets: [CommandTarget], _ finish: () -> Void) {
         defer { finish() }
         guard let insertion = creation(["kind": "insertion", "command": command], targets) as? [String: Any], let page = targets.first?.page.path else { return }
@@ -61,7 +61,7 @@ extension CommandRunner {
         }
     }
 
-    /// Paste below, above or inside, as copies or with `asLink` as links (CLP-05, CLP-06, LNK-04).
+    /// Paste below, above or inside, as copies or with `asLink` as links (CLP-05, LNK-04).
     func paste(_ command: String, _ targets: [CommandTarget], asLink: Bool, _ finish: @escaping () -> Void) {
         let entries = OriClipboard.shared.entries
         guard let spot = creation(["kind": "paste", "command": command], targets) as? [String: Any], !entries.isEmpty else {
@@ -78,7 +78,7 @@ extension CommandRunner {
         }
     }
 
-    /// Turn into heading, or back into text, with `ori-view`'s rule for the new source (NEW-06).
+    /// Turn into heading, or back into text, with `ori-view`'s rule for the new source.
     func turnIntoHeading(_ target: CommandTarget, _ finish: @escaping () -> Void) {
         let raw = target.item.rawText ?? ""
         guard let turned = RowSource.draft(["event": "turn-into", "text": raw, "heading": target.kind != .heading]) as? String else { return finish() }
@@ -147,9 +147,9 @@ extension CommandRunner {
 }
 
 extension OriItem {
-    /// The todo's URL field (TDO-08), as Open URL and Copy URL read it.
+    /// The todo's URL field, as Open URL and Copy URL read it.
     var url: String? { frontmatter["url"]?.string }
-    /// Where Open link goes: where the provider says the item's link or assignee opens, else the link's own address (AGT-13).
+    /// Where Open link goes: where the provider says the item's link or assignee opens, else the link's own address.
     var openAddress: String? { (linkDetails ?? assignee?.details)?.open ?? link?["uri"]?.string }
     /// A link a provider describes, which opens in the provider's own place rather than as a page.
     var opensLink: Bool { linkDetails?.open != nil }

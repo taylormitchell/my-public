@@ -5,7 +5,7 @@ enum DetailsRoute: Hashable {
     case field(TodoField)
 }
 
-/// A todo's fields as a form (DIS-09, TDO-05 to TDO-10). A row opens its editor, a swipe clears it, Add Field adds one (PA-50). Editors apply on Save and Back discards.
+/// A todo's fields as a form. A row opens its editor, a swipe clears it, Add Field adds one (PA-50). Editors apply on Save and Back discards.
 struct OriDetailsSheet: View {
     let path: String
     @EnvironmentObject private var store: OriStore

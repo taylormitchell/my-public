@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What the workspace settings hold (WSP-03), as /config returns them.
+/// What the workspace settings hold, as /config returns them.
 struct OriWorkspaceSettings: Codable, Equatable {
     var hidden: String
     var filter: String
@@ -63,7 +63,7 @@ enum OriRecents {
     }
 }
 
-/// A command search offers beside items (CMD-06), by its catalogue id (`commands.ts`). Each runs the action the web's command of the same name does.
+/// A command search offers beside items, by its catalogue id (`commands.ts`). Each runs the action the web's command of the same name does.
 enum SearchCommand: String, CaseIterable {
     case quickNote = "item.quick-note", newQuery = "query.create", workspaceRoot = "nav.root", todos = "nav.todos", views = "nav.views", notes = "nav.notes"
     case undo = "history.undo", redo = "history.redo", refresh = "view.refresh", refreshIndex = "index.refresh", openTrash = "trash.open", settings = "settings.workspace", help = "help.open"

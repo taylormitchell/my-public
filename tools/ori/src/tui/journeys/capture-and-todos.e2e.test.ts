@@ -290,7 +290,7 @@ test("T2 todo lifecycle: create, complete a range with repeat, fields, backoff a
     await send(session, ENTER);
     await waitForTodoBlocked(root, "batch/task", { reason: "Waiting on review" });
 
-    // Comments (COM-05, COM-06, COM-07): add one from the command bar, see it in the section, open it, edit its title, undo.
+    // Comments: add one from the command bar, see it in the section, open it, edit its title, undo.
     await command(session, "add comment", "Add comment…");
     await send(session, ENTER);
     await session.screen.waitForText("> Summary");

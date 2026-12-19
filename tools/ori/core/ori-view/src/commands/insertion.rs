@@ -1,4 +1,4 @@
-//! Where a new item goes (PLC-02, NEW-02) and what it starts as (NEW-04, QRY-13): the insertion each creation command makes for its targets, and the view a creation happens in.
+//! Where a new item goes and what it starts as (NEW-04, QRY-13): the insertion each creation command makes for its targets, and the view a creation happens in.
 //! Paste shares the placements; the creation commands' availability is whether they find an insertion.
 
 use super::{is_container, target_of, Client, Cx};
@@ -46,7 +46,7 @@ pub(crate) fn inside_placement(cx: &Cx) -> Option<Spot> {
     item.filter(|item| is_container(item)).map(|item| Spot::new(item_path(&item), None, "end"))
 }
 
-/// Next to the first target for above and the last for below, in its host or in the query whose ungrouped results list it (CLP-06), or with `grouped` any results. On the opened item's header, or with no target, the end of the opened item.
+/// Next to the first target for above and the last for below, in its host or in the query whose ungrouped results list it, or with `grouped` any results. On the opened item's header, or with no target, the end of the opened item.
 pub(crate) fn beside_placement(cx: &Cx, below: bool, grouped: bool) -> Option<Spot> {
     let position = if below { "below" } else { "above" };
     let target = if below { cx.targets.last() } else { cx.targets.first() };
@@ -69,7 +69,7 @@ pub(crate) fn beside_placement(cx: &Cx, below: bool, grouped: bool) -> Option<Sp
     (grouped || !query.grouped).then(|| Spot::new(result_of, Some(item_path(view.value)), position))
 }
 
-/// `p`: inside an expanded container, otherwise below the row (PLC-02).
+/// `p`: inside an expanded container, otherwise below the row.
 pub(crate) fn cursor_placement(cx: &Cx) -> Option<Spot> {
     match cx.single_item() {
         Some(view) if view.expanded && is_container(view.value) => inside_placement(cx),
@@ -100,7 +100,7 @@ pub(crate) fn beside_insertion(cx: &Cx, below: bool) -> Option<Insertion> {
     if Cx::is_comment(target) {
         return None;
     }
-    // A draft beside a result of a grouped query starts in the result's group, which Paste has no way to choose (CLP-06).
+    // A draft beside a result of a grouped query starts in the result's group, which Paste has no way to choose.
     let spot = beside_placement(cx, below, true)?;
     Some(Insertion { spot, depth: target.row.depth(), row_key: Some(target.key().to_string()) })
 }
@@ -261,9 +261,9 @@ enum Request {
     RenameTarget { #[serde(default)] keys: Vec<String> },
     DefaultType { directory_path: String, #[serde(default)] text: String },
     View { directory_path: String, relative_to: Option<String> },
-    /// Where a paste command (`item.paste`, `item.paste-below`, `item.paste-symlink-inside`, …) puts the clipboard for the rows with `keys` (PLC-02, CLP-06).
+    /// Where a paste command (`item.paste`, `item.paste-below`, `item.paste-symlink-inside`, …) puts the clipboard for the rows with `keys`.
     Paste { command: String, #[serde(default)] keys: Vec<String> },
-    /// What `item.copy`, `item.copy-links` or `item.copy-rendered` stores for the rows with `keys` (CLP-02 to CLP-04).
+    /// What `item.copy`, `item.copy-links` or `item.copy-rendered` stores for the rows with `keys`.
     Clipboard { command: String, #[serde(default)] keys: Vec<String> },
     /// What an agent or comment command (`agent.open`, `comment.copy-link`, …) opens or copies for the row with `keys`.
     Subject { command: String, #[serde(default)] keys: Vec<String> },

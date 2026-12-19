@@ -202,7 +202,7 @@ fn assert_no_flicker(frames: &[Frame], stand_ins: &[(&str, &str)]) {
 
 /// A todo typed on a query page (Today) lands in the Todos destination and is listed as one of the query's results
 /// (QRY-14). Its create answers while a read of the query is in flight, which brings the new result before the client's
-/// own reload is done: the pending row gives way in that same build (EDT-09).
+/// own reload is done: the pending row gives way in that same build.
 #[test]
 fn creating_from_a_query_page_swaps_the_pending_row_for_its_entry() {
     let (client, mut store) = (Fake::new(), Store::new());

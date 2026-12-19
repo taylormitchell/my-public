@@ -1,11 +1,11 @@
 import SwiftUI
 
 extension OriNav {
-    /// Zoom In (VW-05): opens a heading as its own page, showing only its section.
+    /// Zoom In: opens a heading as its own page, showing only its section.
     func zoom(_ heading: OriItem, in page: String) { path.append(OriRoute.section(page: page, heading: heading.path)) }
 }
 
-/// A zoomed section (VW-05): the heading is the title, its interval is the page, and `+` adds under it. Zoom Out returns to the folder.
+/// A zoomed section: the heading is the title, its interval is the page, and `+` adds under it. Zoom Out returns to the folder.
 struct OriSectionView: View {
     let page: String
     let heading: String

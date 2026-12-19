@@ -142,7 +142,7 @@ fn outliner_editing() {
     let shown = run.rt.state.tab().lines.iter().find(|line| line.edit.text == "Call the bank").map(|line| line.row.todo().map(|todo| todo.done()));
     run.check("clicking the glyph completes the todo (ori-view then hides it or shows it done)", meta.contains("\"done\"") && matches!(shown, None | Some(Some(true))), format!("{:?} shown {shown:?}", meta.lines().find(|line| line.contains("status"))));
 
-    // Creation (NEW-01, NEW-05, NEW-06): the gutter's Add opens a draft below its row, a typed `[] ` makes it a todo draft,
+    // Creation (NEW-01, NEW-05): the gutter's Add opens a draft below its row, a typed `[] ` makes it a todo draft,
     // and the type menu turns `/fol` into a folder draft; each is created on Escape.
     let below = run.index("Short note") + 1;
     run.tap(&format!("add:{}", run.uid("Short note")));
@@ -156,7 +156,7 @@ fn outliner_editing() {
     run.check("typing `[] ` makes the draft a todo draft", kind(&run).as_deref() == Some("todo") && run.focused().is_some_and(|(text, _)| text.is_empty()), format!("{:?} {:?}", kind(&run), run.focused()));
     run.check("the todo draft shows its todo glyph at once", glyph(&run, "check"), format!("rows {:?}", run.texts()));
     run.typed("Buy milk");
-    // Committing it draws no frame without the row or its glyph between the draft and the saved todo (EDT-09).
+    // Committing it draws no frame without the row or its glyph between the draft and the saved todo.
     let draft_uid = run.rt.state.tab().focused().map(|i| run.rt.state.tab().lines[i].uid).unwrap_or_default();
     run.rt.key(rune::KeyEvent { key: Key::Escape, mods: NONE });
     let (start, mut bare) = (Instant::now(), Vec::new());
@@ -261,7 +261,7 @@ fn outliner_editing() {
     run.check("another client's edit appears", run.texts().iter().any(|text| text == "Fresh row, edited elsewhere"), format!("after {seen:.0} ms, rows {:?}", run.texts()));
     run.check("the focused row keeps its unsaved text through the reload", focused == Some(("Short note (draft)".into(), 18)), format!("{focused:?}"));
 
-    // Fast Enters at the end of a row: each blank commits in order below it, and focus stays on the newest draft (EDT-09).
+    // Fast Enters at the end of a row: each blank commits in order below it, and focus stays on the newest draft.
     run.click("Short note (draft)", 18);
     for _ in 0..4 { run.rt.key(rune::KeyEvent { key: Key::Enter, mods: NONE }); run.rt.frame(0.0); }
     run.settle();

@@ -55,7 +55,7 @@ export type ItemTarget = {
   entryPath: string;
   item: OriItem;
   symlink: boolean;
-  /** Whether the row reveals contents beneath it (DIS-02). */
+  /** Whether the row reveals contents beneath it. */
   expandable: boolean;
   expanded: boolean;
   depth: number;
@@ -69,7 +69,7 @@ export type ItemTarget = {
 
 /**
  * A row only the TUI has, which the clipboard commands treat as text: a line
- * of a file in its file view (FIL-04), or a drawer or comment field. The web
+ * of a file in its file view, or a drawer or comment field. The web
  * edits a file in its document editor and a field in place, so it has none.
  */
 export type LineTarget = {
@@ -78,7 +78,7 @@ export type LineTarget = {
   depth: number;
   /** What the row shows, which Copy text copies. */
   text: string;
-  /** What Copy copies, or null where Copy does not apply (CLP-04, CLP-12). */
+  /** What Copy copies, or null where Copy does not apply. */
   value: string | null;
 };
 
@@ -111,7 +111,7 @@ export type ActionForm =
   | { kind: "comment"; path: string; about?: string }
   /** A plugin command's input, or a command's own questions, in the one form every client draws (docs/PLUGINS.md). */
   | { kind: "form"; form: FormSpec }
-  /** Every field of a link provider's details (VW-08). */
+  /** Every field of a link provider's details. */
   | { kind: "link-details"; title: string; rows: DetailRow[] }
   /** The folder chooser for Move to…, Add link in…, and Move and leave link…: `paths` are the entries, `targetPaths` what a link points at. */
   | { kind: "move"; operation: "move" | "link-into" | "move-and-leave-link"; paths: string[]; targetPaths: string[]; title: string; rows?: MovePlanRow[] }
@@ -142,12 +142,12 @@ export type { Creation } from "./drafts";
  */
 export type Insertion = CreationInsertion;
 
-/** What an inline editor edits: a text item's text, an item's name, or the file under a text item (BLK-02). */
+/** What an inline editor edits: a text item's text, an item's name, or the file under a text item. */
 export type EditField = "text" | "name" | "file-name";
 
 /**
  * Where the view goes: an item, reached through the link entry or query
- * placement `via`, or at its own path with a physical route; a heading link's section (LNK-07); a
+ * placement `via`, or at its own path with a physical route; a heading link's section; a
  * heading's section zoomed into from the view; the opened item's parent; or
  * the folder an entry lives in, with the cursor on it.
  */
@@ -165,17 +165,17 @@ export type ClientUi = {
   input(): CommandsClient["input"];
   /**
    * Whether the client has this form. The web edits a todo's text fields in
-   * place in its drawer rather than in a form (PA-43).
+   * place in its drawer rather than in a form.
    */
   shows(kind: ActionForm["kind"]): boolean;
   open(form: ActionForm): void;
   /** Writes `text` to the system clipboard and says so, naming it `label`. */
   copy(text: string, label: string): void;
-  /** Opens a web page outside Ori: a new tab on the web, the system opener in the TUI (PA-25). */
+  /** Opens a web page outside Ori: a new tab on the web. */
   openUrl(url: string): void;
   /** Runs a command in the user's terminal, as a plugin's `terminal` effect asks, and resolves to whether it did; null where the client has no terminal (the TUI suspends itself to run it). */
   runTerminal: ((argv: string[]) => boolean) | null;
-  /** The Ori clipboard, which the TUI shares among its processes on one machine (CLP-01). */
+  /** The Ori clipboard, which the TUI shares among its processes on one machine. */
   clipboard(): OriClipboard | null;
   /** Replaces the Ori clipboard and writes its plain-text form to the system clipboard (CLP-05). */
   setClipboard(clipboard: OriClipboard): void;
@@ -200,7 +200,7 @@ export type ClientUi = {
   /**
    * Takes the view to `place` in the client's own route and history: the
    * browser's on the web, the store's in the TUI. `replace` takes the place
-   * of the current history entry, as leaving a removed item does (ORG-07).
+   * of the current history entry, as leaving a removed item does.
    */
   go(place: Place, options?: { replace?: boolean }): Promise<void>;
   /** Whether the client's history has an entry that way; the web cannot read the browser's forward entries, so says yes. */
@@ -214,9 +214,9 @@ export type ClientUi = {
   editSource: ((item: OriItem) => Promise<void>) | null;
   /** Opens the chooser that inserts an item link at the open text editor's caret; null when none is open. */
   insertItemLink: (() => void) | null;
-  /** The selectable lines of files the client lists, a host per file (INT-02); null where files show no line rows, as on the web, which edits a file's text in place. */
+  /** The selectable lines of files the client lists, a host per file; null where files show no line rows, as on the web, which edits a file's text in place. */
   fileLines: (() => SelectionRow[]) | null;
-  /** Picks single rows into a selection; kept for Taylor: the TUI selects runs only (INT-05, DEC-47b). */
+  /** Picks single rows into a selection; kept for Taylor: the TUI selects runs only (DEC-47b). */
   picksRows: boolean;
   /** Shows pages in split panes, so a row can open in the pane to the right. */
   opensToSide: boolean;
@@ -322,7 +322,7 @@ function detailsOf(context: ActionContext): { uri: string; title: string; detail
   return matched ? { uri: matched.uri, title: matched.title ?? matched.uri, details: matched } : null;
 }
 
-/** The agent's main action where it can run, which clicking the agent runs (AGT-13). */
+/** The agent's main action where it can run, which clicking the agent runs. */
 function mainAgentAction(context: ActionContext): ActionId | null {
   return providerLink(context) ? agentActionIds().find((id) => actionAvailable(id, context)) ?? null : null;
 }
@@ -339,7 +339,7 @@ function openProviderLink(context: ActionContext, link: LinkWithDetails): void {
   context.ui.openUrl(link.details.open ?? link.uri);
 }
 
-/** Where Add comment… lands (COM-06): a directory, or an entry's directory about the entry; a symlink row acts on its target. */
+/** Where Add comment… lands: a directory, or an entry's directory about the entry; a symlink row acts on its target. */
 function commentTarget(context: ActionContext): { path: string; about?: string } | null {
   const target = single(context);
   if (!target || !isPlaced(target)) return null;
@@ -394,7 +394,7 @@ function todoTextForm(field: TodoTextField): Action {
   };
 }
 
-/** What a target shows, which Copy text copies (CLP-04). */
+/** What a target shows, which Copy text copies. */
 function shownText(target: ActionTarget): string {
   if (target.kind === "item") return displayTitle(target.item);
   if (target.kind === "text-item") return parseDirectoryText(target.rawText).text;
@@ -412,7 +412,7 @@ function viewPath(target: ItemTarget): { viewPath?: string } {
   return path === undefined ? {} : { viewPath: path };
 }
 
-/** What linking a target refers to (CLP-03): the item it shows, or its heading. */
+/** What linking a target refers to: the item it shows, or its heading. */
 function reference(target: ActionTarget): OriClipboardEntry | null {
   if (!isPlaced(target)) return null;
   if (target.kind === "text-item") {
@@ -426,7 +426,7 @@ function reference(target: ActionTarget): OriClipboardEntry | null {
   return { kind: "entry", path: target.item.path, targetPath: target.item.path, paste: "link", ...viewPath(target) };
 }
 
-/** What Copy stores for a target (CLP-02): the entry or matched item to duplicate, or a line's text. A comment has no Copy (COM-05). */
+/** What Copy stores for a target (CLP-02): the entry or matched item to duplicate, or a line's text. A comment has no Copy. */
 function copied(target: ActionTarget, context: ActionContext): OriClipboardEntry | null {
   if (isFieldRow(target)) {
     const text = fieldText(context.store.getState(), target);
@@ -447,7 +447,7 @@ function clipboardEntries(context: ActionContext, entry: (target: ActionTarget, 
   return [...new Map(entries.map((candidate) => [JSON.stringify(candidate), candidate])).values()];
 }
 
-/** Replaces the clipboard and ends the selection, so a following Paste lands at the cursor (INT-05). */
+/** Replaces the clipboard and ends the selection, so a following Paste lands at the cursor. */
 function copy(context: ActionContext, entries: OriClipboardEntry[], status: string): void {
   context.ui.setClipboard({ entries });
   const state = context.store.getState();
@@ -479,7 +479,7 @@ async function removeRows(context: ActionContext, plan: RemovePlan): Promise<voi
   await leaveIfGone(context, removed, result?.records);
 }
 
-/** Once Delete or Cut took the opened item, or a folder it is in, the view leaves for where it lived (ORG-07). */
+/** Once Delete or Cut took the opened item, or a folder it is in, the view leaves for where it lived. */
 async function leaveIfGone(context: ActionContext, paths: string[], records: Array<{ originalPath: string; previousPath: string | null; nextPath: string | null }> = []): Promise<void> {
   const current = context.store.getState().currentPath;
   const gone = paths.find((path) => path && (current === path || current.startsWith(`${path}/`)));
@@ -489,7 +489,7 @@ async function leaveIfGone(context: ActionContext, paths: string[], records: Arr
   await context.ui.go({ kind: "item", path: isCommentPath(gone) ? commentDirectoryPath(gone) : parentItemPath(gone), focus }, { replace: true });
 }
 
-/** Comments have no placement, so the commands that place an entry skip them (COM-05). */
+/** Comments have no placement, so the commands that place an entry skip them. */
 function isComment(target: ActionTarget): boolean {
   return target.kind === "item" && target.item.type === "comment" && !target.symlink;
 }
@@ -501,7 +501,7 @@ function placedPath(target: ActionTarget): string | null {
   return (target.directoryPath === null ? target.item.path : target.entryPath) || null;
 }
 
-/** The rest of a folded heading's section, which the heading stands for (PLC-11), as a Kanban column's heading stands for its column (LAY-27). */
+/** The rest of a folded heading's section, which the heading stands for (PLC-11), as a Kanban column's heading stands for its column. */
 function foldedSection(context: ActionContext, target: ActionTarget): string[] {
   const state = context.store.getState();
   if (target.kind !== "text-item" || target.headingLevel === null || !(target.collapsed || state.layout === "kanban")) return [];
@@ -622,7 +622,7 @@ function arrangement(context: ActionContext, kind: "up" | "down" | "indent" | "o
 }
 
 /**
- * Move up, Move down, Indent, and Outdent (PLC-03, PLC-05, PLC-11, LAY-23).
+ * Move up, Move down, Indent, and Outdent (PLC-03, PLC-11, LAY-23).
  * Once rows land in another container, the client puts its cursor and
  * selection on them (PLC-10).
  */
@@ -670,7 +670,7 @@ function insidePlacement(context: ActionContext): Placement | null {
 
 /**
  * Next to the first target for above and the last for below, in its host or
- * in the query whose ungrouped results list it (CLP-06), or with `grouped` any
+ * in the query whose ungrouped results list it, or with `grouped` any
  * results. On the opened item's header, or with no target, it is the end of the
  * opened item.
  */
@@ -684,13 +684,13 @@ function besidePlacement(context: ActionContext, position: "above" | "below", gr
   return query && (grouped || !query.group) ? { directoryPath: target.resultOf!, relativeTo: target.item.path, position } : null;
 }
 
-/** `p`: inside an expanded container, otherwise below the row (PLC-02). */
+/** `p`: inside an expanded container, otherwise below the row. */
 function cursorPlacement(context: ActionContext): Placement | null {
   const target = single(context);
   return target?.kind === "item" && target.expanded && isContainer(target.item) ? insidePlacement(context) : besidePlacement(context, "below");
 }
 
-/** The draft a creation command starts for the targets (ori-view's `creation`, PLC-02, NEW-02, NEW-04). */
+/** The draft a creation command starts for the targets (ori-view's `creation`, NEW-04). */
 function insertion(context: ActionContext, id: CommandId): Insertion | null {
   return creationInsertion(context.store.getState(), id, context.targets.map((target) => target.key));
 }
@@ -702,7 +702,7 @@ function insertAction(id: CommandId): Action {
 /**
  * An item the target names that has a name to edit: never an unreadable item
  * or the workspace root, and a comment only once opened, where its title is
- * its name (COM-07).
+ * its name.
  */
 function renameable(context: ActionContext): ItemTarget | null {
   const target = single(context);
@@ -797,7 +797,7 @@ function headingScope(target: TextTarget & { headingLevel: number }): DirectoryZ
 }
 
 /**
- * What opening the target does (INT-15, LNK-06): a link follows what it
+ * What opening the target does (INT-15): a link follows what it
  * points at, a text item opens as its file, a heading zooms into its
  * section, and an unreadable item retries the view. The opened item opens
  * only when it is a symlink, to its target. The route keeps the symlink or
@@ -1083,7 +1083,7 @@ function formAction(kind: "trash" | "help" | "settings" | "command-search" | "it
   return { run: (context) => context.ui.open({ kind }) };
 }
 
-/** Only Document shows disclosure (DIS-14). */
+/** Only Document shows disclosure. */
 function showsDisclosure(context: ActionContext): boolean {
   return !isFlatLayout(context.store.getState().layout);
 }
@@ -1106,7 +1106,7 @@ function disclosureAction(open: boolean): Action {
   };
 }
 
-/** Layer commands open folders and todos, which reveal structure; files, queries, and links reveal content (DIS-06). */
+/** Layer commands open folders and todos, which reveal structure; files, queries, and links reveal content. */
 function isLayer(item: OriItem): boolean {
   return isDirectoryItem(item) && (item.type === "folder" || item.type === "todo");
 }
@@ -1168,7 +1168,7 @@ function expandedStatus({ total, stopped }: Expansion): string {
   return `Expanded ${total} items${suffix}`;
 }
 
-/** Collapses rows of the view; the client moves its cursor off any it hid (DIS-05). */
+/** Collapses rows of the view; the client moves its cursor off any it hid. */
 function collapseLayers(context: ActionContext, rows: ItemTarget[]): number {
   context.store.getState().collapseRows(rows.map((row) => row.key));
   return rows.length;
@@ -1339,7 +1339,7 @@ const ACTIONS = {
       context.ui.open({ kind: "link-details", title: found.title, rows: linkDetailsRows(found.uri, found.details) });
     },
   },
-  // An agent's own actions, which its menu lists with the main one first (AGT-13).
+  // An agent's own actions, which its menu lists with the main one first.
   "agent.open": openAgent,
   "link.copy": {
     run: (context) => context.ui.copy(providerLink(context)!.uri, "link"),
@@ -1656,7 +1656,7 @@ const ACTIONS = {
   "command.open": formAction("command-search"),
   // The web's command search finds items too, so only the TUI has a separate item search.
   "jump.open": formAction("item-search"),
-  // The browser owns find in page, so only the TUI finds text in the view.
+  // PA-21: Exception: the web has only the browser's find in page: browser case handling, all rendered page text, no Ori focus on a match, and perhaps no control in an installed phone app. Why: ORI-01. Reason: browsers provide native find.
   "search.open": formAction("find"),
 } satisfies Partial<Record<CommandId, Action>>;
 

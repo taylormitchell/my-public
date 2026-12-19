@@ -6,7 +6,7 @@ extension Notification.Name {
 }
 
 extension OriComment {
-    /// A comment's address (COM-08): its directory's route with the comment's path as the fragment.
+    /// A comment's address: its directory's route with the comment's path as the fragment.
     var link: String {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-_.!~*'()")
@@ -49,7 +49,7 @@ struct CommentsSection: View {
     }
 }
 
-/// A comment in a Comments section (COM-05): its title, then its author session and time. A tap opens the comment; press and hold for its menu.
+/// A comment in a Comments section: its title, then its author session and time. A tap opens the comment; press and hold for its menu.
 struct CommentEntryRow: View {
     let comment: OriComment
     @EnvironmentObject private var nav: OriNav
@@ -80,7 +80,7 @@ struct CommentEntryRow: View {
     }
 }
 
-/// A comment's commands (COM-05, COM-08, COM-09): Open, Copy Link, Delete. `removed` runs after Delete on a comment's own page.
+/// A comment's commands: Open, Copy Link, Delete. `removed` runs after Delete on a comment's own page.
 struct CommentMenuItems: View {
     let comment: OriComment
     let removed: (() -> Void)?

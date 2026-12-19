@@ -18,7 +18,7 @@ extension OriAPI {
     }
 }
 
-/// New Query (QRY-09, NEW-03): name, expression, sort and grouping, where it is saved, and a live preview of what the expression finds. From a folder, `parent` is that folder and the expression starts as its contents.
+/// New Query (NEW-03): name, expression, sort and grouping, where it is saved, and a live preview of what the expression finds. From a folder, `parent` is that folder and the expression starts as its contents.
 struct OriNewQuerySheet: View {
     private static let sorts: [(String, String?)] = [("None", nil), ("Due", "due"), ("Newest", "-createdAt"), ("Title", "title")]
 

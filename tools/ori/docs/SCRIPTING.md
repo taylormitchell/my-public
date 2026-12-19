@@ -85,7 +85,7 @@ references.
 placement is given, so new and moved items are noticed rather than landing in
 whatever section happens to be last. Clients pass an explicit position for
 their own commands, which keep the insertion points in
-[Placement and ranges](../design/behavior/patterns/placement-and-ranges.md) PLC-02.
+[Placement and ranges](../design/behavior/patterns/placement-and-ranges.md).
 
 | Input | Placement |
 | --- | --- |
@@ -300,7 +300,7 @@ Use `ori.fieldOrder.set` to store the order a todo's or folder's drawer lists
 its fields in, as one history action. `names` is the whole `fieldOrder` list in
 its directory's metadata (`.ori/meta.json` at schema 3), and an empty list removes
 it. The metadata keeps names it does not know, and the drawer ignores them
-([TDO-05](../design/behavior/features/todos.md)). `ori check` accepts `fieldOrder` as an
+((../design/behavior/features/todos.md)). `ori check` accepts `fieldOrder` as an
 array of strings.
 
 ```ts
@@ -402,7 +402,7 @@ await ori.todo.update({ path: todo.path, patch: { reminder: null } });
 `at` must be an ISO date-time with an explicit UTC offset or `Z`. The definition
 lives in the todo directory's metadata. Non-repeating completion clears it;
 repeating completion advances it by the same calendar days as the schedule anchor,
-keeping its acting-zone local time across daylight saving changes (SCH-09).
+keeping its acting-zone local time across daylight saving changes.
 
 Push delivery runs independently on `my-server` through Pushover, except for
 reminders the iOS app has claimed as its own local notifications (SCH-12). A reminder
@@ -413,7 +413,7 @@ the disposable Ori indexes.
 ## Clip From A Bookmarklet
 
 `/api/link/clip` takes `{ parentPath, url, title? }` and creates a URL link
-entry at the top of `parentPath` ([LNK-11](../design/behavior/features/links-and-symlinks.md)).
+entry at the top of `parentPath` ((../design/behavior/features/links-and-symlinks.md)).
 
 - `GET` with those as query parameters returns a page that closes itself. A
   bookmarklet opens it with `window.open`, which works on sites such as GitHub

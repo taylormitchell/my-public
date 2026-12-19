@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A Kanban column (LAY-26): the group row that heads it, or nil for the rows before the first column's heading, and the cards under it.
+/// A Kanban column: the group row that heads it, or nil for the rows before the first column's heading, and the cards under it.
 struct KanbanColumn: Identifiable {
     let head: OriRow?
     var cards: [OriRow] = []
@@ -42,7 +42,7 @@ private extension OriRow {
     }
 }
 
-/// Kanban (LAY-25, LAY-26): the page's columns side by side, each about most of the screen wide, scrolling sideways and snapping to a
+/// Kanban: the page's columns side by side, each about most of the screen wide, scrolling sideways and snapping to a
 /// column's edge, as the web phone does.
 struct OriKanbanView: View {
     let path: String
@@ -122,8 +122,9 @@ private struct KanbanColumnView: View {
     }
 }
 
-/// Kanban's Move to column… (LAY-27): a card on a folder's board moves to the end of the section of the column picked, by the move call
+/// Kanban's Move to column…: a card on a folder's board moves to the end of the section of the column picked, by the move call
 /// a move makes. It is offered on a Kanban board of a folder, for a card, and lists the columns that have a heading.
+/// PA-62: iOS moves a card to another column by this menu; the web drags a card across columns. Reason: a phone shows about one column of the board, so a drop target is often off screen, and press and hold opens the row's menu.
 struct KanbanMoveMenu: View {
     let target: CommandTarget
     @EnvironmentObject private var store: OriStore

@@ -25,7 +25,7 @@ enum CalendarDate {
         return calendar.dateComponents([.day], from: a, to: b).day ?? 0
     }
 
-    /// SCH-03: Today, Tomorrow, Yesterday, a weekday within the week, otherwise the month and day (with the year when it is not this one).
+    /// Today, Tomorrow, Yesterday, a weekday within the week, otherwise the month and day (with the year when it is not this one).
     static func label(_ text: String) -> String {
         guard let date = date(text) else { return text }
         let days = days(from: today, to: text)
@@ -82,7 +82,7 @@ struct Schedule: Hashable {
         self.init(from: value["from"]?.string, by: value["by"]?.string, repeats: value["repeat"]?.string, note: value["description"]?.string)
     }
 
-    /// SCH-03: the label a todo's schedule has: one date when it starts and is due the same day, `by` a due date, or a span.
+    /// the label a todo's schedule has: one date when it starts and is due the same day, `by` a due date, or a span.
     var label: String? {
         let today = CalendarDate.today
         var from = from
@@ -147,7 +147,7 @@ extension QuickSchedule {
     var hint: String { viewQuickScheduleHint(action: rawValue, today: CalendarDate.today) }
 }
 
-/// SCH-02: repeats the schedule accepts, as the web's normalizer reads them. Returns nil for text it rejects.
+/// repeats the schedule accepts, as the web's normalizer reads them. Returns nil for text it rejects.
 func normalizedRepeat(_ input: String) -> String? {
     let text = input.trimmingCharacters(in: .whitespaces).lowercased().split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
     if ["daily", "weekdays", "weekly", "monthly", "yearly"].contains(text) { return text }
@@ -166,7 +166,7 @@ func normalizedRepeat(_ input: String) -> String? {
     return "\(count) \(unit)\(count == 1 ? "" : "s")"
 }
 
-/// The fields of a todo, in the order Details lists them (TDO-05). One model drives the page's chips, the Details rows and their editors.
+/// The fields of a todo, in the order Details lists them. One model drives the page's chips, the Details rows and their editors.
 enum TodoField: String, CaseIterable, Hashable {
     case status, description, schedule, reminder, blocked, review, next, url, links, assignee
 

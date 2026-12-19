@@ -183,7 +183,7 @@ function CommentAddRow({ row, node }: { row: Row; node: Node }) {
   );
 }
 
-/** A comment of the Comments section (COM-05): its title, its tag and about chips, a dim line with its author and time, and `›`. A link or symlink to a comment shows the same row with a link marker (COM-13). */
+/** A comment of the Comments section: its title, its tag and about chips, a dim line with its author and time, and `›`. A link or symlink to a comment shows the same row with a link marker. */
 function CommentRow({ row, node }: { row: ItemRow; node: Node }) {
   const press = useAction(row);
   const item = row.item;
@@ -246,7 +246,7 @@ function TileRow({ row, node }: { row: ItemRow; node: Node }) {
   const press = useAction(row);
   const caret = useCompose((state) => (state.editing?.key === row.key ? state.editing.caret : null));
   const layout = useOriStore((state) => state.layout);
-  // A Kanban card keeps to its own words: a todo's description or next action, a file's first lines (LAY-25).
+  // A Kanban card keeps to its own words: a todo's description or next action, a file's first lines.
   const preview = useOriStore((state) => layout === "cards" || layout === "kanban" ? tilePreview(state, row.item, layout === "cards") : null);
   const item = row.item;
   const image = displayKind(item) === "image";

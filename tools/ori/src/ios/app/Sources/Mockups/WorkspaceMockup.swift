@@ -88,7 +88,7 @@ struct HelpSheet: View {
     }
 }
 
-/// Trash (ORG-06, ORG-09): removed entries by day, each with where it came from and how it was removed. Swipe or press and hold to restore or delete.
+/// Trash (ORG-09): removed entries by day, each with where it came from and how it was removed. Swipe or press and hold to restore or delete.
 struct TrashMockup: View {
     var body: some View {
         MockStack(back: ["Ori"]) {

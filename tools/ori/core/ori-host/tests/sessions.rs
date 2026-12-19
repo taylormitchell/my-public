@@ -139,9 +139,9 @@ enum Action {
     Delete,
     Complete,
     /// A draft above or below the cursor row, typed (or left empty) and left by Enter or Escape. `typed` starts the text with
-    /// nothing, a heading marker, a todo's `[] `, a bullet or a folder's `> ` (NEW-06, ORI-208).
+    /// nothing, a heading marker, a todo's `[] `, a bullet or a folder's `> ` (ORI-208).
     /// `midway` reloads the page while the draft is open, as another device's change does (EDT-11); `late` leaves Enter's
-    /// continuation only after the created entry is listed, so it follows the entry (EDT-09).
+    /// continuation only after the created entry is listed, so it follows the entry.
     Create { below: bool, todo: bool, empty: bool, enter: bool, #[serde(default)] typed: u8, #[serde(default)] midway: bool, #[serde(default)] late: bool },
     /// A todo's title, or a text item's text.
     Edit,

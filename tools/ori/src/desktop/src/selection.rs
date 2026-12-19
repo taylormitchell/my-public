@@ -1,4 +1,4 @@
-//! Selection (INT-05, ORI-176), as on web desktop: a mode apart from editing. Escape in a field, Shift-Up or Down past a
+//! Selection (ORI-176), as on web desktop: a mode apart from editing. Escape in a field, Shift-Up or Down past a
 //! field's text, a click on the drag handle or a rubber band from a row's margin starts it; Shift-click and Shift-Up or Down
 //! extend it from the anchor within the anchor's host, and Cmd-A selects every row of that host. A plain cursor move, a
 //! plain click on a row, starting to edit or Escape ends it. Cmd-click opens a row in a new tab and never selects.
@@ -100,7 +100,7 @@ impl Tab {
 
     pub fn band_end(&mut self) { self.band = None; }
 
-    /// A primary press on an entry's row, before the part pressed acts: a selecting press makes the field it lands on give focus back (INT-08).
+    /// A primary press on an entry's row, before the part pressed acts: a selecting press makes the field it lands on give focus back.
     pub fn row_press(&mut self, uid: u64, shift: bool, cmd: bool) {
         self.press_selects = self.select(Event::Click { id: uid.to_string(), shift, cmd }).blur;
     }

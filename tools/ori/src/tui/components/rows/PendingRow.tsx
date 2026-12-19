@@ -6,7 +6,7 @@ import { COLORS } from "../../lib/theme";
 import type { PendingRow as PendingRowModel } from "../../lib/types";
 import { DirectoryTextItemRow } from "./DirectoryTextItemRow";
 
-/** A submitted creation drawn as the committed row it becomes, so the swap changes nothing; only a failure shows, with Retry on Enter (EDT-09). */
+/** A submitted creation drawn as the committed row it becomes, so the swap changes nothing; only a failure shows, with Retry on Enter. */
 export function PendingRow({ row, selected, focused, iconTheme, onSelect }: {
   row: PendingRowModel;
   selected: boolean;

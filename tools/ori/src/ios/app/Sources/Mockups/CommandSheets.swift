@@ -76,7 +76,7 @@ struct CommandSheet: View {
     }
 }
 
-/// Message Agent… (AGT-11, AGT-06): choose the session or a new one, write, Send.
+/// Message Agent…: choose the session or a new one, write, Send.
 struct MessageAgentSheet: View {
     @State private var text = "Is the plan renewing on Dec 1? Summarize this month's usage against the Pro limits."
     @FocusState private var focused: Bool
@@ -209,7 +209,7 @@ struct FilterSheet: View {
     }
 }
 
-/// New Query (QRY-09, NEW-03): name, expression, sort and grouping, where it is saved, and a live preview of what it finds.
+/// New Query (NEW-03): name, expression, sort and grouping, where it is saved, and a live preview of what it finds.
 struct NewQuerySheet: View {
     @State private var name = "ready-todos"
     @State private var expression = "type:todo status:ready due<=today"

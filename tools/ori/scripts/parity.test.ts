@@ -4,7 +4,7 @@ import { INPUTS, REPORT, STALE_AFTER_HOURS, inputsHash, maskFor, masks, ori, rea
 const MOVES = [
   "Two legal moves for each:",
   "- fix the client, so it draws what the expected tree says (on the Mac: `bun scripts/parity-trees.ts <story> --client desktop`, or `--client ios`);",
-  '- or, when the difference is a platform adaptation or a known gap, mask it in design/behavior/parity-exceptions.json: `{ "subject": "tree:<story>", "client": "<client>", "pa": "PA-nn" }` citing a row of design/behavior/platform-adaptations.md, or `"todo": "tools/ori/todos/<todo>"` citing the todo that owns the fix.',
+  '- or, when the difference is a platform adaptation or a known gap, mask it in design/behavior/parity-exceptions.json: `{ "subject": "tree:<story>", "client": "<client>", "pa": "PA-nn" }` citing a `PA-nn:` comment in the code, or `"todo": "tools/ori/todos/<todo>"` citing the todo that owns the fix.',
   "A web-desktop diff means web changed what a story shows: promote it with `bun scripts/parity-trees.ts <story> --client web-desktop --promote`, and the macOS app must follow or be masked (design/AGENTS.md).",
 ].join("\n");
 

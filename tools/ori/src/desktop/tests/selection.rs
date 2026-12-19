@@ -1,4 +1,4 @@
-//! Selection (INT-05, ORI-176) against a scratch Ori service: Escape from a field selects its row, Shift-Up and Down extend
+//! Selection (ORI-176) against a scratch Ori service: Escape from a field selects its row, Shift-Up and Down extend
 //! the run, Cmd-A takes the host, the drag handle selects and opens the row's menu, a rubber band from the margin selects
 //! what it touches, and Delete and Tab act on every selected row.
 

@@ -1,4 +1,4 @@
-//! Row and page commands (CMD-02, CMD-06): which commands a row, the selection or the page offers, in what order, with what
+//! Row and page commands (CMD-02): which commands a row, the selection or the page offers, in what order, with what
 //! label and whether each applies are `ori-view`'s (`View::commands`); this file asks it on the worker, draws its menu as a
 //! native menu with the keys from the shared key table (`keys.rs`), and runs the command picked. A command with no handler
 //! here is left out by the client record's `handles`, not by a check in the window.

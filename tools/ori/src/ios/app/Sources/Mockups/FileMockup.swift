@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-/// A Markdown file (FIL-05, VW-07): rendered, with Edit for the raw editor (EDT-10), which saves a version on Save. A quick note (NEW-10) opens straight into the editor.
+/// A Markdown file (FIL-05): rendered, with Edit for the raw editor (EDT-10), which saves a version on Save. A quick note (NEW-10) opens straight into the editor.
 struct MarkdownMockup: View {
     var editing = false
     var quickNote = false
@@ -92,7 +92,7 @@ struct MarkdownMockup: View {
     }
 }
 
-/// An HTML app file (FIL-05, PA-48): the live page fills the screen under the navigation bar, edge to edge.
+/// An HTML app file (FIL-05): the live page fills the screen under the navigation bar, edge to edge.
 struct HTMLAppMockup: View {
     var body: some View {
         MockStack(back: ["Ori", "my", "tools", "sleep", "tracker", "designs"]) {
@@ -126,7 +126,7 @@ struct HTMLView: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
-/// A database link (LNK-20, LNK-22): its tables, the first rows of one as a grid that scrolls sideways, and a SQL box.
+/// A database link (LNK-22): its tables, the first rows of one as a grid that scrolls sideways, and a SQL box.
 struct DatabaseMockup: View {
     @State private var sql = "select name, kcal from meals where kcal < 400"
     private let columns = ["id", "name", "kcal", "eaten_at", "notes"]

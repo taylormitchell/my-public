@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A page's selection (INT-05): iOS edit mode, with the selected rows by id. A tap on a row selects it, and the bottom toolbar acts on all of them. Which rows are selected, and what a tap, Select All, Select section or Select None does to them, is `ori-view`'s selection machine (ORI-176, ORI-196): each change sends it the rows as shown, the state held here and one event.
+/// A page's selection: iOS edit mode, with the selected rows by id. A tap on a row selects it, and the bottom toolbar acts on all of them. Which rows are selected, and what a tap, Select All, Select section or Select None does to them, is `ori-view`'s selection machine (ORI-176, ORI-196): each change sends it the rows as shown, the state held here and one event.
 @MainActor
 final class OriSelection: ObservableObject {
     struct State {

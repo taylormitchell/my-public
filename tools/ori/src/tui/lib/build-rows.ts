@@ -416,7 +416,7 @@ export function decorateRowsWithRails(rows: OriRow[]): OriRow[] {
 
 /**
  * The shared rows as the TUI draws them: rails along each expansion, a text
- * file's lines in place of its preview so they edit in place (FIL-04), and a
+ * file's lines in place of its preview so they edit in place, and a
  * todo's properties as its drawer's field rows.
  */
 function presentRows(state: BuildRowsState, shared: Row[], width: number): OriRow[] {
@@ -489,7 +489,7 @@ function appendQueryStatusRows(rows: OriRow[], state: BuildRowsState, queryPath:
   }
 }
 
-/** An opened comment (COM-07): its title, then Author, When, About, and Tag, then its body. */
+/** An opened comment: its title, then Author, When, About, and Tag, then its body. */
 function commentPageRows(state: BuildRowsState, current: OriItem, width: number): OriRow[] {
   const comment = state.commentByPath?.[current.path];
   const rows: OriRow[] = [{

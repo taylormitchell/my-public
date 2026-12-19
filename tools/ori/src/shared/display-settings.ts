@@ -7,7 +7,7 @@ export type SettingField = { label: string; description?: string } & (
   | { kind: "text"; default: string }
 );
 
-/** The workspace's display settings, `display` in `.ori/settings.json` (MOD-15); `ori-view`'s `DisplaySettings` reads them. A value Ori does not know reads as its default. */
+/** The workspace's display settings, `display` in `.ori/settings.json`; `ori-view`'s `DisplaySettings` reads them. A value Ori does not know reads as its default. */
 /** How a chip shows when the `chips` display setting names its kind or link provider (PRE-04). */
 export const ChipPresenceSchema = z.enum(["standing", "quiet", "hidden"]);
 

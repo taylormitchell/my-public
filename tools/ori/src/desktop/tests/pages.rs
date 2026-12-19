@@ -45,8 +45,8 @@ fn board_shape(run: &Run) -> Vec<(String, Vec<String>)> {
     }).collect()
 }
 
-/// A page with headings is a Kanban board (LAY-25, LAY-26): a column per heading with its cards under it. A card dragged into
-/// another column moves into that heading's section, and a column's heading drags its whole column (LAY-27).
+/// A page with headings is a Kanban board: a column per heading with its cards under it. A card dragged into
+/// another column moves into that heading's section, and a column's heading drags its whole column.
 fn kanban(run: &mut Run) {
     run.rt.update(|s, _| s.tab_mut().open(BOARD));
     run.settle();

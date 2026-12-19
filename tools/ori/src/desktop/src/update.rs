@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 pub const EVERY: Duration = Duration::from_secs(2);
 /// A new build must look the same this long before it counts as complete.
 const SETTLE: Duration = Duration::from_secs(2);
-/// No keyboard or pointer input for this long counts as idle.
-const IDLE: Duration = Duration::from_secs(5);
+/// No keyboard or pointer input anywhere on the Mac for this long counts as idle: Taylor is away, not pausing mid-task.
+const IDLE: Duration = Duration::from_secs(10 * 60);
 /// Busy for this long after a new build is complete, and the app offers a restart.
 const OFFER_AFTER: Duration = Duration::from_secs(60);
 /// The new instance has this long to say it is ready before the app stays as it is.
@@ -32,7 +32,7 @@ impl Build {
 /// What the app is doing that a relaunch would interrupt.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Activity {
-    /// Time since the last keyboard or pointer input; `None` when the app is not the one in front.
+    /// Time since the last keyboard or pointer input anywhere on the Mac; `None` when it cannot be read.
     pub input_idle: Option<Duration>,
     /// A sheet, the palette, a drag or the like is open.
     pub open: bool,
@@ -143,16 +143,13 @@ pub fn log(line: &str) {
     }
 }
 
-/// Seconds since the last keyboard or pointer input anywhere on this Mac, or `None` when this app is not the one in front
-/// (a relaunch then happens behind the app that is).
+/// Seconds since the last keyboard or pointer input anywhere on this Mac, whichever app is in front.
 #[cfg(target_os = "macos")]
 pub fn input_idle() -> Option<Duration> {
     #[link(name = "CoreGraphics", kind = "framework")]
     unsafe extern "C" {
         fn CGEventSourceSecondsSinceLastEventType(state: i32, event: u32) -> f64;
     }
-    let active = objc2::MainThreadMarker::new().is_some_and(|mtm| objc2_app_kit::NSApplication::sharedApplication(mtm).isActive());
-    if !active { return None; }
     // SAFETY: a plain query of the combined session state (0) for any input event (all bits set).
     let seconds = unsafe { CGEventSourceSecondsSinceLastEventType(0, u32::MAX) };
     Some(Duration::from_secs_f64(seconds.max(0.0)))
@@ -167,7 +164,7 @@ mod tests {
 
     fn updater() -> Updater { Updater::new(PathBuf::from("/x/Ori.app/Contents/MacOS/ori-desktop"), PathBuf::from("/x/Ori.app"), Build("1-1".into())) }
     fn build(id: &str) -> Option<Build> { Some(Build(id.into())) }
-    fn idle() -> Activity { Activity { input_idle: Some(Duration::from_secs(9)), ..Activity::default() } }
+    fn idle() -> Activity { Activity { input_idle: Some(Duration::from_secs(11 * 60)), ..Activity::default() } }
     fn typing() -> Activity { Activity { input_idle: Some(Duration::from_secs(1)), ..Activity::default() } }
 
     #[test]
@@ -196,8 +193,8 @@ mod tests {
         assert_eq!(u.step(later, build("2-1"), typing()), Step::Wait);
         assert_eq!(u.step(later, build("2-1"), Activity { open: true, ..idle() }), Step::Wait);
         assert_eq!(u.step(later, build("2-1"), Activity { unsaved: true, ..idle() }), Step::Wait);
+        assert_eq!(u.step(later, build("2-1"), Activity { input_idle: Some(Duration::from_secs(60)), ..Activity::default() }), Step::Wait, "a pause is not being away");
         assert_eq!(u.step(later, build("2-1"), idle()), Step::Relaunch);
-        assert_eq!(u.step(later, build("2-1"), Activity { input_idle: None, ..Activity::default() }), Step::Relaunch, "behind another app");
     }
 
     #[test]

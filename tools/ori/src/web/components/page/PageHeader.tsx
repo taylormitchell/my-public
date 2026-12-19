@@ -32,7 +32,7 @@ export function PageHeader({ item, page }: { item: OriItem; page: Node }) {
   const fields = parts.filter((part) => part.key?.startsWith("field:"));
   const titleKey = titleRowKey(item.path);
   const caret = useCompose((state) => (state.editing?.key === titleKey ? state.editing.caret : null));
-  // A phone's top bar names the opened item and holds a todo's completion control, and its Location sheet holds a todo's fields, so only a rename shows the identity line.
+  // PA-28: web phone shows no identity line: its top bar names the opened item and holds a todo's completion control, and its Location sheet holds a todo's drawer, so only a rename shows the line; web desktop shows a page title and the location in the top bar. Why: ORI-95, ORI-99. Reason: a phone's top bar already names the item.
   if (!identity || (!desktop && caret === null)) return null;
   const open = drawer?.variants?.state === "open";
   return (
@@ -69,6 +69,7 @@ export function PageHeader({ item, page }: { item: OriItem; page: Node }) {
           )}
         </div>
       </div>
+      {/* PA-45: web phone shows only the label of a page with a query and puts its expression, sort, group and filters in the header menu, with no filter icon (ORI-67, ORI-84). Reason: a phone's first screen is the day. */}
       {desktop && open ? <FieldBlockView item={item} away={away} nodes={fields} className={item.type === "todo" ? "properties" : "properties query-properties"} /> : null}
       {desktop && drawer ? <DrawerSeam open={open} node={drawer} onToggle={() => press(drawer.action!)} /> : null}
     </header>

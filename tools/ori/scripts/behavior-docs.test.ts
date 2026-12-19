@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { contractDocs, ROOT, SECTIONS, sections } from "./behavior-docs";
+import { contractDocs, declaredAdaptations, ROOT, SECTIONS, sections } from "./behavior-docs";
 
 const docs = contractDocs();
 const name = (path: string) => relative(ROOT, path);
@@ -36,8 +36,7 @@ test("every contract and decision ID is defined once and every reference resolve
     contracts.set(id, where);
   };
   for (const doc of docs) for (const match of doc.text.matchAll(/^\*\*([A-Z]{2,4}-\d+) /gm)) define(match[1]!, name(doc.path));
-  const adaptations = readFileSync(join(ROOT, "platform-adaptations.md"), "utf8");
-  for (const match of adaptations.matchAll(/^\| (PA-\d+) \|/gm)) define(match[1]!, "platform-adaptations.md");
+  const adaptations = declaredAdaptations();
 
   const decisions = new Set<string>();
   for (const file of readdirSync(join(ROOT, "decisions")).filter((file) => file.endsWith(".md") && file !== "README.md")) {
@@ -48,12 +47,14 @@ test("every contract and decision ID is defined once and every reference resolve
   }
 
   const prefixes = new Set([...contracts.keys()].map((id) => id.split("-")[0]!));
-  const sources = [...docs.map((doc) => [name(doc.path), doc.text] as const), ["platform-adaptations.md", adaptations] as const];
+  const sources = docs.map((doc) => [name(doc.path), doc.text] as const);
   for (const [file, text] of sources) {
     for (const match of text.matchAll(/(?<![-\w])([A-Z]{2,4})-(\d+[a-z]?)\b/g)) {
       const id = `${match[1]}-${match[2]}`;
       if (["ORI", "DEC", "OD"].includes(match[1]!)) {
         if (!decisions.has(id)) errors.push(`${file}: ${id} has no entry in decisions/`);
+      } else if (match[1] === "PA") {
+        if (!adaptations.has(id)) errors.push(`${file}: ${id} is not declared by a "${id}:" comment in the code`);
       } else if (prefixes.has(match[1]!) && !contracts.has(id)) {
         errors.push(`${file}: ${id} is not defined`);
       }

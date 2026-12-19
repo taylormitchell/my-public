@@ -1,4 +1,4 @@
-//! Creation (NEW-01 to NEW-06): New item, the gutter's Add, typed prefixes, the type menu, a draft's type, and Turn into.
+//! Creation: New item, the gutter's Add, typed prefixes, the type menu, a draft's type, and Turn into.
 //! Where a draft goes, what type it starts as, what a prefix or the menu makes of it and what Turn into writes are
 //! `ori-view`'s (`View::creation`, `ori_view::draft` and the drafts' `compose`); this file asks it and carries the answer out.
 
@@ -134,7 +134,7 @@ impl Tab {
         if self.can_add() { self.insert("new item", json!({ "kind": "insertion", "command": "item.create", "keys": [] })); }
     }
 
-    /// The gutter's Add: a draft below the row, or above it with Alt; beside a todo row it is a todo draft (NEW-01, NEW-02).
+    /// The gutter's Add: a draft below the row, or above it with Alt; beside a todo row it is a todo draft (NEW-01).
     pub fn gutter_add(&mut self, uid: u64, above: bool, follow: bool) {
         let Some(i) = self.index_of_uid(uid) else { return };
         let (key, name) = (self.lines[i].row.key.clone(), self.lines[i].id());
@@ -178,7 +178,7 @@ impl Tab {
     }
 
     /// Sends the next creation the drafts hold, if one is due: one at a time, in the order they were submitted, each placed
-    /// after the entry it follows (EDT-09). The build that shows it saving is queued ahead of the write, which holds the worker until it
+    /// after the entry it follows. The build that shows it saving is queued ahead of the write, which holds the worker until it
     /// answers; its answer reaches `compose` on the worker, ahead of the build that lists the entry.
     pub(crate) fn pump(&mut self) {
         let job = self.compose(json!({ "event": "next" }));
@@ -206,7 +206,7 @@ impl Tab {
         self.pump();
     }
 
-    /// The open draft's field changed: `compose` takes its text, and a typed prefix retypes it (NEW-06).
+    /// The open draft's field changed: `compose` takes its text, and a typed prefix retypes it.
     pub fn follow_draft(&mut self, i: usize) {
         let Some(open) = self.open.clone().filter(|open| open.id == self.lines[i].ident && open.text != self.lines[i].edit.text) else { return };
         let typed = self.compose(json!({ "event": "type", "text": self.lines[i].edit.text }));

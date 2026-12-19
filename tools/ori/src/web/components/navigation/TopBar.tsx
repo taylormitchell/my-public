@@ -183,6 +183,7 @@ export function TopBar() {
     else if (item) openHeaderActions(item);
   };
 
+  // PA-18: web phone uses swipe-back for Back and a location of only the opened item whose sheet lists the route for Up; web desktop the browser's Back and location segments, or with the design flag the toolbar's Back and Forward buttons for the focused tab. Why: ORI-17, ORI-59, ORI-67, ORI-95, ORI-99, ORI-186. Reason: a phone's top bar fits little.
   if (!desktop) {
     const trash = view === "trash";
     const rootCrumb: Crumb = { key: "root", label: rootLabel, icon: "folder", onClick: () => void openPath("") };

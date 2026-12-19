@@ -201,7 +201,7 @@ pub struct Row {
     pub text: String,
     pub expandable: bool,
     pub expanded: bool,
-    /// A Kanban card's preview (LAY-25): a todo's description or next action, or a file's first lines, set by `build`.
+    /// A Kanban card's preview: a todo's description or next action, or a file's first lines, set by `build`.
     pub preview: Option<String>,
 }
 
@@ -458,7 +458,7 @@ pub fn field_text(value: &Value) -> String {
 
 const PREVIEW_LENGTH: usize = 400;
 
-/// Whether a Kanban card is a file, whose first lines it previews, so its text is read (LAY-25); a todo or folder is not.
+/// Whether a Kanban card is a file, whose first lines it previews, so its text is read; a todo or folder is not.
 fn card_file(row: &Row) -> bool {
     match &row.kind {
         Kind::Text { as_file: true, .. } => true,
@@ -467,7 +467,7 @@ fn card_file(row: &Row) -> bool {
     }
 }
 
-/// A Kanban card's preview, as web's `tilePreview` gives it (LAY-25): a todo's description or next action, else a file's first lines.
+/// A Kanban card's preview, as web's `tilePreview` gives it: a todo's description or next action, else a file's first lines.
 fn card_preview(store: &ori_store::Resolver, row: &Row) -> Option<String> {
     if let Some(item) = row.item().filter(|_| row.todo().is_some()) {
         let field = ["description", "next"].into_iter().find_map(|name| item["frontmatter"][name].as_str().map(str::trim).filter(|text| !text.is_empty()))?;

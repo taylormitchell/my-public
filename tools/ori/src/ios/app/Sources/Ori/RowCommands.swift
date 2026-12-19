@@ -194,7 +194,7 @@ struct CommandRunner {
             "todo.reminder.set": { targets, _ in presenter.sheet = .details(path: targets[0].item.path, field: "reminder") },
             "todo.block": { targets, _ in presenter.sheet = .details(path: targets[0].item.path, field: "blocked") },
             "comment.add": { targets, _ in
-                // A directory takes the comment; any other entry gives it to its directory, about the entry (COM-06).
+                // A directory takes the comment; any other entry gives it to its directory, about the entry.
                 let item = targets[0].item.resolved
                 presenter.sheet = item.isContainer ? .addComment(path: item.path) : .addComment(path: (item.path as NSString).deletingLastPathComponent, about: (item.path as NSString).lastPathComponent)
             },
@@ -397,7 +397,7 @@ struct CommandRunner {
     }
 }
 
-/// A short message at the bottom of the stack with an optional action, such as Undo after a change or Redo after an Undo (ASY-02, UND-05).
+/// A short message at the bottom of the stack with an optional action, such as Undo after a change or Redo after an Undo (ASY-02).
 @MainActor
 final class Notices: ObservableObject {
     struct Notice: Identifiable {

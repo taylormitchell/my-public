@@ -66,7 +66,7 @@ export function clipboardForPaste(
   return entries.length > 0 ? { entries } : null;
 }
 
-/** The Ori clipboard another TUI process on this machine last wrote, as text when it was for another workspace (CLP-01). */
+/** The Ori clipboard another TUI process on this machine last wrote, as text when it was for another workspace. */
 export function sharedClipboard(scope: string): OriClipboard | null {
   const shared = readSharedClipboard();
   if (!shared) return null;

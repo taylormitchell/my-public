@@ -1,4 +1,4 @@
-//! A decision (DCN-01): a `<slug>.decision.md` file whose body is checklist Markdown. Everything before the first `##` heading is the
+//! A decision: a `<slug>.decision.md` file whose body is checklist Markdown. Everything before the first `##` heading is the
 //! context, each `##` heading a question, each top-level `- [ ]` task under it an option (the first the recommendation), indented lines
 //! under an option its description, and `>` lines Taylor's note or free-text answer. The parser is lenient: anything else in a question
 //! is prose, and no file fails to read. Answering edits the same text, so the file stays the source of truth in any editor.

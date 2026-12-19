@@ -1,4 +1,4 @@
-//! The rows of an item's metadata: the fields with a value, in the item's stored order and then the default order, then what it lists (TDO-05, DIS-13).
+//! The rows of an item's metadata: the fields with a value, in the item's stored order and then the default order, then what it lists (DIS-13).
 
 use crate::json::{self, filled, frontmatter, get, has_query_source, saved_listing_field, text};
 use crate::rows::{ItemRef, Options, Row};
@@ -159,7 +159,7 @@ fn is_set(fc: &FieldCtx, item: &Value, name: &str) -> bool {
     }
 }
 
-/// Shown fields in the item's stored order, then the rest in default order (TDO-05).
+/// Shown fields in the item's stored order, then the rest in default order.
 fn shown_in_order(item: &Value, shown: Vec<&'static str>) -> Vec<&'static str> {
     let mut stored: Vec<&str> = vec![];
     for name in string_fields(get(frontmatter(item), "fieldOrder")) {

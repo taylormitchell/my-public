@@ -102,7 +102,7 @@ fn resolved_setting(parsed: &Fields, field: &str) -> Value {
     }
 }
 
-/// A `display` patch (MOD-15): `unread` is `dot`, `label` or `hidden`, `urlWithAssignee` a boolean, and `chips` a presence (`standing`, `quiet` or `hidden`) by chip kind or link provider.
+/// A `display` patch: `unread` is `dot`, `label` or `hidden`, `urlWithAssignee` a boolean, and `chips` a presence (`standing`, `quiet` or `hidden`) by chip kind or link provider.
 fn display_patch(value: &Value) -> Result<Value> {
     let fields = value.as_object().ok_or_else(|| invalid("Expected object"))?;
     for (key, setting) in fields {

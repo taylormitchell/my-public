@@ -353,7 +353,7 @@ impl Store {
         reads
     }
 
-    /// Takes a read's answer, unless a write guarding what it reads began since it started or is still open (ASY-05), or a
+    /// Takes a read's answer, unless a write guarding what it reads began since it started or is still open, or a
     /// newer read already answered. A targeted read's answer is merged into what is held, or when it cannot be, the next
     /// read is whole. Answers what it took.
     pub fn receive(&mut self, read: Read, answer: Result<Value>) -> Vec<Taken> {

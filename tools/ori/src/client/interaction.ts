@@ -21,7 +21,7 @@ export function sameSelectionHost(left: SelectionHost, right: SelectionHost): bo
   return left.kind === right.kind && left.scope === right.scope;
 }
 
-/** A query page lists its own entries and its results as one list, so they are one host (INT-02). */
+/** A query page lists its own entries and its results as one list, so they are one host. */
 function queryList(host: SelectionHost): boolean {
   return host.kind === "query" || host.kind === "directory" || host.kind === "section";
 }

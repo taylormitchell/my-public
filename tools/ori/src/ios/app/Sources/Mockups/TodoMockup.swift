@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An opened todo (VW-05): glyph and title, a summary of its fields that opens Details, its entries, the filtered row, and Comments (expanded when `comments`). `field` presents Details, pushed to that field's editor when not empty (`Schedule/Reminder` pushes two).
+/// An opened todo: glyph and title, a summary of its fields that opens Details, its entries, the filtered row, and Comments (expanded when `comments`). `field` presents Details, pushed to that field's editor when not empty (`Schedule/Reminder` pushes two).
 struct TodoMockup: View {
     var field: String? = nil
     var comments = false
@@ -94,7 +94,7 @@ struct TodoMockup: View {
     }
 }
 
-/// Details: the todo's fields as a form (DIS-09, TDO-05 to TDO-10). A row opens its editor, a swipe clears it, Add Field adds one (PA-50).
+/// Details: the todo's fields as a form. A row opens its editor, a swipe clears it, Add Field adds one (PA-50).
 struct DetailsSheet: View {
     @State private var path: [String]
 

@@ -139,7 +139,7 @@ final class OriFlows: XCTestCase {
         XCTAssertTrue(app.buttons["page.html"].waitForExistence(timeout: 20))
     }
 
-    /// Each file opens by the viewer the Rust core gives its name (FIL-11): code highlighted, CSV a table, JSON a tree.
+    /// Each file opens by the viewer the Rust core gives its name: code highlighted, CSV a table, JSON a tree.
     func testFileViewers() throws {
         launch(open: "ios-test/viewers")
         try shot("19-viewers-folder")
@@ -223,7 +223,7 @@ final class OriFlows: XCTestCase {
         try shot("21-query-notice")
     }
 
-    /// Kanban (LAY-25 to LAY-27): the first column's cards show, the board scrolls to the next column, and Move to column… puts a card at the end of the column picked.
+    /// Kanban: the first column's cards show, the board scrolls to the next column, and Move to column… puts a card at the end of the column picked.
     func testKanbanColumns() throws {
         launch(open: "ios-test/kanban")
         XCTAssertTrue(app.buttons["View Options"].waitForExistence(timeout: 20))

@@ -17,7 +17,7 @@ extension TodoState {
     }
 }
 
-/// The trailing chevron that expands or folds a row in place (DIS-02).
+/// The trailing chevron that expands or folds a row in place.
 struct Disclosure: View {
     var open: Bool
 
@@ -30,7 +30,7 @@ struct Disclosure: View {
     }
 }
 
-/// "N filtered": entries the view's filter hides, one tap from showing (VIS-04).
+/// "N filtered": entries the view's filter hides, one tap from showing.
 struct FilteredRow: View {
     let count: Int
     var revealed = false

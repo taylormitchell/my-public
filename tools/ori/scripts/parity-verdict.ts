@@ -52,7 +52,7 @@ export function readReport(): Report {
 
 type Exception = { subject: string | string[]; client: string; pa?: string; todo?: string };
 
-/** The `parity-exceptions.json` entries that mask a verdict: a PA row or a todo for a known tree diff. */
+/** The `parity-exceptions.json` entries that mask a verdict: a PA id or a todo for a known tree diff. */
 export function masks(): Exception[] {
   const entries: Exception[] = JSON.parse(readFileSync(join(ori, "design/behavior/parity-exceptions.json"), "utf8")).exceptions;
   return entries.filter((entry) => [entry.subject].flat().some((subject) => subject.startsWith("tree:") || subject === "cargo-tests"));

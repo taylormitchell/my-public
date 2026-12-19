@@ -1,5 +1,5 @@
-//! The row cursor and selection of a page, for every client (INT-05, ORI-176): a mode apart from editing. Escape in an editor, Shift-Up or Down past a field's text, a click on the drag handle or a rubber band starts it; Shift-click and Shift-Up or Down extend it from the anchor within the anchor's host, and Cmd-A selects every row of that host. A plain cursor move, a plain click on a row, starting to edit or Escape ends it. Cmd-click opens a row in a new tab, ends a selection and never selects. A selection that ends forgets its anchor.
-//! A row's host is the row whose contents it is among (the nearest shallower line above it), or the page's top level, so a query's own entries and its results are one host (INT-02).
+//! The row cursor and selection of a page, for every client (ORI-176): a mode apart from editing. Escape in an editor, Shift-Up or Down past a field's text, a click on the drag handle or a rubber band starts it; Shift-click and Shift-Up or Down extend it from the anchor within the anchor's host, and Cmd-A selects every row of that host. A plain cursor move, a plain click on a row, starting to edit or Escape ends it. Cmd-click opens a row in a new tab, ends a selection and never selects. A selection that ends forgets its anchor.
+//! A row's host is the row whose contents it is among (the nearest shallower line above it), or the page's top level, so a query's own entries and its results are one host.
 //! Stateless: a client sends the rows as it shows them, the state it holds and one event, and takes the state that answers. Ids are the client's own opaque line ids, so a selection survives a rename or a move.
 
 use serde::{Deserialize, Serialize};
@@ -38,7 +38,7 @@ pub struct Selection {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Event {
-    /// A primary press on an entry's row, before the part pressed acts: Shift extends the selection to it, Cmd ends the selection and leaves the anchor, any other press ends the selection and anchors the next Shift-click there (INT-05, INT-08).
+    /// A primary press on an entry's row, before the part pressed acts: Shift extends the selection to it, Cmd ends the selection and leaves the anchor, any other press ends the selection and anchors the next Shift-click there.
     Click { id: String, shift: bool, cmd: bool },
     /// A click on a row's drag handle: selects the row, unless it is in the selection already; the client opens the menu.
     HandleClick { id: String },
@@ -118,7 +118,7 @@ impl Machine<'_> {
         rows.map(|j| self.id_of(j)).collect()
     }
 
-    // A selection that ends forgets its anchor, so the next Shift-click starts from its own target (INT-05).
+    // A selection that ends forgets its anchor, so the next Shift-click starts from its own target.
     fn end_selection(&mut self) {
         if self.state.selected.is_empty() { return; }
         self.state.selected.clear();

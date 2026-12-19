@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// This launch's undo history (UND-01, UND-05): the service records a step for each change this client makes and hands it out as a receipt; Undo and Redo walk the receipts through `/history/undo` and `/history/redo`. After each change the app asks `/history/latest` for the new step (`HistoryTransport`); before an Undo it asks again, since the Rust engine answers the top of its own stack there and one call (Complete on a selection) can record several steps. my-pc's server keeps a history per client once `/history/open` is asked, and answers the last change.
+/// This launch's undo history (UND-01): the service records a step for each change this client makes and hands it out as a receipt; Undo and Redo walk the receipts through `/history/undo` and `/history/redo`. After each change the app asks `/history/latest` for the new step (`HistoryTransport`); before an Undo it asks again, since the Rust engine answers the top of its own stack there and one call (Complete on a selection) can record several steps. my-pc's server keeps a history per client once `/history/open` is asked, and answers the last change.
 @MainActor
 final class OriHistory: ObservableObject {
     struct Receipt: Decodable, Equatable {
@@ -59,7 +59,7 @@ final class OriHistory: ObservableObject {
         opened = (try? await call("/history/open", [String: String]())) != nil
     }
 
-    /// A change was made: keep its step, which ends what Redo could reapply (UND-05).
+    /// A change was made: keep its step, which ends what Redo could reapply.
     func changed() async {
         await serial { await self.catchUp() }
     }
@@ -209,7 +209,7 @@ struct ShakeToUndo: ViewModifier {
     }
 }
 
-/// Undo and Redo for a `···` menu, each named for its step and unavailable when nothing remains (UND-05).
+/// Undo and Redo for a `···` menu, each named for its step and unavailable when nothing remains.
 struct HistoryMenuItems: View {
     @EnvironmentObject private var history: OriHistory
 

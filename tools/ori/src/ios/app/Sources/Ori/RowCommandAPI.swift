@@ -141,7 +141,7 @@ extension OriAPI {
         return (entries, answer["message"] as? String ?? "Cut")
     }
 
-    /// Pastes the clipboard at a spot `ori-view` chose (PLC-02, CLP-06): cut entries come back from the trash, anything else is copied, or linked with `asLink`.
+    /// Pastes the clipboard at a spot `ori-view` chose: cut entries come back from the trash, anything else is copied, or linked with `asLink`.
     func paste(_ entries: [[String: Any]], at spot: [String: Any], asLink: Bool) async throws {
         let parent = spot["directoryPath"] as? String ?? ""
         let relativeTo = spot["relativeTo"] as? String
@@ -166,7 +166,7 @@ extension OriAPI {
         _ = try await raw("/move-and-leave-links", ["paths": paths, "parentPath": parent, "position": "end"])
     }
 
-    /// Makes text items todos, each checked against the version read (CLP-08's convert, NEW-06).
+    /// Makes text items todos, each checked against the version read (CLP-08's convert).
     func convertToTodos(_ paths: [String]) async throws {
         var entries: [[String: Any]] = []
         for path in paths {

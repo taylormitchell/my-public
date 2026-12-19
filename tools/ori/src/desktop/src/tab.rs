@@ -325,7 +325,7 @@ impl Tab {
     pub fn runs_html(&self) -> bool { crate::html::is_html(&self.spec.path) && self.previews_file() }
 
     /// Whether the page shows its file in a web view: an HTML file running as a page, or a picture, PDF, audio or video
-    /// file, which the web view shows as Safari does (FIL-11).
+    /// file, which the web view shows as Safari does.
     pub fn runs_web(&self) -> bool { self.runs_html() || self.shows_media() }
 
     fn shows_media(&self) -> bool {
@@ -715,7 +715,7 @@ impl Tab {
         self.trash = None;
     }
 
-    /// Expands or collapses a row in place (DIS-02), loading what it reveals; on a heading, folds or unfolds its section.
+    /// Expands or collapses a row in place, loading what it reveals; on a heading, folds or unfolds its section.
     pub fn toggle_expanded(&mut self, i: usize) {
         let row = &self.lines[i].row;
         if let Kind::Text { heading: Some(_), as_file: false } = row.kind {

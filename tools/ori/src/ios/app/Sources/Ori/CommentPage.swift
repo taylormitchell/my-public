@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A comment opened as its own page (COM-07): its title, its fields in one grouped block as Mail's header, then the Markdown body. Tag and About are set when the comment is added and read-only here; the title and body edit from the menu.
+/// A comment opened as its own page: its title, its fields in one grouped block as Mail's header, then the Markdown body. Tag and About are set when the comment is added and read-only here; the title and body edit from the menu.
 struct CommentPage: View {
     let path: String
     @EnvironmentObject private var store: OriStore
@@ -130,7 +130,7 @@ struct CommentPage: View {
     }
 }
 
-/// Edits a comment's title (its summary) and body (COM-07). Each Save is one change that keeps the file name.
+/// Edits a comment's title (its summary) and body. Each Save is one change that keeps the file name.
 private struct CommentEditSheet: View {
     let comment: OriComment
     @EnvironmentObject private var store: OriStore

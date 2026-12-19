@@ -24,6 +24,7 @@ struct FileView: View {
                     Text(text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding()
                 }
             } else {
+                // PA-58: iOS shows media files (pictures, PDFs, audio, video, fonts) in Quick Look and edits source in its plain text editor; the web edits source in a code editor. Reason: each platform has its own native file preview and editor.
                 QuickLookView(url: url)
             }
         }
@@ -61,7 +62,7 @@ struct FileView: View {
         if (front) { const pre = document.createElement("pre"); pre.className = "front"; pre.textContent = front[1]; document.body.append(pre); }
         const cell = (tag, block, text, i) => `<${tag}${block.align[i] ? ` style="text-align:${block.align[i]}"` : ""}>${marked.parseInline(text)}</${tag}>`;
         const table = (block) => `<div class="table"><table><thead><tr>${block.header.map((text, i) => cell("th", block, text, i)).join("")}</tr></thead><tbody>${block.rows.map((row) => `<tr>${row.map((text, i) => cell("td", block, text, i)).join("")}</tr>`).join("")}</tbody></table></div>`;
-        // Tables are the Rust core's (`markdownBlocks`, FIL-10), so the phone finds the tables every client finds.
+        // Tables are the Rust core's (`markdownBlocks`), so the phone finds the tables every client finds.
         document.body.insertAdjacentHTML("beforeend", blocks.map((block) => block.header.length ? table(block) : marked.parse(block.text)).join(""));
         </script></body></html>
         """

@@ -1,7 +1,7 @@
 import SwiftUI
 import OriEngine
 
-/// Markdown read in place, as a comment's body and a decision's context and prose show it (FIL-10): its text with inline
+/// Markdown read in place, as a comment's body and a decision's context and prose show it: its text with inline
 /// marks, and its tables as the Rust core's `markdownBlocks` finds them on every client, a wide one scrolling sideways.
 struct MarkdownBody: View {
     let blocks: [MarkdownBlock]

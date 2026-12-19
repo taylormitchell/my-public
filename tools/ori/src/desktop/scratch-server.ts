@@ -63,7 +63,7 @@ const commands = (await ori.directory.create({ parentPath: "drawer", name: "comm
 await ori.file.createMany({ parentPath: commands, texts: ["## Errands", "Post the letter", "Return the books"], position: "end" }, options);
 await ori.symlink.create({ parentPath: commands, targetPath: "drawer/html-demo", name: "html-demo", position: "end" }, options);
 await ori.file.create({ parentPath: commands, name: "notes.md", body: "# Notes\n\nSome notes.\n", position: "end" }, options);
-// A page of headings and cards for the Kanban layout (LAY-25): a column per heading, its cards under it.
+// A page of headings and cards for the Kanban layout: a column per heading, its cards under it.
 const board = (await ori.directory.create({ parentPath: "drawer", name: "kanban-board" }, options)).path;
 await ori.file.createMany({ parentPath: board, texts: ["## Next", "Plan the sprint", "Write the parser", "## Doing", "Test the board"], position: "end" }, options);
 await ori.file.create({ parentPath: board, name: "parser-notes.md", body: "Handles nested lists.\nFirst pass only.\n", position: "end" }, options);

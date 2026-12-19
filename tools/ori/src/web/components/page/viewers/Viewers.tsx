@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { parseDelimited, type FileKind } from "../../../../client/view";
 
-/** A file's raw bytes shown as what they are (FIL-11): a picture, a PDF, a player, or a font's specimen. */
+/** A file's raw bytes shown as what they are: a picture, a PDF, a player, or a font's specimen. */
 export function MediaView({ kind, url, name, size, image, imageSrc }: { kind: FileKind; url: string; name: string; size: number | null; image?: ReactNode; imageSrc?: string }) {
   const [failed, setFailed] = useState(false);
   const open = <a className="media-open" href={url} target="_blank" rel="noreferrer">Open {name}</a>;

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The opened folder's, todo's or query's own commands in its title menu, above the folders Up goes to, as Files puts a folder's commands under its title (WSP-04, ORG-04, PRE-03): what the web's header menu offers for the item on a phone, each asked of `ori-view` for the page's `header:<path>` key, so availability and labels are the shared rules'. Which commands are listed is chosen here, as the web's header menu still chooses its own.
+/// The opened folder's, todo's or query's own commands in its title menu, above the folders Up goes to, as Files puts a folder's commands under its title (WSP-04, ORG-04): what the web's header menu offers for the item on a phone, each asked of `ori-view` for the page's `header:<path>` key, so availability and labels are the shared rules'. Which commands are listed is chosen here, as the web's header menu still chooses its own.
 struct PageCommandItems: View {
     let path: String
     var item: OriItem? = nil
@@ -63,7 +63,7 @@ struct PageCommands {
             presenter.followMove = (path, !target.item.isContainer)
             runner.run(id, [target])
         case "item.remove":
-            // Deleting the opened item leaves its page (ORG-07).
+            // Deleting the opened item leaves its page.
             Task {
                 do {
                     _ = try await store.api.remove([path])
@@ -94,7 +94,7 @@ extension OriNav {
         if !self.path.isEmpty { self.path.removeLast() }
     }
 
-    /// Shows `to` in place of the opened page or file after the item moved or was renamed (NAV-11).
+    /// Shows `to` in place of the opened page or file after the item moved or was renamed.
     func follow(to path: String, file: Bool = false) {
         guard !self.path.isEmpty else { return }
         self.path.removeLast()
@@ -102,7 +102,7 @@ extension OriNav {
     }
 }
 
-/// Rename for the opened item, in an alert as a row's Rename: a todo or folder by its title (PRE-03), and the page follows a new path.
+/// Rename for the opened item, in an alert as a row's Rename: a todo or folder by its title, and the page follows a new path.
 @MainActor
 final class PageRenaming: ObservableObject {
     static let shared = PageRenaming()

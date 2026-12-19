@@ -1,4 +1,5 @@
 //! The menu a row or selection opens, and the phone sheet that projects it (PA-02): which commands it lists, in which groups and submenus, and the tiles and rows a short sheet keeps.
+//! PA-02: web desktop and the native desktop app open a compact menu; web phone and iOS a long-press sheet of at most nine commands, the rest under More. Why: ORI-23, ORI-55, ORI-66, ORI-67, ORI-115. Reason: touch has no hover or spare space.
 //! Entries are command ids, or named submenus and client-filled slots; each client draws them with its own icons, keys and handlers.
 
 use crate::catalogue;
@@ -172,7 +173,7 @@ impl Make<'_, '_> {
         &self.evals.iter().find(|(candidate, _)| candidate == id).expect("a catalogued command").1
     }
 
-    /// Touch clients reorder by drag, so their menus leave the Arrange commands out, though the keys still run them.
+    /// PA-07: web desktop drags (also from the hover handle, Alt-drag to link) and has Move up, Move down, Indent, Outdent and Shift text in its menus; touch clients (web phone, iOS) only drag, and their menus leave those out, though the keys still run them. Why: ORI-48, ORI-55. Reason: touch reorders by drag and a long-press sheet has little room.
     fn offered(&self, id: &str) -> bool {
         self.cx.client.input != Input::Touch || !(ARRANGE.contains(&id) || SHIFTS.contains(&id))
     }

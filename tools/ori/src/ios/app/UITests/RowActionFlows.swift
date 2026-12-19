@@ -142,7 +142,7 @@ final class RowActionFlows: XCTestCase {
         app.buttons["undo"].tap()
         _ = row("Step2 text item")
 
-        // The page menu's Undo reverses the latest remaining step, moving B back into the target, and the notice's Redo reapplies it (UND-05).
+        // The page menu's Undo reverses the latest remaining step, moving B back into the target, and the notice's Redo reapplies it.
         app.buttons["View Options"].tap()
         let undo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Undo'")).firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 10))

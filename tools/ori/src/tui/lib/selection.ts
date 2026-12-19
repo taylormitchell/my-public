@@ -12,7 +12,7 @@ export function selectionRowsFor(rows: SelectableRow[], state: { zoomStack: Dire
   });
 }
 
-/** The lines of the files the TUI lists, each file's lines a host (INT-02). */
+/** The lines of the files the TUI lists, each file's lines a host. */
 export function fileLineSelectionRows(rows: SelectableRow[]): SelectionRow[] {
   return rows.flatMap((row) => row.kind === "file-line" ? [fileLineSelectionRow(row)] : []);
 }

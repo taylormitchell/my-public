@@ -106,7 +106,7 @@ struct MockPage {
     var filtered = 0
     /// A heading zoomed into (NAV-07): its interval as a page, with the heading's commands in `···`.
     var section = false
-    /// Why the query could not run (ASY-09); the page shows it in place of results.
+    /// Why the query could not run; the page shows it in place of results.
     var error: String? = nil
 }
 
@@ -123,7 +123,7 @@ struct MockComment: Identifiable {
 
 // MARK: Rows
 
-/// One entry as a row of a document page: glyph column, title, and a trailing disclosure that expands it in place (DIS-02).
+/// One entry as a row of a document page: glyph column, title, and a trailing disclosure that expands it in place.
 struct MockRow: View {
     let entry: MockEntry
     var expanded = false
@@ -188,7 +188,7 @@ struct MockGlyph: View {
     }
 }
 
-/// A todo's glyph: a tap completes or reopens it, press and hold opens the status chooser (TDO-03, TDO-04, PA-05).
+/// A todo's glyph: a tap completes or reopens it, press and hold opens the status chooser (TDO-03, PA-05).
 struct GlyphMenu: View {
     let title: String
     let state: TodoState
@@ -424,7 +424,7 @@ struct MockStack<Content: View>: View {
 }
 
 extension View {
-    /// An opened folder or query: an inline large title beside Back, the route as subtitle and title menu (NAV-04, PA-18), view options, and New in the bottom toolbar (NEW-02). `selected` turns on selection mode (INT-05): the count replaces the route and the bottom toolbar carries the selection's commands.
+    /// An opened folder or query: an inline large title beside Back, the route as subtitle and title menu (NAV-04, PA-18), view options, and New in the bottom toolbar. `selected` turns on selection mode: the count replaces the route and the bottom toolbar carries the selection's commands.
     func mockPage(_ page: MockPage, composing: Bool = false, selected: Int? = nil) -> some View {
         inlineTitle(page.title, route: page.route, subtitle: selected.map { "\($0) Selected" })
             .navigationBarBackButtonHidden(selected != nil)
@@ -523,7 +523,7 @@ struct RouteTitle: View {
     }
 }
 
-/// The selection toolbar's More (INT-05): the date tiles, status, and the commands that fit several items.
+/// The selection toolbar's More: the date tiles, status, and the commands that fit several items.
 struct SelectionMenu: View {
     var body: some View {
         ControlGroup {
@@ -550,7 +550,7 @@ struct SelectionMenu: View {
     }
 }
 
-/// The type choices of the New menu (NEW-05, NEW-06), as the mockups draw them; the real `+` builds its own from `DraftKind`.
+/// The type choices of the New menu (NEW-05), as the mockups draw them; the real `+` builds its own from `DraftKind`.
 struct NewItemTypes: View {
     var body: some View {
         Section {

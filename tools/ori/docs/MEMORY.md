@@ -5,7 +5,7 @@ builders. On a tracked-workspace copy, its sampled rebuild peak fell from
 476.7 to 284.7 MiB RSS. Search preparations release about 44 MiB of heap after
 one minute without a search. Runtime policy is documented in
 [Architecture](ARCHITECTURE.md); intended recovery behavior belongs to
-[ASY-06 and ASY-10](../design/behavior/patterns/async-and-recovery.md).
+[ASY-06](../design/behavior/patterns/async-and-recovery.md).
 
 ## Scope and method
 

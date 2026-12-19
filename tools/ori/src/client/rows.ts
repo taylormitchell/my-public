@@ -19,7 +19,7 @@ export type TextItemRow = {
   depth: number;
   /** Document shows this text item as a file row. */
   asFile?: boolean;
-  /** Set by `ori-view`: whether that file row reveals contents beneath it (DIS-02). */
+  /** Set by `ori-view`: whether that file row reveals contents beneath it. */
   expandable?: boolean;
 };
 
@@ -47,7 +47,7 @@ export type ItemRow = Partial<TodoRowState> & {
   entryPath: string;
   item: OriItem;
   symlink: boolean;
-  /** Whether the row reveals contents beneath it (DIS-02): set by `ori-view`, and for rows the client makes itself by `itemExpandable`. */
+  /** Whether the row reveals contents beneath it: set by `ori-view`, and for rows the client makes itself by `itemExpandable`. */
   expandable: boolean;
   /** Set on query results: the label of the directory the matched item lives in. */
   resultParent?: string;
@@ -165,7 +165,7 @@ export function isCommentSectionRow(row: { kind: string; commentsOf?: string }):
   return row.kind === "comments-heading" || row.kind === "comment-add" || row.kind === "comments-older" || (row.kind === "item" && row.commentsOf !== undefined);
 }
 
-/** The selectable rows among `rows` with their hosts, in display order (INT-05): item and text item rows, comments included (COM-05). */
+/** The selectable rows among `rows` with their hosts, in display order: item and text item rows, comments included. */
 export function selectionRowsOf(rows: readonly Row[], section?: { directoryPath: string; entryPath: string }): SelectionRow[] {
   return rows.flatMap((row) => selectionRowFor(row, section) ?? []);
 }

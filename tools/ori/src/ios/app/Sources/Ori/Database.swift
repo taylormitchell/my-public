@@ -27,7 +27,7 @@ extension JSONValue {
     }
 }
 
-/// A database link (LNK-20, LNK-22): its tables, the first rows of one as a grid that scrolls sideways, and a SQL box.
+/// A database link (LNK-22): its tables, the first rows of one as a grid that scrolls sideways, and a SQL box.
 struct OriDatabaseView: View {
     let path: String
     private static let previewRows = 100

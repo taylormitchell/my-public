@@ -63,7 +63,7 @@ extension EnvironmentValues {
 
 // MARK: View options
 
-/// The page's `···`: Undo and Redo (UND-05), then the view options (VW-02).
+/// The page's `···`: Undo and Redo, then the view options (VW-02).
 struct ViewOptionsItems: View {
     /// Starts selecting on the page; nil where there is none.
     var select: (() -> Void)?
@@ -125,7 +125,7 @@ struct ViewOptionsItems: View {
     private func run(_ id: String) { PageViewActions(page: page, store: store, nav: nav, presenter: presenter).run(id) }
 }
 
-/// The opened page's own commands that act on the view rather than its item, by catalogue id (`commands.ts`), for the page `···` menu and the palette (CMD-06).
+/// The opened page's own commands that act on the view rather than its item, by catalogue id (`commands.ts`), for the page `···` menu and the palette.
 @MainActor
 struct PageViewActions {
     static let layers = ["view.expand-to-layers.1", "view.expand-to-layers.2", "view.expand-to-layers.3", "view.expand-to-layers.4", "view.expand-to-layers.5", "view.expand-to-layers.6", "view.expand-to-layers.7", "view.expand-to-layers.8", "view.expand-to-layers.9"]
@@ -186,7 +186,7 @@ extension OriStore {
         }
     }
 
-    /// Expands every closed container the page shows, `count` times over, loading each layer before the next (DIS-07).
+    /// Expands every closed container the page shows, `count` times over, loading each layer before the next.
     func expandLayers(in page: String, _ count: Int) async {
         for _ in 0..<count {
             let closed = containers(in: page).filter { !$0.expanded }
@@ -280,7 +280,7 @@ struct OriGridView: View {
 
 struct CardTile: View {
     let row: OriRow
-    /// A Kanban card: denser, with no minimum height, a title of up to three lines and a summary of two (LAY-25).
+    /// A Kanban card: denser, with no minimum height, a title of up to three lines and a summary of two.
     var board = false
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav

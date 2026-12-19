@@ -131,7 +131,7 @@ export const COMMANDS = {
   "item.edit": { name: "Rename", group: "Editing", keys: ["i", "r", "f2"], help: "Rename the row, or edit its text or a link" },
   "item.edit-text": { name: "Edit text", group: "Editing", unlisted: true },
   "item.rename-file": { name: "Rename file", group: "Editing" },
-  // Open on a text item, whose activation edits its text instead (BLK-02).
+  // Open on a text item, whose activation edits its text instead.
   "item.open-file": { name: "Open", group: "Navigation", unlisted: true },
   "directory.insert-inline-link": { name: "Insert item link", group: "Editing" },
   "item.edit-source": { name: "Edit source", group: "Editing", tui: ["e"] },

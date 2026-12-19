@@ -223,7 +223,7 @@ export function dateGroupLabel(label: string, today = todayLocalDate()): string 
   return scheduleDateLabel(label, today);
 }
 
-/** What a schedule means: when the todo is hidden, actionable, and due (SCH-03, SCH-06). */
+/** What a schedule means: when the todo is hidden, actionable, and due (SCH-06). */
 export function scheduleSummary(from: string, by: string, today = todayLocalDate()): { title: string; detail: string } {
   if (!from && !by) return { title: "No date", detail: "Not due" };
   const state = scheduleState({ ...(from ? { from } : {}), ...(by ? { by } : {}) }, today);

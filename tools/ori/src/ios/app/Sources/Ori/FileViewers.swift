@@ -1,7 +1,7 @@
 import SwiftUI
 import OriEngine
 
-/// A source file highlighted for its language, with line numbers (FIL-11). The tokens come from the highlighter the desktop
+/// A source file highlighted for its language, with line numbers. The tokens come from the highlighter the desktop
 /// app draws with (`highlightCode` in the Rust core), and long lines scroll sideways rather than wrap.
 struct CodeFileView: View {
     let text: String
@@ -72,7 +72,7 @@ private struct PinnedScroll<Content: View>: View {
     }
 }
 
-/// A CSV or TSV file as a table, its first row the header (FIL-11). A tap on a column's name sorts by it, again reverses,
+/// A CSV or TSV file as a table, its first row the header. A tap on a column's name sorts by it, again reverses,
 /// and a third time restores the file's order.
 struct TableFileView: View {
     let rows: [[String]]
@@ -132,7 +132,7 @@ struct TableFileView: View {
     }
 }
 
-/// A JSON file as a tree whose objects and arrays fold, the first two levels open (FIL-11); text that is not JSON says
+/// A JSON file as a tree whose objects and arrays fold, the first two levels open; text that is not JSON says
 /// why and shows as code.
 struct JSONFileView: View {
     let text: String
@@ -209,7 +209,7 @@ private struct JSONNode: View {
 }
 
 /// A file the phone's copy of the workspace does not hold yet, fetched from my-server into a temporary file and shown in
-/// Quick Look (FIL-11), as the web shows it.
+/// Quick Look, as the web shows it.
 struct RemoteQuickLook: View {
     let path: String
     @State private var file: Result<URL, OriError>?

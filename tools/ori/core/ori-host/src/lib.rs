@@ -296,7 +296,7 @@ impl Host {
         }
     }
 
-    /// A host with one stack of steps (the app, UND-05) drops the redo steps after each new change.
+    /// A host with one stack of steps (the app) drops the redo steps after each new change.
     pub fn history_discard_redo(&self, session: &str) {
         if let Some(history) = self.histories.lock().unwrap_or_else(|p| p.into_inner()).get_mut(session) {
             history.discard_redo();

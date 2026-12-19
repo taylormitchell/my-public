@@ -55,7 +55,7 @@ final class CreationFlows: XCTestCase {
         wait(app.staticTexts["Created text item"], "text item row")
         typeInDraft("[] ", then: "Created todo\n")
         wait(app.buttons["glyph-Created todo"], "todo row")
-        // A typed prefix turns only a text draft (NEW-06); the todo's continuation is a todo draft, so the folder starts afresh.
+        // A typed prefix turns only a text draft; the todo's continuation is a todo draft, so the folder starts afresh.
         app.buttons["Done"].tap()
         tap("new-item")
         typeInDraft("> ", then: "Created folder")
@@ -242,7 +242,7 @@ final class CreationFlows: XCTestCase {
         wait(app.staticTexts["Pasted two"], "the second pasted line", timeout: 30)
     }
 
-    /// Edit Text on a heading and Turn into heading on a text item, from their row menus, show the new text at once and save it (EDT-04, NEW-06).
+    /// Edit Text on a heading and Turn into heading on a text item, from their row menus, show the new text at once and save it (EDT-04).
     func testEditTextAndTurnIntoHeading() throws {
         let folder = OriService.post("/directory/create", ["title": "Edit text menu", "parentPath": "ios-test"]).json["path"] as? String ?? ""
         OriService.post("/file/create-many", ["parentPath": folder, "texts": ["# Old heading", "Plain line"], "position": "top"])

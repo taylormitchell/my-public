@@ -63,7 +63,7 @@ Preview counts metadata files, comment files, references to rewrite, and the roo
 
 ## Version 4: Query folders
 
-[Behavior](../design/behavior/features/workspace-migrations.md) MIG-09 owns the contract; `src/server/migrate-query-folders.ts` is the step. It is not held, so it follows held step 3 and runs when step 3 is released or with `--include-held`.
+[Behavior](../design/behavior/features/workspace-migrations.md) owns the contract; `src/server/migrate-query-folders.ts` is the step. It is not held, so it follows held step 3 and runs when step 3 is released or with `--include-held`.
 
 Ori reads a legacy `type: "query"` as a folder whose metadata has `query`, with no title, at every schema version, so a workspace works before the step runs and a query restored from trash still reads as a folder with a query. The step deletes `type`, `id`, and `title` from each such metadata file, deletes `description` when it is empty, and keeps every other field in its place. It writes the file atomically. A todo with a query has `type: "todo"` and is not touched.
 

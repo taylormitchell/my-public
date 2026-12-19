@@ -2,7 +2,7 @@
 //! links, for a client that styles the source as it is typed and leaves the text as it is. `Scope::Document` reads a file or
 //! a text item (blocks and inline marks); `Scope::Title` reads a todo title (inline marks, links and code, no blocks).
 //!
-//! Links read as the web reads them (BLK-12, TDO-17): `[[path]]` and `[[path|label]]` item links, `[label](destination)` where
+//! Links read as the web reads them (BLK-12): `[[path]]` and `[[path|label]]` item links, `[label](destination)` where
 //! a `/path` or `ori:/path#entry` destination is a workspace item, and `<scheme:...>` autolinks. Bare URLs are not links,
 //! as in the web's renderer. One deliberate addition: the web's text items read `[[a|b]]` as the path `a|b`; here it is `a`
 //! labelled `b`, as in titles.
@@ -108,7 +108,7 @@ pub enum Align {
 }
 
 /// A run of a Markdown document for a client that renders it: rendered Markdown draws its text as it does any Markdown and
-/// its tables from the cells here, so every client finds the same tables (FIL-10).
+/// its tables from the cells here, so every client finds the same tables.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Block {

@@ -16,7 +16,7 @@ export type DisclosurePlacement = {
 export type DisclosureState = {
   expandedRows: Record<string, string>;
   collapsedHeadings: Record<string, boolean>;
-  /** Items whose metadata section is closed; every other item's is open (ST-04). */
+  /** Items whose metadata section is closed; every other item's is open. */
   collapsedMetadata: Record<string, true>;
 };
 

@@ -58,7 +58,7 @@ export function FieldBlockView({ item, away = false, nodes, className = "propert
   );
 }
 
-/** The + Add field control under a phone's block of fields, which has no hover or keys to add one by. It runs Add field… on the opened todo. */
+/** The + Add field control under a phone's block of fields, which has no hover or keys to add one by. It runs Add field… on the opened todo. PA-50: web desktop adds a field with `o`, `O` and Add field… on a field row, moves a field or link with Alt+j and Alt+k, and has a hover + and drag handle there; web phone has this chip at the end of its details sheet, no control to move a field or link, and edits links as lines through Edit links (ORI-163). Reason: a phone has no cursor, hover or keyboard. */
 function FieldsFoot({ item, unset }: { item: OriItem; unset: FieldName[] }) {
   const assigns = useOriStore((state) => state.plugins?.providers.some((provider) => provider.search && provider.send));
   if (!addableFields(unset, Boolean(assigns)).length) return null;

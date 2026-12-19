@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
-/// The long-press lift (PLC-05), as in Reminders and Files: holding a row shows its menu, and moving lifts the row into a drag, which is how iOS pairs a context menu and a drag on one hold. The drop is the placement rule `ori-view` shares with the web and the TUI (`drag-candidates`, `resolveDrop`, `drop`, `flat-drag`, `flat-drop`): the gap comes from the finger's height, the depth from how far it moved sideways (one level per row indent), and over the middle of a folder or todo it goes inside. A query's results and a grouped page's rows move along their flat order, into another group too.
+/// The long-press lift, as in Reminders and Files: holding a row shows its menu, and moving lifts the row into a drag, which is how iOS pairs a context menu and a drag on one hold. The drop is the placement rule `ori-view` shares with the web and the TUI (`drag-candidates`, `resolveDrop`, `drop`, `flat-drag`, `flat-drop`): the gap comes from the finger's height, the depth from how far it moved sideways (one level per row indent), and over the middle of a folder or todo it goes inside. A query's results and a grouped page's rows move along their flat order, into another group too.
 ///
 /// A List's collection view takes every drop over its cells, so the lift stands in front of the collection view's own drop delegate (`LiftDropDelegate`) and forwards whatever is not a lift to it; the collection view still scrolls at its edges during the drag.
 @MainActor

@@ -377,7 +377,7 @@ time in submission order through `createDraftEntry` in
 [`src/client/drafts.ts`](../src/client/drafts.ts), the one store call a
 submitted draft makes. A submitted draft is a row of the page until its entry
 exists; a failed one holds later drafts back until Retry (or the TUI's Discard),
-and a continuation anchored on a pending draft follows its entry (EDT-09). Each
+and a continuation anchored on a pending draft follows its entry. Each
 client passes a `DraftPolicy` for the empty-line exits its profile in editing.md
 decides. The same file decides what Enter does in an existing text
 item's editor (`enterTextItem`: the text it keeps and the draft that continues
@@ -504,7 +504,7 @@ The web client in [`src/web`](../src/web) is built to `dist/web` and defaults to
 in the markdown and YAML parsers, is a lazy chunk fetched two seconds after
 startup; the entry chunk holds everything else. The opened item's path is
 the URL's path, each name encoded and slashes kept (`/views/upcoming`), with older `/?path=…` links rewritten on load (`src/shared/address.ts`). See the [navigation contract](../design/behavior/patterns/navigation.md)
-and [platform adaptations](../design/behavior/platform-adaptations.md) for intended interactions.
+for intended interactions; the platform differences are the `PA-nn:` comments in the code.
 The TUI and web share the SDK and store, but not rows, action dispatch, or
 components. Web actions call store methods on the touched row. The current web
 client requires connectivity; its file editor sends the starting content hash
@@ -685,7 +685,7 @@ The order of a todo's or folder's drawer fields sits there too, as `fieldOrder`,
 a list of field names owned by `src/shared/field-order.ts`. `ori.fieldOrder.set`
 writes it through the history capture like other metadata writes, so Undo
 restores it; `ori-view` reads it when it builds the field rows both
-clients show ([TDO-05](../design/behavior/features/todos.md)).
+clients show ((../design/behavior/features/todos.md)).
 
 Reorder writes local storage names to `order`; unlisted entries follow
 deterministically. Generic file creation preserves the requested extension and

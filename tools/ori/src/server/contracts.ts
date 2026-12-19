@@ -132,9 +132,9 @@ export const OriItemSchema = z.object({
   latestComment: OriLatestCommentSchema.nullable().optional(),
   /** Comments and decisions: the live title of the author, when a link provider knows it. */
   authorTitle: z.string().nullable().optional(),
-  /** Decisions only: the body read as questions and options (DCN-01). */
+  /** Decisions only: the body read as questions and options. */
   decision: OriDecisionSchema.optional(),
-  /** Todos only: how many open decisions sit directly in it (DCN-06). */
+  /** Todos only: how many open decisions sit directly in it. */
   openDecisions: z.number().int().optional(),
   hasChildren: z.boolean(),
   editableSource: z.boolean(),
@@ -350,7 +350,7 @@ export const OriBaseConfigSchema = z.object({
   ignore: z.array(z.string()),
   /** Whether everything git ignores is also ignored. */
   gitignore: z.boolean(),
-  /** How rows show some chips (MOD-15, PRE-04). */
+  /** How rows show some chips (PRE-04). */
   display: z.object({ unread: z.enum(["dot", "label", "hidden"]), urlWithAssignee: z.boolean(), chips: z.record(z.enum(["standing", "quiet", "hidden"])) }),
   /** Each plugin's stored settings by plugin id, as `.ori/settings.json` holds them; a setting it lacks has the default the plugin declares. */
   integrations: z.record(z.unknown()),

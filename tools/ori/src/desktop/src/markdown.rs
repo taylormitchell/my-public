@@ -45,7 +45,7 @@ pub enum Hit {
     Task { at: usize, checked: bool },
 }
 
-/// A run of rendered Markdown (FIL-10): text styled as a preview draws it, from byte `start` of the document, or a table's source.
+/// A run of rendered Markdown: text styled as a preview draws it, from byte `start` of the document, or a table's source.
 pub enum Piece {
     Text { start: usize, text: String, styled: Styled },
     Table(String),
@@ -138,7 +138,7 @@ impl Cache {
 
 fn is_dark(t: &Theme) -> bool { t.bg.to_oklab()[0] < 0.5 }
 
-/// A source file's colours for its language (FIL-11), as the web's code viewer draws them.
+/// A source file's colours for its language, as the web's code viewer draws them.
 pub fn code_spans(text: &str, language: Option<&str>, t: &Theme) -> Vec<Span> {
     SyntaxTheme::neutral(is_dark(t)).spans(&highlight(language, text), 0)
 }
@@ -233,7 +233,7 @@ pub fn open_external(href: &str) {
 
 pub use markdown::resolve;
 
-/// How a row's text reads: a text item is a Markdown file; a todo's title takes inline marks, links and code (TDO-17).
+/// How a row's text reads: a text item is a Markdown file; a todo's title takes inline marks, links and code.
 pub fn scope_of(row: &Row) -> Scope { if matches!(row.kind, Kind::Text { .. }) { Scope::Document } else { Scope::Title } }
 
 /// How much of `line` is its prefix (indent, quote markers, a list marker and a task box), and the prefix the line after it

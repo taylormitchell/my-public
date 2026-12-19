@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One search for items and commands (VIS-08, CMD-06, PA-22): Recent and suggested commands while empty, then Commands and Items.
+/// One search for items and commands (VIS-08): Recent and suggested commands while empty, then Commands and Items.
 struct SearchMockup: View {
     @State var query: String
     @State private var active = false

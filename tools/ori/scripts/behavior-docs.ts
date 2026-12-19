@@ -26,3 +26,11 @@ export function sections(text: string): Array<{ heading: string; body: string }>
     return { heading: part.slice(0, newline).trim(), body: part.slice(newline + 1) };
   });
 }
+
+/** The platform adaptations the code declares: each `PA-nn:` comment in a client or in `ori-view` states one difference between clients and its platform reason. */
+export function declaredAdaptations(): Set<string> {
+  const src = join(ROOT, "../../src");
+  const core = join(ROOT, "../../core");
+  const found = Bun.spawnSync(["grep", "-rEoh", "--include=*.ts", "--include=*.tsx", "--include=*.rs", "--include=*.swift", "--include=*.css", "--exclude-dir=node_modules", "--exclude-dir=target", "--exclude-dir=dist", "PA-[0-9]+:", src, core]).stdout.toString();
+  return new Set([...found.matchAll(/(PA-\d+):/g)].map((match) => match[1]!));
+}

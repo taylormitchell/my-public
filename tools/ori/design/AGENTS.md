@@ -9,7 +9,7 @@
 ## Building a client from this
 
 1. Take behavior from `behavior/`. Find the contracts that govern the change (the README's file table, or search for the behavior's terms), and search each contract ID you find to see what depends on it.
-2. Check [platform-adaptations.md](behavior/platform-adaptations.md) before making clients differ. An unregistered difference is a gap in one client. [parity/commands.md](parity/commands.md) shows which client lacks which command on which surface; regenerate it with `bun scripts/parity.ts`, and record each missing cell that should stay in `behavior/parity-exceptions.json` as a PA row (an adaptation) or a todo (a known gap).
+2. Before making clients differ, look for a `PA-nn:` comment where the code makes the difference (`grep -rn 'PA-[0-9]*:' src core`). An undeclared difference is a gap in one client; declare a real platform difference with a `PA-nn:` comment at its branch, stating the platform reason. [parity/commands.md](parity/commands.md) shows which client lacks which command on which surface; regenerate it with `bun scripts/parity.ts`, and record each missing cell that should stay in `behavior/parity-exceptions.json` as a PA id declared in code (an adaptation) or a todo (a known gap).
 3. Take look and layout from Ori web, and from the workbench for designs web has not taken yet; match them as you would match a Figma: spacing, density, hierarchy, and controls, drawn natively. Never copy their code. Parts of it are faked (agent states, some chips, commands that only show a toast), and its feel may be incomplete, so where it is silent, follow the platform's conventions.
 4. A web change that reaches something a story shows (`parity/stories.json`) lands in the native desktop app too, or adds a mask with a todo in `behavior/parity-exceptions.json`. `bun run test` enforces it: it fails when a web tree no longer matches its expected tree, and on any unmasked diff in the Mac's verdict, `parity/report.json` ([parity/README.md](parity/README.md)).
 5. Use the [glossary's](behavior/glossary.md) terms in code, UI copy, and docs.
@@ -17,13 +17,13 @@
 
 ## Changing the behavior docs
 
-1. Put each statement in its layer. A rule every feature keeps goes in a principle (`foundations/`, `patterns/`). What a feature does goes in its feature document. Anything about one client (where a control sits, a gesture, a key that differs) goes in the owning document's Client profiles under `### TUI`, `### Web`, `### Web desktop`, or `### Web phone`, leading with the contract IDs it serves.
+1. Write intent only: why a rule exists, what the user should feel. A rule a test can hold goes in a test (a Rust test in `core/`, or a rule of the random-session suite in `core/ori-host/tests/sessions.rs`), not in a contract: no new contracts for rules a test can hold. A rule every feature keeps goes in a principle (`foundations/`, `patterns/`); what a feature means goes in its feature document. A difference between clients goes in the code where it is made, as a `PA-nn:` comment.
 2. Each contract has one owner. Change it there; elsewhere cite its ID and do not restate it.
-3. Write contracts as current behavior in the present tense, without quotes, dates, or history. End with `Why: <IDs>.` when a decision explains the rule.
-4. Record each new decision of Taylor's in the [decision log](behavior/decisions/README.md): his exact words, the outcome, the contracts it changed, an index row, and a Superseded line on any older entry it replaces. Keep what a decision leaves unsettled in `decisions/open.md`.
+3. Write contracts as current intent in the present tense, without quotes, dates, or history. End with `Why: <IDs>.` when a decision explains the rule.
+4. Record each new decision of Taylor's in the [decision log](behavior/decisions/README.md): his exact words, the outcome, the contracts it changed, and a Superseded line on any older entry it replaces. Keep what a decision leaves unsettled in `decisions/open.md`.
 5. Keep IDs stable. Never reuse or renumber one; a deleted contract leaves a gap.
 6. Keys are owned by `src/client/commands.ts`. Name commands in contracts; do not copy key tables.
-7. Run `bun test scripts/behavior-docs.test.ts` in `tools/ori`. It fails on client words or history outside Client profiles, unknown subsection names, and duplicate or dangling IDs.
+7. Run `bun test scripts/behavior-docs.test.ts` in `tools/ori`. It fails on client words or history outside Client profiles, unknown subsection names, and duplicate or dangling IDs (a cited `PA-nn` must be declared by a `PA-nn:` comment in the code).
 
 Write in direct user-facing language about what the user sees, not implementation variables. Sentence-case headings, flat lists, no emojis, no em dashes, no hard-wrapped lines.
 

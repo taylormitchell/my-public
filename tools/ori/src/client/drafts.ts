@@ -72,7 +72,7 @@ export function slashQuery(text: string, caret: number): string | null {
   return draftRule({ event: "slash-query", before: text.slice(0, caret), after: text.slice(caret) });
 }
 
-/** The type a typed prefix such as `[] ` turns a text into, and the prefix's length (NEW-06). */
+/** The type a typed prefix such as `[] ` turns a text into, and the prefix's length. */
 export function typedShortcut(text: string): { type: "todo" | "folder"; length: number } | null {
   const typed = draftRule<Draft>({ event: "type", draft: { id: "", anchor: { directoryPath: "", position: "end" }, depth: 0, type: "text", text: "" }, text });
   return typed.type === "todo" || typed.type === "folder" ? { type: typed.type, length: typed.prefix?.length ?? 0 } : null;
@@ -81,13 +81,13 @@ export function typedShortcut(text: string): { type: "todo" | "folder"; length: 
 /** A draft a client starts once a save lands: where, of what type, with what text, and the caret in it. */
 export type Continuation = { point: InsertionPoint; type: DraftType; text: string; caret: number };
 
-/** An existing text item's editor (BLK-02): the entry it edits and where. */
+/** An existing text item's editor: the entry it edits and where. */
 export type TextItemEdit = { path: string; directoryPath: string; depth: number };
 
 /**
  * Enter in a text item editor (BLK-03): a list prefix alone is removed and editing stays; otherwise the
  * text item saves what it keeps, with its identity, and a text draft opens above or below it.
- * A client writes the saved text only when it differs from what the editor started with (EDT-05).
+ * A client writes the saved text only when it differs from what the editor started with.
  */
 export function enterTextItem(edit: TextItemEdit, text: string, caret: number): { kind: "edit"; text: string; caret: number } | { kind: "save"; text: string; next: Continuation } {
   return draftRule({ event: "enter-text-item", edit, text, caret });

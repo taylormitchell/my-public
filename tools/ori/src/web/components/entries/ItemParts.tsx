@@ -44,6 +44,7 @@ export function clickedTitleText(event: MouseEvent): boolean {
   return event.detail === 0 || (event.target instanceof Element && event.target.closest("[data-raw-start]") !== null);
 }
 
+/** PA-05: the glyph is the completion checkbox, and right-click (desktop) or press and hold (phone) on it opens only the status chooser. Why: ORI-52, ORI-127. Reason: one-tap completion is core to touch. */
 export function TodoBox({ item, stamp, press }: { item: OriItem; stamp?: Stamp; press?: () => void }) {
   const { display: state, agent, mark, title } = itemState(item).todo!;
   const done = state === "done" || state === "closed";
@@ -202,7 +203,7 @@ export function PhoneChips({ row, meta = false, interactive = true }: { row: Ite
 }
 
 /**
- * A todo's robot chip, for its assignee. Clicking it does what clicking the Assignee field does, the agent's main action, and its secondary action opens the agent's actions menu without the assignment commands (AGT-13).
+ * A todo's robot chip, for its assignee. Clicking it does what clicking the Assignee field does, the agent's main action, and its secondary action opens the agent's actions menu without the assignment commands.
  */
 function AgentChip({ item, chip, stamp, open }: { item: OriItem; chip: Chip; stamp?: Stamp; open?: () => void }) {
   const link = itemLink(item);

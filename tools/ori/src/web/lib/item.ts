@@ -52,7 +52,7 @@ export function canRenameRow(row: ItemRow): boolean {
   return row.item.type !== "error" && row.item.type !== "comment";
 }
 
-/** A link entry holding a comment's address, which shows as a comment row (COM-13). */
+/** A link entry holding a comment's address, which shows as a comment row. */
 export function isCommentLink(item: OriItem): boolean {
   const target = item.link?.target;
   return target?.kind === "ori-heading" && isCommentPath(target.entryPath);

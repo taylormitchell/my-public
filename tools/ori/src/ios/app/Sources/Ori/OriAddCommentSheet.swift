@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Add Comment (COM-06): one field whose text is the comment, on the directory and about the entry it opened for. Saves on Add; a comment added here has no author.
+/// Add Comment: one field whose text is the comment, on the directory and about the entry it opened for. Saves on Add; a comment added here has no author.
 struct OriAddCommentSheet: View {
     let path: String
     var about: String?

@@ -82,7 +82,7 @@ function FieldControl({ controller, field, autoFocus, choose, submit }: { contro
     : <input type="text" autoFocus={autoFocus} value={value} onChange={(event) => controller.set(field.name, event.target.value)} onKeyDown={onKeyDown} />;
 }
 
-/** Every field of a link provider's details (VW-08), one row each, the same rows in every client. */
+/** Every field of a link provider's details, one row each, the same rows in every client. */
 export function LinkDetailsSheet({ title, rows, onClose }: { title: string; rows: DetailRow[]; onClose(): void }) {
   return (
     <BottomSheet title={title} onClose={onClose}>

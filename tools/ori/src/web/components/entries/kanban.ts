@@ -3,7 +3,7 @@ import type { Row } from "../../../client/rows";
 /** A Kanban column: the row that heads it, and the cards under it. The entries before the first heading form a column with no head. */
 export type KanbanColumn = { head: Row | null; cards: Row[] };
 
-/** Whether a row heads a Kanban column: a group heading, or the filtered row, whose column holds what it reveals (LAY-26). */
+/** Whether a row heads a Kanban column: a group heading, or the filtered row, whose column holds what it reveals. */
 function headsColumn(row: Row): boolean {
   if (row.depth > 0) return false;
   return row.kind === "group" || row.kind === "filtered";

@@ -6,7 +6,7 @@ import { store } from "../../lib/api";
 import { BottomSheet } from "../ui/BottomSheet";
 
 /**
- * The Add comment box (COM-06): one focused field whose text is the comment,
+ * The Add comment box: one focused field whose text is the comment,
  * on the directory and about the entry it opened for.
  */
 export function AddCommentSheet({ path, about, onClose }: { path: string; about?: string; onClose(): void }) {

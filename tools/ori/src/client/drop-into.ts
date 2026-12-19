@@ -22,7 +22,7 @@ export type DropContainer = {
 export type DropIntoPlan<T extends DroppedRow> = { move: T[]; link: T[] };
 
 /**
- * What dropping rows into a container does (QRY-07): entries move into it and
+ * What dropping rows into a container does: entries move into it and
  * results get a link in it. A result that already lives there, is already
  * linked there, or is the container or holds it adds nothing. An entry cannot
  * move into itself or its descendants, so then nothing drops. Null when the

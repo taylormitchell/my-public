@@ -2,6 +2,8 @@ import LinkPresentation
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// PA-56: iOS adds links, text and files shared from other apps through the system share sheet, into a chosen folder; the web adds only from inside Ori (paste, drop, the file picker, `ori add`). Reason: only a native app can appear in the phone's share sheet.
+///
 /// Ori in the share sheet: saves a shared link, text or files to a folder by queueing them in the App Group (`ShareInbox`), which the app applies through its engine. Nothing here opens the engine or the replica, so it stays within an extension's memory and time.
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {

@@ -1,4 +1,4 @@
-//! A Kanban page's board (LAY-25, LAY-26): its columns from the rows `ori-view` built, grouped as web's `kanbanColumns` groups them.
+//! A Kanban page's board: its columns from the rows `ori-view` built, grouped as web's `kanbanColumns` groups them.
 
 use crate::page::Kind;
 use crate::tab::{Line, Tab};
@@ -7,7 +7,7 @@ use crate::tab::{Line, Tab};
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Column { pub head: Option<usize>, pub cards: Vec<usize> }
 
-/// Whether a line heads a column: a group, or the filtered row (LAY-26).
+/// Whether a line heads a column: a group, or the filtered row.
 pub fn heads(line: &Line) -> bool {
     line.row.depth == 0 && matches!(line.row.kind, Kind::Group | Kind::Filtered { .. })
 }

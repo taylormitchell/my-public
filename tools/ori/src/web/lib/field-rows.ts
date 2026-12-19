@@ -57,6 +57,7 @@ export function startField(item: OriItem, name: FieldName, base: string): void {
     case "group":
       return editQueryField(path, name);
     case "blocked":
+      // PA-38: web desktop edits every text-only drawer field, the blocked reason included, inline in its row; web phone uses the Blocked sheet (ORI-62). Reason: typing in place is cheap on a wide screen.
       if (!isDesktop()) return sheets.open({ kind: "blocked", path });
     default:
       keepKeyboardOpen();

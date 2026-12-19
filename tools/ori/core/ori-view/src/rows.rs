@@ -59,6 +59,7 @@ pub struct Options {
     pub scoped: bool,
     /// The sections to cut to when `scoped`; the zoom stack when absent.
     pub scopes: Option<Vec<Zoom>>,
+    /// PA-46: web phone shows no properties block in an expanded todo; web desktop shows its metadata rows above its entries (ORI-102). Reason: fields are a tap away on the page.
     pub todo_properties: bool,
     pub today: String,
     pub show_hidden: bool,
@@ -131,7 +132,7 @@ pub enum Row {
         result_of: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         comments_of: Option<String>,
-        /// Whether the row reveals contents beneath it (DIS-02).
+        /// Whether the row reveals contents beneath it.
         expandable: bool,
         expanded: bool,
         depth: usize,
@@ -211,7 +212,7 @@ pub struct Ctx<'a> {
     pub store: &'a Store,
     pub options: &'a Options,
     pub unfolded: HashSet<String>,
-    /// The folders and queries an expanded row has already listed on this page; each lists once, so its rows keep one key (DIS-02).
+    /// The folders and queries an expanded row has already listed on this page; each lists once, so its rows keep one key.
     pub shown: RefCell<HashSet<String>>,
 }
 
@@ -282,7 +283,7 @@ pub(crate) fn is_kanban(options: &Options) -> bool {
 
 pub(crate) const HEADING: &str = "heading";
 
-/// The grouping a page shows on this device: its choice, even None, over the folder's saved default. A Kanban board with neither groups by heading (LAY-26), and a zoomed section groups only on a board; elsewhere a zoomed section has none.
+/// The grouping a page shows on this device: its choice, even None, over the folder's saved default. A Kanban board with neither groups by heading, and a zoomed section groups only on a board; elsewhere a zoomed section has none.
 pub fn page_group_of(layout: Option<&str>, zoom_active: bool, chosen: Option<&str>, page_item: Option<&Value>) -> Option<String> {
     let kanban = layout == Some("kanban");
     if zoom_active {
@@ -873,7 +874,7 @@ struct Slotted {
 
 fn attention_of(ctx: &Ctx, item: &Value) -> &'static str {
     let today = &ctx.options.today;
-    // DCN-06: an open decision, and a todo holding one, wait on you.
+    // an open decision, and a todo holding one, wait on you.
     if item_type(item) == "decision" {
         return if crate::decision::status_value(item) == "open" { "needs" } else { "rest" };
     }
@@ -1089,7 +1090,7 @@ fn field_groups(ctx: &Ctx, page_path: &str, runs: Vec<Run>, field: &str) -> Vec<
     present.into_iter().chain(empty).collect()
 }
 
-/// A page's rows under its top-level headings (LAY-19, LAY-22): the entries before the first heading form a "No heading" group, first, and a query's results are under none. A deeper heading joins its top-level group, and a Kanban board hides it (LAY-26). A zoomed section's own heading is not a group.
+/// A page's rows under its top-level headings (LAY-19, LAY-22): the entries before the first heading form a "No heading" group, first, and a query's results are under none. A deeper heading joins its top-level group, and a Kanban board hides it. A zoomed section's own heading is not a group.
 fn heading_groups(ctx: &Ctx, page_path: &str, runs: Vec<Run>) -> Vec<Group> {
     let entries: &[Arc<Entry>] = match ctx.store.queries.get(page_path) {
         Some(query) => &query.children,
@@ -1170,4 +1171,15 @@ fn grouped_page_rows(ctx: &Ctx, page_path: &str, rows: Vec<Row>) -> Vec<Row> {
     }
     out.extend(tail);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::heading_level;
+
+    #[test]
+    fn a_heading_is_one_line_of_hashes_and_an_optional_label() {
+        assert_eq!(["# Title", "# ", "#", "### Three"].map(heading_level), [Some(1), Some(1), Some(1), Some(3)]);
+        assert_eq!(["#tag", "####### Title", "# Title\nmore", "plain"].map(heading_level), [None; 4]);
+    }
 }

@@ -10,7 +10,7 @@ export const WorkspaceItemPathSchema = z.string()
 
 export const FavouritePathsSchema = z.array(WorkspaceItemPathSchema.refine((value) => value !== "", "Expected a non-root item path"));
 
-/** Paths Ori never lists, opens, or indexes (behavior WSP-09). */
+/** Paths Ori never lists, opens, or indexes. */
 export const OriIgnorePatternsSchema = z.array(z.string().trim().min(1));
 
 export const OriIgnoreSettingsSchema = z.object({
@@ -29,7 +29,7 @@ export const OriSettingsPatchSchema = z.object({
   opencodeServers: z.array(z.string().trim().min(1)).optional(),
   ignore: OriIgnorePatternsSchema.optional(),
   gitignore: z.boolean().optional(),
-  /** Sets the display settings it names (MOD-15). */
+  /** Sets the display settings it names. */
   display: z.object({ unread: z.enum(["dot", "label", "hidden"]).optional(), urlWithAssignee: z.boolean().optional(), chips: z.record(z.string().trim().min(1), z.enum(["standing", "quiet", "hidden"])).optional() }).strict().optional(),
   /** Sets the plugin settings it names, by plugin id; the others stay. */
   integrations: z.record(z.record(z.unknown())).optional(),

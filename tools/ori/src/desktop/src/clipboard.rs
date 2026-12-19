@@ -1,4 +1,4 @@
-//! The Ori clipboard (CLP-01 to CLP-09), as web's `item.copy`, `item.cut` and `item.paste*` run it: what Copy and Copy link
+//! The Ori clipboard, as web's `item.copy`, `item.cut` and `item.paste*` run it: what Copy and Copy link
 //! store for the rows and where a paste lands are `ori-view`'s (`View::creation`'s `clipboard` and `paste` requests); this
 //! file keeps the clipboard on the workspace's connection, writes its plain text to the system clipboard, and runs the
 //! writes. Cut is `/remove` with the Cut command, which keeps each entry's trash record so a paste puts it back elsewhere.
@@ -25,7 +25,7 @@ pub fn plain_text(entries: &[Value]) -> String {
 
 impl Tab {
     /// Replaces the clipboard, writes its text to the system clipboard and ends the selection, so a following Paste lands at
-    /// the cursor (INT-05).
+    /// the cursor.
     fn set_clipboard(&mut self, entries: Vec<Value>, status: String) {
         self.effects.push(Effect::Copy(plain_text(&entries)));
         *self.conn.clipboard.borrow_mut() = entries;

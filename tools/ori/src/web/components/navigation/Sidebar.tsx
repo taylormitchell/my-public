@@ -129,6 +129,7 @@ let suppressClick = false;
 
 type Drop = { path: string; line: { left: number; top: number; width: number } };
 
+// PA-37: web desktop lists favourites in the sidebar and edits them by menus, hover, drag, and keys; web phone only adds and removes; iOS lists them on Home and reorders and removes them in Edit Favourites (handles, the delete control, or a swipe). Why: ORI-60. Reason: a phone's sidebar is a drawer over the page.
 function Favourites() {
   const favourites = useOriStore((state) => state.config?.favourites) ?? NO_FAVOURITES;
   const list = useRef<HTMLUListElement>(null);

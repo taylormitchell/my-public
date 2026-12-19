@@ -240,7 +240,7 @@ pub fn grouping_label(layout: Option<String>, zoom_active: bool, chosen: Option<
     to_json(&rows::grouping_label_of(layout.as_deref(), zoom_active, chosen.as_deref(), page_item(item)?.as_ref()))
 }
 
-/// Whether a row for the item reveals contents beneath it (DIS-02), for rows the client makes itself.
+/// Whether a row for the item reveals contents beneath it, for rows the client makes itself.
 pub fn item_expandable(item: &str) -> Result<bool, String> {
     let item: Value = serde_json::from_str(item).map_err(|error| error.to_string())?;
     Ok(rows::is_expandable(&item))

@@ -127,14 +127,14 @@ export interface ActionContext {
   openMovePicker(paths: string[], rows?: MovePlanRow[]): void;
   openMoveAndLeaveLinksPicker(paths: string[]): void;
   openSymlinkInPicker(paths: string[]): void;
-  /** Opens the Add comment form for a directory, with About preset when the target was one of its entries (COM-06). */
+  /** Opens the Add comment form for a directory, with About preset when the target was one of its entries. */
   openCommentForm(target: { path: string; about?: string }): void;
-  /** Edits an opened comment's title or body (COM-07). */
+  /** Edits an opened comment's title or body. */
   openCommentInput(path: string, field: "title" | "body", value: string): void;
   startRename(row: ItemRow | OpenedItemRow | TitleRow): void;
   /** Starts a creation draft at the insertion point, as the type the view names unless `type` is given (NEW-04). */
   startDraft(point: InsertionPoint & { relativeRowKey?: string }, type?: DraftType, text?: string): void;
-  /** Retries a failed creation's pending row (EDT-09). */
+  /** Retries a failed creation's pending row. */
   retryCreation(id: string): Promise<void>;
   editDirectoryTextItem(input: {
     directoryPath: string;
@@ -474,7 +474,7 @@ function sharedAction(id: SharedActionId, options: Pick<ActionDefinition, "keeps
 /**
  * A shared command that, on the TUI's file lines or on the rows `also`
  * names, such as a clearable drawer field, edits the file or field there
- * (CLP-12, FIL-04, BLK-08). The web has neither row: it edits a file in its
+ *. The web has neither row: it edits a file in its
  * document editor and a field in place.
  */
 function onFileLines(shared: ActionDefinition, lines: {
@@ -502,7 +502,7 @@ function onOwnRows(shared: ActionDefinition, own: {
 /**
  * Collapse, which on a drawer row closes the field or the drawer or steps to
  * the identity line (DIS-12), and on a row that cannot collapse moves the
- * cursor to the expanded item it sits in and collapses that item (DIS-05).
+ * cursor to the expanded item it sits in and collapses that item.
  */
 function collapseAction(): ActionDefinition {
   const shared = sharedAction("item.collapse", {
@@ -567,7 +567,7 @@ function keepsCursorInSelection(shared: ActionDefinition): ActionDefinition {
   };
 }
 
-/** A shared command that collapses rows, after which the cursor moves to the outermost collapsed row that hid it (DIS-05). */
+/** A shared command that collapses rows, after which the cursor moves to the outermost collapsed row that hid it. */
 function rescuingFocus(shared: ActionDefinition): ActionDefinition {
   return {
     ...shared,
@@ -840,7 +840,7 @@ function placedTarget(context: ActionContext, row: SelectableRow): ActionTarget 
 
 /**
  * A row as the clipboard commands see it: what it shows, so a file line or a
- * drawer field is its own text rather than the opened todo (CLP-04, CLP-12).
+ * drawer field is its own text rather than the opened todo.
  */
 function shownTarget(context: ActionContext, row: SelectableRow): ActionTarget {
   const line = (value: string | null): ActionTarget => ({ kind: "line", key: row.key, depth: row.depth, text: rowTitle(row), value });
@@ -956,7 +956,7 @@ async function editInPlace(context: ActionContext): Promise<void> {
   }
 }
 
-/** On a file line, Insert above and below start a new line there (FIL-04). */
+/** On a file line, Insert above and below start a new line there. */
 async function insertFileLine(context: ActionContext, position: "above" | "below"): Promise<void> {
   const selection = selectedFileLines(context)!;
   if (selection.rows.length !== 1) return;
@@ -1269,7 +1269,7 @@ function selectedFileLines(context: ActionContext): {
 }
 
 
-/** Paste on file lines inserts the clipboard's text lines above the first or below the last (CLP-12). */
+/** Paste on file lines inserts the clipboard's text lines above the first or below the last. */
 async function pasteFileLines(context: ActionContext, position: "above" | "below"): Promise<void> {
   const fileSelection = selectedFileLines(context)!;
   const clipboard = clipboardForPaste(context.store.getState().clipboard, context.clipboardScope);
@@ -1317,7 +1317,7 @@ async function pasteFileLines(context: ActionContext, position: "above" | "below
   }
 }
 
-/** Cut on file lines removes them from the file, copying the text (CLP-12). */
+/** Cut on file lines removes them from the file, copying the text. */
 async function cutFileLines(context: ActionContext): Promise<void> {
   const selection = selectedFileLines(context);
   if (!selection) return;
@@ -1544,7 +1544,7 @@ function nextKeyAfterRemoval(
   return after?.key ?? before?.key ?? null;
 }
 
-/** Shift text right or left on file lines edits the file (BLK-08). */
+/** Shift text right or left on file lines edits the file. */
 async function shiftFileLines(context: ActionContext, direction: "indent" | "outdent"): Promise<void> {
   const selection = selectedFileLines(context)!;
   const content = context.state.contentByPath[selection.filePath];
@@ -1570,7 +1570,7 @@ async function shiftFileLines(context: ActionContext, direction: "indent" | "out
   );
 }
 
-/** Move up and Move down on file lines move the lines in the file (FIL-04). */
+/** Move up and Move down on file lines move the lines in the file. */
 async function moveLines(context: ActionContext, direction: -1 | 1): Promise<void> {
   const fileSelection = selectedFileLines(context)!;
   const content = context.state.contentByPath[fileSelection.filePath];
@@ -1684,7 +1684,7 @@ async function openSourceEditor(
 }
 
 
-/** On an opened comment: the title row and body lines edit the title or body, and About opens the child (COM-07). */
+/** On an opened comment: the title row and body lines edit the title or body, and About opens the child. */
 function editCommentRow(context: ActionContext, row: TitleRow | CommentFieldRow): void {
   const path = row.kind === "title" ? row.item.path : row.commentPath;
   const comment = context.state.commentByPath[path];

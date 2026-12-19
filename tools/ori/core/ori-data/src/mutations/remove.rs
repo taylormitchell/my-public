@@ -106,8 +106,8 @@ impl Engine {
         Ok(Some((found.effect, None)))
     }
 
-    /// Later (SCH-02), then, while the todo still matches, the first date after the predicate's bound; a reminder dated
-    /// inside the bound moves the same number of days, as a repeat moves it (SCH-09).
+    /// Later, then, while the todo still matches, the first date after the predicate's bound; a reminder dated
+    /// inside the bound moves the same number of days, as a repeat moves it.
     fn defer(&self, path: &str, expression: &str, found: &Unmatch, dates: &QueryClock, clock: &Clock, lookup: &dyn ReferenceLookup) -> Result<Option<String>> {
         let before = self.get(path)?;
         let anchor = |item: &Item| {

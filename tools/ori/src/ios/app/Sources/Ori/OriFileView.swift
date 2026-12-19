@@ -1,7 +1,7 @@
 import SwiftUI
 import OriEngine
 
-/// An opened file (VW-07, FIL-05): shown by the viewer the Rust core's `fileKind` gives its name (FIL-11), so it opens as on the web and the desktop. Markdown is rendered, code highlighted, CSV and TSV a table and JSON a tree, all read through the service; an HTML file runs as a page (`HTMLPage`); binary files need the real bytes and show in Quick Look from the Tide replica on this phone, or from my-server when the replica lacks them. Every text file the service can edit (its whole source read, not truncated) has Edit (EDT-10), which opens its source; a quick note opens straight into the editor, and a database link shows its tables.
+/// An opened file (FIL-05): shown by the viewer the Rust core's `fileKind` gives its name, so it opens as on the web and the desktop. Markdown is rendered, code highlighted, CSV and TSV a table and JSON a tree, all read through the service; an HTML file runs as a page (`HTMLPage`); binary files need the real bytes and show in Quick Look from the Tide replica on this phone, or from my-server when the replica lacks them. Every text file the service can edit (its whole source read, not truncated) has Edit (EDT-10), which opens its source; a quick note opens straight into the editor, and a database link shows its tables.
 struct OriFileView: View {
     let path: String
     var quickNote = false

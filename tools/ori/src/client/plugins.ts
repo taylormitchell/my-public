@@ -190,7 +190,7 @@ export type DetailRow = { label: string; value: string; tone?: "good" | "warn" |
 const UNAVAILABLE = { unreachable: "Unreachable", missing: "Missing" } as const;
 
 
-/** Every field of a link's details, one row each, for the link details page (VW-08). */
+/** Every field of a link's details, one row each, for the link details page. */
 export function linkDetailsRows(uri: string, details: LinkDetails): DetailRow[] {
   const rows: DetailRow[] = [{ label: "Title", value: details.title ?? uri }];
   if (details.source) rows.push({ label: "Source", value: details.source });

@@ -224,7 +224,7 @@ test.describe("todo fields", () => {
     await poll(async () => (await api.todo.get({ path: todo.path }, options)).blocked).toBeNull();
     expect((await api.todo.get({ path: todo.path }, options)).description).toBe("Keep this description");
 
-    // Comments (COM-05, COM-06, COM-07): with no comments there is no section, so add the first from the page menu; open it, edit its title, and undo the edit.
+    // Comments: with no comments there is no section, so add the first from the page menu; open it, edit its title, and undo the edit.
     await page.goto(addressUrl(todo.path));
     const comments = page.locator(".comments-section");
     await expect(page.getByRole("navigation", { name: "Location" })).toContainText(todo.title ?? "");

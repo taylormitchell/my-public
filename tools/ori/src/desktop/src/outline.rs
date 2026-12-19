@@ -315,7 +315,7 @@ impl Tab {
         });
     }
 
-    /// Move up, Move down, Move to top or bottom, Indent or Outdent (PLC-03, PLC-05): `ori-view` says where the row goes,
+    /// Move up, Move down, Move to top or bottom, Indent or Outdent (PLC-03): `ori-view` says where the row goes,
     /// against the rows it last built, and the worker carries it out. The row keeps its focus and caret.
     pub fn place(&mut self, i: usize, kind: &'static str) {
         if self.lines[i].row.is_draft() {
@@ -341,7 +341,7 @@ impl Tab {
         });
     }
 
-    /// Indent or Outdent of the open draft (PLC-05): `ori-view` moves it and says which closed container it opens.
+    /// Indent or Outdent of the open draft: `ori-view` moves it and says which closed container it opens.
     fn shift_draft(&mut self, direction: &str) {
         let shifted = self.compose(json!({ "event": "shift", "direction": direction }));
         if !shifted.is_object() { return; }
@@ -426,7 +426,7 @@ pub fn field_keys(s: &mut Tab, field: &str, ev: &KeyEvent, tx: &mut Tx, nav: &Na
             None => false,
         },
         Key::Escape => {
-            // Escape commits the field (EDT-04), and an empty draft stays as a blank text (EDT-06); the row it leaves is selected, or the cursor goes to the row above when it is gone (INT-04).
+            // Escape commits the field (EDT-04), and an empty draft stays as a blank text (EDT-06); the row it leaves is selected, or the cursor goes to the row above when it is gone.
             let uid = s.lines[i].uid;
             s.commit_field(field);
             let answer = s.select_editing(Event::Escape, Some(uid));

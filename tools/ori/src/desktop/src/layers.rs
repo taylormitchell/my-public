@@ -1,5 +1,4 @@
-//! Disclosure across the page: Expand next layer, Collapse deepest layer, Expand all, Collapse all and Show N layers (DIS-05,
-//! DIS-06), Show hidden items, and zooming into a heading's section (NAV-07). Which of these apply is `ori-view`'s; which rows
+//! Disclosure across the page: Expand next layer, Collapse deepest layer, Expand all, Collapse all and Show N layers, Show hidden items, and zooming into a heading's section (NAV-07). Which of these apply is `ori-view`'s; which rows
 //! each pass opens or closes is web client logic (`expandLayers`, `collapseLayerAction`, `showLayersAction` in
 //! `src/client/actions.ts`) that `ori-view` does not own yet, copied small here as a stub until it does.
 
@@ -29,7 +28,7 @@ impl Layers {
     }
 }
 
-/// Folders and todos are the layers; files, queries and links reveal content instead (DIS-06).
+/// Folders and todos are the layers; files, queries and links reveal content instead.
 fn is_layer(row: &Row) -> bool {
     matches!(&row.kind, Kind::Item { item, comment: false, .. } if page::is_directory(item) && matches!(item["type"].as_str(), Some("folder" | "todo")))
 }

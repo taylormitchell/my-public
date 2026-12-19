@@ -90,7 +90,7 @@ function copyAsActions(rows: Row[]): SheetAction[] {
   return submenu("Copy as", sheetActions(["item.copy-rendered", "item.copy-links"], rows), "copy");
 }
 
-/** Paste and Paste as link at each place the rows allow: above, below, and inside a container (CLP-06). */
+/** Paste and Paste as link at each place the rows allow: above, below, and inside a container. */
 function pasteActions(rows: Row[], ids: ActionId[] = PASTES): SheetAction[] {
   return submenu("Paste", sheetActions(ids, rows), "paste");
 }
@@ -142,7 +142,7 @@ export function openRowActions(row: Row, rows: Row[]): void {
   if (menu) useSheet.getState().open({ kind: "actions", ...menu });
 }
 
-/** The drag handle's click: selects its row, unless the row is already selected, and opens the menu (INT-05). */
+/** The drag handle's click: selects its row, unless the row is already selected, and opens the menu. */
 export function selectAndOpenRowActions(row: Row, rows: Row[]): void {
   const state = store.getState();
   const selection = selectionRowFor(row, state.zoomStack.at(-1));
@@ -311,7 +311,7 @@ export function headerMenu(item: OriItem): Menu {
   return { title: displayTitle(item), actions: groups(itemActions, sheetActions(HISTORY, []), remove, viewSubmenus()), own: groups(itemActions, remove), unlisted: captureActions(typed.unlisted ?? [], [captureTarget(item)]), phone: `page-${commandAnswers(actionContext([headerRow])).phoneKind}` };
 }
 
-/** The opened comment's menu (COM-07): Copy link and Delete; deleting it leaves for its directory. */
+/** The opened comment's menu: Copy link and Delete; deleting it leaves for its directory. */
 function commentHeaderMenu(item: OriItem): Menu {
   const own = sheetActions(["comment.copy-link", "item.remove"], [pageRow(item)]);
   const actions = groups(
@@ -439,7 +439,7 @@ export function queryOrderDrag(row: Row): FlatDrag | null {
   };
 }
 
-/** A Kanban column's heading, dragged along the columns, moves its whole section (LAY-27). */
+/** A Kanban column's heading, dragged along the columns, moves its whole section. */
 function columnDrag(row: Row): FlatDrag | null {
   const state = store.getState();
   const flat = flatDrag(state, row.key);
@@ -460,7 +460,7 @@ function columnDrag(row: Row): FlatDrag | null {
 type Carried = DroppedRow & { row: PlacedRow };
 
 /**
- * Dropping a row of a page's one list into a container row (QRY-07): entries
+ * Dropping a row of a page's one list into a container row: entries
  * of the page's directory move into it, as Move to… would, and query results
  * get a link in it, as Paste as link would, while staying where they are in
  * the query. A selected row carries its selection.
@@ -573,7 +573,7 @@ export function insertDraft(row: ReorderRow, position: "above" | "below", type?:
   useCompose.getState().startDraft({ ...point, type });
 }
 
-/** The gutter's Add: a draft below the row, or above it with Alt; beside a todo row it is a todo draft (NEW-01, NEW-02). */
+/** The gutter's Add: a draft below the row, or above it with Alt; beside a todo row it is a todo draft (NEW-01). */
 export function gutterDraft(row: ReorderRow, above: boolean): void {
   const insertion = creationInsertion(store.getState(), above ? "item.insert-above" : "item.insert-below", [row.key], true);
   if (!insertion) return;

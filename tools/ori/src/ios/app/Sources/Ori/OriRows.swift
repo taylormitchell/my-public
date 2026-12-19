@@ -20,7 +20,7 @@ extension OriItem {
     /// The emoji an item's metadata `icon` sets in place of its type icon; a todo keeps its state shape.
     var emoji: String? { isTodo ? nil : frontmatter["icon"]?.string?.trimmed }
 
-    /// What a row shows: a symlink is its target, which keeps the link's own name unless it is a todo (PRE-03).
+    /// What a row shows: a symlink is its target, which keeps the link's own name unless it is a todo.
     var resolved: OriItem {
         guard entryKind == "symlink", let target else { return self }
         return OriItem(
@@ -31,7 +31,7 @@ extension OriItem {
         )
     }
 
-    /// PRE-03: a todo or folder shows its title, falling back to its name.
+    /// a todo or folder shows its title, falling back to its name.
     var label: String {
         if isTodo || entryKind == "directory" || type == "decision", let title = title?.trimmed { return title }
         return kind == .link || kind == .database ? name.replacingOccurrences(of: ".uri", with: "", options: [.anchored, .backwards]) : name
@@ -55,7 +55,7 @@ extension String {
     }
 }
 
-/// One line of a page, as `ori-view` built it (DIS-07).
+/// One line of a page, as `ori-view` built it.
 struct OriRow: Identifiable {
     enum Kind {
         case heading(OriItem, level: Int, folded: Bool, key: DisclosureKey)
@@ -73,7 +73,7 @@ struct OriRow: Identifiable {
         case commentAdd(path: String)
         case comment(OriComment)
         case commentsOlder(path: String, count: Int)
-        /// A creation draft of `type`, open or submitted, where compose places it (EDT-09, ORI-217).
+        /// A creation draft of `type`, open or submitted, where compose places it (ORI-217).
         case draft(type: String)
     }
 
@@ -186,7 +186,7 @@ struct RowRemove {
 
 struct OriFailure {
     let message: String
-    /// The service answered and refused, as it does a query it cannot run (ASY-09); false when it could not be reached.
+    /// The service answered and refused, as it does a query it cannot run; false when it could not be reached.
     let refused: Bool
 }
 

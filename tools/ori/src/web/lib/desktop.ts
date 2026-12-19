@@ -24,6 +24,7 @@ function query(media: string): MediaQueryList {
   return list;
 }
 
+// PA-54: tabs, split panes and their dividers, the sidebar toggle, the location bar and the selection pill are desktop only; web phone and iOS show one page at a time, go back by swipe and Up through the page's location sheet or title menu, and act on a selection from a bottom toolbar (ORI-172, ORI-185). Reason: a phone's screen holds one page.
 export function isDesktop(): boolean {
   return query(DESKTOP_MEDIA).matches;
 }

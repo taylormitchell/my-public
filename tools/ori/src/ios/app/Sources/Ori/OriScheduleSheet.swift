@@ -240,7 +240,7 @@ struct ScheduleForm: View {
     }
 }
 
-/// Repeat (SCH-02): a choice, or custom text such as `weekly mon,thu` or `3 days`.
+/// Repeat: a choice, or custom text such as `weekly mon,thu` or `3 days`.
 private struct RepeatEditor: View {
     @Binding var repeats: String
     private static let choices = ["", "daily", "weekdays", "weekly", "monthly", "yearly"]

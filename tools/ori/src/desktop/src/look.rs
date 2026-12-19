@@ -20,7 +20,7 @@ pub const SECTION_TITLE: TextStyle = TextStyle::new(14.0, 600.0);
 pub const FOLDER_TITLE: TextStyle = TextStyle::new(14.0, 550.0).lh(21.0);
 /// A Markdown or text file's page, as web's `.md-view` on desktop.
 pub const PROSE: TextStyle = TextStyle::new(15.0, 400.0).lh(24.0);
-/// A source file on its page (FIL-11): monospaced, as the web's code viewer.
+/// A source file on its page: monospaced, as the web's code viewer.
 pub const CODE: TextStyle = TextStyle::new(13.0, 400.0).lh(20.0).mono();
 pub const PAGE_TITLE: TextStyle = TextStyle::new(24.0, 700.0);
 /// A text item heading's size by level, in a row.

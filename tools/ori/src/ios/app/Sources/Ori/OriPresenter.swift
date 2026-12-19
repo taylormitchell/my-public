@@ -25,7 +25,7 @@ final class OriPresenter: ObservableObject {
     @Published var sheet: OriSheet?
     /// The palette the search pill opened, over the page it was opened on (nil on Home).
     @Published var palette: PaletteOpening?
-    /// The opened page whose item the Move sheet is moving, which the stack then follows to its new path (NAV-11).
+    /// The opened page whose item the Move sheet is moving, which the stack then follows to its new path.
     var followMove: (path: String, file: Bool)?
 }
 

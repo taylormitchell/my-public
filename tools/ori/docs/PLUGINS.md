@@ -14,7 +14,7 @@ Several features were once OpenCode's and are really agent or link concepts, so 
 - *Decision delivery*: an answered decision's answer goes to its `author` URI through that provider's `send`.
 - *touchedAt*: the host records each open todo's assignee `activityAt` in `.ori/agent-activity/<host>.json`, keyed by the assignee's URI.
 - *Pickers*: "Link from…" searches every provider that can `search`. "Assign…" searches only providers that can `search` and `send`, since an assignee is something you can message; a pull request is not one.
-- *Link details* (VW-08): the generic page for any link's details.
+- *Link details*: the generic page for any link's details.
 
 What stays in a plugin: recognising and fetching its links, searching, sending, marking read, its own commands (OpenCode's "Start agent…" and "Open in terminal"), and its connection settings.
 
@@ -102,7 +102,7 @@ export default definePlugin({
 });
 ```
 
-Each setting is a `toggle`, a `choice` or a line of `text`, with a `label`, an optional `description` and a `default` (`SettingField` in `src/shared/display-settings.ts`). Values live in the workspace settings' `integrations.<id>`, so they sync with the workspace like Ori's own settings (MOD-15), and `ctx.settings()` reads them over the defaults. `/plugins/commands` lists every plugin's declared settings as `settings`, `/config` answers the stored values as `integrations`, and `/settings/update` takes `{ integrations: { <id>: { <key>: value } } }`, setting only the keys it names. Ori web's Workspace settings draws a section per plugin from the declarations, after Ori's own Display settings, which use the same shape. OpenCode declares `unread` ("Report unread replies") and GitHub `completeOnMerge`, both on by default.
+Each setting is a `toggle`, a `choice` or a line of `text`, with a `label`, an optional `description` and a `default` (`SettingField` in `src/shared/display-settings.ts`). Values live in the workspace settings' `integrations.<id>`, so they sync with the workspace like Ori's own settings, and `ctx.settings()` reads them over the defaults. `/plugins/commands` lists every plugin's declared settings as `settings`, `/config` answers the stored values as `integrations`, and `/settings/update` takes `{ integrations: { <id>: { <key>: value } } }`, setting only the keys it names. Ori web's Workspace settings draws a section per plugin from the declarations, after Ori's own Display settings, which use the same shape. OpenCode declares `unread` ("Report unread replies") and GitHub `completeOnMerge`, both on by default.
 
 ## Link providers
 
@@ -129,7 +129,7 @@ Items carry the result as `linkDetails` (`OriLinkDetailsSchema` in `src/server/c
 | `open` | Where a link file's open chip goes |
 | `terminal` | The argv a terminal client runs when it opens the link, suspending itself; other clients ignore it |
 | `error` | A "Not refreshed" chip on hover |
-| `unread` | A standing dot at the row's end, its `label` on hover; the display settings can show the word Unread instead, or nothing (MOD-15) |
+| `unread` | A standing dot at the row's end, its `label` on hover; the display settings can show the word Unread instead, or nothing |
 
 Details also carry `state` `watching` (waiting on something external, not stuck) and `question` (someone asked you something), `unread` (something new since you last looked, such as an agent's reply; the provider's optional `markRead(ref, at)` clears it, through `POST /link/mark-read`), `source` (where it lives), `unavailable` (`unreachable` or `missing`) and `data` (opaque facts for the provider's own commands). Every link object of an item (`link`, `assignee`, `reviewLink`, each of `linkItems` (a todo's `links`, as link objects), except links to Ori headings) carries `details` when a provider recognises its URI, and a comment's `authorTitle` comes from its author URI's details title.
 

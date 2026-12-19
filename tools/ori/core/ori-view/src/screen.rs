@@ -55,11 +55,11 @@ pub enum Part {
     CommentAbout,
     CommentByline,
     CommentOpen,
-    /// The file's own content drawn in place of an item row's glyph and label (DIS-05); its `state` variant is `image`, `loading` or `shown`.
+    /// The file's own content drawn in place of an item row's glyph and label; its `state` variant is `image`, `loading` or `shown`.
     Content,
     /// A Cards tile's preview text or image.
     TileBody,
-    /// Why a draft's create failed, with Retry (EDT-09).
+    /// Why a draft's create failed, with Retry.
     Failure,
 }
 
@@ -285,7 +285,7 @@ fn item_kind(value: &Value, symlink: bool, todo: bool) -> &'static str {
     if symlink { "symlink" } else if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "decision" { "decision" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" }
 }
 
-/// The entry a draft of `kind` becomes, as far as its row shows it: a todo is ready, a folder, todo or query a directory, a Markdown note's name ends in `.md` (NEW-03, NEW-07).
+/// The entry a draft of `kind` becomes, as far as its row shows it: a todo is ready, a folder, todo or query a directory, a Markdown note's name ends in `.md` (NEW-03).
 fn becomes(kind: &str, text: &str, directory: &str) -> Value {
     let name = if kind == "md" && !text.to_lowercase().ends_with(".md") { format!("{text}.md") } else { text.to_owned() };
     let path = if directory.is_empty() { name.clone() } else { format!("{directory}/{name}") };
@@ -433,7 +433,7 @@ impl Screen<'_> {
         Node::part(Part::FieldValue).at(key).holding(if name == "calendar" { vec![] } else { self.gutter(add.then(|| Action::AddFieldBeside { key: key.to_owned() }), Action::FieldMenu { key: key.to_owned() }).into_iter().collect() })
     }
 
-    /// A comment of the Comments section (COM-05): its glyph, title, tag and about chips, byline and `›`. A link or symlink to a comment is marked and has no byline (COM-13).
+    /// A comment of the Comments section: its glyph, title, tag and about chips, byline and `›`. A link or symlink to a comment is marked and has no byline.
     fn comment(&self, row: &Row) -> Node {
         let Row::Item { key, entry_path, value, symlink, .. } = row else { return Node::bare(row.key()) };
         let fields = json::frontmatter(value);
@@ -455,11 +455,13 @@ impl Screen<'_> {
         Node { action: Some(Action::OpenItem { path: entry_path.clone() }), ..Node::part(Part::Comment).at(key) }.holding(parts)
     }
 
+    /// PA-36: web desktop adds a gutter plus, a hover "+ Add a text" line, and key hints in row menus; touch clients have no gutter. Why: ORI-55, ORI-66. Reason: only a pointer hovers a gutter.
     fn gutter(&self, add: Option<Action>, handle: Action) -> Option<Node> {
         let parts = add.into_iter().map(|add| Node::new(Component::AddControl).does(add)).chain([Node::new(Component::DragHandle).does(handle)]).collect();
         self.pointer.then(|| Node::new(Component::Gutter).holding(parts))
     }
 
+    /// PA-35: web desktop opens a row from anywhere but its title's words, with a hover Open control on every openable row; web phone and iOS open by tap, with no Open control. Why: ORI-55, ORI-58, ORI-145. Reason: touch has no hover.
     fn open_control(&self, path: &str) -> Option<Node> {
         self.pointer.then(|| Node::new(Component::OpenControl).does(Action::OpenItem { path: path.into() }))
     }
@@ -542,7 +544,7 @@ impl Screen<'_> {
     }
 
     /// A creation draft, drawn as the row it becomes (NEW-03, ORI-215): the glyph its type has, or a heading's fold, and its
-    /// label, from the same rules as that row, so nothing changes on screen when the entry replaces it (EDT-09). It has no
+    /// label, from the same rules as that row, so nothing changes on screen when the entry replaces it. It has no
     /// presses until it exists, except Retry on a failed one.
     fn draft(&self, row: &Row) -> Node {
         let Row::Draft { key, directory_path, depth, draft_type, text, heading_level, state, error, .. } = row else { return Node::bare(row.key()) };
@@ -601,11 +603,11 @@ impl Screen<'_> {
         parts.extend(content.map(|state| Node::part(Part::Content).with("state", state)));
         let todo = state.todo.is_some();
         let layout = self.options.layout.as_deref();
-        // A Kanban card is a Cards tile in a column (LAY-25).
+        // A Kanban card is a Cards tile in a column.
         let cards = matches!(layout, Some("cards" | "kanban"));
         let tile = cards || layout == Some("icons");
         let folds = !shown && self.document && *expandable;
-        // PA-04, DIS-02: a touch row has no hover gutter, so a non-todo's disclosure takes its glyph's place and a todo's shows only when it has something to show.
+        // PA-04: the web has a disclosure control per row, in the gutter on hover on desktop, on phone only when a todo has children or is expanded; a touch row has no hover gutter, so a non-todo's disclosure takes its glyph's place and a todo's shows only when it has something to show. Why: ORI-55, ORI-67. Reason: touch needs a visible tap target.
         let leading = folds && !self.pointer && !todo;
         let trailing = folds && !leading && (self.pointer || get(value, "hasChildren").as_bool().unwrap_or(false) || *expanded);
         if !shown {
@@ -618,18 +620,18 @@ impl Screen<'_> {
                         let glyph = Node::new(Component::Glyph).with("type", if *symlink { "symlink" } else if matches!(kind, "query" | "folder" | "decision") { kind } else { "file" });
                         // DCN-05: a decision's glyph shows its status, and a press opens its page, since no click alone answers it.
                         let glyph = match state.decision { Some(status) => glyph.with("state", status), None => glyph };
-                        // PA-35, INT-15: a touch row opens as a whole by a tap, so its type icon is no control.
+                        // A touch row opens as a whole by a tap, so its type icon is no control (PA-35).
                         if self.pointer { glyph.does(open()) } else { glyph }
                     }
                 };
                 parts.push(glyph);
             }
-            // PA-34, PA-35: a touch client renames only from the long-press sheet, so a tap on the label opens.
+            // PA-34: web desktop renames from the words of a row's title, web phone only from the long-press sheet, so a tap on the label opens. Why: ORI-53, ORI-58, ORI-67, ORI-103, ORI-145. Reason: a pointer can tell text from margin.
             let mut label = Node::new(Component::Label).with("type", kind).does(if renames && (self.pointer || (tile && todo)) { Action::Rename { key: key.clone() } } else { open() });
             label.text = Some(title.to_owned());
             parts.push(label);
             parts.extend(cards.then(|| Node::part(Part::TileBody)));
-            // PA-53, PRE-04: a touch row shows only an overdue schedule and an unread reply, and a non-todo row is itself the press that opens, so its chips are labels.
+            // PA-53: web phone and iOS rows show only two standing chips, an overdue schedule and an agent's unread reply; a schedule that is not overdue, a blocker, a review ask, a URL, an assignee, a symlink and a parent show on the item's page, not on the row (ORI-104, ORI-143, ORI-184). A non-todo touch row is itself the press that opens, so its chips are labels. Reason: every line costs a phone a row.
             let listed = |chip: &Chip| self.pointer || matches!(chip.kind, ChipKind::Overdue | ChipKind::Reply);
             let pressable = self.pointer || todo;
             if !tile || cards {
@@ -863,6 +865,18 @@ mod tests {
         assert_eq!(shown("kanban", json!({}), json!([{ "directoryPath": "board", "entryPath": "board/now.md", "level": 2 }])), ["[Doing]", "a", "[Waiting]", "b"]);
         assert_eq!(shown("list", json!({ "groupings": { "board": { "by": "heading" } } }), json!([])), ["[No heading]", "loose", "[Now]", "doing.md", "a", "waiting.md", "b", "[Later]", "c"]);
         assert_eq!(shown("kanban", json!({ "groupings": { "board": { "by": "status" } } }), json!([])), ["[Ready]", "loose", "now.md", "doing.md", "a", "waiting.md", "b", "later.md", "c"]);
+    }
+
+    #[test]
+    fn groups_come_in_a_fixed_order_and_empty_ones_do_not_show() {
+        let mut view = View::new();
+        view.put("item", "board", &entry("board", "directory", "folder", json!({})).to_string()).unwrap();
+        let entries = [entry("board/z.bin", "file", "bin", json!({})), entry("board/f", "directory", "folder", json!({})), entry("board/t", "directory", "todo", json!({ "status": "ready" }))];
+        view.put("listing", "board", &json!({ "entries": entries, "display": { "default": "content" } }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "board", "today": "2026-12-06", "layout": "list", "scoped": true, "groupings": { "board": { "by": "type" } } }).to_string();
+        let answer: Value = serde_json::from_str(&view.rows(&options).unwrap()).unwrap();
+        let shown: Vec<&str> = answer["rows"].as_array().unwrap().iter().map(|row| row["label"].as_str().or(row["entryPath"].as_str()).unwrap()).collect();
+        assert_eq!(shown, ["Todos", "board/t", "Folders", "board/f", "Files", "board/z.bin"]);
     }
 
     #[test]

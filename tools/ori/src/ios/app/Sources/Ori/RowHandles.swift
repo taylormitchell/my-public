@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Select mode's drag handles (PLC-05): the list gives the gap a handle dropped a row at, and the drop is the placement rule `ori-view` shares with the web and the TUI (`drag-candidates`, `resolveDrop`, `drop`, `flat-drag`, `flat-drop`). A selected row carries its selection. Depth is the depth of the row the drop lands above, so a row dropped between an open folder's header and its first entry goes inside; the lift (`RowLift`) sets any other depth.
+/// Select mode's drag handles: the list gives the gap a handle dropped a row at, and the drop is the placement rule `ori-view` shares with the web and the TUI (`drag-candidates`, `resolveDrop`, `drop`, `flat-drag`, `flat-drop`). A selected row carries its selection. Depth is the depth of the row the drop lands above, so a row dropped between an open folder's header and its first entry goes inside; the lift (`RowLift`) sets any other depth.
 @MainActor
 enum RowHandles {
     static func move(_ offsets: IndexSet, to destination: Int, in rows: [OriRow], runner: CommandRunner, selection: OriSelection) {

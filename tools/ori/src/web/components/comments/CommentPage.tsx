@@ -9,7 +9,7 @@ import { followMarkdownLink } from "../page/FileContents";
 import { Icon } from "../ui/Icon";
 
 /**
- * A comment opened as its own page (COM-07): the bubble and its title, then
+ * A comment opened as its own page: the bubble and its title, then
  * Author, When, About, and Tag, then the rendered body. The title and body are
  * inline editors; each commit is one undo step that keeps the file name.
  */

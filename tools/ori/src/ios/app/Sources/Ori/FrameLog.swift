@@ -1,7 +1,7 @@
 import UIKit
 
 /// Test mode's record of what a page's list shows while something is composed or saved, for UI tests that check no row
-/// flickers (EDT-09, ORI-217): one line per change, `frame <TAB> page <TAB> drawn row ids <TAB> submitted draft ids <TAB>
+/// flickers (ORI-217): one line per change, `frame <TAB> page <TAB> drawn row ids <TAB> submitted draft ids <TAB>
 /// open draft id <TAB> row labels`, where the frame is a `CADisplayLink` count and the labels are separated by U+001F, in
 /// `frames.log` in the run directory. Several lines in one frame are body evaluations; the last is what the frame drew. The
 /// link runs only while compose has an open draft, a submitted one or an edit, so the app goes idle for XCUITest otherwise.

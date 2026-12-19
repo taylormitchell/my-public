@@ -14,7 +14,7 @@ pub enum ChipKind {
     Error,
     Reply,
     Review,
-    /// A todo's open decisions (DCN-06).
+    /// A todo's open decisions.
     Decisions,
     /// An open decision's question count.
     Questions,
@@ -45,7 +45,7 @@ pub enum ChipAction {
     Url { url: String },
     /// Open what the item's `link` or `assignee` names through its provider, which marks an unread update read.
     Link { field: String },
-    /// The assignee's main action (AGT-13); `url` is where it opens for a client without agent actions.
+    /// The assignee's main action; `url` is where it opens for a client without agent actions.
     Agent { url: String },
     /// Reveal a symlink's target in its folder.
     Reveal { path: String },
@@ -114,7 +114,7 @@ pub enum Presence {
     Hidden,
 }
 
-/// The workspace's display settings, `display` in `.ori/settings.json` (MOD-15). A value Ori does not know reads as its default.
+/// The workspace's display settings, `display` in `.ori/settings.json`. A value Ori does not know reads as its default.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DisplaySettings {
@@ -142,7 +142,7 @@ impl DisplaySettings {
     }
 }
 
-/// SCH-03: one date when the todo starts and is due the same day, `by` a due date, a span, or `from` a later start.
+/// one date when the todo starts and is due the same day, `by` a due date, a span, or `from` a later start.
 pub fn schedule_label(schedule: Option<&Schedule>, today: &str) -> String {
     let state = schedule_state(schedule, today);
     let label = |date: &str| schedule_date_label(date, today);
@@ -180,7 +180,7 @@ fn blocker_title(store: &Store, item: &Value, id: &str) -> Option<String> {
     Some(text(sent, "title").map_or_else(|| json::base_name(path).to_string(), str::to_string))
 }
 
-/// The chips of the item a row shows. `symlink` is whether the row's entry is a symlink, `result_parent` a query result's home.
+/// The chips of the item a row shows. PA-47: web desktop shows a todo row's error, its agent's unread reply, a review ask its checkbox does not show and an overdue date at the row's end; a review ask its checkbox shows as Your move, its schedule date, blocker, URL and assignee link show on hover; no agent activity, reminder, calendar, symlink or parent chip on a todo (ORI-111, ORI-112, ORI-143, ORI-157, ORI-206). Reason: a hover cluster has room for few chips. `symlink` is whether the row's entry is a symlink, `result_parent` a query result's home.
 pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Option<&str>, today: &str) -> Vec<Chip> {
     let todo = item_type(item) == "todo";
     let fields = frontmatter(item);

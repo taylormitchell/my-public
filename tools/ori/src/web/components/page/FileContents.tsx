@@ -24,7 +24,7 @@ const togglesPreview = (event: globalThis.KeyboardEvent) => pressesCommand(event
 const CodeEditor = lazy(() => import("./viewers/CodeEditor"));
 
 /**
- * A file's page body, by the viewer `ori-view` gives its name (FIL-11): a file Ori reads as text opens in its preview with
+ * A file's page body, by the viewer `ori-view` gives its name: a file Ori reads as text opens in its preview with
  * Edit, anything else as its media (a picture, a PDF, a player, a font) or its type and size. HEIC is sent as it is:
  * Safari and iOS decode it, and where a browser cannot, it falls back to the file's type and size with a link to open it.
  */
@@ -148,7 +148,7 @@ function FileEditor({
     return () => useRemoteLink.setState({ path: null, edit: () => {} });
   }, [remote?.path, showPreview, path]);
 
-  // A tap on a preview line opens the file with the caret at the start of that line (FIL-02).
+  // A tap on a preview line opens the file with the caret at the start of that line.
   useLayoutEffect(() => {
     if (pendingFileLine.path !== path) return;
     const lines = value.split("\n");
@@ -340,7 +340,7 @@ function MarkdownView({ path, text, onEdit }: { path: string; text: string; onEd
   );
 }
 
-/** A text file's preview by its viewer (FIL-05, FIL-11); `onEdit` opens the editor with the caret at an offset. */
+/** A text file's preview by its viewer (FIL-05); `onEdit` opens the editor with the caret at an offset. */
 function TextPreview({ path, kind, text, onEdit }: { path: string; kind: FileKind; text: string; onEdit?: (caret?: number) => void }) {
   const edit = onEdit ?? (() => {});
   const code = <Suspense fallback={<TextView text={text} onEdit={edit} />}><CodeEditor text={text} language={kind.language} readOnly label="File text" onEdit={onEdit} /></Suspense>;

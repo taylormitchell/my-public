@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An opened folder or query (VW-01): entries as document rows, groups as section headers (LAY-19), inline expansion, the filtered row, and a creation draft when composing. Cards and Icons lay the entries out as a grid (LAY-01); `selected` names the rows chosen in selection mode (INT-05).
+/// An opened folder or query: entries as document rows, groups as section headers (LAY-19), inline expansion, the filtered row, and a creation draft when composing. Cards and Icons lay the entries out as a grid (LAY-01); `selected` names the rows chosen in selection mode.
 struct PageMockup: View {
     let page: MockPage
     var composing = false

@@ -67,7 +67,7 @@ impl History {
         History::default()
     }
 
-    /// Steps are receipts: any of them can be reversed while its effects are as it left them, and a step stays until it is reversed or released. A host with one stack of steps (UND-05) calls `discard_redo` after each new change.
+    /// Steps are receipts: any of them can be reversed while its effects are as it left them, and a step stays until it is reversed or released. A host with one stack of steps calls `discard_redo` after each new change.
     pub(crate) fn record(&mut self, label: String, effects: Vec<Effect>, residual: Vec<String>) {
         if effects.is_empty() {
             return;
@@ -81,7 +81,7 @@ impl History {
         self.next_id
     }
 
-    /// A new change discards the steps Redo could have reapplied (UND-05).
+    /// A new change discards the steps Redo could have reapplied.
     pub fn discard_redo(&mut self) {
         self.redo.clear();
     }

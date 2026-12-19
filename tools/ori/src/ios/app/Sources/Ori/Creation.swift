@@ -92,7 +92,7 @@ struct Draft: Equatable {
 
 /// The page's inline composition over `ori-view`'s compose (ORI-217), which holds the open draft, the submitted ones and edits of
 /// existing rows, and places them among the page's rows. This sends each event, mirrors the open draft for its field, and creates
-/// what compose's queue hands out, one at a time (EDT-09). Return submits and opens the next draft below it.
+/// what compose's queue hands out, one at a time. Return submits and opens the next draft below it.
 @MainActor
 final class OriComposer: ObservableObject {
     static let shared = OriComposer()
@@ -144,7 +144,7 @@ final class OriComposer: ObservableObject {
         mirror(started?["draft"], page: page)
     }
 
-    /// Takes what the field now holds and returns what it should hold: compose's `type` turns a text draft into a todo or folder on a typed `[] ` or `> ` and drops it from the text, and a typed heading marker or bullet turns a todo, folder or query draft into text (NEW-06). Return submits it.
+    /// Takes what the field now holds and returns what it should hold: compose's `type` turns a text draft into a todo or folder on a typed `[] ` or `> ` and drops it from the text, and a typed heading marker or bullet turns a todo, folder or query draft into text. Return submits it.
     @discardableResult
     func type(_ text: String) -> String {
         guard let draft else { return text }
@@ -229,9 +229,10 @@ final class OriComposer: ObservableObject {
         draft?.text += "\n"
     }
 
-    /// Return (BLK-03, NEW-04, EDT-06): submits the draft and opens its continuation below it, a list item's with its bullet. Return on an empty line ends composing, as leaving does (PA-08); one that still needs a name or title stays open.
+    /// Return (BLK-03, NEW-04, EDT-06): submits the draft and opens its continuation below it, a list item's with its bullet. Return on an empty line ends composing, as leaving does; one that still needs a name or title stays open.
     func submit() {
         guard let draft else { return }
+        // PA-08: the iOS software keyboard has no Escape key, so Return on an empty line ends composing, which leaves the draft as any exit does, and a hardware keyboard's Escape leaves it too; every client passes each exit to `ori-view`'s draft `exit` rule, so an empty draft stays as a blank text on every client. Why: DEC-51b, ORI-195. Reason: software keyboards lack Escape.
         guard draft.text.trimmed != nil else { return finish() }
         guard let step = send(["event": "enter", "caret": draft.text.utf16.count, "policy": policy]) as? [String: Any] else { return }
         switch step["kind"] as? String {
@@ -266,7 +267,7 @@ final class OriComposer: ObservableObject {
         run()
     }
 
-    /// Creates the submitted drafts compose hands out, one at a time in submission order; a failed one holds the rest back until Retry (EDT-09).
+    /// Creates the submitted drafts compose hands out, one at a time in submission order; a failed one holds the rest back until Retry.
     private func run() {
         guard !running, let store else { return }
         running = true
@@ -330,7 +331,7 @@ final class OriComposer: ObservableObject {
         send(["event": "edit", "page": page, "key": key, "path": path, "text": text, "textItem": textItem])
     }
 
-    /// The editor of `key` left with `text`: whether to save it (EDT-05). Every row of the item shows `text` from now until the reload after the save shows it.
+    /// The editor of `key` left with `text`: whether to save it. Every row of the item shows `text` from now until the reload after the save shows it.
     func commit(_ key: String, text: String) -> Bool {
         (send(["event": "commit", "key": key, "text": text]) as? [String: Any])?["save"] as? Bool ?? false
     }
@@ -441,7 +442,7 @@ extension OriAPI {
 
 // MARK: Views
 
-/// The `+` (NEW-02, NEW-05, NEW-06): a tap starts a text draft at the top of the page, press and hold picks the type first. From Home a tap makes a quick note (NEW-10), since Home has no list to draft in, and the menu's types open the default destination first (WSP-03).
+/// The `+` (NEW-05): a tap starts a text draft at the top of the page, press and hold picks the type first. From Home a tap makes a quick note (NEW-10), since Home has no list to draft in, and the menu's types open the default destination first.
 struct NewItemButton: View {
     var fromHome = false
     @Environment(\.pagePath) private var page

@@ -32,7 +32,7 @@ function inlineHtml(text: string): string {
   return micromark(text).replace(/^<p>([\s\S]*)<\/p>\n?$/, "$1");
 }
 
-/** A table the core found (`markdownBlocks`, FIL-10), in a box that scrolls sideways when it is wider than the page. */
+/** A table the core found (`markdownBlocks`), in a box that scrolls sideways when it is wider than the page. */
 function tableHtml(table: Extract<MarkdownBlock, { kind: "table" }>): string {
   const cell = (tag: string, text: string, index: number) => `<${tag}${table.align[index] ? ` style="text-align:${table.align[index]}"` : ""}>${inlineHtml(text)}</${tag}>`;
   const head = table.header.map((text, index) => cell("th", text, index)).join("");

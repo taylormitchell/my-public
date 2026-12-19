@@ -1,6 +1,5 @@
 //! The palette (web's `SearchPanel` on desktop): a floating text field with its options listed under it, over a dimmed
-//! window. One component serves every search: Cmd-K and the sidebar's Search open command search (web's `CommandSheet`,
-//! CMD-06), which lists the cursor row's commands (or the selection's), the page's own, Recent, items as you type and the
+//! window. One component serves every search: Cmd-K and the sidebar's Search open command search (web's `CommandSheet`), which lists the cursor row's commands (or the selection's), the page's own, Recent, items as you type and the
 //! page's other commands; Cmd-P opens it as the quick switcher (Recent, then items); and the choosers (Move to, Add to)
 //! list their destinations in it. What each command section lists and every label are `ori-view`'s answers, composed as the
 //! row and page menus are (`commands.rs`).

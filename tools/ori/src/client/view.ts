@@ -301,7 +301,7 @@ function placement<T>(state: PlacementState, request: object): T {
 
 const arrangements = new WeakMap<object, Map<string, Structure | null>>();
 
-/** How Move up, Move down, Move to top or bottom, Indent, or Outdent would arrange the rows with `keys`, a run among the page's rows; null where it does not apply (PLC-08). */
+/** How Move up, Move down, Move to top or bottom, Indent, or Outdent would arrange the rows with `keys`, a run among the page's rows; null where it does not apply. */
 export function arrange(state: PlacementState, kind: "up" | "down" | "top" | "bottom" | "indent" | "outdent", keys: string[]): Structure | null {
   let known = arrangements.get(state);
   if (!known) arrangements.set(state, known = new Map());
@@ -375,7 +375,7 @@ export type CommandsClient = {
   pickAnchor: string | null;
 };
 
-/** One command's answer for the targets: `hint` is the target's current value, `current` marks a tile already chosen, `reason` says why it is unavailable (CMD-09), `icon` is the web's icon name. A plugin's command also has its `group`, its `plugin` and `input` when it asks for a form first; it is run through the server (`/plugins/run`). */
+/** One command's answer for the targets: `hint` is the target's current value, `current` marks a tile already chosen, `reason` says why it is unavailable, `icon` is the web's icon name. A plugin's command also has its `group`, its `plugin` and `input` when it asks for a form first; it is run through the server (`/plugins/run`). */
 export type CommandAnswer = { id: string; label: string; hint?: string; current?: true; available: boolean; reason?: string; icon?: string; destructive?: boolean; group?: string; plugin?: string; input?: true };
 
 export type RemoveEffect = "delete-link" | "delete-item" | "later" | "clear-schedule" | "clear-reminder" | "unassign" | "unblock" | "set-ready" | "remove-tag";
@@ -506,7 +506,7 @@ export function itemState(item: OriItem): TodoRowState {
 
 const expandableCache = new WeakMap<object, boolean>();
 
-/** Whether a row for the item reveals contents beneath it (DIS-02), for rows the client makes itself. */
+/** Whether a row for the item reveals contents beneath it, for rows the client makes itself. */
 export function itemExpandable(item: OriItem): boolean {
   ready();
   const known = expandableCache.get(item);
@@ -516,7 +516,7 @@ export function itemExpandable(item: OriItem): boolean {
   return expandable;
 }
 
-/** Where a creation command starts its draft for the rows with `keys`, and the draft's type, text and caret (PLC-02, NEW-02, NEW-04); null where it does not apply. `followRow` is the gutter's Add: a todo draft beside a todo row. */
+/** Where a creation command starts its draft for the rows with `keys`, and the draft's type, text and caret (NEW-04); null where it does not apply. `followRow` is the gutter's Add: a todo draft beside a todo row. */
 export type CreationInsertion = { directoryPath: string; relativeTo?: string; position: Position; depth: number; rowKey?: string; type: DraftType; text: string; caret: number };
 
 function creation<T>(state: PlacementState, request: object): T {
@@ -562,8 +562,8 @@ export function compose<T>(event: { event: string } & Record<string, unknown>): 
 
 export type QuickScheduleAction = "today" | "tomorrow" | "this-weekend" | "next-week" | "later";
 
-/** The schedule a quick schedule action writes over `schedule` (SCH-04), the one rule the web, TUI, service, iOS and desktop share. */
-/** How a file's page shows it (FIL-11). */
+/** The schedule a quick schedule action writes over `schedule`, the one rule the web, TUI, service, iOS and desktop share. */
+/** How a file's page shows it. */
 export type FileViewer = "markdown" | "html" | "code" | "text" | "table" | "json" | "link" | "image" | "pdf" | "audio" | "video" | "font" | "decision" | "none";
 
 /** What a file with this name is: its media type, the type its raw bytes are served with, whether Ori edits it as text, its viewer, and the language a code viewer highlights. */
@@ -584,13 +584,13 @@ export function fileKind(name: string): FileKind {
   return kind;
 }
 
-/** A CSV or TSV file's rows of cells (`ori-view`'s `parse_delimited`, FIL-11). */
+/** A CSV or TSV file's rows of cells (`ori-view`'s `parse_delimited`). */
 export function parseDelimited(text: string, delimiter: "," | "\t"): string[][] {
   ready();
   return JSON.parse(wasmParseDelimited(text, delimiter)) as string[][];
 }
 
-/** A Markdown document split around its GFM tables (`ori-view`'s `markdown::split_tables`, FIL-10): a table's cells are inline Markdown, one per column in every row. */
+/** A Markdown document split around its GFM tables (`ori-view`'s `markdown::split_tables`): a table's cells are inline Markdown, one per column in every row. */
 export type MarkdownBlock =
   | { kind: "text"; text: string }
   | { kind: "table"; align: ("left" | "center" | "right" | null)[]; header: string[]; rows: string[][] };

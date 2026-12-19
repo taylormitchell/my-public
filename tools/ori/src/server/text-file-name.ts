@@ -35,7 +35,7 @@ export async function takenFileNames(directory: string): Promise<Set<string>> {
   return new Set((await readdir(directory)).map((name) => name.toLowerCase()));
 }
 
-/** The first free name for `stem` (NEW-09), which it then reserves in `taken`. */
+/** The first free name for `stem`, which it then reserves in `taken`. */
 export function reserveFileName(stem: string, extension: string, taken: Set<string>): string {
   for (let copy = 1; ; copy += 1) {
     const name = `${stem}${copy === 1 ? "" : `-${copy}`}${extension}`;

@@ -15,7 +15,7 @@ export interface CommentFormValues {
   about: string;
 }
 
-/** The Add comment form (COM-06): Summary and Body are typed; Tag and About are chosen with left and right. */
+/** The Add comment form: Summary and Body are typed; Tag and About are chosen with left and right. */
 export function CommentFormOverlay({ path, values, aboutChoices, activeField, error, saving, width, height, onInput, onFieldSelect }: {
   path: string;
   values: CommentFormValues;

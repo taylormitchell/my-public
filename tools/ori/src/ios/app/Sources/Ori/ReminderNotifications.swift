@@ -4,6 +4,7 @@ import UserNotifications
 /// Todo reminders as notifications on this iPhone (SCH-07, SCH-12). At launch, in front, after each index catch-up, after Ori writes here and in a background refresh, it reads the open todos with a reminder from the Rust engine and schedules the nearest ones as local notifications, replacing what is pending so the set always matches the replica. iOS keeps at most 64 pending, so later ones wait for a later pass.
 ///
 /// What it schedules it also writes to `.ori/reminder-claims/<device>.json`, which Tide syncs to my-server; the reminder runner skips a claimed reminder instead of sending it through Pushover while the claim holds: the file was refreshed in the last 6 hours and the reminder was pending at a refresh before its time (docs/REMINDERS.md). A claim stays a week after its time, so the runner sees it after the phone delivered it. Without notification permission the claims are empty, even of reminders that came due, and Pushover delivers everything.
+/// PA-55: iOS delivers reminders as notifications on the phone, scheduled from its replica, with Complete and Remind in 1 Hour; the web leaves delivery to the server's push (SCH-07). Reason: only a native app can schedule notifications on its device that fire while it is closed.
 @MainActor
 final class ReminderNotifications: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     static let shared = ReminderNotifications()

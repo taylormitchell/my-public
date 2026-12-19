@@ -64,7 +64,7 @@ export function retypeDraft(type: DraftType, text: string): Draft | null {
   return run<{ draft: Draft } | null>({ event: "retype", type, text })?.draft ?? null;
 }
 
-/** Tab or Shift+Tab in the open draft (PLC-05): the container it opened, if its row was closed; null when it cannot move. */
+/** Tab or Shift+Tab in the open draft: the container it opened, if its row was closed; null when it cannot move. */
 export function shiftDraft(direction: "indent" | "outdent"): { expand: { key: string; path: string } | null } | null {
   return run({ event: "shift", direction });
 }
@@ -104,7 +104,7 @@ export function composeState(): ComposeState {
 
 let creating: Promise<void> | null = null;
 
-/** Creates the submitted drafts one at a time in submission order (EDT-09); a failed one holds the rest back until Retry. */
+/** Creates the submitted drafts one at a time in submission order; a failed one holds the rest back until Retry. */
 export function createPending(input: Creating): Promise<void> {
   return (creating ??= pump(input).finally(() => { creating = null; }));
 }
@@ -175,7 +175,7 @@ export function cancelEdit(key: string): void {
   run({ event: "cancel", key });
 }
 
-/** The editor of `key` left with `text`: whether to save it (EDT-05). Every row of the item shows `text` from this frame on until the reload after the save shows it. */
+/** The editor of `key` left with `text`: whether to save it. Every row of the item shows `text` from this frame on until the reload after the save shows it. */
 export function commitEdit(key: string, text: string): boolean {
   return run<{ save: boolean }>({ event: "commit", key, text }).save;
 }

@@ -1,9 +1,9 @@
 //! What a file is from its name: the media type it has, whether Ori shows and edits it as text, and which viewer its page
-//! opens in (FIL-11). The engine, the server's raw route and every client ask this one table.
+//! opens in. The engine, the server's raw route and every client ask this one table.
 
 use serde::Serialize;
 
-/// How a file's page shows it (FIL-11).
+/// How a file's page shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Viewer {
@@ -144,7 +144,7 @@ pub fn file_kind(name: &str) -> FileKind {
     FileKind { media_type: kind.media_type, served_type: kind.served_type, text: kind.text, viewer: kind.viewer, language: kind.language }
 }
 
-/// A CSV or TSV file's rows of cells (FIL-11): `delimiter` separates cells, a cell may be quoted to hold delimiters, quotes
+/// A CSV or TSV file's rows of cells: `delimiter` separates cells, a cell may be quoted to hold delimiters, quotes
 /// (doubled) and line breaks, and a line ends with LF or CRLF.
 pub fn parse_delimited(text: &str, delimiter: char) -> Vec<Vec<String>> {
     let mut rows = Vec::new();

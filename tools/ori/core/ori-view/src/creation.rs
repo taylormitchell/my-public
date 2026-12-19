@@ -1,4 +1,4 @@
-//! A creation draft and what each editing event does to it, for every client (EDT-04, EDT-06, BLK-03, BLK-05, NEW-04, NEW-05, NEW-06): typed prefixes, the type menu, Enter, Escape and Backspace, a text item's and a name's Enter continuation, where drafts sit among a page's rows (EDT-09) and Turn into.
+//! A creation draft and what each editing event does to it, for every client (EDT-04, EDT-06, BLK-03, BLK-05, NEW-04, NEW-05): typed prefixes, the type menu, Enter, Escape and Backspace, a text item's and a name's Enter continuation, where drafts sit among a page's rows and Turn into.
 //! Stateless: a client holds its draft and pending drafts and sends them with each event. Carets and lengths are UTF-16 code units, as JavaScript and Swift strings count them.
 
 use crate::rows::heading_level;
@@ -109,7 +109,7 @@ pub fn replacement_choice(draft: &Draft) -> Option<Value> {
     }
 }
 
-/// `[] `, `[ ] ` and `> ` at the start of a text turn it into a todo or folder (NEW-06).
+/// `[] `, `[ ] ` and `> ` at the start of a text turn it into a todo or folder.
 fn shortcut(text: &str) -> Option<(&'static str, usize)> {
     if text.starts_with("[] ") {
         Some(("todo", 3))
@@ -122,14 +122,14 @@ fn shortcut(text: &str) -> Option<(&'static str, usize)> {
     }
 }
 
-/// A heading marker or a bullet typed at the start of a line: Markdown the user wrote, which makes a text item (NEW-06).
+/// A heading marker or a bullet typed at the start of a line: Markdown the user wrote, which makes a text item.
 fn block_markup(text: &str) -> bool {
     let marks = text.chars().take_while(|c| *c == '#').count();
     let rest = if (1..=6).contains(&marks) { &text[marks..] } else { text.strip_prefix(['-', '*', '+']).unwrap_or("") };
     rest.starts_with(js_space)
 }
 
-/// Typing into a text draft: `[] ` and `> ` turn it into a todo or folder draft. Typing a heading marker or a bullet at the start of a todo, folder or query draft, such as a todo query's default, makes it a text draft, so what the draft shows is what it creates (NEW-06).
+/// Typing into a text draft: `[] ` and `> ` turn it into a todo or folder draft. Typing a heading marker or a bullet at the start of a todo, folder or query draft, such as a todo query's default, makes it a text draft, so what the draft shows is what it creates.
 pub fn type_draft(mut draft: Draft, text: &str) -> Draft {
     if matches!(draft.kind.as_str(), "todo" | "folder" | "query") && draft.prefix.is_none() && block_markup(text) {
         draft.kind = "text".into();
@@ -234,7 +234,7 @@ enum Line {
     Below { keep: String, next: String, caret: usize },
 }
 
-/// Where Enter leaves one line of text (BLK-03): a line opened above, or the text kept before the caret with the rest, or a bullet continuation, below. Editing continues at the start of the continuation's own text, after any prefix it carries (EDT-13).
+/// Where Enter leaves one line of text (BLK-03): a line opened above, or the text kept before the caret with the rest, or a bullet continuation, below. Editing continues at the start of the continuation's own text, after any prefix it carries.
 fn compose_line(text: &str, caret: usize) -> Line {
     if opens_line_above(text, caret) {
         return Line::Above;
@@ -509,7 +509,7 @@ pub(crate) enum Shown {
     Draft(usize),
 }
 
-/// Places submitted drafts, then the open one, among a page's rows: beside their anchor entry or the pending draft they follow, else at the end of their container, taking the place of its Add row (EDT-09, DIS-13). A staged replacement takes the place of its blank text item (NEW-05). Answers the rows in order: an index into `lines`, or a draft's id.
+/// Places submitted drafts, then the open one, among a page's rows: beside their anchor entry or the pending draft they follow, else at the end of their container, taking the place of its Add row (DIS-13). A staged replacement takes the place of its blank text item (NEW-05). Answers the rows in order: an index into `lines`, or a draft's id.
 fn place_drafts(lines: &[RowLine], drafts: &[Placed], page_path: &str, grouped: bool) -> Value {
     let (order, _) = order(lines, drafts, page_path, grouped);
     Value::Array(order.into_iter().map(|slot| match slot {
@@ -521,7 +521,7 @@ fn place_drafts(lines: &[RowLine], drafts: &[Placed], page_path: &str, grouped: 
 /// `place_drafts` typed: the rows in order, and the drafts whose entry the rows already list, which are left out.
 pub(crate) fn order(lines: &[RowLine], drafts: &[Placed], page_path: &str, grouped: bool) -> (Vec<Shown>, Vec<usize>) {
     // A submitted draft whose entry the rows list is gone in the same build, and what followed it follows the entry, so
-    // the draft and its entry are never shown together whatever order the client hears of them (EDT-09).
+    // the draft and its entry are never shown together whatever order the client hears of them.
     let listed: HashSet<&str> = lines.iter().filter(|line| line.placed()).flat_map(|line| [line.entry_path.as_deref(), line.item_path()]).flatten().collect();
     let settled: HashMap<&str, &str> = drafts.iter().filter_map(|draft| Some((draft.id.as_str(), draft.created.as_deref().filter(|path| listed.contains(path))?))).collect();
     let mut slots: Vec<Slot> = (0..lines.len()).map(Slot::Line).collect();
@@ -736,4 +736,32 @@ pub fn run(request: &str) -> Result<String, String> {
         Event::HeadingLevel { text } => json!(heading_level(&text)),
     };
     serde_json::to_string(&answer).map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn draft(kind: &str) -> Draft {
+        serde_json::from_value(json!({ "id": "d1", "anchor": { "directoryPath": "", "position": "below" }, "depth": 0, "type": kind, "text": "" })).unwrap()
+    }
+
+    #[test]
+    fn the_type_menu_filters_only_while_the_slash_leads_an_empty_text() {
+        assert_eq!(slash_query("/to", ""), Some("to".into()));
+        assert_eq!(slash_query("/", "  "), Some("".into()));
+        assert_eq!(slash_query("/to do", ""), None);
+        assert_eq!(slash_query("/to", " x"), None);
+        assert_eq!(slash_query("a/", ""), None);
+    }
+
+    #[test]
+    fn typed_prefixes_change_a_draft_s_type_and_backspace_restores_them() {
+        let todo = type_draft(draft("text"), "[ ] buy milk");
+        assert_eq!((todo.kind.as_str(), todo.text.as_str(), todo.prefix.as_deref()), ("todo", "buy milk", Some("[ ] ")));
+        assert_eq!(type_draft(draft("text"), "> ").kind, "folder");
+        assert_eq!(type_draft(draft("todo"), "## test").kind, "text");
+        let back = backspace_draft(type_draft(draft("text"), "[] "));
+        assert_eq!((back["draft"]["type"].as_str(), back["draft"]["text"].as_str()), (Some("text"), Some("[] ")));
+    }
 }

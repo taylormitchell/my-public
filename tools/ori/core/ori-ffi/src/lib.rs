@@ -65,7 +65,7 @@ pub struct LinkMetadata {
     pub value: String,
 }
 
-/// What a file is from its name (FIL-11): `ori-view`'s `file_kind`, its viewer as the web names it.
+/// What a file is from its name: `ori-view`'s `file_kind`, its viewer as the web names it.
 #[derive(uniffi::Record)]
 pub struct FileKind {
     pub media_type: String,
@@ -87,13 +87,13 @@ pub fn file_kind(name: String) -> FileKind {
     }
 }
 
-/// A CSV or TSV file's rows of cells (FIL-11).
+/// A CSV or TSV file's rows of cells.
 #[uniffi::export]
 pub fn parse_delimited(text: String, tabs: bool) -> Vec<Vec<String>> {
     ori_view::parse_delimited(&text, if tabs { '\t' } else { ',' })
 }
 
-/// A run of a Markdown document: text, or a table when `header` has cells (`markdown::split_tables`, FIL-10). `align` is
+/// A run of a Markdown document: text, or a table when `header` has cells (`markdown::split_tables`). `align` is
 /// each column's `left`, `center`, `right` or empty.
 #[derive(uniffi::Record)]
 pub struct MarkdownBlock {

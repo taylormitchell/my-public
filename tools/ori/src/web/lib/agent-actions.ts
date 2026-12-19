@@ -4,7 +4,7 @@ import { sheetActions } from "./actions";
 import { pageRow } from "./row-actions";
 import type { SheetAction } from "./sheet";
 
-/** The actions on a todo's assigned session that apply now, its main action first (AGT-13). */
+/** The actions on a todo's assigned session that apply now, its main action first. */
 export function agentSheetActions(item: OriItem): SheetAction[] {
   return sheetActions(agentActionIds(), [pageRow(item)]);
 }

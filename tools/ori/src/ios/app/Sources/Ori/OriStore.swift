@@ -1,7 +1,7 @@
 import OriEngine
 import SwiftUI
 
-/// The client's UI state over `ori-store` (`RowSource.core`, "Store" in `core/README.md`), which decides what a page reads, holds the answers, guards a write's prediction against reloads (ASY-01, ASY-05) and builds the rows. This runs its reads over `api` and keeps typed copies of the listings, queries and comment pages it holds for the screens' labels, plus favourites, todos whose completion is waiting on the service (ASY-02) and this device's display choices.
+/// The client's UI state over `ori-store` (`RowSource.core`, "Store" in `core/README.md`), which decides what a page reads, holds the answers, guards a write's prediction against reloads (ASY-01) and builds the rows. This runs its reads over `api` and keeps typed copies of the listings, queries and comment pages it holds for the screens' labels, plus favourites, todos whose completion is waiting on the service (ASY-02) and this device's display choices.
 @MainActor
 final class OriStore: ObservableObject {
     let api: OriAPI
@@ -393,7 +393,7 @@ final class OriStore: ObservableObject {
         }
     }
 
-    /// The status chooser (TDO-04): Done and reopening go through complete, since a repeating todo advances instead.
+    /// The status chooser: Done and reopening go through complete, since a repeating todo advances instead.
     func choose(_ status: TodoState, for item: OriItem) async {
         let current = state(of: item)
         guard status != current else { return }
@@ -410,7 +410,7 @@ final class OriStore: ObservableObject {
 
     /// Runs a mutation as one store write showing what `ori-view` predicts of it (`predict`, ASY-01) until the service answers and the
     /// page reloads: predicted rows and orders at once, affected rows dimmed (ASY-02), removed rows hidden. While it runs, reloads
-    /// leave what it predicted alone (ASY-05). A failure takes the prediction back and reports why.
+    /// leave what it predicted alone. A failure takes the prediction back and reports why.
     func predicting(_ request: [String: Any]?, failure: String, _ run: () async throws -> Void) async -> Bool {
         let write = core.beginWrite()
         let shown = request.flatMap { request in

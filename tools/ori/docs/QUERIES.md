@@ -33,7 +33,7 @@ Fields are validated against `QUERY_FIELDS` in `src/shared/filter.ts`:
 `schedule.from`, `schedule.by`, `schedule.next`, `schedule.repeat`, `schedule.description`, `schedule.laterCount`,
 `reminder.at`, `blocked.reason`, `blocked.by`, `review.ask`, `query`, `sort`,
 `group`, `order`, and the derived and relationship fields below.
-Unknown fields are errors, including arbitrary metadata paths, when an expression, sort or group is written or evaluated. A saved view that an older engine reads is the exception (QRY-18): its unknown `sort` keeps the default order, its unknown `group` leaves the page ungrouped, and an unknown term of its `query` is dropped, so it filters nothing. The listing and `/query/get` carry `notices`, one line such as "This view uses touchedAt, which this app version doesn't know yet" for each field, which clients show as a small note. Stored unknown
+Unknown fields are errors, including arbitrary metadata paths, when an expression, sort or group is written or evaluated. A saved view that an older engine reads is the exception: its unknown `sort` keeps the default order, its unknown `group` leaves the page ungrouped, and an unknown term of its `query` is dropped, so it filters nothing. The listing and `/query/get` carry `notices`, one line such as "This view uses touchedAt, which this app version doesn't know yet" for each field, which clients show as a small note. Stored unknown
 metadata is preserved, but is not thereby an available query field. Tags and
 checklists are retired: field paths containing either `tags` or `checklist`
 are rejected, including nested paths, in predicates, sort, group, and field

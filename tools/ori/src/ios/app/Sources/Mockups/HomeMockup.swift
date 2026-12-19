@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Home: what the web's sidebar drawer holds (NAV-13, WSP-04, ORG-06), as the stack's root list. Search sits under the title; New and Quick note in the bottom toolbar.
+/// Home: what the web's sidebar drawer holds (WSP-04), as the stack's root list. Search sits under the title; New and Quick note in the bottom toolbar.
 struct HomeMockup: View {
     var body: some View {
         NavigationStack {

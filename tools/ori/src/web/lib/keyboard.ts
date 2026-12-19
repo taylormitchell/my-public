@@ -1,6 +1,8 @@
 let proxy: HTMLTextAreaElement | null = null;
 
 /**
+ * PA-30: the web raises the software keyboard during the tap that starts an editor. Reason: mobile browsers require a gesture.
+ *
  * iOS only raises the keyboard for a focus() made synchronously inside a user
  * gesture, but an editor field mounts after the gesture's render. Focusing
  * this hidden field during the gesture raises the keyboard, and it stays up

@@ -16,7 +16,7 @@ enum LinkMark: String, Codable {
     case merge, queue, review
 }
 
-/// A checkbox whose shape, not color, shows the todo's state, as the web client's does (PRE-01, PRE-02). An agent state that outranks the todo's own takes the inside of the box, drawn as its provider's mark when it gives one.
+/// A checkbox whose shape, not color, shows the todo's state, as the web client's does (PRE-02). An agent state that outranks the todo's own takes the inside of the box, drawn as its provider's mark when it gives one.
 struct TodoGlyph: View {
     let state: TodoState
     var agent: AgentState? = nil

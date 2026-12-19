@@ -69,7 +69,7 @@ struct OriAssignSheet: View {
     }
 }
 
-/// Link details (VW-08): everything a provider says of each link the items carry, whichever plugin it is.
+/// Link details: everything a provider says of each link the items carry, whichever plugin it is.
 struct OriLinkDetailsSheet: View {
     let paths: [String]
     @EnvironmentObject private var store: OriStore

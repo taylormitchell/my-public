@@ -1,4 +1,4 @@
-//! What each command offers for the rows it acts on: whether it is available, its label, hint, current flag and the reason it is not (CMD-09), and the menus and phone sheet those rows get.
+//! What each command offers for the rows it acts on: whether it is available, its label, hint, current flag and the reason it is not, and the menus and phone sheet those rows get.
 //! The rules are `src/client/actions.ts`'s `available`, `label`, `hint`, `current` and `unavailable`, over the page's built rows and a `Client`, the platform facts and client state the rules read.
 
 use crate::catalogue::{self, COMMANDS};
@@ -64,9 +64,12 @@ pub struct Client {
     /// The forms and choosers the client shows (`ActionForm` kinds).
     pub forms: HashSet<String>,
     /// Whether the client picks single rows into a selection.
+    /// PA-03: web desktop and the native desktop app select runs by rubber band, Escape from an editor, the drag handle, and Shift-click and Shift+arrows, with Cmd-click opening a new tab instead of picking; web phone and iOS by selection mode and taps, which pick single rows (iOS sends each tap, Select All, Select None and Select section to the same selection machine). Why: DEC-47b, ORI-08, ORI-26, ORI-55, DEC-46, ORI-176. Reason: touch has no modifiers or hover handle.
     pub picks_rows: bool,
+    /// PA-26: Exception: the web has no route to a todo's or query's metadata source, unknown metadata keys, a link entry's stored URI, upvotes, or unknown settings. Why: ORI-126. Reason: source editing needs the filesystem.
     pub edits_source: bool,
     /// Shows its pages in split panes, so a page can open in the pane beside.
+    /// PA-61: Open to the Right is offered only where pages show in split panes: the web with the design flag on and the native desktop app; iOS shows one page and web phone has no panes, so they list it as unavailable. Reason: there is no pane to the right to open into.
     pub opens_to_side: bool,
     pub edits_settings: bool,
     pub quits: bool,
@@ -556,7 +559,7 @@ fn with_view_path(mut entry: Value, view: &ItemView) -> Value {
     entry
 }
 
-/// What Copy (CLP-02), Copy link (CLP-03) or Copy rendered text (CLP-04) stores for the targets, in display order and once each; none unless every target has an entry. A field row's text is the client's to read.
+/// What Copy (CLP-02), Copy link or Copy rendered text stores for the targets, in display order and once each; none unless every target has an entry. A field row's text is the client's to read.
 pub(super) fn clipboard_entries(cx: &Cx, command: &str) -> Option<Vec<Value>> {
     let entry = |target: &Target| -> Option<Value> {
         if command == "item.copy-rendered" {
@@ -1635,6 +1638,18 @@ mod tests {
         assert_eq!(command(&answer, "item.message-assignee")["available"], false);
         assert_eq!(command(&answer, "link.mark-read")["available"], true);
         assert_eq!(command(&answer, "todo.assign")["available"], false);
+    }
+
+    #[test]
+    fn an_unavailable_command_says_why_and_undo_is_labelled_with_its_step() {
+        let (view, packed) = loaded(json!({ "commands": [], "providers": [] }));
+        let empty = ask(&view, &packed, json!({ "history": { "open": true } }), true);
+        assert_eq!(command(&empty, "item.indent")["available"], false);
+        assert_eq!(command(&empty, "item.indent")["reason"], "Indent needs a folder or todo directly above");
+        assert_eq!(command(&empty, "history.undo")["reason"], "Nothing to undo");
+        let stepped = ask(&view, &packed, json!({ "history": { "open": true, "undo": "Move plan.md to old" } }), true);
+        assert_eq!(command(&stepped, "history.undo")["available"], true);
+        assert_eq!(command(&stepped, "history.undo")["label"], "Undo Move plan.md to old");
     }
 
     #[test]

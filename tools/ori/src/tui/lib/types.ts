@@ -47,7 +47,7 @@ export type ExpansionErrorRow = SharedExpansionErrorRow & RowDecoration;
 export type CommentsHeadingRow = SharedCommentsHeadingRow & RowDecoration;
 export type CommentAddRow = SharedCommentAddRow & RowDecoration;
 export type CommentsOlderRow = SharedCommentsOlderRow & RowDecoration;
-/** A comment in its directory's Comments section (COM-05). */
+/** A comment in its directory's Comments section. */
 export type CommentRow = ItemRow & { commentsOf: string };
 
 export function isCommentRow(row: OriRow): row is CommentRow {
@@ -156,10 +156,10 @@ export type DraftRow = {
   depth: number;
 } & RowDecoration;
 
-/** A creation draft `ori-view` places among the rows (`compose.rs`): a submitted one is shown in place until its entry exists (EDT-09), and Enter on a failed one retries it; the open one is replaced by its editor's row. */
+/** A creation draft `ori-view` places among the rows (`compose.rs`): a submitted one is shown in place until its entry exists, and Enter on a failed one retries it; the open one is replaced by its editor's row. */
 export type PendingRow = Omit<SharedDraftRow, "kind"> & { kind: "pending" } & RowDecoration;
 
-/** One line of an opened comment's page below its title: Author, When, About, Tag, or a line of its body (COM-07). */
+/** One line of an opened comment's page below its title: Author, When, About, Tag, or a line of its body. */
 export type CommentFieldRow = {
   kind: "comment-field";
   key: string;

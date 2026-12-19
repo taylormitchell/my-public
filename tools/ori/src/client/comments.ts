@@ -7,7 +7,7 @@ export { commentDirectoryPath, isCommentPath };
 /** How many comments an open Comments section shows before "Show N older" (COM-04). */
 export const COMMENTS_SHOWN = 3;
 
-/** A comment as an item, so comment rows share item rows' keys, selection, and menus (COM-05). */
+/** A comment as an item, so comment rows share item rows' keys, selection, and menus. */
 export function commentItem(comment: OriComment): OriItem {
   const frontmatter: Record<string, unknown> = {};
   if (comment.createdAt) frontmatter.createdAt = comment.createdAt;
@@ -109,12 +109,12 @@ export function commentPlaceLabel(directoryPath: string, itemsByPath: Record<str
   return directoryPath || "the workspace root";
 }
 
-/** A comment's address (COM-08): the heading link form, with the comment's path as the fragment. */
+/** A comment's address: the heading link form, with the comment's path as the fragment. */
 export function commentLinkUri(commentPath: string): string {
   return headingLinkUri({ directoryPath: commentDirectoryPath(commentPath), entryPath: commentPath });
 }
 
-/** Where Add comment… on an item lands (COM-06): a directory takes the comment, any other entry gives it to its directory with About set. */
+/** Where Add comment… on an item lands: a directory takes the comment, any other entry gives it to its directory with About set. */
 export function commentTargetFor(item: { path: string; entryKind: string; type: string }): { path: string; about?: string } | null {
   if (item.type === "comment" || item.type === "error") return null;
   if (item.entryKind === "directory") return { path: item.path };

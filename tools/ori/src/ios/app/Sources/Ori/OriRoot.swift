@@ -20,7 +20,7 @@ enum OriRoute: Hashable {
 final class OriNav: ObservableObject {
     @Published var path = NavigationPath()
 
-    /// A web link opens in the browser and a session link opens its session (AGT-13), as tapping its glyph does on the web; anything else opens as a page.
+    /// A web link opens in the browser and a session link opens its session, as tapping its glyph does on the web; anything else opens as a page.
     func open(_ item: OriItem) {
         if let uri = item.resolved.linkDetails?.open ?? item.resolved.link?["uri"]?.string, let url = URL(string: uri), url.scheme?.hasPrefix("http") == true || item.resolved.opensLink {
             UIApplication.shared.open(url)
@@ -31,7 +31,7 @@ final class OriNav: ObservableObject {
 
     func openPage(_ path: String) { self.path.append(OriRoute.page(path)) }
 
-    /// Opens an item search result with a physical route (NAV-03): the stack becomes the workspace root, each folder above the item and the item, so Back goes up to its parent, and the page left, `from`, goes first in Recent.
+    /// Opens an item search result with a physical route (NAV-03): the stack becomes the workspace root, each folder above the item and the item, so Back goes up to its parent, and the page left, `from`, goes first in Recent. PA-52: the web keeps browser history instead, so swipe-back returns to the page left and the Location sheet goes up (ORI-177). Reason: browsers own history.
     func jump(to item: OriItem, from: String? = nil) {
         let item = item.resolved
         if let uri = item.link?["uri"]?.string, let url = URL(string: uri), url.scheme?.hasPrefix("http") == true {
@@ -48,7 +48,7 @@ final class OriNav: ObservableObject {
     }
 }
 
-/// Home is the root of the stack; folders, todos, queries and files push onto it (NAV-13).
+/// Home is the root of the stack; folders, todos, queries and files push onto it.
 struct OriRoot: View {
     @EnvironmentObject private var workspace: Workspace
     @Environment(\.scenePhase) private var scenePhase
@@ -222,7 +222,7 @@ struct OriRoot: View {
     }
 }
 
-/// What the web's sidebar holds (NAV-13, WSP-04, ORG-06) as the stack's root list. Search sits under the title; New in the bottom toolbar.
+/// What the web's sidebar holds (WSP-04) as the stack's root list. Search sits under the title; New in the bottom toolbar.
 struct HomeView: View {
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var workspace: Workspace
@@ -342,6 +342,7 @@ struct HomeView: View {
 }
 
 /// Home's word that this iPhone's copy may be behind (WSP-11), and nothing while sync is healthy. A tap syncs; a failure says why.
+/// PA-57: iOS keeps its own copy of the workspace and shows its sync health on Home; the web reads a service's checkout and shows none, and the native desktop app shows only its sync dot (ORI-187, ORI-198). Reason: only a client that holds its own copy can fall behind it.
 struct SyncHealthSection: View {
     @EnvironmentObject private var workspace: Workspace
     @ObservedObject var status: SyncStatus

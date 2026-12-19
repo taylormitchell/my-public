@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A comment in a todo's Comments section (COM-04, COM-05): its text, then its author session and date. A tap opens the comment page; press and hold for its menu.
+/// A comment in a todo's Comments section (COM-04): its text, then its author session and date. A tap opens the comment page; press and hold for its menu.
 struct CommentRow: View {
     let comment: MockComment
 
@@ -28,7 +28,7 @@ struct CommentRow: View {
     }
 }
 
-/// A comment opened as its own page (COM-01, COM-07 to COM-10): title, its fields, then the Markdown body.
+/// A comment opened as its own page: title, its fields, then the Markdown body.
 struct CommentPageMockup: View {
     var body: some View {
         MockStack(back: ["Ori", "my", "areas", "dev", "Try Claude Max"]) {
@@ -90,7 +90,7 @@ struct CommentPageMockup: View {
     }
 }
 
-/// Add Comment (COM-06): the body, and a tag. Saves on Add.
+/// Add Comment: the body, and a tag. Saves on Add.
 struct AddCommentSheet: View {
     @State private var text = "Staying on Max through December. Revisit before the January renewal."
     @State private var tag = "Decision"
