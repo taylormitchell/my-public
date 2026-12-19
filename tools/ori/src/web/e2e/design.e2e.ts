@@ -1,15 +1,55 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test, type Page } from "./fixtures";
 import { addressUrl } from "../../shared/address";
 import { api, entryRow, menuItem, newFolder, options, selectRow } from "./helpers";
 
 const desktop = () => test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
 
-/** Every component the catalogue maps on web desktop (`"web": true`), as the kebab-case ID web stamps in `data-component`. */
-const components: string[] = Object.entries(
-  JSON.parse(readFileSync(join(import.meta.dirname, "../../../design/workbench/components.json"), "utf8")).components as Record<string, { web?: boolean; kind?: string }>,
-).filter(([, component]) => component.kind !== "action" && component.web === true).map(([name]) => name.toLowerCase().replaceAll(" ", "-"));
+/** Every component web desktop stamps as `data-component`, by its kebab-case name. */
+const components = [
+  "main-area",
+  "page",
+  "item",
+  "chip",
+  "open-control",
+  "gutter",
+  "add-control",
+  "disclosure",
+  "glyph",
+  "label",
+  "contents",
+  "preview",
+  "group-heading",
+  "filtered-row",
+  "ghost-row",
+  "fold",
+  "focus",
+  "action-target",
+  "contextual-menu",
+  "header-menu",
+  "drag-handle",
+  "draft",
+  "location",
+  "history",
+  "identity-line",
+  "metadata-drawer",
+  "layout",
+  "grouping",
+  "item-search",
+  "placement-intent",
+  "favourites",
+  "favourite",
+  "tab",
+  "pane",
+  "pane-divider",
+  "palette",
+  "command-bar",
+  "more-commands",
+  "sidebar-toggle",
+  "field",
+  "toast",
+  "comments",
+  "selection-pill",
+];
 
 async function stamped(page: Page): Promise<Set<string>> {
   return new Set(await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>("[data-component]")).flatMap((element) => (element.dataset.component ?? "").split(" "))));

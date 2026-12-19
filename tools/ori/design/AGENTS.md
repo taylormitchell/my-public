@@ -25,7 +25,3 @@
 7. Run `bun test scripts/behavior-docs.test.ts` in `tools/ori`. It fails on client words or history outside Client profiles, unknown subsection names, and duplicate or dangling IDs (a cited `PA-nn` must be declared by a `PA-nn:` comment in the code).
 
 Write in direct user-facing language about what the user sees, not implementation variables. Sentence-case headings, flat lists, no emojis, no em dashes, no hard-wrapped lines.
-
-## The component catalogue
-
-`workbench/components.json` is the catalogue of components the screen tree and web's `data-component` and `data-variant` stamps name (the workbench app that drew from it was retired on 2026-12-19). Keep it in step when a term or a contract ID changes: each component with `"web": true` is stamped on web elements under its kebab-case name, and `src/web/e2e/design.e2e.ts` fails when one is missing. `core/ori-view/src/screen.rs` fails when a component it emits is not in the file.

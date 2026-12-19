@@ -1,7 +1,7 @@
 import { useSheet } from "./sheet";
 
 /**
- * Component IDs of `design/workbench/components.json`. Elements carry their
+ * Component IDs, the kebab-case names of the glossary's components. Elements carry their
  * component in `data-component` (space-separated when one element is several);
  * these two states move between rows, so they are added and removed here:
  * the row with the keyboard cursor (focus) and the row a menu acts on

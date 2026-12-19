@@ -1,4 +1,4 @@
-//! The screen: the regions a page shows, as a tree of the components in `design/workbench/components.json`, derived from the typed rows `rows` builds and the page's item.
+//! The screen: the regions a page shows, as a tree of components (`Component`, named in the glossary), derived from the typed rows `rows` builds and the page's item.
 //! A client draws the tree and joins it to the rows by `key` (and a chip by `index`), so every client shows one structure and differs only in how it draws it.
 //! Drafts and the state of edits are in the tree (`compose.rs`); hover, focus, the text being typed and selection are the client's own and are not.
 
@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 macro_rules! components {
     ($($variant:ident = $id:literal),* $(,)?) => {
-        /// A component id of `design/workbench/components.json` that the tree emits.
+        /// A component the tree emits.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
         pub enum Component { $(#[serde(rename = $id)] $variant),* }
 
@@ -932,14 +932,6 @@ mod tests {
 "#.trim_start());
         assert!(!printed("touch").contains("gutter"));
         assert!(!printed("keyboard").contains("gutter"));
-    }
-
-    #[test]
-    fn every_component_is_in_the_catalogue() {
-        let catalogue: Value = serde_json::from_str(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../design/workbench/components.json")).unwrap()).unwrap();
-        let ids: Vec<String> = catalogue["components"].as_object().unwrap().keys().map(|name| name.to_lowercase().replace(' ', "-")).collect();
-        let missing: Vec<String> = Component::ALL.iter().map(|component| component.id().to_owned()).filter(|id| !ids.contains(id)).collect();
-        assert!(missing.is_empty(), "not component ids in design/workbench/components.json: {missing:?}");
     }
 
     fn kebab(name: &str) -> String {

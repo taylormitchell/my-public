@@ -1,4 +1,4 @@
-// Runs the iOS UI suites on the simulator against a scratch workspace, on a Mac: `bun run ios:test [OriFlows|RowActionFlows|TodoFlows|CreationFlows|ParityStories ...] [--no-core] [--keep] [--test <name>]`.
+// Runs the iOS UI suites on the simulator against a scratch workspace, on a Mac: `bun run ios:test [OriFlows|RowActionFlows|TodoFlows|CreationFlows ...] [--no-core] [--keep] [--test <name>]`.
 // Each suite gets its own run directory under /tmp/ori-ios-e2e/: a folder Tide store, a host device with a fresh fixture (`host.ts`) and the app's replica. The app never opens R2 or reaches my-pc in this mode (docs/IOS.md, "UI tests").
 import { existsSync } from "node:fs";
 import { appendFile, mkdir, rm } from "node:fs/promises";
@@ -9,8 +9,7 @@ const root = "/tmp/ori-ios-e2e";
 const allSuites = ["OriFlows", "RowActionFlows", "TodoFlows", "CreationFlows"];
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
-// ParityStories is not a test: it draws the parity stories on the look seed and writes what each drew to $ORI_PARITY_OUT (the retired `scripts/parity-components.ts ios`; see todos/strategy-keeping-oris-clients-consistent/realisation-check-for-the-macos-app-and-ios).
-const suites = args.filter((a) => [...allSuites, "ParityStories"].includes(a));
+const suites = args.filter((a) => allSuites.includes(a));
 const only = args.includes("--test") ? `/${args[args.indexOf("--test") + 1]}` : "";
 const backends = ["rust"];
 const bundleId = "org.taylormitchell.ori";
@@ -32,7 +31,7 @@ async function runSuite(suite: string, backend: string): Promise<Result> {
   const host = Bun.spawn(["bun", `${here}/host.ts`, run], {
     stdout: "pipe",
     stderr: Bun.file(`${logDir}/${name}.host.log`),
-    env: { ...process.env, ORI_HOST: "ios-test-host", ORI_DB_HOST: "ios-test-host", ORI_DB_ROOT: `${run}/db`, ...(suite === "ParityStories" ? { ORI_IOS_FIXTURE: "look" } : {}) },
+    env: { ...process.env, ORI_HOST: "ios-test-host", ORI_DB_HOST: "ios-test-host", ORI_DB_ROOT: `${run}/db` },
   });
   try {
     const reader = host.stdout.getReader();
@@ -60,14 +59,12 @@ async function runSuite(suite: string, backend: string): Promise<Result> {
           TEST_RUNNER_ORI_HELPER_URL: `http://127.0.0.1:${ready[1]}`,
           TEST_RUNNER_ORI_BACKEND: backend,
           TEST_RUNNER_MOCKUP_OUT: shots,
-          TEST_RUNNER_PARITY_OUT: process.env.ORI_PARITY_OUT ?? `${run}/parity`,
-          TEST_RUNNER_PARITY_STORIES: process.env.ORI_PARITY_STORIES ?? `${here}/../../../design/parity/stories.json`,
         },
       },
     );
     const summary = (await Bun.file(log).text()).split("\n").filter((line) => /Test Case .* (passed|failed)|\*\* TEST/.test(line)).join("\n");
     // The replica starts empty, so a first sync that Tide refuses leaves it so (`ios-test/` is the fixture's folder).
-    const synced = existsSync(`${run}/app/my/${suite === "ParityStories" ? "errands" : "ios-test"}`);
+    const synced = existsSync(`${run}/app/my/ios-test`);
     if (!synced) console.log(`${suite} (${backend}): the app's first sync did not fill its empty replica`);
     const ok = test.exitCode === 0 && synced;
     console.log(`${suite} (${backend}): ${ok ? "passed" : "FAILED"}\n${summary}`);

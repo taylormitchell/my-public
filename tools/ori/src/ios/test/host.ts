@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createRunningClients } from "../../server/clients";
 import { createOriServer } from "../../server/http";
-import { buildLookSeed, withSessions, type Answered } from "../../desktop/look-seed";
+import type { Answered } from "../../desktop/look-seed";
 import { buildFixture, withFixtureSessions } from "./fixture";
 
 const run = resolve(process.argv[2] ?? "");
@@ -26,8 +26,7 @@ const tide = (config: string, ...args: string[]) => {
 
 const host = await device("ios-test-host", root, join(run, "host-state"));
 tide(host, "init");
-// `ORI_IOS_FIXTURE=look` builds the look seed instead, which the parity stories draw (`design/parity/stories.json`).
-await (process.env.ORI_IOS_FIXTURE === "look" ? buildLookSeed(root) : buildFixture(root));
+await buildFixture(root);
 tide(host, "sync");
 
 await mkdir(join(run, "app", "my"), { recursive: true });
@@ -38,11 +37,10 @@ const server = Bun.serve({
   port: 0,
   fetch: async (request) => {
     const path = new URL(request.url).pathname;
-    const look = process.env.ORI_IOS_FIXTURE === "look";
-    if (path === "/api/live" || (!look && path === "/api/get")) {
+    if (path === "/api/live" || path === "/api/get") {
       const response = await app.fetch(request);
       const body = await response.json() as Answered & { items?: Answered[] };
-      (look ? withSessions : withFixtureSessions)([body, ...(body.items ?? [])]);
+      withFixtureSessions([body, ...(body.items ?? [])]);
       return Response.json(body, { status: response.status });
     }
     if (path !== "/host/sync") return app.fetch(request);

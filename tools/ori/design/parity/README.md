@@ -17,7 +17,7 @@ A node the tree has and web did not draw (`-`), or one web drew that the tree do
 
 ## Other clients
 
-The macOS app and iOS are not checked yet; see `todos/strategy-keeping-oris-clients-consistent/realisation-check-for-the-macos-app-and-ios`. The macOS app reports what it draws with `ori-desktop --tree <file> --screen <file>` (a Rune element tree with `component:` markers and the tree it was given); iOS reports its accessibility tree through the `ParityStories` UI suite.
+The macOS app and iOS are not checked yet; see `todos/strategy-keeping-oris-clients-consistent/realisation-check-for-the-macos-app-and-ios`. The macOS app reports what it draws with `ori-desktop --tree <file> --screen <file>` (a Rune element tree with `component:` markers and the tree it was given); iOS has no reporter now (its `ParityStories` UI suite was deleted, and so were the component locators that mapped the macOS app and iOS to components; `tide log` has both).
 
 ## Commands
 
