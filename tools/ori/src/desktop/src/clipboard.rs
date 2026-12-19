@@ -17,7 +17,7 @@ pub fn plain_text(entries: &[Value]) -> String {
             format!("ori:/{}#{}", directory.join("/"), crate::client::percent_encode(entry["entryPath"].as_str().unwrap_or_default()))
         }
         _ => {
-            let path = if entry["paste"] == "link" { entry["targetPath"].as_str().or(entry["path"].as_str()) } else { entry["path"].as_str() }.unwrap_or_default();
+            let path = entry["viewPath"].as_str().or(if entry["paste"] == "link" { entry["targetPath"].as_str().or(entry["path"].as_str()) } else { entry["path"].as_str() }).unwrap_or_default();
             if path.is_empty() { ".".to_owned() } else { path.to_owned() }
         }
     }).collect::<Vec<_>>().join("\n")

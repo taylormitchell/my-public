@@ -547,6 +547,15 @@ fn shown_text(target: &Target) -> String {
     target.item_view().map(|view| display_title(view.value)).unwrap_or_default()
 }
 
+/// A query match's entry also names the path its query gives it, as opening it goes through the query (NAV-03); that is the path the plain text shows (CLP-05).
+fn with_view_path(mut entry: Value, view: &ItemView) -> Value {
+    if let Some(query) = view.result_of {
+        let name = item_path(view.value).rsplit('/').next().unwrap_or_default();
+        entry["viewPath"] = Value::String([query, name].iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("/"));
+    }
+    entry
+}
+
 /// What Copy (CLP-02), Copy link (CLP-03) or Copy rendered text (CLP-04) stores for the targets, in display order and once each; none unless every target has an entry. A field row's text is the client's to read.
 pub(super) fn clipboard_entries(cx: &Cx, command: &str) -> Option<Vec<Value>> {
     let entry = |target: &Target| -> Option<Value> {
@@ -568,12 +577,12 @@ pub(super) fn clipboard_entries(cx: &Cx, command: &str) -> Option<Vec<Value>> {
                 return Some(serde_json::json!({ "kind": "heading-link", "directoryPath": string(link, "directoryPath"), "entryPath": string(link, "entryPath"), "text": display_title(view.value) }));
             }
             let path = item_path(view.value);
-            return Some(serde_json::json!({ "kind": "entry", "path": path, "targetPath": path, "paste": "link" }));
+            return Some(with_view_path(serde_json::json!({ "kind": "entry", "path": path, "targetPath": path, "paste": "link" }), &view));
         }
         if !copied(cx, target) || target.field_view().is_some() { return None; }
         let path = item_path(view.value);
         if view.directory_path.is_none() {
-            return Some(serde_json::json!({ "kind": "entry", "path": path, "targetPath": path, "paste": "copy" }));
+            return Some(with_view_path(serde_json::json!({ "kind": "entry", "path": path, "targetPath": path, "paste": "copy" }), &view));
         }
         let target_path = if view.symlink { text(view.value, "targetPath").unwrap_or(path) } else { path };
         Some(serde_json::json!({ "kind": "entry", "path": view.entry_path, "targetPath": target_path, "paste": "copy" }))

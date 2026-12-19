@@ -402,6 +402,16 @@ function shownText(target: ActionTarget): string {
   return fieldTitle(target);
 }
 
+/** A query match's path through its query, as opening it goes (NAV-03), which the plain text shows (CLP-05). */
+function resultPath(target: ItemTarget): string | undefined {
+  return target.resultOf === undefined ? undefined : [target.resultOf, target.item.path.split("/").at(-1)].filter(Boolean).join("/");
+}
+
+function viewPath(target: ItemTarget): { viewPath?: string } {
+  const path = resultPath(target);
+  return path === undefined ? {} : { viewPath: path };
+}
+
 /** What linking a target refers to (CLP-03): the item it shows, or its heading. */
 function reference(target: ActionTarget): OriClipboardEntry | null {
   if (!isPlaced(target)) return null;
@@ -413,7 +423,7 @@ function reference(target: ActionTarget): OriClipboardEntry | null {
   const link = target.item.link?.target;
   if (link?.kind === "ori-heading") return { kind: "heading-link", directoryPath: link.directoryPath, entryPath: link.entryPath, text: displayTitle(target.item) };
   if (target.item.type === "error") return null;
-  return { kind: "entry", path: target.item.path, targetPath: target.item.path, paste: "link" };
+  return { kind: "entry", path: target.item.path, targetPath: target.item.path, paste: "link", ...viewPath(target) };
 }
 
 /** What Copy stores for a target (CLP-02): the entry or matched item to duplicate, or a line's text. A comment has no Copy (COM-05). */
@@ -426,7 +436,7 @@ function copied(target: ActionTarget, context: ActionContext): OriClipboardEntry
   if (target.kind === "text-item") return { kind: "entry", path: target.entryPath, targetPath: target.entryPath, paste: "copy" };
   if (isComment(target)) return null;
   const item = target.item;
-  if (target.directoryPath === null) return item.type === "error" || item.path === "" ? null : { kind: "entry", path: item.path, targetPath: item.path, paste: "copy" };
+  if (target.directoryPath === null) return item.type === "error" || item.path === "" ? null : { kind: "entry", path: item.path, targetPath: item.path, paste: "copy", ...viewPath(target) };
   return { kind: "entry", path: target.entryPath, targetPath: item.entryKind === "symlink" && item.targetPath !== null ? item.targetPath : item.path, paste: "copy" };
 }
 
@@ -820,8 +830,7 @@ function opening(context: ActionContext, physical = false): (() => unknown) | nu
   if (item.type === "link" && uri && /^https?:\/\//i.test(uri)) return () => context.ui.openUrl(uri);
   if (target.symlink) return go(place(item.path, target.entryPath));
   // A result opens through its query, as a link placed there would, so Up returns to the query (NAV-03, ORI-96).
-  const via = target.resultOf === undefined ? undefined : [target.resultOf, item.path.split("/").at(-1)].filter(Boolean).join("/");
-  return symlinkTarget ?? go(place(item.path, via));
+  return symlinkTarget ?? go(place(item.path, resultPath(target)));
 }
 
 function fieldOf(context: ActionContext): FieldTarget | null {

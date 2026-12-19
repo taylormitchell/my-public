@@ -17,7 +17,7 @@ final class OriClipboard {
                 let directory = (entry["directoryPath"] as? String ?? "").split(separator: "/", omittingEmptySubsequences: false).map { encoded(String($0)) }.joined(separator: "/")
                 return "ori:/\(directory)#\(encoded(entry["entryPath"] as? String ?? ""))"
             default:
-                let path = (entry["paste"] as? String == "link" ? entry["targetPath"] as? String : nil) ?? entry["path"] as? String ?? ""
+                let path = entry["viewPath"] as? String ?? (entry["paste"] as? String == "link" ? entry["targetPath"] as? String : nil) ?? entry["path"] as? String ?? ""
                 return path.isEmpty ? "." : path
             }
         }.joined(separator: "\n")
