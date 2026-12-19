@@ -43,7 +43,6 @@ export type Draft = {
  * one only from an explicit Escape on a text draft and abandons the rest. Kept
  * for Taylor: both are registered in editing.md's Client profiles.
  */
-export type DraftPolicy = { flat: boolean };
 
 /** What an event leaves: the draft still open, closed with nothing created, or submitted with an optional continuation. */
 export type DraftStep =

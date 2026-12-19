@@ -74,13 +74,6 @@ pub struct Draft {
     pub rest: Map<String, Value>,
 }
 
-/// What the page decides about an empty line (EDT-06): a flat layout shows no blank text items (LAY-10).
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Policy {
-    pub flat: bool,
-}
-
 fn is_link(kind: &str) -> bool {
     matches!(kind, "symlink" | "provider-link")
 }
@@ -252,7 +245,7 @@ fn edit(draft: &Draft, caret: usize) -> Value {
 }
 
 /// Enter in a creation draft (BLK-03, NEW-04, EDT-06); `next_id` names a continuation.
-pub fn enter_draft(draft: Draft, caret: usize, policy: Policy, next_id: &str) -> Value {
+pub fn enter_draft(draft: Draft, caret: usize, next_id: &str) -> Value {
     if draft.kind == "text" && is_list_prefix_only(&draft.text) {
         let mut cleared = draft;
         cleared.text.clear();
@@ -265,10 +258,6 @@ pub fn enter_draft(draft: Draft, caret: usize, policy: Policy, next_id: &str) ->
         return json!({ "kind": "edit", "draft": draft, "caret": caret, "message": "Enter a name or title" });
     }
     if missing_target(&draft) {
-        return edit(&draft, caret);
-    }
-    // A flat layout does not show blank text items, so an empty line there creates nothing (LAY-10).
-    if policy.flat && draft.replaces_text_item.is_none() && js_trim(&draft.text).is_empty() {
         return edit(&draft, caret);
     }
     let continuation = |text: String, position: &str| Draft {
@@ -301,7 +290,7 @@ pub fn enter_draft(draft: Draft, caret: usize, policy: Policy, next_id: &str) ->
 }
 
 /// Leaving the draft by any route, Escape or another, commits it (EDT-04) with the empty-line rules of EDT-06: an empty one keeps a blank text.
-pub fn exit_draft(draft: Draft, policy: Policy) -> Value {
+pub fn exit_draft(draft: Draft) -> Value {
     if missing_target(&draft) {
         let caret = len16(&draft.text);
         return edit(&draft, caret);
@@ -309,10 +298,6 @@ pub fn exit_draft(draft: Draft, policy: Policy) -> Value {
     // The bullet a list's continuation starts with is Ori's, not typed, so it leaves a blank text (EDT-06).
     let draft = if draft.kind == "text" && is_list_prefix_only(&draft.text) { Draft { text: String::new(), ..draft } } else { draft };
     let unlabeled = needs_label(&draft);
-    let empty = unlabeled || js_trim(&draft.text).is_empty();
-    if policy.flat && empty && draft.replaces_text_item.is_none() {
-        return json!({ "kind": "close" });
-    }
     if unlabeled {
         // A replacement that never got its label leaves the blank text item it would have replaced.
         if draft.replaces_text_item.is_some() {
@@ -697,8 +682,8 @@ fn turn_into(raw: &str, heading: bool) -> String {
 enum Event {
     Type { draft: Draft, text: String },
     Retype { draft: Draft, #[serde(rename = "type")] kind: String, text: String },
-    Enter { draft: Draft, caret: usize, #[serde(default)] policy: Policy, next_id: String },
-    Exit { draft: Draft, #[serde(default)] policy: Policy },
+    Enter { draft: Draft, caret: usize, next_id: String },
+    Exit { draft: Draft },
     Backspace { draft: Draft },
     Choice { draft: Draft },
     #[serde(rename = "enter-text-item")]
@@ -722,8 +707,8 @@ pub fn run(request: &str) -> Result<String, String> {
     let answer = match event {
         Event::Type { draft, text } => json!(type_draft(draft, &text)),
         Event::Retype { draft, kind, text } => json!(retype_draft(draft, &kind, &text)),
-        Event::Enter { draft, caret, policy, next_id } => enter_draft(draft, caret, policy, &next_id),
-        Event::Exit { draft, policy } => exit_draft(draft, policy),
+        Event::Enter { draft, caret, next_id } => enter_draft(draft, caret, &next_id),
+        Event::Exit { draft } => exit_draft(draft),
         Event::Backspace { draft } => backspace_draft(draft),
         Event::Choice { draft } => replacement_choice(&draft).unwrap_or(Value::Null),
         Event::EnterTextItem { edit, text, caret } => enter_text_item(&edit, &text, caret),

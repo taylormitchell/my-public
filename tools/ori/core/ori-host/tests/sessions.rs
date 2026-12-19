@@ -563,16 +563,10 @@ impl Sim {
         Ok(keys_before)
     }
 
-    /// Leaving the continuation Enter opens keeps it as a blank text, where a flat layout shows none (EDT-06, LAY-10).
-    fn leave_continuation(&mut self, next: Option<String>, policy: &Value) -> Result<(), String> {
+    /// Leaving the continuation Enter opens keeps it as a blank text in every layout (EDT-06).
+    fn leave_continuation(&mut self, next: Option<String>) -> Result<(), String> {
         let Some(next) = next else { return Ok(()) };
-        let left = self.compose(json!({"event": "exit", "policy": policy}))?;
-        if policy["flat"] == true {
-            if left["kind"] != "close" {
-                return Err(format!("DRAFT: leaving an empty continuation in a flat layout does {left}"));
-            }
-            return self.watch("continuation left", &Allow { gone: vec![next], ..Allow::default() });
-        }
+        let left = self.compose(json!({"event": "exit"}))?;
         if left["kind"] != "submit" || left["id"] != next.as_str() {
             return Err(format!("DRAFT: leaving a continuation does {left}"));
         }
@@ -744,12 +738,11 @@ impl Sim {
                     return Ok(());
                 }
                 let page = self.page_path();
-                let policy = json!({"flat": self.layout != "document"});
                 let mut insertion = spot.clone();
                 if *todo {
                     insertion["type"] = json!("todo");
                 }
-                let started = self.compose(json!({"event": "start", "page": page, "insertion": insertion, "policy": policy}))?;
+                let started = self.compose(json!({"event": "start", "page": page, "insertion": insertion}))?;
                 let id = started["id"].as_str().unwrap_or_default().to_string();
                 self.watch("draft opened", &Allow::default())?;
                 let prefix = ["", "## ", "[] ", "- ", "> "][*typed as usize % 5];
@@ -766,11 +759,11 @@ impl Sim {
                     self.reload_watched("another device's change while drafting", &Allow::default())?;
                 }
                 let caret = field.encode_utf16().count();
-                let mut left = if *enter { self.compose(json!({"event": "enter", "caret": caret, "policy": policy}))? } else { self.compose(json!({"event": "exit", "policy": policy}))? };
+                let mut left = if *enter { self.compose(json!({"event": "enter", "caret": caret }))? } else { self.compose(json!({"event": "exit" }))? };
                 if left["kind"] == "edit" {
                     // Enter kept the draft open (an empty todo became a text, a name is missing); the user leaves it.
                     self.watch("Enter kept the draft", &Allow { text: vec![id.clone()], glyph: vec![id.clone()], ..Allow::default() })?;
-                    left = self.compose(json!({"event": "exit", "policy": policy}))?;
+                    left = self.compose(json!({"event": "exit" }))?;
                 }
                 self.log.push(format!("Create {command} {} {label:?} enter={enter} at {} -> {}", insertion["type"], placement(&spot), left["kind"]));
                 stat(&format!("Create {} typed={typed} empty={empty} enter={enter} -> {}", insertion["type"], left["kind"]));
@@ -784,7 +777,7 @@ impl Sim {
                     self.watch("continuation opened", &Allow::default())?;
                 }
                 if !*late {
-                    self.leave_continuation(continuation.clone(), &policy)?;
+                    self.leave_continuation(continuation.clone())?;
                 }
                 let job = self.compose(json!({"event": "next"}))?;
                 if job["id"] != id.as_str() {
@@ -793,7 +786,7 @@ impl Sim {
                 let keys_before = self.run_job(&job, &id, &page)?;
                 mutated = true;
                 if *late {
-                    self.leave_continuation(continuation, &policy)?;
+                    self.leave_continuation(continuation)?;
                 }
                 loop {
                     let job = self.compose(json!({"event": "next"}))?;

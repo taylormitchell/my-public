@@ -61,13 +61,10 @@ enum Begun { Nothing, Link(Value), Draft(Value, Box<page::Built>) }
 fn begin(worker: &mut Worker, spec: &Spec, insertion: Value) -> Result<Begun> {
     if !insertion.is_object() { return Ok(Begun::Nothing); }
     if matches!(insertion["type"].as_str(), Some("symlink" | "provider-link")) { return Ok(Begun::Link(insertion)); }
-    let start = json!({ "event": "start", "page": spec.path, "insertion": insertion, "policy": policy(spec) });
+    let start = json!({ "event": "start", "page": spec.path, "insertion": insertion });
     let started = serde_json::from_str(&worker.store.view().compose(&start.to_string())?).map_err(|error| error.to_string())?;
     Ok(Begun::Draft(started, Box::new(page::load(worker, spec)?)))
 }
-
-/// What leaving a draft does depends on whether the layout is flat (LAY-10).
-fn policy(spec: &Spec) -> Value { json!({ "flat": spec.layout != "document" }) }
 
 fn placement(at: &Value) -> Placement {
     Placement { parent: at["directoryPath"].as_str().unwrap_or_default().to_owned(), relative_to: at["relativeTo"].as_str().map(str::to_owned), position: position(at["position"].as_str().unwrap_or("end")) }
@@ -76,7 +73,6 @@ fn placement(at: &Value) -> Placement {
 fn text_of(draft: &Value, name: &str) -> String { draft[name].as_str().unwrap_or_default().to_owned() }
 
 impl Tab {
-    pub(crate) fn policy(&self) -> Value { policy(&self.spec) }
 
     /// Whether line `i` is the draft open in this tab's field.
     pub fn is_open(&self, i: usize) -> bool { self.open.as_ref().is_some_and(|open| open.id == self.lines[i].ident) }
@@ -278,7 +274,7 @@ impl Tab {
         if let Some(key) = self.editing_row.take() { self.compose(json!({ "event": "cancel", "key": key })); }
         let row = self.lines[i].row.clone();
         let insertion = json!({ "directoryPath": row.directory, "relativeTo": row.path, "position": "above", "depth": row.depth, "type": kind, "text": text });
-        let started = self.compose(json!({ "event": "start", "page": self.spec.path, "insertion": insertion, "policy": self.policy(), "replacesTextItem": { "path": row.path } }));
+        let started = self.compose(json!({ "event": "start", "page": self.spec.path, "insertion": insertion, "replacesTextItem": { "path": row.path } }));
         self.left(&started["left"]);
         let id = text_of(&started, "id");
         let Some(i) = self.index_of(field) else { return };

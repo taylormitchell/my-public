@@ -1,7 +1,6 @@
 import { create } from "zustand";
-import { isFlatLayout } from "../../shared/layout";
 import { creationInsertion, defaultDraftType, viewLoaded } from "../../client/view";
-import type { Draft, DraftPolicy, DraftStep, DraftType, InsertionPoint, Placement } from "../../client/drafts";
+import type { Draft, DraftStep, DraftType, InsertionPoint, Placement } from "../../client/drafts";
 import * as composer from "../../client/compose";
 import type { OriBlankTextItemReplacementChoice } from "../../client/store";
 import { entryRowKey } from "../../client/rows";
@@ -57,7 +56,6 @@ export function isSwitchingEditors(): boolean {
   return editorSwitches > 0;
 }
 
-const policy = (): DraftPolicy => ({ flat: isFlatLayout(store.getState().layout) });
 const creating: composer.Creating = {
   state: store.getState,
   created: (id, path) => {
@@ -118,7 +116,7 @@ export const useCompose = create<ComposeState>((set, get) => {
   const active = () => (get().recovery ? null : get().draft);
   const start = (page: string, insertion: composer.Insertion, extra: { replacesTextItem?: Draft["replacesTextItem"] } = {}) => {
     if (get().recovery) composer.dropDraft();
-    const started = composer.startDraft(page, insertion, policy(), creating, extra);
+    const started = composer.startDraft(page, insertion, creating, extra);
     if (started.left?.kind === "close" && started.left.trash) void store.getState().removeEntries([started.left.trash]);
     set({ recovery: false, editing: { key: started.id, caret: started.caret } });
     protectDraftAnchor(started.draft);
@@ -218,8 +216,8 @@ export const useCompose = create<ComposeState>((set, get) => {
       get().exitDraft();
     },
 
-    enterDraft: (caret) => { const draft = active(); return draft ? run(draft, composer.enterDraft(caret, policy(), creating)) : false; },
-    exitDraft: () => { const draft = active(); if (draft) run(draft, composer.exitDraft(policy(), creating)); },
+    enterDraft: (caret) => { const draft = active(); return draft ? run(draft, composer.enterDraft(caret, creating)) : false; },
+    exitDraft: () => { const draft = active(); if (draft) run(draft, composer.exitDraft(creating)); },
     backspaceDraft: () => { const draft = active(); return draft ? run(draft, composer.backspaceDraft(creating)) : false; },
   };
 });
@@ -236,7 +234,7 @@ if (recovered) {
     const { page, draft } = recovered;
     const anchor = "pending" in draft.anchor ? { directoryPath: draft.anchor.directoryPath, position: "end" as const } : draft.anchor;
     useCompose.setState({ recovery: true });
-    composer.startDraft(page, { ...anchor, depth: draft.depth, type: draft.type, text: draft.text }, policy(), creating, { replacesTextItem: draft.replacesTextItem });
+    composer.startDraft(page, { ...anchor, depth: draft.depth, type: draft.type, text: draft.text }, creating, { replacesTextItem: draft.replacesTextItem });
   });
 }
 

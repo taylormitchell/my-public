@@ -6,9 +6,9 @@ This document owns the intent behind layouts (how a container's entries are arra
 
 **LAY-01 One current layout.** The layout is one choice per device, applied to every container. It is stored on the device, never in the workspace, so it is not shared and is not an undo step. Why: ORI-65, ORI-68, ORI-224.
 
-**LAY-06 What only Document shows.** The other layouts show each entry exactly once, with no expansions, previews, section folds or blank texts, and they never write disclosure, so returning to Document shows the shared disclosure as it was.
+**LAY-06 What only Document shows.** The other layouts show each entry exactly once, with no expansions, previews or section folds, and they never write disclosure, so returning to Document shows the shared disclosure as it was.
 
-**LAY-10 Creation in flat layouts.** Creation works in every layout, but a text there is a file row with no inline editor, so an empty draft creates nothing, unlike in Document.
+**LAY-10 Creation in flat layouts.** Creation works in every layout, but a text there is a file row with no inline editor, so a blank text shows as an untitled file. An empty draft left by any route keeps a blank text there, as in Document (EDT-06). Why: ORI-229.
 
 **LAY-12 Item display.** Content and file are two ways Document shows an entry, a choice stored in the parent directory's metadata, so every client and device shares it and it is undoable. A heading shown as a file is no longer a heading, so its section ends until it shows as content again. Why: ORI-65, ORI-68, ORI-75.
 

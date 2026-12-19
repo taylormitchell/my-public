@@ -1,7 +1,7 @@
 import XCTest
 
 /// Not a test: draws each parity story (`design/parity/stories.json`) on the look seed and writes the app's accessibility tree, as
-/// `XCUIApplication.debugDescription` prints it, to `$PARITY_OUT/<story>.txt` for `scripts/parity-components.ts ios`, which reads
+/// `XCUIApplication.debugDescription` prints it, to `$PARITY_OUT/<story>.txt` for the retired `scripts/parity-components.ts ios`, which reads
 /// the components and variants from its identifiers and labels. Run through `bun run ios:test ParityStories`, which seeds the look seed.
 final class ParityStories: XCTestCase {
     func testStories() throws {
@@ -33,7 +33,7 @@ final class ParityStories: XCTestCase {
         }
     }
 
-    /// One story step (`Step` in `scripts/parity-lib.ts`) with the phone's own input: a right click is a long press, a hover is
+    /// One story step (`Step` in `scripts/realisation.ts`) with the phone's own input: a right click is a long press, a hover is
     /// nothing, Add is the `+`, Edit is Rename in the row's menu, text goes to the draft or the open prompt, keys come from the
     /// simulator's hardware keyboard (Enter as Return), `hold` was given at launch, and `details`, `palette`, `trash` and `tap`
     /// (a button by its label, the open prompt's first) are iOS's own steps.

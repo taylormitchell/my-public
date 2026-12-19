@@ -7,9 +7,8 @@ when your change touches what it covers.
 
 ## Product and design
 
-- [design/AGENTS.md](design/AGENTS.md): the behaviour catalogue and the design
-  workbench, what each is the source of truth for, and how to look up a
-  contract. Update the contracts a change affects in the same commit as the code.
+- [design/AGENTS.md](design/AGENTS.md): the behaviour catalogue, what it is the
+  source of truth for, and how to look up a contract. Update the contracts a change affects in the same commit as the code.
 
 ## Technical docs
 
@@ -26,13 +25,14 @@ behavior contracts by ID rather than restating them.
   the scratch workspaces each uses.
 - Tests: the full `bun run test` takes about 40 seconds and runs nightly, and
   failures get a follow-up. It runs `scripts/test.ts`: the Bun tests in shards,
-  the typecheck, and the web journeys together, then the interaction benchmark
+  the typecheck, the web journeys and the realisation check (web against the
+  Rust screen tree, [design/parity](design/parity/README.md)) together, then the interaction benchmark
   on a quiet machine. When to run it yourself is in the shared agent
   instructions. The web client's Playwright journeys are in `src/web/e2e`
   (`bun run test:e2e:web`); each Playwright worker starts its own API server on
   a fresh sample workspace from `scripts/web-e2e-workspace.ts` and serves the
-  production web build, so several runs can share a machine. For the TUI, follow
-  [docs/TUI_TESTING.md](docs/TUI_TESTING.md).
+  production web build, so several runs can share a machine. The TUI is retired
+  and has no tests ([PRODUCT.md](docs/PRODUCT.md), principle 3).
 - Imports: `core/` and `src/desktop/` are their own workspaces, so scripts there
   import Ori code as `@my/ori/...` (see `exports` in `package.json`), never
   `../../src/...`. `bun run --cwd tools/layout test` fails on a relative import

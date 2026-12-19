@@ -1,4 +1,4 @@
-import { createDraftEntry, type Draft, type DraftPolicy, type DraftStep, type DraftType, type Placement } from "./drafts";
+import { createDraftEntry, type Draft, type DraftStep, type DraftType, type Placement } from "./drafts";
 import type { OriBlankTextItemReplacementChoice, OriStoreState } from "./store";
 import { compose } from "./view";
 
@@ -48,8 +48,8 @@ function step(answer: DraftStep | null, creating: Creating): DraftStep | null {
 }
 
 /** Opens a draft at an insertion `View.creation` answered, leaving the open one first; `id` and `replacesTextItem` restore or stage one. */
-export function startDraft(page: string, insertion: Insertion, policy: DraftPolicy, creating: Creating, extra: { id?: string; replacesTextItem?: Draft["replacesTextItem"] } = {}): Started {
-  const started = run<Started>({ event: "start", page, insertion, policy, ...extra });
+export function startDraft(page: string, insertion: Insertion, creating: Creating, extra: { id?: string; replacesTextItem?: Draft["replacesTextItem"] } = {}): Started {
+  const started = run<Started>({ event: "start", page, insertion, ...extra });
   step(started.left, creating);
   return started;
 }
@@ -79,13 +79,13 @@ export function pasteDraft(text: string): void {
   run({ event: "paste", text });
 }
 
-export function enterDraft(caret: number, policy: DraftPolicy, creating: Creating): DraftStep | null {
-  return step(run({ event: "enter", caret, policy }), creating);
+export function enterDraft(caret: number, creating: Creating): DraftStep | null {
+  return step(run({ event: "enter", caret }), creating);
 }
 
 /** Escape, or leaving the field by any other route (EDT-04). */
-export function exitDraft(policy: DraftPolicy, creating: Creating): DraftStep | null {
-  return step(run({ event: "exit", policy }), creating);
+export function exitDraft(creating: Creating): DraftStep | null {
+  return step(run({ event: "exit" }), creating);
 }
 
 /** Backspace in the empty draft (BLK-05). */

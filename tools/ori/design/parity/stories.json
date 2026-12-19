@@ -1,212 +1,11 @@
 {
-  "_help": "Seeded scenes every client draws for the component parity check (scripts/parity-components.ts) and the expect trees (scripts/parity-trees.ts). All draw the look seed (src/desktop/look-seed.ts): web and the macOS app through src/desktop/look-server.ts, iOS through its UI-test host with ORI_IOS_FIXTURE=look. page: the workspace path opened (\"trash\" opens the Trash). steps: what a person does on it, in order, the same for every client, each carrying a step out with its own input (Step in scripts/parity-lib.ts): hover, edit (click a row's title to edit it in place), expand, fold, add (the row's Add control) or rightClick a row by its title, select a row by its title through its menu, shiftClick a row, openComments, closeMetadata, press keys, type text, toast (fail every write and click a glyph). desktop.scene: a hand-coded scene the macOS app runs instead (src/desktop/src/app.rs `scenes`), for steps it cannot carry out yet. ios.steps: steps iOS takes instead, its own details, palette and trash among them (ParityStories.swift); ios.skip names why iOS cannot reach the story. Interaction stories write to the look seed, so they come last.",
+  "_help": "Seeded scenes `scripts/realisation.ts` draws in web desktop and web phone on the look seed (src/desktop/look-seed.ts) through src/desktop/look-server.ts, and the interaction each ends on. page: the workspace path opened. steps: what a person does on it, in order (Step in scripts/realisation.ts): hover, edit (click a row title to edit it in place), expand, fold, add (the row Add control) or rightClick a row by its title, select a row by its title through its menu, shiftClick a row, openComments, closeMetadata, press keys, type text, toast (fail every write and click a glyph), hold (writes to an API route never answer, so the story ends while they are in flight). Interaction stories write to the look seed, so they come last.",
   "stories": [
-    {
-      "id": "errands",
-      "title": "Errands: overdue, repeating, blocked, URL and review chips, and a symlink",
-      "page": "errands",
-      "steps": [
-        {
-          "hover": "Renew the permit"
-        }
-      ]
-    },
-    {
-      "id": "agents",
-      "title": "A todo in each agent state",
-      "page": "agents",
-      "steps": []
-    },
     {
       "id": "today-chips",
       "title": "A Today-like view: query results with an overdue chip and an overdue repeating chip, standing after their titles, beside a text and a heading",
       "page": "views/Today",
       "steps": []
-    },
-    {
-      "id": "saved-view",
-      "title": "A saved view with its results, texts and a heading",
-      "page": "views/Open todos",
-      "steps": []
-    },
-    {
-      "id": "grouped",
-      "title": "A saved view grouped by status",
-      "page": "views/By status",
-      "steps": []
-    },
-    {
-      "id": "view-texts",
-      "title": "A saved view with a blank text, a multi-line text and a folded heading",
-      "page": "views/Parked",
-      "steps": [
-        {
-          "fold": "Parked"
-        }
-      ],
-      "ios": {
-        "steps": []
-      }
-    },
-    {
-      "id": "view-grouped-texts",
-      "title": "A saved view grouped by status, with a blank text and a multi-line text",
-      "page": "views/Parked by status",
-      "steps": []
-    },
-    {
-      "id": "folder",
-      "title": "A folder of todos, texts, headings, files and a subfolder, one todo expanded",
-      "page": "home",
-      "steps": [
-        {
-          "expand": "Plan the trip"
-        },
-        {
-          "expand": "receipts"
-        },
-        {
-          "expand": "plumber-quote.txt"
-        }
-      ],
-      "ios": {
-        "steps": [
-          {
-            "expand": "Plan the trip"
-          }
-        ]
-      }
-    },
-    {
-      "id": "todo-metadata-open",
-      "title": "A folder with one todo expanded and its metadata open",
-      "page": "home",
-      "steps": [
-        {
-          "expand": "Plan the trip"
-        }
-      ],
-      "ios": {
-        "steps": []
-      }
-    },
-    {
-      "id": "todo-empty-inline",
-      "title": "An empty todo expanded inline, with its metadata and an Add a sub-item row",
-      "page": "home",
-      "steps": [
-        {
-          "expand": "Call the plumber"
-        }
-      ]
-    },
-    {
-      "id": "todo-empty-page",
-      "title": "An empty todo's own page: no placeholder text",
-      "page": "home/call-the-plumber",
-      "steps": []
-    },
-    {
-      "id": "todo-metadata-closed",
-      "title": "A folder with one todo expanded and its metadata closed from the inline block",
-      "page": "home",
-      "steps": [
-        {
-          "expand": "Plan the trip"
-        },
-        {
-          "closeMetadata": true
-        }
-      ],
-      "desktop": {
-        "scene": "expanded-todo-closed"
-      },
-      "ios": {
-        "steps": []
-      }
-    },
-    {
-      "id": "row-menu",
-      "title": "A todo's row menu over a folder",
-      "page": "home",
-      "steps": [
-        {
-          "rightClick": "Call the plumber"
-        }
-      ],
-      "desktop": {
-        "scene": "settled"
-      }
-    },
-    {
-      "id": "palette",
-      "title": "Command search over a folder",
-      "page": "home",
-      "steps": [
-        {
-          "keys": [
-            "Control+k"
-          ]
-        }
-      ],
-      "ios": {
-        "steps": [
-          {
-            "palette": true
-          }
-        ]
-      }
-    },
-    {
-      "id": "palette-typed",
-      "title": "Command search with a query typed",
-      "page": "home",
-      "steps": [
-        {
-          "keys": [
-            "Control+k"
-          ]
-        },
-        {
-          "type": "sched"
-        }
-      ],
-      "ios": {
-        "steps": [
-          {
-            "palette": true
-          },
-          {
-            "type": "sched"
-          }
-        ]
-      }
-    },
-    {
-      "id": "todo-page",
-      "title": "A todo's page with its metadata drawer, entries and comments",
-      "page": "home/plan-the-trip",
-      "steps": [],
-      "ios": {
-        "steps": [
-          {
-            "details": true
-          }
-        ]
-      }
-    },
-    {
-      "id": "todo-fields",
-      "title": "A todo's page with a repeating schedule, a blocked reason and a URL",
-      "page": "errands/renew-the-permit",
-      "steps": [],
-      "ios": {
-        "steps": [
-          {
-            "details": true
-          }
-        ]
-      }
     },
     {
       "id": "todo-page-full",
@@ -215,155 +14,6 @@
       "steps": [
         {
           "openComments": true
-        }
-      ],
-      "desktop": {
-        "scene": "comments"
-      },
-      "ios": {
-        "steps": [
-          {
-            "details": true
-          }
-        ]
-      }
-    },
-    {
-      "id": "todo-links",
-      "title": "A todo's page with two session links and a web link in its Links field, collapsed",
-      "page": "showcase/plan-the-offsite",
-      "steps": [],
-      "ios": {
-        "skip": "The iOS test host has no OpenCode server, so session links have no titles to draw"
-      }
-    },
-    {
-      "id": "todo-links-expanded",
-      "title": "The same page with the Links field expanded to one row per link",
-      "page": "showcase/plan-the-offsite",
-      "steps": [
-        {
-          "expandLinks": true
-        }
-      ],
-      "ios": {
-        "skip": "The iOS test host has no OpenCode server, and its Details sheet lists links without a collapsed state"
-      }
-    },
-    {
-      "id": "markdown-table",
-      "title": "A Markdown file page with a wide table: alignment, inline code, a link and bold text in cells (FIL-10)",
-      "page": "showcase/Budget.md",
-      "steps": []
-    },
-    {
-      "id": "selection",
-      "title": "Two rows selected in a folder",
-      "page": "home",
-      "steps": [
-        {
-          "select": "Plan the trip"
-        }
-      ],
-      "desktop": {
-        "scene": "selection"
-      },
-      "ios": {
-        "steps": []
-      }
-    },
-    {
-      "id": "selection-three",
-      "title": "Three todos selected in a folder, the selection pill showing",
-      "page": "home",
-      "steps": [
-        {
-          "select": "Call the plumber"
-        },
-        {
-          "shiftClick": "Order the cabinets"
-        }
-      ],
-      "desktop": {
-        "scene": "selection-three"
-      },
-      "ios": {
-        "skip": "iOS has no multi-row selection"
-      }
-    },
-    {
-      "id": "trash",
-      "title": "The Trash, with a folder, two notes and a cut todo",
-      "page": "trash",
-      "steps": [],
-      "desktop": {
-        "scene": "trash"
-      },
-      "ios": {
-        "steps": [
-          {
-            "trash": true
-          }
-        ]
-      }
-    },
-    {
-      "id": "empty",
-      "title": "An empty folder",
-      "page": "drawer",
-      "steps": []
-    },
-    {
-      "id": "error",
-      "title": "A view whose query cannot run",
-      "page": "views/broken",
-      "steps": []
-    },
-    {
-      "id": "offline-launch",
-      "title": "A launch whose first read of the settings failed, as at login before the network is up, then the workspace answered: the sidebar shows the favourites",
-      "page": "home",
-      "steps": [],
-      "desktop": {
-        "scene": "offline-launch"
-      },
-      "ios": {
-        "skip": "the failed launch read is a macOS app scene"
-      }
-    },
-    {
-      "id": "toast",
-      "title": "An error toast over a folder",
-      "page": "home",
-      "steps": [
-        {
-          "toast": true
-        }
-      ],
-      "desktop": {
-        "scene": "toast"
-      },
-      "ios": {
-        "steps": []
-      }
-    },
-    {
-      "id": "decision-hover",
-      "title": "A decision row hovered: its quiet chips and Open control show as a todo row's do (DCN-05)",
-      "page": "asks",
-      "steps": [
-        {
-          "hover": "Fun money fund setup"
-        }
-      ]
-    },
-    {
-      "id": "decision-expanded",
-      "title": "A decision row expanded: its banner, context and questions read-only, as its page draws them (DCN-05)",
-      "page": "asks",
-      "steps": [
-        {
-          "expand": "Fun money fund setup"
         }
       ]
     },
@@ -448,28 +98,7 @@
             "Enter"
           ]
         }
-      ],
-      "ios": {
-        "steps": [
-          {
-            "hold": "/todo/create"
-          },
-          {
-            "add": "Call the plumber"
-          },
-          {
-            "type": "[] "
-          },
-          {
-            "type": "Buy tape"
-          },
-          {
-            "keys": [
-              "Enter"
-            ]
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "title-edit-saving",
@@ -495,23 +124,20 @@
             "Escape"
           ]
         }
-      ],
-      "ios": {
-        "steps": [
-          {
-            "hold": "/rename"
-          },
-          {
-            "edit": "Call the plumber"
-          },
-          {
-            "type": " today"
-          },
-          {
-            "tap": "Rename"
-          }
-        ]
-      }
+      ]
+    },
+    {
+      "id": "selection-three",
+      "title": "Three todos selected in a folder, the selection pill showing",
+      "page": "home",
+      "steps": [
+        {
+          "select": "Call the plumber"
+        },
+        {
+          "shiftClick": "Order the cabinets"
+        }
+      ]
     },
     {
       "id": "query-enter",
@@ -535,58 +161,6 @@
             "Escape"
           ]
         }
-      ],
-      "ios": {
-        "skip": "iOS renames a title in a prompt, which has no Enter continuation"
-      }
-    },
-    {
-      "id": "query-draft-heading-typing",
-      "title": "A Today-like view: Add below a text, type `## test`: while drafting, the draft is a heading (NEW-06)",
-      "page": "views/Today",
-      "steps": [
-        {
-          "add": "Work on the puzzle"
-        },
-        {
-          "type": "## test"
-        }
-      ]
-    },
-    {
-      "id": "query-draft-heading",
-      "title": "A Today-like view: Add below a text, type `## test`, Escape: the draft's heading is what is created, an own entry (NEW-06, EDT-04)",
-      "page": "views/Today",
-      "steps": [
-        {
-          "add": "Work on the puzzle"
-        },
-        {
-          "type": "## test"
-        },
-        {
-          "keys": [
-            "Escape"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "query-draft-todo",
-      "title": "A Today-like view: Add below a text, type a title, Escape: a todo that stays on the page (QRY-13, QRY-14)",
-      "page": "views/Today",
-      "steps": [
-        {
-          "add": "Work on the puzzle"
-        },
-        {
-          "type": "Sweep the porch"
-        },
-        {
-          "keys": [
-            "Escape"
-          ]
-        }
       ]
     },
     {
@@ -601,62 +175,7 @@
             "d"
           ]
         }
-      ],
-      "ios": {
-        "skip": "iOS has no row cursor; its swipe and menu Delete follow the same availability"
-      }
-    },
-    {
-      "id": "query-dd-text",
-      "title": "A Today-like view: dd on the view's own text cuts it (CLP-08)",
-      "page": "views/Today",
-      "steps": [
-        {
-          "keys": [
-            "j",
-            "j",
-            "d",
-            "d"
-          ]
-        }
-      ],
-      "ios": {
-        "skip": "iOS has no row cursor; its swipe and menu Delete follow the same availability"
-      }
-    },
-    {
-      "id": "query-dd-heading",
-      "title": "A Today-like view: dd on the view's own heading cuts it (CLP-08)",
-      "page": "views/Today",
-      "steps": [
-        {
-          "keys": [
-            "j",
-            "j",
-            "j",
-            "d",
-            "d"
-          ]
-        }
-      ],
-      "ios": {
-        "skip": "iOS has no row cursor; its swipe and menu Delete follow the same availability"
-      }
-    },
-    {
-      "id": "today-remove",
-      "title": "A Today-like view after Backspace on its first row, an overdue result: Remove (Later) moves the todo past today, so it leaves the page (ORG-04)",
-      "page": "views/Today",
-      "steps": [
-        {
-          "keys": [
-            "Backspace"
-          ]
-        }
-      ],
-      "ios": {
-        "skip": "iOS takes Remove by a swipe, which the story steps cannot drive"
-      }
+      ]
     }
   ]
 }

@@ -9,7 +9,7 @@
 //! An edit of an existing row is `editing`, then `saving` with the committed text from the editor's exit until a build shows
 //! that text, so the row never shows the old text in between.
 
-use crate::creation::{self, Anchor, Draft, Placed, Policy, RowLine, Shown};
+use crate::creation::{self, Anchor, Draft, Placed, RowLine, Shown};
 use crate::rows::{heading_level, Row};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -133,7 +133,7 @@ enum Shape {
 #[serde(rename_all = "kebab-case", rename_all_fields = "camelCase", tag = "event")]
 enum Event {
     /// A creation command's insertion becomes the open draft; an open draft is left first (EDT-04). `id` and `rest` restore a recovered draft.
-    Start { page: String, insertion: Insertion, #[serde(default)] policy: Policy, id: Option<String>, replaces_text_item: Option<Value>, #[serde(default)] rest: Map<String, Value> },
+    Start { page: String, insertion: Insertion, id: Option<String>, replaces_text_item: Option<Value>, #[serde(default)] rest: Map<String, Value> },
     /// The open draft's field now holds `text`.
     Type { text: String },
     /// The type menu or Change draft type (NEW-05).
@@ -144,8 +144,8 @@ enum Event {
     Choose { choice: Value, text: String },
     /// Text with line breaks pasted into an empty draft: one text item per line (BLK-13).
     Paste { text: String },
-    Enter { caret: usize, #[serde(default)] policy: Policy },
-    Exit { #[serde(default)] policy: Policy },
+    Enter { caret: usize },
+    Exit {},
     Backspace,
     /// The open draft goes without creating anything, as a link draft does when its chooser opens.
     Drop,
@@ -235,8 +235,8 @@ impl Compose {
         }
     }
 
-    fn start(&mut self, page: String, insertion: Insertion, policy: Policy, id: Option<String>, replaces: Option<Value>, rest: Map<String, Value>) -> Value {
-        let left = self.leave(policy);
+    fn start(&mut self, page: String, insertion: Insertion, id: Option<String>, replaces: Option<Value>, rest: Map<String, Value>) -> Value {
+        let left = self.leave();
         let id = id.unwrap_or_else(|| self.mint());
         let caret = insertion.caret.unwrap_or_else(|| insertion.text.encode_utf16().count());
         let anchor = Anchor { directory_path: insertion.directory_path, relative_to: insertion.relative_to, pending: None, position: insertion.position };
@@ -246,9 +246,9 @@ impl Compose {
     }
 
     /// Leaves the open draft, if any, as any exit does (EDT-04).
-    fn leave(&mut self, policy: Policy) -> Value {
+    fn leave(&mut self) -> Value {
         let Some(index) = self.open() else { return Value::Null };
-        let rule = creation::exit_draft(self.entries[index].draft.clone(), policy);
+        let rule = creation::exit_draft(self.entries[index].draft.clone());
         self.step(index, rule)
     }
 
@@ -303,7 +303,7 @@ impl Compose {
 
     fn apply(&mut self, event: Event) -> Value {
         match event {
-            Event::Start { page, insertion, policy, id, replaces_text_item, rest } => self.start(page, insertion, policy, id, replaces_text_item, rest),
+            Event::Start { page, insertion, id, replaces_text_item, rest } => self.start(page, insertion, id, replaces_text_item, rest),
             Event::Type { text } => {
                 let Some(index) = self.open() else { return Value::Null };
                 let before = self.entries[index].draft.kind.clone();
@@ -334,13 +334,13 @@ impl Compose {
                 draft.rest.insert("pasteLines".into(), Value::Bool(true));
                 json!({ "draft": draft })
             }
-            Event::Enter { caret, policy } => {
+            Event::Enter { caret } => {
                 let Some(index) = self.open() else { return Value::Null };
                 let next = self.mint();
-                let rule = creation::enter_draft(self.entries[index].draft.clone(), caret, policy, &next);
+                let rule = creation::enter_draft(self.entries[index].draft.clone(), caret, &next);
                 self.step(index, rule)
             }
-            Event::Exit { policy } => self.leave(policy),
+            Event::Exit {} => self.leave(),
             Event::Backspace => {
                 let Some(index) = self.open() else { return Value::Null };
                 let rule = creation::backspace_draft(self.entries[index].draft.clone());

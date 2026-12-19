@@ -25,7 +25,7 @@ export function SearchPanel({
   component,
   bottom,
 }: {
-  /** The design component the panel is, for the workbench's inspector. */
+  /** The design component the panel is, as `data-component`. */
   component?: string;
   /** On a phone, the field sits at the bottom above the keyboard and results grow up from it (ORI-177). */
   bottom?: boolean;

@@ -1,19 +1,18 @@
 # Ori design
 
-`design/` is Ori's Figma file plus its product spec, for agents building the real clients: the web app, the TUI, the iOS app, and the native desktop app.
+`design/` is Ori's Figma file plus its product spec, for agents building the real clients: the web app, the iOS app, and the native desktop app.
 
 - [behavior/](behavior/README.md) is the source of truth for terms and behavior: what each thing is called, what users see and can do, and what happens when they do it.
 - Ori web (`src/web`) is the reference for look and behaviour (ORI-171): the native desktop app follows it, and its desktop layout is where a settled design lands first. Tabs and panes show only under the design flag (`?design=on`, ORI-172).
-- [workbench/](workbench/README.md) is for iterating on designs and comparing platforms: skins of the macOS app, Ori web desktop, Ori web phone and the iOS app side by side, all drawn from the Rust screen tree over one shared workspace and UI state, with an overlay that labels each element with its component and links to its glossary term and contracts. It runs at https://workbench.taylors.tech/.
 
 ## Building a client from this
 
 1. Take behavior from `behavior/`. Find the contracts that govern the change (the README's file table, or search for the behavior's terms), and search each contract ID you find to see what depends on it.
-2. Before making clients differ, look for a `PA-nn:` comment where the code makes the difference (`grep -rn 'PA-[0-9]*:' src core`). An undeclared difference is a gap in one client; declare a real platform difference with a `PA-nn:` comment at its branch, stating the platform reason. [parity/commands.md](parity/commands.md) shows which client lacks which command on which surface; regenerate it with `bun scripts/parity.ts`, and record each missing cell that should stay in `behavior/parity-exceptions.json` as a PA id declared in code (an adaptation) or a todo (a known gap).
-3. Take look and layout from Ori web, and from the workbench for designs web has not taken yet; match them as you would match a Figma: spacing, density, hierarchy, and controls, drawn natively. Never copy their code. Parts of it are faked (agent states, some chips, commands that only show a toast), and its feel may be incomplete, so where it is silent, follow the platform's conventions.
-4. A web change that reaches something a story shows (`parity/stories.json`) lands in the native desktop app too, or adds a mask with a todo in `behavior/parity-exceptions.json`. `bun run test` enforces it: it fails when a web tree no longer matches its expected tree, and on any unmasked diff in the Mac's verdict, `parity/report.json` ([parity/README.md](parity/README.md)).
+2. Before making clients differ, look for a `PA-nn:` comment where the code makes the difference (`grep -rn 'PA-[0-9]*:' src core`). An undeclared difference is a gap in one client; declare a real platform difference with a `PA-nn:` comment at its branch, stating the platform reason. `bun scripts/parity.ts` shows which client lacks which command on which surface; record each missing cell that should stay in `behavior/parity-exceptions.json` as a PA id declared in code (an adaptation) or a todo (a known gap).
+3. Take look and layout from Ori web; match it as you would match a Figma: spacing, density, hierarchy, and controls, drawn natively. Never copy its code. Where it is silent, follow the platform's conventions.
+4. Web draws each page's rows from the Rust screen tree, and `bun run test` fails when what web drew differs from that tree on a story in `parity/stories.json` ([parity/README.md](parity/README.md)). The native clients draw from the same tree.
 5. Use the [glossary's](behavior/glossary.md) terms in code, UI copy, and docs.
-6. Code, tests, and technical docs are evidence of what exists, not of what is correct. Never edit a contract just to match the code, and never describe a missing capability as a deliberate limitation. When a contract, the workbench, or an ask that conflicts with one doesn't make sense, name the conflict and propose to Taylor which should change.
+6. Code, tests, and technical docs are evidence of what exists, not of what is correct. Never edit a contract just to match the code, and never describe a missing capability as a deliberate limitation. When a contract, or an ask that conflicts with one doesn't make sense, name the conflict and propose to Taylor which should change.
 
 ## Changing the behavior docs
 
@@ -27,6 +26,6 @@
 
 Write in direct user-facing language about what the user sees, not implementation variables. Sentence-case headings, flat lists, no emojis, no em dashes, no hard-wrapped lines.
 
-## The workbench
+## The component catalogue
 
-The workbench is a pared-down sketch that agents maintain for Taylor's design iteration; it is not product code. It reads and writes `behavior/` directly, so a Save in its Docs panel edits the real docs. Keep `workbench/components.json`, the component catalogue, in step when a term or a contract ID changes, and keep web's `data-component` and `data-variant` attributes in step with it: each component with `"web": true` is stamped on web elements under its kebab-case name, and `src/web/e2e/design.e2e.ts` fails when one is missing. The native clients' locators are in the same file; [parity/](parity/README.md) checks which client draws which component (ORI-183). When Taylor settles a design in the workbench, record the decision, update the contracts and the glossary, and apply it to Ori web, so the native clients can follow.
+`workbench/components.json` is the catalogue of components the screen tree and web's `data-component` and `data-variant` stamps name (the workbench app that drew from it was retired on 2026-12-19). Keep it in step when a term or a contract ID changes: each component with `"web": true` is stamped on web elements under its kebab-case name, and `src/web/e2e/design.e2e.ts` fails when one is missing. `core/ori-view/src/screen.rs` fails when a component it emits is not in the file.

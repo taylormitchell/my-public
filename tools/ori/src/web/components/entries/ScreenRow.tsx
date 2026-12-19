@@ -25,7 +25,7 @@ import { useAction } from "./useAction";
 
 export type Stamp = { "data-component"?: string; "data-variant"?: string; "data-action"?: string; "data-reveal"?: string };
 
-/** The attributes the design workbench and the parity trees read, from the node alone: every part of a screen row gets them here and nowhere else. */
+/** The attributes the realisation check (`scripts/realisation.ts`) reads, from the node alone: every part of a screen row gets them here and nowhere else. */
 export function stamp(node: Node): Stamp {
   const variants = Object.entries(node.variants ?? {}).filter(([, value]) => value).map(([name, value]) => `${name}:${value}`).join(" ");
   return { "data-component": node.component, "data-variant": variants || undefined, "data-action": node.action?.verb, "data-reveal": node.reveal };

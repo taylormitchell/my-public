@@ -190,3 +190,26 @@ fn undoing_the_paste_of_a_cut_link_puts_it_back_in_the_trash() {
     }
     std::fs::remove_dir_all(&root).ok();
 }
+
+#[test]
+fn a_write_through_a_symlinked_folder_lands_in_the_folder() {
+    let root = std::env::temp_dir().join(format!("ori-host-symlinked-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("areas")).unwrap();
+    std::fs::create_dir_all(root.join("drawer")).unwrap();
+    let host = Host::open(&root).unwrap();
+    let folder = post(&host, "/directory/create", json!({ "parentPath": "areas", "title": "Gifts" }))["path"].as_str().unwrap().to_string();
+    assert_eq!(folder, "areas/Gifts");
+    std::os::unix::fs::symlink("../areas/Gifts", root.join("drawer/gifts")).unwrap();
+    let [blank] = <[Value; 1]>::try_from(post(&host, "/file/create-many", json!({ "parentPath": folder, "texts": [""] }))["items"].as_array().unwrap().clone()).unwrap();
+    let blank = blank["path"].as_str().unwrap();
+    let read = post(&host, "/fs/read", json!({ "path": blank }));
+
+    let through = format!("drawer/gifts/{}", blank.rsplit('/').next().unwrap());
+    let replaced = post(&host, "/file/replace-blank", json!({ "path": through, "baseVersion": read["contentHash"], "directoryPath": "drawer/gifts", "type": "folder", "name": "Ideas" }));
+    assert_eq!(replaced["path"], "areas/Gifts/Ideas");
+    let created = post(&host, "/file/create", json!({ "parentPath": "drawer/gifts", "name": "list.md", "body": "x\n" }));
+    assert_eq!(created["path"], "areas/Gifts/list.md");
+    assert!(std::fs::symlink_metadata(root.join("drawer/gifts")).unwrap().file_type().is_symlink());
+
+    std::fs::remove_dir_all(&root).ok();
+}

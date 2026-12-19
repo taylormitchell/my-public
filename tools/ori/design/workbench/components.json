@@ -1,5 +1,5 @@
 {
-  "_help": "One entry per inspectable component. key: the name shown. term: a glossary.md term (definition comes from there), or null with a 'definition'. web: true when Ori web stamps the component as data-component=\"<kebab-case name>\" (src/web/e2e/design.e2e.ts checks it), false when web desktop lacks it; skin: CSS selectors in the workbench's iPhone skin, an empty list when the skin lacks it (drawn dashed); clients: locators in the native clients, regexes over the macOS app's Rune element keys (desktop; a row's marker `component:<uid>:<tag>` names its components directly) and the iOS app's accessibility identifiers or `type:<element type>` (ios), read by scripts/parity-components.ts; the TUI is out of scope (design/parity/README.md). contracts: IDs that govern it; the panel also finds every passage naming the term or citing these IDs. pa: platform-adaptation rows to show beside it (rows whose contracts overlap are added automatically). note: shown under the definition. variants: dimension -> values (the catalogue) and skin (the iPhone skin's data attribute); web stamps them as data-variant=\"dimension:value …\". shows: object attribute (design/parity/objects.json) -> the variants of this component that show it ({} for any). kind \"action\": a component for an action, named by the dispatcher's action names in 'actions' (arrange:up for arrange with kind up), with 'triggers' saying how each platform invokes it; actionComponents maps more dispatcher actions to element components. via: a component shown only as a kind of another component (no selectors of its own). contentsKinds: the component each Contents kind links to. types: the glossary term each item type links to. scenes (bottom): PA row -> named state core.js can put both skins into. contains: the components this one holds directly, in the order a tree prints them (scripts/parity-trees.ts re-parents every node to its nearest containing ancestor); implicit: no client draws it as an element, so the tree synthesizes it where its parts sit; sequence: its children are rows in draw order, not parts. treeRoots: the order of top-level nodes.",
+  "_help": "One entry per inspectable component. key: the name shown. term: a glossary.md term (definition comes from there), or null with a 'definition'. web: true when Ori web stamps the component as data-component=\"<kebab-case name>\" (src/web/e2e/design.e2e.ts checks it), false when web desktop lacks it; skin: CSS selectors in the workbench's iPhone skin, an empty list when the skin lacks it (drawn dashed); clients: locators in the native clients, regexes over the macOS app's Rune element keys (desktop; a row's marker `component:<uid>:<tag>` names its components directly) and the iOS app's accessibility identifiers or `type:<element type>` (ios), read by scripts/parity-components.ts; the TUI is out of scope (design/parity/README.md). contracts: IDs that govern it; the panel also finds every passage naming the term or citing these IDs. note: shown under the definition. variants: dimension -> values (the catalogue) and skin (the iPhone skin's data attribute); web stamps them as data-variant=\"dimension:value …\". shows: object attribute (design/parity/objects.json) -> the variants of this component that show it ({} for any). kind \"action\": a component for an action, named by the dispatcher's action names in 'actions' (arrange:up for arrange with kind up), with 'triggers' saying how each platform invokes it; actionComponents maps more dispatcher actions to element components. via: a component shown only as a kind of another component (no selectors of its own). contentsKinds: the component each Contents kind links to. types: the glossary term each item type links to. scenes (bottom): PA row -> named state core.js can put both skins into. contains: the components this one holds directly, in the order a tree prints them (scripts/parity-trees.ts re-parents every node to its nearest containing ancestor); implicit: no client draws it as an element, so the tree synthesizes it where its parts sit; sequence: its children are rows in draw order, not parts. treeRoots: the order of top-level nodes.",
   "components": {
     "Main area": {
       "term": "Main area",
@@ -156,14 +156,11 @@
         "TDO-08",
         "LNK-02"
       ],
-      "pa": [
-        "PA-47"
-      ],
       "aliases": [
         "chip",
         "chips"
       ],
-      "note": "A pill after the label showing state. Standing chips (error, reply, review ask, overdue schedule) always show; quiet ones (schedule, blocked, link, agent, symlink, parent) show on desktop on hover beside the Open control. On desktop a todo result has no parent chip; its home is in its properties (PA-47). The demo: Return the library books is overdue on Today; views/folders (the left pane's second tab) shows parent chips. iOS rows show no chips but the Replied chip (PRE-04, PA-47).",
+      "note": "A pill after the label showing state. Standing chips (error, reply, review ask, overdue schedule) always show; quiet ones (schedule, blocked, link, agent, symlink, parent) show on desktop on hover beside the Open control. On desktop a todo result has no parent chip; its home is in its properties. The demo: Return the library books is overdue on Today; views/folders (the left pane's second tab) shows parent chips. iOS rows show no chips but the Replied chip (PRE-04, PA-47).",
       "variants": {
         "kind": {
           "values": [
@@ -291,9 +288,6 @@
         "NEW-01",
         "NEW-02"
       ],
-      "pa": [
-        "PA-36"
-      ],
       "aliases": [
         "+",
         "add"
@@ -316,9 +310,6 @@
         "DIS-01",
         "DIS-02",
         "INT-08"
-      ],
-      "pa": [
-        "PA-04"
       ],
       "aliases": [
         "disclosure",
@@ -348,9 +339,6 @@
       "aliases": [
         "glyph",
         "checkbox"
-      ],
-      "pa": [
-        "PA-05"
       ],
       "note": "A todo's checkbox, the folder icon, the file and link icons; texts have none. A todo's state is its shape; while an assigned agent is working, watching, needs permission, has a question, or failed, that state wins the glyph as a mark inside a plain box in the agent's colour (the demo: Book the furnace service is working, Renew passport has a question). Clicking or tapping it still completes or reopens the todo, on the web and iOS alike; the session opens from the robot chip or the Assignee field. Press and hold on iOS opens the status chooser.",
       "variants": {
@@ -495,9 +483,6 @@
         "DIS-01",
         "DIS-02"
       ],
-      "pa": [
-        "PA-04"
-      ],
       "aliases": [
         "contents",
         "expanded"
@@ -574,9 +559,6 @@
         "DIS-02",
         "DCN-05"
       ],
-      "pa": [
-        "PA-04"
-      ],
       "aliases": [
         "preview"
       ],
@@ -639,9 +621,6 @@
         "disclosure",
         "expand"
       ],
-      "pa": [
-        "PA-04"
-      ],
       "note": "The act of revealing an item's contents under its row. Its control is the Disclosure; the Expand action shows the triggers.",
       "clients": {
         "desktop": [],
@@ -656,9 +635,6 @@
       ],
       "contracts": [
         "INT-08"
-      ],
-      "pa": [
-        "PA-04"
       ],
       "clients": {
         "desktop": [
@@ -676,9 +652,6 @@
       ],
       "aliases": [
         "row cursor"
-      ],
-      "pa": [
-        "PA-01"
       ],
       "note": "iOS paints no cursor for touch.",
       "clients": {
@@ -710,9 +683,6 @@
       ],
       "contracts": [
         "CMD-02"
-      ],
-      "pa": [
-        "PA-02"
       ],
       "clients": {
         "desktop": [],
@@ -750,9 +720,6 @@
       "aliases": [
         "handle",
         "drag handle"
-      ],
-      "pa": [
-        "PA-07"
       ],
       "note": "Drag to move the row, click for its row menu. Desktop only: iOS has no hover; press and hold the row instead.",
       "clients": {
@@ -812,9 +779,6 @@
       "aliases": [
         "breadcrumb"
       ],
-      "pa": [
-        "PA-18"
-      ],
       "shows": {
         "item.path": {}
       },
@@ -838,10 +802,6 @@
       ],
       "aliases": [
         "Back"
-      ],
-      "pa": [
-        "PA-17",
-        "PA-18"
       ],
       "note": "Desktop shows Back and Forward buttons left of the breadcrumbs (Taylor, 2026-11-29, ORI-186), as well as Cmd-[ and Cmd-] and the mouse's back button. Each desktop tab keeps its own history; iOS has one stack, which follows the focused desktop tab.",
       "clients": {
@@ -884,9 +844,6 @@
       "contracts": [
         "DIS-09",
         "TDO-05"
-      ],
-      "pa": [
-        "PA-49"
       ],
       "aliases": [
         "drawer",
@@ -979,9 +936,6 @@
       "aliases": [
         "drop",
         "drag"
-      ],
-      "pa": [
-        "PA-07"
       ],
       "clients": {
         "desktop": [],
@@ -1103,9 +1057,6 @@
         "DIS-02",
         "INT-08"
       ],
-      "pa": [
-        "PA-04"
-      ],
       "aliases": [
         "expand",
         "collapse"
@@ -1127,9 +1078,6 @@
         "NAV-02",
         "INT-07"
       ],
-      "pa": [
-        "PA-35"
-      ],
       "aliases": [
         "Open"
       ],
@@ -1146,10 +1094,6 @@
       ],
       "contracts": [
         "NAV-05"
-      ],
-      "pa": [
-        "PA-17",
-        "PA-18"
       ],
       "aliases": [
         "Back"
@@ -1170,9 +1114,6 @@
         "TDO-03",
         "TDO-04"
       ],
-      "pa": [
-        "PA-05"
-      ],
       "aliases": [
         "Complete",
         "Reopen"
@@ -1191,9 +1132,6 @@
       ],
       "contracts": [
         "CMD-02"
-      ],
-      "pa": [
-        "PA-02"
       ],
       "aliases": [
         "row menu"
@@ -1215,9 +1153,6 @@
         "PLC-03",
         "PLC-06"
       ],
-      "pa": [
-        "PA-07"
-      ],
       "aliases": [
         "Move up",
         "Move down",
@@ -1238,9 +1173,6 @@
       "contracts": [
         "PLC-05"
       ],
-      "pa": [
-        "PA-07"
-      ],
       "aliases": [
         "Indent"
       ],
@@ -1258,9 +1190,6 @@
       ],
       "contracts": [
         "PLC-05"
-      ],
-      "pa": [
-        "PA-07"
       ],
       "aliases": [
         "Outdent"
@@ -1282,9 +1211,6 @@
         "PLC-01",
         "PLC-06"
       ],
-      "pa": [
-        "PA-07"
-      ],
       "aliases": [
         "drag",
         "drop"
@@ -1303,9 +1229,6 @@
       ],
       "contracts": [
         "INT-04"
-      ],
-      "pa": [
-        "PA-01"
       ],
       "aliases": [
         "cursor"
@@ -1340,7 +1263,7 @@
     },
     "Command bar": {
       "term": null,
-      "definition": "A searchable list of the commands available for the current target, the focused row or selection, else the open page, each with its key. Running one closes the bar and runs it (CMD-06). The TUI's command bar is also its contextual menu (PA-02); on the web and the native desktop it is the palette's command search.",
+      "definition": "A searchable list of the commands available for the current target, the focused row or selection, else the open page, each with its key. Running one closes the bar and runs it (CMD-06). The TUI's command bar is also its contextual menu; on the web and the native desktop it is the palette's command search.",
       "web": true,
       "skin": [
         ".cmd-sheet"
@@ -1350,9 +1273,6 @@
         "CMD-03",
         "CMD-06",
         "CMD-09"
-      ],
-      "pa": [
-        "PA-02"
       ],
       "aliases": [
         "command bar",
@@ -1401,9 +1321,6 @@
       "contracts": [
         "CMD-06",
         "CMD-03"
-      ],
-      "pa": [
-        "PA-02"
       ],
       "aliases": [
         "command search"
@@ -1454,9 +1371,6 @@
       ],
       "contracts": [
         "DIS-09"
-      ],
-      "pa": [
-        "PA-49"
       ],
       "aliases": [
         "Details",

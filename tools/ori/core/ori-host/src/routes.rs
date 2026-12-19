@@ -104,8 +104,36 @@ fn todo_wire(item: &Value) -> Value {
     })
 }
 
+/// The workspace path of `path` with each symlinked folder above it replaced by the folder it points to, and `path` itself too when `follow` is set and it is a folder. A path that does not exist or leaves the workspace stays as given.
+fn physical(root: &std::path::Path, path: &str, follow: bool) -> String {
+    let absolute = root.join(path);
+    let real = if follow {
+        std::fs::canonicalize(&absolute).ok().filter(|real| real.is_dir())
+    } else {
+        absolute.parent().zip(absolute.file_name()).and_then(|(parent, name)| Some(std::fs::canonicalize(parent).ok()?.join(name)))
+    };
+    real.and_then(|real| real.strip_prefix(root).ok().map(|relative| relative.to_string_lossy().into_owned())).unwrap_or_else(|| path.to_string())
+}
+
+/// A write names its targets by the paths the client holds, which cross a symlinked folder when the page was reached through the link. The write lands in the folder itself, so every path is made physical first.
+fn make_physical(root: &std::path::Path, value: &mut Value) {
+    const ENTRIES: [&str; 3] = ["path", "paths", "relativeTo"];
+    const FOLDERS: [&str; 2] = ["parentPath", "directoryPath"];
+    let Value::Object(map) = value else { return };
+    for (key, child) in map.iter_mut() {
+        let follow = FOLDERS.contains(&key.as_str());
+        match child {
+            Value::String(path) if follow || ENTRIES.contains(&key.as_str()) => *path = physical(root, path, follow),
+            Value::Array(paths) if key == "paths" => paths.iter_mut().for_each(|path| if let Value::String(text) = path { *text = physical(root, text, false) }),
+            Value::Array(entries) if key == "entries" => entries.iter_mut().for_each(|entry| make_physical(root, entry)),
+            _ => {}
+        }
+    }
+}
+
 impl Request<'_> {
-    fn mutation(&mut self, mutation: Value) -> Result<Value, Failure> {
+    fn mutation(&mut self, mut mutation: Value) -> Result<Value, Failure> {
+        make_physical(self.host.engine().root(), &mut mutation);
         let outcome = self.host.call("mutate", &json!({ "mutation": mutation, "session": APP_SESSION }))?;
         self.host.history_discard_redo(APP_SESSION);
         for path in outcome["changedPaths"].as_array().into_iter().flatten().filter_map(Value::as_str) {

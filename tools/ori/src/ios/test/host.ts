@@ -26,7 +26,7 @@ const tide = (config: string, ...args: string[]) => {
 
 const host = await device("ios-test-host", root, join(run, "host-state"));
 tide(host, "init");
-// `ORI_IOS_FIXTURE=look` builds the look seed instead, which the parity stories draw in every client (`scripts/parity-components.ts`).
+// `ORI_IOS_FIXTURE=look` builds the look seed instead, which the parity stories draw (`design/parity/stories.json`).
 await (process.env.ORI_IOS_FIXTURE === "look" ? buildLookSeed(root) : buildFixture(root));
 tide(host, "sync");
 

@@ -47,7 +47,6 @@ import {
 import { ReminderOverlay } from "./components/overlays/ReminderOverlay";
 import { CalendarOverlay } from "./components/overlays/CalendarOverlay";
 import { initialCalendarValues, type CalendarField, type CalendarValues } from "./lib/calendar";
-import { isFlatLayout } from "../shared/layout";
 import { remoteLinkName } from "../shared/remote-file";
 import { blockTimeRange } from "../shared/calendar-event";
 import { aboutChoices } from "../client/comments";
@@ -101,7 +100,6 @@ import {
   renameContinuation,
   slashOptions,
   type Draft,
-  type DraftPolicy,
   type DraftStep,
   type InsertionPoint,
   type RenameTarget,
@@ -407,7 +405,6 @@ const RUNNING_CLIENT_REPORT_MS = 2_000;
 export type DraftType = "text" | "todo" | "folder" | "file" | "md";
 
 /** An empty line survives only an explicit Escape on a text draft in the TUI (editing.md TUI profile, EDT-06). */
-const draftPolicy = (state: { layout: Parameters<typeof isFlatLayout>[0] }): DraftPolicy => ({ flat: isFlatLayout(state.layout) });
 
 /** What compose tracks of an editor of an existing row: the row it is in place of, and the text it started from. */
 const editOf = (draft: DraftState | null): Omit<composer.Edit, "page"> | null =>
@@ -1271,7 +1268,7 @@ function OriSurface({
 
   /** Opens a creation draft in ori-view's compose, which places it among the page's rows. */
   const openDraft = (point: InsertionPoint, type: Draft["type"], text = "", extra: { replacesTextItem?: Draft["replacesTextItem"] } = {}): Draft =>
-    composer.startDraft(store.getState().currentPath, { ...point.placement, depth: point.depth, type, text }, draftPolicy(store.getState()), creating, extra).draft;
+    composer.startDraft(store.getState().currentPath, { ...point.placement, depth: point.depth, type, text }, creating, extra).draft;
 
   /** Brings compose's open draft up to the input's text, which other routes than typing can change. */
   const syncDraftText = () => {
@@ -1458,7 +1455,7 @@ function OriSurface({
                  if (overlay.mode !== "symlink" || current?.kind !== "new") return;
                  composer.retypeDraft("symlink", item.path);
                  composer.chooseDraft({ type: "symlink", targetPath: item.path }, item.path);
-                 const step = composer.exitDraft(draftPolicy(store.getState()), creating);
+                 const step = composer.exitDraft(creating);
                  if (step) runDraftStep(current, step);
                 },
                async (replacement: OriBlankTextItemReplacementInput) => {
@@ -1793,7 +1790,7 @@ function OriSurface({
     event.preventDefault();
     store.getState().setStatus("Pasting text items");
     composer.pasteDraft(text);
-    const step = composer.exitDraft(draftPolicy(store.getState()), creating);
+    const step = composer.exitDraft(creating);
     if (step) runDraftStep(draft, step);
   });
 
@@ -2214,10 +2211,9 @@ function OriSurface({
     if (!activeDraft) return;
     if (activeDraft.kind === "new") {
       syncDraftText();
-      const policy = draftPolicy(store.getState());
       const step = continueCreating
-        ? composer.enterDraft(draftInputRef.current?.cursorOffset ?? draftValueRef.current.length, policy, creating)
-        : composer.exitDraft(policy, creating);
+        ? composer.enterDraft(draftInputRef.current?.cursorOffset ?? draftValueRef.current.length, creating)
+        : composer.exitDraft(creating);
       if (step) runDraftStep(activeDraft, step);
       return;
     }

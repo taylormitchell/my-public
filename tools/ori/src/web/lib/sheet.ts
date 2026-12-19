@@ -30,7 +30,7 @@ export type SheetAction = {
   /** The key chord that does this from the keyboard. */
   shortcut?: { key: string; shift: boolean };
   /** Starts a new group in the list. */
-  /** The design component the entry is, stamped as `data-component` for the workbench's inspector. */
+  /** The design component the entry is, stamped as `data-component`. */
   component?: string;
   divider?: boolean;
   /** Opens a nested list in the same sheet instead of running. */

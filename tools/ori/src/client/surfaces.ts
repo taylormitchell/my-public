@@ -1,6 +1,6 @@
 /**
  * The surfaces a command is reached from, per client, for the parity report
- * (`scripts/parity.ts`, which writes `design/parity/commands.md`).
+ * (`scripts/parity.ts`).
  *
  * A placement is one command on one surface. Most placements are already in a
  * table, and the report reads them there, so a new command is placed the
@@ -18,7 +18,7 @@
  */
 import type { CommandId } from "./commands";
 
-export const PARITY_CLIENTS = ["web-desktop", "web-phone", "desktop", "ios", "tui"] as const;
+export const PARITY_CLIENTS = ["web-desktop", "web-phone", "desktop", "ios"] as const;
 export type ParityClient = (typeof PARITY_CLIENTS)[number];
 
 export const SURFACE_IDS = ["keys", "row-menu", "header-menu", "palette", "slash", "toolbar", "swipe", "drag", "glyph"] as const;
@@ -39,31 +39,31 @@ export const SURFACES: Record<SurfaceId, Surface> = {
     name: "Keys",
     kind: "menu",
     trigger: "a key or two-key sequence on the row cursor",
-    clients: { "web-desktop": "row cursor keys", desktop: "row cursor keys (web's column)", ios: "hardware keyboard shortcuts", tui: "keys" },
+    clients: { "web-desktop": "row cursor keys", desktop: "row cursor keys (web's column)", ios: "hardware keyboard shortcuts" },
   },
   "row-menu": {
     name: "Row menu",
     kind: "menu",
     trigger: "right-click, the row's … control, Menu or Shift+F10; long-press on touch",
-    clients: { "web-desktop": "row menu", "web-phone": "phone sheet", desktop: "row menu", ios: "context menu and More… sheet", tui: "command bar on the row" },
+    clients: { "web-desktop": "row menu", "web-phone": "phone sheet", desktop: "row menu", ios: "context menu and More… sheet" },
   },
   "header-menu": {
     name: "Header menu",
     kind: "menu",
     trigger: "the page's … control",
-    clients: { "web-desktop": "page … menu", "web-phone": "page sheet", desktop: "page … menu", ios: "page ··· menu", tui: "command bar on the title row" },
+    clients: { "web-desktop": "page … menu", "web-phone": "page sheet", desktop: "page … menu", ios: "page ··· menu" },
   },
   palette: {
     name: "Command search",
     kind: "menu",
     trigger: "Cmd/Ctrl+K or `:`; Search on touch",
-    clients: { "web-desktop": "command search", "web-phone": "search", desktop: "command search", ios: "search", tui: "command bar" },
+    clients: { "web-desktop": "command search", "web-phone": "search", desktop: "command search", ios: "search" },
   },
   slash: {
     name: "Slash menu",
     kind: "menu",
     trigger: "`/` at the start of an empty text item",
-    clients: { "web-desktop": "slash menu", "web-phone": "slash menu", desktop: "slash menu", ios: "slash menu", tui: "slash menu" },
+    clients: { "web-desktop": "slash menu", "web-phone": "slash menu", desktop: "slash menu", ios: "slash menu" },
   },
   toolbar: {
     name: "Selection toolbar",
@@ -82,14 +82,12 @@ export const SURFACES: Record<SurfaceId, Surface> = {
     kind: "container",
     trigger: "drag a row, or its handle, to a gap",
     clients: { "web-desktop": "drag rows", "web-phone": "press, hold and drag", desktop: "drag rows", ios: "Select mode handles and lift" },
-    absent: { tui: "PA-07" },
   },
   glyph: {
     name: "Glyph click",
     kind: "container",
     trigger: "click or tap a row's glyph or disclosure control",
     clients: { "web-desktop": "row glyph", "web-phone": "row glyph", desktop: "row glyph", ios: "row glyph" },
-    absent: { tui: "PA-05" },
   },
 };
 

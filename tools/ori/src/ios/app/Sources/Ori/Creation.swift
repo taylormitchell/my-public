@@ -108,7 +108,6 @@ final class OriComposer: ObservableObject {
     private var store: OriStore?
     private var running = false
     private var allowBreak = false
-    private let policy: [String: Any] = ["flat": false]
 
     var page: String? { draft?.page }
 
@@ -137,7 +136,7 @@ final class OriComposer: ObservableObject {
         var insertion = insertion
         insertion["type"] = kind.draftType
         insertion["text"] = kind.startText
-        var event: [String: Any] = ["event": "start", "page": page, "insertion": insertion, "policy": policy]
+        var event: [String: Any] = ["event": "start", "page": page, "insertion": insertion]
         event["replacesTextItem"] = replacing
         let started = send(event) as? [String: Any]
         if (started?["left"] as? [String: Any])?["kind"] as? String == "submit" { run() }
@@ -234,7 +233,7 @@ final class OriComposer: ObservableObject {
         guard let draft else { return }
         // PA-08: the iOS software keyboard has no Escape key, so Return on an empty line ends composing, which leaves the draft as any exit does, and a hardware keyboard's Escape leaves it too; every client passes each exit to `ori-view`'s draft `exit` rule, so an empty draft stays as a blank text on every client. Why: DEC-51b, ORI-195. Reason: software keyboards lack Escape.
         guard draft.text.trimmed != nil else { return finish() }
-        guard let step = send(["event": "enter", "caret": draft.text.utf16.count, "policy": policy]) as? [String: Any] else { return }
+        guard let step = send(["event": "enter", "caret": draft.text.utf16.count]) as? [String: Any] else { return }
         switch step["kind"] as? String {
         case "submit":
             mirror(step["next"], page: draft.page)
@@ -250,7 +249,7 @@ final class OriComposer: ObservableObject {
     func finish() {
         guard draft != nil else { return }
         draft = nil
-        switch (send(["event": "exit", "policy": policy]) as? [String: Any])?["kind"] as? String {
+        switch (send(["event": "exit"]) as? [String: Any])?["kind"] as? String {
         case "submit": run()
         case "edit": send(["event": "drop"])
         default: break

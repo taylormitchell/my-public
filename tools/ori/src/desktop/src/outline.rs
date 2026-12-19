@@ -137,7 +137,7 @@ impl Tab {
     pub(crate) fn commit_field(&mut self, field: &str) {
         let Some(i) = self.index_of(field) else { return };
         if !self.is_open(i) { self.commit(i); return; }
-        let left = self.compose(json!({ "event": "exit", "policy": self.policy() }));
+        let left = self.compose(json!({ "event": "exit" }));
         self.left(&left);
     }
 
@@ -149,7 +149,7 @@ impl Tab {
         let above = start == 0 && end == 0 && !text.is_empty();
         if self.is_open(i) {
             let splits = self.open.as_ref().is_some_and(|open| open.kind == "text");
-            let entered = self.compose(json!({ "event": "enter", "caret": text[..start].encode_utf16().count(), "policy": self.policy() }));
+            let entered = self.compose(json!({ "event": "enter", "caret": text[..start].encode_utf16().count() }));
             if entered["kind"] == "edit" {
                 if let Some(message) = entered["message"].as_str() { self.status = Status::error(message); }
                 let draft = &entered["draft"];
@@ -177,7 +177,7 @@ impl Tab {
         self.commit(i);
         let row = &self.lines[i].row;
         let insertion = json!({ "directoryPath": row.directory, "relativeTo": row.path, "position": if above { "above" } else { "below" }, "depth": row.depth, "type": "text", "text": rest, "caret": 0 });
-        let started = self.compose(json!({ "event": "start", "page": self.spec.path, "insertion": insertion, "policy": self.policy() }));
+        let started = self.compose(json!({ "event": "start", "page": self.spec.path, "insertion": insertion }));
         self.left(&started["left"]);
         self.continue_at(i, above, &started["draft"], 0);
         self.recompose();

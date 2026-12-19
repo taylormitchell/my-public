@@ -1,23 +1,21 @@
 /**
- * The parity report: every command on every surface in every client, as one matrix. It joins three things:
+ * The command matrix: every command on every surface in every client. It joins three things:
  *
  * 1. the catalogue (`src/client/commands.ts`) and where each command is placed, read from the tables that place it
  *    (`src/client/surfaces.ts` names them and holds the few placements no table knows);
- * 2. what each client handles, read from its own dispatch code: the shared `ACTIONS` run map for the web, the TUI's
- *    `ACTIONS`, the desktop's `run_command`/`run_key` match arms, and iOS's `handlers` table and menu builders;
+ * 2. what each client handles, read from its own dispatch code: the shared `ACTIONS` run map for the web, the desktop's `run_command`/`run_key` match arms, and iOS's `handlers` table and menu builders;
  * 3. `design/behavior/parity-exceptions.json`, where each missing cell is an adaptation (a PA id) or a known gap (a todo).
  *
- * Writes `design/parity/commands.md` and prints the unexcepted gaps by client. `bun scripts/parity.ts`. With `--check` (scripts/parity.test.ts, so
- * `bun run test`) it writes nothing and exits 1 on any unexcepted gap, drift, or stale or invalid exception.
+ * Prints the unexcepted gaps by client; `bun scripts/parity.ts`. With `--check` (scripts/parity.test.ts, so `bun run test`) it exits 1 on
+ * any unexcepted gap, drift, or stale or invalid exception.
  * Code is read as text where it cannot be imported (Rust, Swift, and closures inside React components), so a
  * command counts as handled when its id is a string literal in the dispatch code named for that client and surface.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { COMMANDS, commandKeys, commandName, type CommandGroup, type CommandId } from "../src/client/commands";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { COMMANDS, commandKeys, type CommandId } from "../src/client/commands";
 import { isActionId } from "../src/client/actions";
 import { declaredAdaptations } from "./behavior-docs";
-import { ACTIONS as TUI_ACTIONS } from "../src/tui/lib/actions";
 import { commandsCatalogue, draftRule } from "../src/client/view";
 import { PARITY_CLIENTS, PLACED, SURFACES, SURFACE_IDS, type ParityClient, type SurfaceId } from "../src/client/surfaces";
 
@@ -95,7 +93,7 @@ const PALETTE = union(idsIn(["export function globalCommands(", "export function
 
 function expected(id: CommandId, surface: SurfaceId, client: ParityClient): boolean {
   switch (surface) {
-    case "keys": return commandKeys(id, client === "tui" ? "tui" : "web").length > 0;
+    case "keys": return commandKeys(id, "web").length > 0;
     case "row-menu": return ROW_MENU.has(id);
     case "header-menu": return HEADER_MENU.has(id);
     case "palette": return PALETTE.has(id);
@@ -148,15 +146,6 @@ function webReport(phone: boolean): Report {
       "Keys: ids in `src/web/components/entries/row-keys.ts` (its key handlers and branches, and `row.menu` from its ContextMenu branch), `WEB_SHORTCUTS` (`src/web/lib/commands.ts`, dispatched in `App.tsx`), `pressesCommand` calls and `onKeyDown` handlers anywhere in `src/web`.",
       "Selection toolbar: `SelectionBar` in `src/web/components/entries/EntryList.tsx`.",
     ],
-  };
-}
-
-function tuiReport(): Report {
-  const runs = new Set(TUI_ACTIONS.map((action) => action.id).filter((id): id is CommandId => KNOWN.has(id)));
-  return {
-    handles: { keys: runs, "row-menu": runs, "header-menu": runs, palette: runs, slash: new Set([...SLASH].filter((id) => runs.has(id))) },
-    unreported: {},
-    notes: ["Every surface: `ACTIONS` in `src/tui/lib/actions.ts`, which the key map, the command bar and the slash menu all run through."],
   };
 }
 
@@ -230,9 +219,7 @@ function iosReport(): Report {
 
 type Exception = { subject: string | string[]; client: ParityClient; surface?: SurfaceId; pa?: string; todo?: string };
 const exceptionsPath = "design/behavior/parity-exceptions.json";
-// The component check's entries (`component:…`, `object:…`) and the tree masks (`tree:…`) share the file; scripts/parity-components.ts and scripts/parity.test.ts read them.
-const allExceptions: Exception[] = JSON.parse(read(exceptionsPath)).exceptions;
-const exceptions = allExceptions.filter((entry) => ![entry.subject].flat().some((subject) => /^(component|object|tree):/.test(subject)));
+const exceptions: Exception[] = JSON.parse(read(exceptionsPath)).exceptions;
 const used = new Map<Exception, number>();
 
 function exceptionFor(id: CommandId, surface: SurfaceId, client: ParityClient): Exception | undefined {
@@ -242,7 +229,7 @@ function exceptionFor(id: CommandId, surface: SurfaceId, client: ParityClient): 
 
 function invalidExceptions(): string[] {
   const adaptations = declaredAdaptations();
-  return allExceptions.flatMap((entry) => {
+  return exceptions.flatMap((entry) => {
     const name = `${[entry.subject].flat().join(", ")} (${entry.client})`;
     if (!entry.pa === !entry.todo) return [`${name} needs exactly one of \`pa\` and \`todo\`.`];
     if (entry.pa && !adaptations.has(entry.pa)) return [`${name} cites ${entry.pa}, which no \`${entry.pa}:\` comment in the code declares.`];
@@ -252,7 +239,7 @@ function invalidExceptions(): string[] {
       const status = JSON.parse(readFileSync(meta, "utf8")).status;
       if (status === "done" || status === "closed") return [`${name} cites ${entry.todo}, which is ${status}.`];
     }
-    const unknown = [entry.subject].flat().filter((subject) => !/^(surface|component|object|tree):/.test(subject) && !subject.endsWith("*") && !KNOWN.has(subject));
+    const unknown = [entry.subject].flat().filter((subject) => !/^surface:/.test(subject) && !subject.endsWith("*") && !KNOWN.has(subject));
     return unknown.length ? [`${name} names ${unknown.join(", ")}, which the catalogue does not have.`] : [];
   });
 }
@@ -282,7 +269,7 @@ function catalogueDrift(): string[] {
 type Cell = { mark: "✓" | "–" | "✗" | "A" | "G" | "?"; cite?: string };
 
 const desktop = desktopReport();
-const reports: Record<ParityClient, Report> = { "web-desktop": webReport(false), "web-phone": webReport(true), desktop, ios: iosReport(), tui: tuiReport() };
+const reports: Record<ParityClient, Report> = { "web-desktop": webReport(false), "web-phone": webReport(true), desktop, ios: iosReport() };
 
 function cell(id: CommandId, surface: SurfaceId, client: ParityClient): Cell {
   const place = SURFACES[surface];
@@ -309,11 +296,7 @@ const stale = exceptions.filter((entry) => !used.has(entry)).map((entry) => `${[
 const invalid = invalidExceptions();
 const drift = catalogueDrift();
 
-// --- Writing ---
-
-const label = (mark: Cell) => mark.mark === "A" ? `A ${mark.cite}` : mark.mark;
-const short = (todo: string) => todo.split("/").at(-1);
-const groupOf = (id: CommandId): CommandGroup => COMMANDS[id].group;
+// --- Reporting ---
 
 const gaps = new Map<ParityClient, Map<SurfaceId, CommandId[]>>();
 for (const { surface, rows } of matrix) for (const { id, cells } of rows) cells.forEach((mark, i) => {
@@ -324,83 +307,7 @@ for (const { surface, rows } of matrix) for (const { id, cells } of rows) cells.
   gaps.set(client, bySurface);
 });
 
-const count = (client: ParityClient, mark: Cell["mark"]) => matrix.reduce((sum, { rows }) => sum + rows.filter((row) => row.cells[PARITY_CLIENTS.indexOf(client)]!.mark === mark).length, 0);
-const knownGaps = new Map<string, Map<string, CommandId[]>>();
-for (const { surface, rows } of matrix) for (const { id, cells } of rows) cells.forEach((mark, i) => {
-  if (mark.mark !== "G") return;
-  const where = `${PARITY_CLIENTS[i]} ${surface}`;
-  const byPlace = knownGaps.get(mark.cite!) ?? new Map<string, CommandId[]>();
-  byPlace.set(where, [...(byPlace.get(where) ?? []), id]);
-  knownGaps.set(mark.cite!, byPlace);
-});
-
-const lines: string[] = [
-  "# Command parity",
-  "",
-  "Generated by `bun scripts/parity.ts` from the command catalogue (`src/client/commands.ts`), the placements (`src/client/surfaces.ts` and the tables it names), each client's dispatch code, and `design/behavior/parity-exceptions.json`. Do not edit; rerun.",
-  "",
-  "Cells: ✓ wired, – not expected there, ✗ gap with no exception, A adaptation (its PA id), G known gap (its todo, listed below), ? the client cannot report this surface from code.",
-  "",
-  "A command is expected on a surface when a table places it there: its keys in `commands.ts` (each client's own column), `ori-view`'s `menu.rs` for the row menu and phone sheet, the web's `headerMenu` for the header menu until `ori-view` composes it, the web's command search for command search, `creation.rs` `SLASH` for the slash menu, and `PLACED` in `surfaces.ts` for the toolbar, swipe, drag and glyph clicks. A client that has no such surface shows –, or A where a PA comment says why.",
-  "",
-  "## Summary",
-  "",
-  `| Client | ✓ | ✗ | A | G | ? |`,
-  `| --- | --- | --- | --- | --- | --- |`,
-  ...PARITY_CLIENTS.map((client) => `| ${client} | ${count(client, "✓")} | ${count(client, "✗")} | ${count(client, "A")} | ${count(client, "G")} | ${count(client, "?")} |`),
-  "",
-  "## Checks",
-  "",
-  `- Catalogue drift (\`core/ori-view/src/catalogue.rs\` against \`commands.ts\`): ${drift.length ? "" : "none."}`,
-  ...drift.map((line) => `  - ${line}`),
-  `- Desktop \`HANDLES\` and \`KEY_ONLY\` against its dispatch: ${desktop.drift.length ? "" : "none."}`,
-  ...desktop.drift.map((line) => `  - ${line}`),
-  `- Stale exceptions: ${stale.length ? "" : "none."}`,
-  ...stale.map((line) => `  - ${line}`),
-  `- Invalid exceptions: ${invalid.length ? "" : "none."}`,
-  ...invalid.map((line) => `  - ${line}`),
-  "",
-  "## Gaps with no exception",
-  "",
-  ...PARITY_CLIENTS.flatMap((client) => {
-    const bySurface = gaps.get(client);
-    if (!bySurface) return [`### ${client}`, "", "None.", ""];
-    return [`### ${client}`, "", ...[...bySurface].map(([surface, ids]) => `- ${SURFACES[surface].clients[client]} (${ids.length}): ${ids.map((id) => `\`${id}\``).join(", ")}`), ""];
-  }),
-  "## Known gaps",
-  "",
-  ...[...knownGaps].flatMap(([todo, byPlace]) => [`- \`${todo}\`:`, ...[...byPlace].map(([where, ids]) => `  - ${where} (${ids.length}): ${ids.map((id) => `\`${id}\``).join(", ")}`)]),
-  "",
-  "## How each client reports",
-  "",
-  ...PARITY_CLIENTS.flatMap((client) => [`- **${client}**: ${[...reports[client].notes, ...Object.values(reports[client].unreported).map((entry) => entry.reason)].join(" ")}`]),
-  "",
-  "## Surfaces",
-  "",
-  `| Surface | Kind | Trigger | ${PARITY_CLIENTS.join(" | ")} |`,
-  `| --- | --- | --- | ${PARITY_CLIENTS.map(() => "---").join(" | ")} |`,
-  ...SURFACE_IDS.map((surface) => {
-    const place = SURFACES[surface];
-    return `| ${place.name} | ${place.kind} | ${place.trigger} | ${PARITY_CLIENTS.map((client) => place.clients[client] ?? (place.absent?.[client] ? `none (${place.absent[client]})` : "none")).join(" | ")} |`;
-  }),
-  "",
-  ...matrix.flatMap(({ surface, rows }) => [
-    `## ${SURFACES[surface].name}`,
-    "",
-    `| Command | Group | ${PARITY_CLIENTS.join(" | ")} |`,
-    `| --- | --- | ${PARITY_CLIENTS.map(() => "---").join(" | ")} |`,
-    ...rows.map(({ id, cells }) => `| \`${id}\` ${commandName(id)} | ${groupOf(id)} | ${cells.map(label).join(" | ")} |`),
-    "",
-  ]),
-];
-
 const check = process.argv.includes("--check");
-const out = join(ori, "design/parity/commands.md");
-if (!check) {
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, lines.join("\n"));
-  console.log(`Wrote ${out.slice(repo.length + 1)}`);
-}
 for (const client of PARITY_CLIENTS) {
   const bySurface = gaps.get(client);
   const total = bySurface ? [...bySurface.values()].reduce((sum, ids) => sum + ids.length, 0) : 0;
@@ -410,9 +317,7 @@ for (const client of PARITY_CLIENTS) {
 for (const [title, list] of [["catalogue drift", drift], ["desktop HANDLES drift", desktop.drift], ["stale exceptions", stale], ["invalid exceptions", invalid]] as const) {
   if (list.length) console.log(`\n${title}:\n${list.map((line) => `  ${line}`).join("\n")}`);
 }
-// The TUI is paused (docs/PRODUCT.md, principle 3): its gaps are reported but never fail the check.
-const failing = [...gaps.keys()].filter((client) => client !== "tui");
-if (check && (failing.length || drift.length || desktop.drift.length || stale.length || invalid.length)) {
-  console.log("\nEach gap needs the command wired in that client, or an entry in design/behavior/parity-exceptions.json citing a PA id declared by a `PA-nn:` comment in the code (an adaptation) or a todo (a known gap). Remove a stale entry; fix an invalid one. `bun scripts/parity.ts` rewrites design/parity/commands.md.");
+if (check && (gaps.size || drift.length || desktop.drift.length || stale.length || invalid.length)) {
+  console.log("\nEach gap needs the command wired in that client, or an entry in design/behavior/parity-exceptions.json citing a PA id declared by a `PA-nn:` comment in the code (an adaptation) or a todo (a known gap). Remove a stale entry; fix an invalid one.");
   process.exitCode = 1;
 }

@@ -377,7 +377,7 @@ comments service with their old shapes until the old format is removed. Comments
 keep their authors when the todo is reassigned. See
 [Architecture](ARCHITECTURE.md#assignment-and-comment-storage) for projection/storage
 details, [Agents](../design/behavior/features/agents.md) for intended behavior, and
-[Directory metadata migration](DIRECTORY_METADATA_MIGRATION.md#assignment-migration)
+[Directory metadata migration](../todos/move-todo-and-query-metadata-into-orijson/directory-metadata-migration.md#assignment-migration)
 for historical conversion commands.
 
 Set handoff review with `patch: { review: { ask: "Approve the draft" } }`;

@@ -28,6 +28,7 @@
     "deploy.ts"
   ],
   "exclude": [
-    "src/web"
+    "src/web",
+    "src/tui"
   ]
 }

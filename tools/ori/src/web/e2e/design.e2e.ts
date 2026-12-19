@@ -6,7 +6,7 @@ import { api, entryRow, menuItem, newFolder, options, selectRow } from "./helper
 
 const desktop = () => test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
 
-/** Every component the workbench maps on web desktop (`"web": true`), as the kebab-case ID web stamps in `data-component`. */
+/** Every component the catalogue maps on web desktop (`"web": true`), as the kebab-case ID web stamps in `data-component`. */
 const components: string[] = Object.entries(
   JSON.parse(readFileSync(join(import.meta.dirname, "../../../design/workbench/components.json"), "utf8")).components as Record<string, { web?: boolean; kind?: string }>,
 ).filter(([, component]) => component.kind !== "action" && component.web === true).map(([name]) => name.toLowerCase().replaceAll(" ", "-"));
@@ -18,7 +18,7 @@ async function stamped(page: Page): Promise<Set<string>> {
 test.describe("design", () => {
   desktop();
 
-  test("every component the workbench maps on web desktop is stamped on web elements for its inspector", async ({ page }) => {
+  test("every component the catalogue maps on web desktop is stamped on web elements", async ({ page }) => {
     const dir = await newFolder("components", ["# Section", "Under the heading"]);
     const todo = await api.todo.create({ parentPath: dir.path, title: "Overdue todo", schedule: { from: "2020-01-02", by: "2020-01-02" }, position: "end" }, options);
     await api.todo.create({ parentPath: dir.path, title: "Finished", status: "done", position: "end" }, options);

@@ -24,7 +24,7 @@ const concurrent: Stage[] = [
   { name: "typecheck", command: ["bun", "run", "typecheck"] },
   { name: "web", command: ["bun", "scripts/test-web-e2e.ts"] },
   // Browser-heavy beside the web journeys, so it yields the CPU to them; a render that misses its settle time repeats.
-  { name: "parity web", command: ["nice", "-n", "10", "bun", "scripts/parity-web.ts"] },
+  { name: "realisation", command: ["nice", "-n", "10", "bun", "scripts/realisation.ts"] },
 ];
 
 const scratch = await mkdtemp(join(existsSync("/dev/shm") ? "/dev/shm" : tmpdir(), "ori-test-"));

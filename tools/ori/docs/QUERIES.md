@@ -186,7 +186,7 @@ result slots and preserves the relative order of all own-entry names. This retur
 results to the sort, above the own entries. `/query/remove` removes a
 folder's or todo's `query` and its result slots in one undo step, keeping `sort`,
 `group`, and the own-entry order. See
-[the explicit migration](QUERY_ORDER_MIGRATION.md) for the old two-array format.
+[the explicit migration](../todos/move-todo-and-query-metadata-into-orijson/query-order-migration.md) for the old two-array format.
 
 `group` names a validated field that is the saved default for the clients' Group by.
 It does not change the query's one list or its `order`: a client regroups the list under

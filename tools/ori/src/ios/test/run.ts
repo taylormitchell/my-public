@@ -9,7 +9,7 @@ const root = "/tmp/ori-ios-e2e";
 const allSuites = ["OriFlows", "RowActionFlows", "TodoFlows", "CreationFlows"];
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
-// ParityStories is not a test: it draws the parity stories on the look seed and writes what each drew to $ORI_PARITY_OUT (`scripts/parity-components.ts ios`).
+// ParityStories is not a test: it draws the parity stories on the look seed and writes what each drew to $ORI_PARITY_OUT (the retired `scripts/parity-components.ts ios`; see todos/strategy-keeping-oris-clients-consistent/realisation-check-for-the-macos-app-and-ios).
 const suites = args.filter((a) => [...allSuites, "ParityStories"].includes(a));
 const only = args.includes("--test") ? `/${args[args.indexOf("--test") + 1]}` : "";
 const backends = ["rust"];

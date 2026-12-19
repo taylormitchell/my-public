@@ -1,11 +1,11 @@
 import { useSheet } from "./sheet";
 
 /**
- * Component IDs for the design workbench's inspector. Elements carry their
+ * Component IDs of `design/workbench/components.json`. Elements carry their
  * component in `data-component` (space-separated when one element is several);
  * these two states move between rows, so they are added and removed here:
  * the row with the keyboard cursor (focus) and the row a menu acts on
- * (action-target). Names follow `design/workbench/components.json`.
+ * (action-target).
  */
 /** A path as a variant value: variant tokens split on whitespace, and `|` and `%` are escaped for the same reason. */
 export const variantPath = (path: string): string => path.replace(/[%|\s]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
