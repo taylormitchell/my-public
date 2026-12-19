@@ -16,7 +16,7 @@ A page's address is an item path plus, for a section page, the heading's path. A
 
 **NAV-05 Back and Forward.** Back and Forward restore the page the user was on. Typing, saving, expanding, folding, scrolling, selecting, refreshing, and Undo never add history entries. Why: DEC-05, ORI-17.
 
-**NAV-06 Reveal in folder.** Reveal in folder is how the user gets from a route alias, a link, or a query result to where the item physically lives, with the item focused. Why: DEC-04, ORI-17, ORI-70, ORI-83.
+**NAV-06 Reveal in folder.** Reveal in folder is how the user gets from a route alias, a link, or a query result to where the item physically lives, with the item focused. A page opened through a link also lists where it lives: its Location row, and the Location menu its current location segment opens, on desktop as on web. Why: DEC-04, ORI-17, ORI-70, ORI-83, ORI-230.
 
 **NAV-07 Section zoom.** Zoom into section opens a heading's section as a page and never changes the stored fold.
 

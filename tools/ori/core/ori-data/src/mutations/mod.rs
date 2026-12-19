@@ -827,6 +827,14 @@ impl Engine {
         }
     }
 
+    /// A todo written through a symlink to it is the todo the link points to.
+    fn todo_at(&self, path: &str) -> String {
+        match normalize(path).and_then(|path| self.backed(&path)) {
+            Ok(Some(backed)) if backed.item.entry_kind == EntryKind::Symlink => backed.item.target_path.unwrap_or_else(|| path.to_string()),
+            _ => path.to_string(),
+        }
+    }
+
     fn dispatch(&self, mutation: Mutation, lookup: &dyn ReferenceLookup) -> Result<Outcome> {
         let item = |item| Outcome { old_path: None, item: Some(item), trash: None, items: None, changed_paths: vec![] };
         let items = |items| Outcome { old_path: None, item: None, trash: None, items: Some(items), changed_paths: vec![] };
@@ -834,9 +842,9 @@ impl Engine {
             Mutation::Create(input) => self.create(input).map(item),
             Mutation::Rename { path, title, field } => self.rename(&path, &title, field, lookup),
             Mutation::Move { path, parent_path, placement } => self.move_item(&path, &parent_path, &placement, lookup),
-            Mutation::UpdateTodo { path, patch, clock } => self.update_todo(&path, &patch, &clock, lookup).map(item),
-            Mutation::Complete { path, completed, clock } => self.complete(&path, completed, clock.as_of.as_deref(), clock.time_zone.as_deref()).map(|done| Outcome { trash: Some(serde_json::json!({ "advanced": done.advanced })), ..item(done.item) }),
-            Mutation::ScheduleLater { path, as_of } => todo::schedule_later(self, &path, as_of.as_deref()).map(|(scheduled, days)| Outcome { trash: Some(serde_json::json!({ "days": days })), ..item(scheduled) }),
+            Mutation::UpdateTodo { path, patch, clock } => self.update_todo(&self.todo_at(&path), &patch, &clock, lookup).map(item),
+            Mutation::Complete { path, completed, clock } => self.complete(&self.todo_at(&path), completed, clock.as_of.as_deref(), clock.time_zone.as_deref()).map(|done| Outcome { trash: Some(serde_json::json!({ "advanced": done.advanced })), ..item(done.item) }),
+            Mutation::ScheduleLater { path, as_of } => todo::schedule_later(self, &self.todo_at(&path), as_of.as_deref()).map(|(scheduled, days)| Outcome { trash: Some(serde_json::json!({ "days": days })), ..item(scheduled) }),
             Mutation::AddComment { path, body, summary, tag, about, author, name } => {
                 let comment = self.write_comment_file(&path, &body, summary.as_deref(), tag.as_deref(), about.as_deref(), author.as_deref(), name.as_deref())?;
                 Ok(Outcome { old_path: Some(comment), item: None, trash: None, items: None, changed_paths: vec![] })

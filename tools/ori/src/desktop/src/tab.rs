@@ -583,6 +583,15 @@ impl Tab {
         self.go(path, route);
     }
 
+    /// Opens `path` at its own place; the page itself, reached through a symlink, reopens without the route (NAV-06).
+    pub fn open_physical(&mut self, path: &str) {
+        if path != self.target().path { self.open(path); return; }
+        if self.target().route.is_empty() { return; }
+        self.back.push(self.visit());
+        self.forward.clear();
+        self.navigate(path, Vec::new());
+    }
+
     fn go(&mut self, path: &str, route: Vec<page::Level>) {
         if self.trash.is_some() && self.pending.is_none() && path == self.spec.path && self.spec.zoom.is_empty() { self.trash = None; self.reload(); return; }
         if self.trash.is_none() && path == self.target().path && self.target().zoom.is_empty() { return; }

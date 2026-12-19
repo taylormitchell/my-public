@@ -499,6 +499,12 @@ fn link_routes(run: &mut Run) {
     let (path, shown) = (run.rt.state.tab().spec.path.clone(), labels(run));
     let (link_crumb, target_crumb) = (run.rt.find(&format!("crumb:{LINKS}")).is_some(), run.rt.find(&format!("crumb:{TARGET}")).is_some());
     run.check("`.` on a symlink opens the target through the link: its crumbs name the link's place", path == TARGET && shown == ["drawer", "commands", "html-demo"] && link_crumb && target_crumb, format!("{path} {shown:?} {link_crumb} {target_crumb}"));
+    run.rt.update(|s, _| s.tab_mut().open_physical(TARGET));
+    run.settle();
+    let (path, shown) = (run.rt.state.tab().spec.path.clone(), labels(run));
+    run.check("Where it lives reopens the page without the route through the link", path == TARGET && shown == ["drawer", "html-demo"], format!("{path} {shown:?}"));
+    on_link(run);
+    run.typed(".");
     run.rt.update(|s, _| s.tab_mut().go_up());
     run.settle();
     run.check("Up from a page opened through a symlink returns to the link's folder", run.rt.state.tab().spec.path == LINKS, run.rt.state.tab().spec.path.clone());

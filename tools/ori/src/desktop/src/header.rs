@@ -124,7 +124,7 @@ impl Tab {
     /// Renames the page's item to what its title field holds (web's `RenameField`), then follows it to its new path. Only an
     /// edit of the title this page showed renames, so a stray blur or a page change never does.
     pub fn commit_title(&mut self) {
-        let text = self.title.text.trim().to_owned();
+        let text = self.title.text.replace(['\n', '\r'], " ").trim().to_owned();
         let path = self.spec.path.clone();
         let (shown_for, shown) = self.title_shown.clone();
         if path.is_empty() || shown_for != path || text == shown.trim() { return; }

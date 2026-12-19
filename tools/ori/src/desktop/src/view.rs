@@ -622,6 +622,27 @@ fn tab_menu(s: &mut State, id: TabId, press: PointerPress, tx: &mut Tx) {
     });
 }
 
+/// The Location menu of a page reached through a symlink, as web's Location popover: the route the page was reached by, then where the item lives (NAV-03, NAV-06).
+fn location_menu(tab: &Tab) -> PopupMenu {
+    let route = tab.spec.levels();
+    let last = route.len().saturating_sub(1);
+    let root = tab.conn.root_label();
+    let via = route.iter().enumerate().map(|(i, level)| {
+        let label = if i == last { tab.conn.title_of(&tab.spec.path) } else { level.label.clone() };
+        PopupItem::new(format!("via:{}", level.path), label).enabled(i != last).checked(i == last)
+    });
+    let parts: Vec<&str> = tab.spec.path.split('/').filter(|part| !part.is_empty()).collect();
+    let home = (0..parts.len()).map(|i| { let path = parts[..=i].join("/"); PopupItem::new(format!("home:{path}"), tab.conn.title_of(&path)) });
+    PopupMenu::new()
+        .item(PopupItem::new("heading:via", "Via link").enabled(false))
+        .item(PopupItem::new("via:", root.clone()))
+        .items(via)
+        .separator()
+        .item(PopupItem::new("heading:home", "Where it lives").enabled(false))
+        .item(PopupItem::new("home:", root))
+        .items(home)
+}
+
 /// A tab's page; `active` when it is the active pane's, which shows the row cursor.
 fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El {
     let id = tab.id;
@@ -655,7 +676,18 @@ fn page(s: &State, tab: &Tab, active: bool, cx: &mut Cx<State>, t: &Look) -> El 
         let shown = crumb(label.clone(), last).key(format!("crumb:{path}"));
         if i > 0 { crumbs = crumbs.child(slash()); }
         let menu_path = path.clone();
-        crumbs = crumbs.child(link(shown, id, path.clone()).on_secondary_press(move |_: &mut State, press: PointerPress, tx: &mut Tx| path_menu(id, menu_path.clone(), press, tx)));
+        let opens = if last && !tab.spec.route.is_empty() {
+            let anchor = format!("crumb:{path}");
+            shown.on_press_tx(move |s: &mut State, tx: &mut Tx| {
+                let Some(menu) = s.tabs.get(&id).map(location_menu) else { return };
+                tx.popup_menu(menu, anchor.as_str(), move |s: &mut State, picked, _| {
+                    let Some(picked) = picked else { return };
+                    if let Some(path) = picked.strip_prefix("via:") { s.act(id, |tab| tab.open(path)); } else if let Some(path) = picked.strip_prefix("home:") { s.act(id, |tab| tab.open_physical(path)); }
+                });
+                s.focus_tab(id);
+            })
+        } else { link(shown, id, path.clone()) };
+        crumbs = crumbs.child(opens.on_secondary_press(move |_: &mut State, press: PointerPress, tx: &mut Tx| path_menu(id, menu_path.clone(), press, tx)));
     }
     if tab.trash.is_some() { crumbs = crumbs.child(slash()).child(crumb("Trash".into(), true).key("crumb-trash")); }
     // A zoomed section's headings follow the page's crumb, each showing its own section (web's zoom crumbs).
@@ -887,7 +919,7 @@ fn header(tab: &Tab, t: &Look) -> El {
     let title: El = if part(page, Component::IdentityLine).is_none() {
         text(tab.title.text.clone()).key("title").font(look::PAGE_TITLE).color(t.text).grow(1.0).shrink().wrap()
     } else {
-        text_input(&tab.title, look::PAGE_TITLE).key(format!("title:{id}")).color(t.text).single_line().grow(1.0).shrink()
+        text_input(&tab.title, look::PAGE_TITLE).key(format!("title:{id}")).color(t.text).grow(1.0).shrink()
             .on_edit(move |s: &mut State| s.field_edit(id, "title"))
             .on_input_key(move |s: &mut State, ev, tx| match ev.key {
                 rune::Key::Enter => { tx.blur(); true }

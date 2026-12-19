@@ -645,6 +645,7 @@ impl Store {
     /// `screen` in the options is the request of `ori-view`'s `screen` (`client`, `ui`): it makes the build answer the tree in `Built::screen`.
     pub fn build(&mut self, page: &Page, mut options: Value) -> Result<Built> {
         let request = options.as_object_mut().and_then(|options| options.remove("screen"));
+        let away = options["crossedSymlink"].as_bool().unwrap_or(false);
         let (item, options, wanted) = self.prepare(page, options)?;
         let parse = |text: Result<String>| -> Result<Value> { serde_json::from_str(&text?).map_err(|error| error.to_string()) };
         let (mut answer, screen) = match request {
@@ -659,7 +660,7 @@ impl Store {
             _ => Vec::new(),
         };
         let (fields, content) = if is_directory(&item) {
-            (parse(self.view.field_block(&item.to_string(), &options, &format!("field:{}", page.path), 0, false))?, None)
+            (parse(self.view.field_block(&item.to_string(), &options, &format!("field:{}", page.path), 0, away))?, None)
         } else {
             (Value::Null, self.answer(&Resource::Content(page.path.clone())).cloned())
         };

@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { engineSourceHash } from "@my/ori/server/rust/native-library";
 
@@ -16,7 +16,9 @@ try {
   const build = Bun.spawnSync(["cargo", "build", "--release", "-p", "ori-node"], { cwd: core, env, stdio: ["inherit", "inherit", "inherit"] });
   if (build.exitCode !== 0) throw new Error(`cargo build -p ori-node exited with ${build.exitCode}`);
   mkdirSync(join(core, "dist"), { recursive: true });
-  copyFileSync(join(core, "target/release", library), join(core, "dist/ori-node.node"));
+  // A running server has the old module mapped, so it is replaced by a new file; writing over it crashes that server.
+  copyFileSync(join(core, "target/release", library), join(core, "dist/ori-node.node.tmp"));
+  renameSync(join(core, "dist/ori-node.node.tmp"), join(core, "dist/ori-node.node"));
   writeFileSync(join(core, "dist/ori-node.source"), `${source}\n`);
   console.log(`Built ${join(core, "dist/ori-node.node")}`);
 } catch (error) {

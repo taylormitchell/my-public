@@ -249,3 +249,17 @@ settled: query:today:item:todos/three, draft-2, query:today:item:todos/one, quer
 "
     );
 }
+
+#[test]
+fn an_item_opened_through_a_symlink_lists_where_it_lives() {
+    let (client, mut store) = (Fake::new(), Store::new());
+    let page = Page { path: "a/one".into(), ..Page::default() };
+    load(&mut store, &client, &page);
+    let names = |store: &mut Store, crossed: bool| {
+        let mut asked = options(&page);
+        asked["crossedSymlink"] = json!(crossed);
+        store.build(&page, asked).unwrap().fields["names"].as_array().unwrap().iter().filter_map(|name| name.as_str().map(str::to_owned)).collect::<Vec<_>>()
+    };
+    assert_eq!(names(&mut store, true).first().map(String::as_str), Some("location"));
+    assert!(!names(&mut store, false).contains(&"location".to_owned()));
+}

@@ -213,3 +213,24 @@ fn a_write_through_a_symlinked_folder_lands_in_the_folder() {
 
     std::fs::remove_dir_all(&root).ok();
 }
+
+#[test]
+fn a_todo_write_through_a_symlink_to_the_todo_lands_in_the_todo() {
+    let root = std::env::temp_dir().join(format!("ori-host-todo-link-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("areas")).unwrap();
+    std::fs::create_dir_all(root.join("drawer")).unwrap();
+    let host = Host::open(&root).unwrap();
+    post(&host, "/directory/create", json!({ "parentPath": "areas", "title": "Gifts" }));
+    let todo = post(&host, "/todo/create", json!({ "parentPath": "areas/Gifts", "title": "Buy socks", "asOf": "2026-11-27", "timeZone": "America/Toronto" }));
+    let todo = todo["path"].as_str().unwrap().to_string();
+    std::os::unix::fs::symlink(format!("../{todo}"), root.join("drawer/socks")).unwrap();
+
+    let done = post(&host, "/todo/complete", json!({ "path": "drawer/socks", "completed": true, "asOf": "2026-11-27", "timeZone": "America/Toronto" }));
+    assert_eq!(done["todo"]["path"], todo);
+    assert_eq!(post(&host, "/get", json!({ "path": todo }))["frontmatter"]["status"], "done");
+    let updated = post(&host, "/todo/update", json!({ "path": "drawer/socks", "patch": { "title": "Buy wool socks" } }));
+    assert_eq!(updated["title"], "Buy wool socks");
+    assert!(std::fs::symlink_metadata(root.join("drawer/socks")).unwrap().file_type().is_symlink());
+
+    std::fs::remove_dir_all(&root).ok();
+}
