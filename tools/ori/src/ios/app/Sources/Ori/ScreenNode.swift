@@ -20,7 +20,7 @@ struct ScreenNode: Decodable {
         case collapseGroup(key: String), revealFiltered(collection: String), toggleComments(path: String), toggleMetadata(path: String, place: String)
         case insertBelow(key: String), addFieldBeside(key: String), addInside(key: String), addComment(path: String), showMoreLines(key: String)
         case rowMenu(key: String), fieldMenu(key: String), statusMenu(key: String)
-        case editText(key: String), editField(key: String, name: String), rename(key: String), openChip(key: String, index: Int)
+        case editText(key: String), editField(key: String, name: String), rename(key: String), openChip(key: String, index: Int), openLocation(path: String)
         case retryCreate(id: String)
 
         private enum Keys: String, CodingKey { case kind, path, key, collection, place, name, index, id }
@@ -51,6 +51,7 @@ struct ScreenNode: Decodable {
             case "edit-field": self = .editField(key: try key(), name: try c.decode(String.self, forKey: .name))
             case "rename": self = .rename(key: try key())
             case "open-chip": self = .openChip(key: try key(), index: try c.decode(Int.self, forKey: .index))
+            case "open-location": self = .openLocation(path: try path())
             case "retry-create": self = .retryCreate(id: try c.decode(String.self, forKey: .id))
             default: throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "unknown screen action \(kind)")
             }

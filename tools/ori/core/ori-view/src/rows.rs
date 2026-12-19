@@ -151,7 +151,7 @@ pub enum Row {
     Group { key: String, page_path: String, label: String, depth: usize, count: usize, collapsed: bool },
     Detail { key: String, label: String, value: String, depth: usize },
     Properties { key: String, item: ItemRef, depth: usize },
-    Field { key: String, item: ItemRef, name: &'static str, label: &'static str, depth: usize, expanded: bool, adding: bool, away: bool },
+    Field { key: String, item: ItemRef, name: &'static str, label: &'static str, depth: usize, expanded: bool, #[serde(skip_serializing_if = "Option::is_none")] collapse: Option<&'static str>, adding: bool, away: bool },
     FieldValue { key: String, item: ItemRef, name: &'static str, field: String, index: usize, value: String, label: &'static str, depth: usize, #[serde(skip_serializing_if = "Option::is_none")] editing: Option<&'static str> },
     Ghost { key: String, label: String, directory_path: String, depth: usize },
     Preview { key: String, path: String, line: String, number: usize, depth: usize },

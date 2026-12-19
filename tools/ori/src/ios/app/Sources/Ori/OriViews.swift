@@ -3,6 +3,8 @@ import SwiftUI
 /// An opened folder, todo or query: entries as document rows under group headers (LAY-19), inline expansion, the filtered row, and a failure in place of the list when it could not load.
 struct OriPageView: View {
     let path: String
+    /// Where the page was reached through a symlink or query (NAV-03), which its caption and Up follow; the page's own path when it was opened at its location.
+    var via: String? = nil
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav
     @EnvironmentObject private var presenter: OriPresenter
@@ -41,12 +43,13 @@ struct OriPageView: View {
                     Button { nav.openPage(stop) } label: { Label(store.label(of: stop), systemImage: stop.isEmpty ? "externaldrive" : "folder") }
                 }
             }
+            if via != nil { LocationLink(path: path) { nav.openPage(path) } }
         }
         .toolbar {
             if !selection.active {
                 if directory?.isTodo == true {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { presenter.sheet = .details(path: path) } label: { Label("Details", systemImage: "info.circle") }
+                        Button { presenter.sheet = .details(path: path, via: via) } label: { Label("Details", systemImage: "info.circle") }
                             .accessibilityIdentifier("details-button")
                     }
                 }
@@ -76,8 +79,9 @@ struct OriPageView: View {
 
     /// The ancestors Up can go to, outermost first (NAV-04).
     private var stops: [String] {
-        let parts = path.split(separator: "/").map(String.init)
-        return path.isEmpty ? [] : [""] + parts.indices.dropLast().map { parts[...$0].joined(separator: "/") }
+        let route = via ?? path
+        let parts = route.split(separator: "/").map(String.init)
+        return route.isEmpty ? [] : [""] + parts.indices.dropLast().map { parts[...$0].joined(separator: "/") }
     }
 
     private func title(_ directory: OriItem?) -> String {
@@ -251,7 +255,7 @@ struct OriRowView: View {
     func run(_ action: ScreenNode.Action?, item: OriItem? = nil, key: DisclosureKey? = nil, page: String = "", edit: () -> Void = {}) {
         switch action {
         case .completeTodo: if let item { Task { await store.toggle(item) } }
-        case .openItem, .openChip: if let item { nav.open(item) }
+        case .openItem, .openChip: if let item { nav.open(item, query: key?.query) }
         case .expand: if let key { store.toggleExpanded(key) }
         case .foldSection: if let key { store.toggleFolded(key) }
         case .editText: edit()
@@ -260,6 +264,7 @@ struct OriRowView: View {
         case .revealFiltered(let collection):
             if store.revealed.contains(collection) { store.revealed.remove(collection) } else { store.revealed.insert(collection) }
         case .toggleComments(let path): store.toggleExpanded(CommentsSection.key(path))
+        case .openLocation(let path): nav.openPage(path)
         case .retryCreate(let id): OriComposer.shared.retry(id)
         case .toggleMetadata, .insertBelow, .addFieldBeside, .addInside, .addComment, .showMoreLines, .rowMenu, .fieldMenu, .statusMenu, .editField, .rename, nil: break
         }

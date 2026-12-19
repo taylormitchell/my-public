@@ -17,7 +17,7 @@ use std::collections::HashMap;
 
 /// The command ids this window runs, which `ori-view` offers and nothing else.
 pub const HANDLES: &[&str] = &[
-    "item.open", "item.open-to-right", "item.open-file", "item.open-physical", "item.complete", "item.remove", "item.delete", "item.reorder-up", "item.reorder-down", "item.indent", "item.outdent",
+    "item.open", "item.open-to-right", "item.open-file", "item.complete", "item.remove", "item.delete", "item.reorder-up", "item.reorder-down", "item.indent", "item.outdent",
     "item.expand", "item.collapse", "item.toggle-contents", "item.edit", "item.edit-text", "item.favourite",
     "nav.parent", "nav.back", "nav.forward", "nav.root", "nav.reveal", "view.refresh", "history.undo", "history.redo", "help.open", "settings.workspace", "command.open",
     "todo.status", "todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.this-weekend", "todo.schedule.next-week", "todo.schedule.later", "todo.unblock",
@@ -414,7 +414,6 @@ impl Tab {
         match id {
             "item.open" | "item.open-file" => if let Some(i) = first { self.activate(i) },
             "item.open-to-right" => if let Some(i) = first { self.activate_with(i, Open::Side) },
-            "item.open-physical" => if let Some(i) = first { self.activate_physical(i) },
             "nav.reveal" => if let Some(i) = first {
                 let line = &self.lines[i];
                 let place = if line.row.directory.is_empty() { line.row.path.rsplit_once('/').map_or(String::new(), |(parent, _)| parent.to_owned()) } else { line.row.directory.clone() };

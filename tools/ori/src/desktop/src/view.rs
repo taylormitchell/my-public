@@ -125,6 +125,7 @@ fn press(part: &Part, at: &At) -> Option<Press> {
         Action::StatusMenu { .. } => Press::Field(true),
         Action::EditField { .. } => Press::Field(false),
         Action::OpenChip { .. } => Press::Chip(part.chip.clone()?),
+        Action::OpenLocation { path } => { let path = path.clone(); Press::Do(Rc::new(move |tab: &mut Tab| tab.open_physical(&path))) }
         Action::RetryCreate { id } => { let id = id.clone(); Press::Do(Rc::new(move |tab: &mut Tab| tab.retry_create(&id))) }
         Action::AddComment { .. } | Action::ShowMoreLines { .. } => return None,
     })
@@ -999,7 +1000,7 @@ fn status_menu(s: &mut State, id: TabId, key: &str, path: &str, current: &str, a
 }
 
 /// A field row of the header or of an expanded todo: its label and value, which a press edits (the status picks from a
-/// menu), and × to clear it; or its editor while open. The description is one truncated line with a chevron, as web's text field.
+/// menu), and × to clear it; or its editor while open. A row the tree marks `collapse` is one line with a chevron that opens it (DIS-12).
 fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
     let Kind::Field { name, label, value, item, .. } = &field.kind else { return el() };
     if tab.editor.as_ref().is_some_and(|editor| editor.key == field.key) { return editor_row(tab, label, t); }
@@ -1011,10 +1012,12 @@ fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
     let at = At { id, uid: 0, row: Some(field), slot: field.key.clone() };
     let anchor = format!("fv:{id}:{}", field.key);
     let placeholder = shown.trim().is_empty();
-    let shown = if name == "description" { shown.split_whitespace().collect::<Vec<_>>().join(" ") } else { shown };
+    let collapse = node.variants.get("collapse").map(String::as_str);
+    let one_line = collapse == Some("value") && !field.expanded;
+    let shown = if one_line { shown.split_whitespace().collect::<Vec<_>>().join(" ") } else { shown };
     let mut value_el = text(if placeholder && editable { format!("Add {}", label.to_lowercase()) } else { shown.clone() }).key(anchor.clone()).font(look::BODY)
-        .color(if saving.is_some() || placeholder { t.text_secondary } else { t.text }).grow(1.0).shrink().px(8.0).py(2.0).radius(6.0);
-    value_el = if name == "description" { value_el.max_lines(1).truncate() } else { value_el.wrap() };
+        .color(if saving.is_some() || placeholder { t.text_secondary } else if name == "location" { t.accent } else { t.text }).grow(1.0).shrink().px(8.0).py(2.0).radius(6.0);
+    value_el = if one_line { value_el.max_lines(1).truncate() } else { value_el.wrap() };
     // A URL and the links read as links, which open in the browser (web's `field-link`); the field menu still edits them.
     let linked = !placeholder && saving.is_none() && ((name == "url" && fields::short_url(&shown).is_some()) || name == "links");
     if linked && name == "url" {
@@ -1022,10 +1025,10 @@ fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
     } else if linked && field.expanded {
         value_el = el().key(anchor.clone()).grow(1.0).shrink();
     } else if linked {
-        value_el = ori_view::field_links(item).iter().enumerate().fold(row().key(anchor.clone()).grow(1.0).shrink().px(8.0).py(2.0).flex_wrap(), |parts, (n, link)| {
+        value_el = ori_view::field_links(item).iter().enumerate().fold(row().key(anchor.clone()).grow(1.0).shrink().min_w(0.0).px(8.0).py(2.0), |parts, (n, link)| {
             let parts = if n > 0 { parts.child(text(", ").font(look::BODY).color(t.text)) } else { parts };
             parts.child(value_text(&link.label, &link.open, t))
-        });
+        }).clip_rounded(0.0);
     } else if name == "assignee" && !placeholder {
         let note = item["assignee"]["details"]["stateLabel"].as_str().filter(|activity| !activity.is_empty());
         value_el = row().key(anchor.clone()).grow(1.0).shrink().px(8.0).py(2.0).gap(6.0).center_y().child(text(shown.clone()).font(look::BODY).color(t.accent).max_lines(1).truncate().shrink())
@@ -1034,14 +1037,14 @@ fn field_row(tab: &Tab, field: &Row, node: &Part, t: &Look) -> El {
     if editable && !linked { value_el = value_el.hover_fill(t.hover); if let Some(press) = press(node, &at) { value_el = give(value_el, press, &at, t); } }
     let mut line = row().key(format!("hfield:{}", field.key)).w_full().min_h(25.0).center_y().hover_group_pointer();
     line = line.child(text(label.clone()).font(look::SMALL).color(t.text_secondary).w(look::FIELD_LABEL_W - 8.0)).child(value_el);
-    if name == "description" && !placeholder { line = line.child(icon(&look::CHEVRON, 13.0).color(t.faint).mr(4.0)); }
-    if linked && name == "links" {
+    // PA-63: the Mac app shows the chevron of a one-line value whenever the row has a value, where web shows it only when the text is cut. Reason: the app has no measure of cut text when it builds the row.
+    if collapse.is_some() && !placeholder && saving.is_none() {
         let key = field.key.clone();
         line = line.child(pressable(row().key(format!("toggle:{id}:{}", field.key)).size(25.0, 25.0).center().radius(5.0).hover_fill(t.hover)
             .child(icon(&look::CHEVRON, 13.0).color(t.faint).icon_rotation(if field.expanded { std::f32::consts::FRAC_PI_2 } else { 0.0 })), "toggle", on(id, move |tab| tab.toggle_field(&key))));
     }
     if let Some(action) = node.action.as_ref().filter(|_| press(node, &at).is_some()) { line = line.child(action_marker(action.verb(), None)); }
-    line = reporting(line, Some(node), &["format"]);
+    line = reporting(line, Some(node), &["format", "collapse", "state"]);
     if todo && name == "blocked" {
         let blocker = fields::blocker_label(item);
         let item = item.clone();

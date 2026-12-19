@@ -39,8 +39,7 @@ type Command = {
 };
 
 export const COMMANDS = {
-  "item.open-physical": { name: "Open at its location", group: "Navigation", keys: ["enter"], help: "Open the row where it lives. Enter edits a text item, or a field, or opens a link" },
-  "item.open": { name: "Open", group: "Navigation", web: ["alt+enter"], help: "Open the row where you are; . does too" },
+  "item.open": { name: "Open", group: "Navigation", keys: ["enter"], help: "Open the row, keeping the way you came to it; . does too. Enter edits a text item, or a field, or opens a link" },
   "item.open-to-right": { name: "Open to the Right", group: "Navigation", aliases: "side split pane beside", help: "Open the row in the pane to the right, splitting when there is none" },
   "view.zoom-in": { name: "Zoom into section", group: "Navigation", keys: ["."], help: "Open the row where you are, or zoom into a heading's section" },
   "nav.parent": { name: "Up", group: "Navigation", keys: [","] },

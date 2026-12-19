@@ -368,6 +368,12 @@ final class RowSource {
 }
 
 extension OriRow {
+    /// The query the row is a result of, which opening it goes through (NAV-03).
+    var query: String? {
+        if case .item(let item) = kind { return item.key.query }
+        return nil
+    }
+
     init?(raw: [String: Any], data: RowData) {
         guard let key = raw["key"] as? String, let kind = raw["kind"] as? String else { return nil }
         let depth = raw["depth"] as? Int ?? 0

@@ -10,13 +10,13 @@ A page's address is an item path plus, for a section page, the heading's path. A
 
 **NAV-02 Open.** Open navigates and adds one history entry. Opening a text is not navigation; its activation is Edit text. Why: DEC-04.
 
-**NAV-03 Routes.** A route changes only what Up does and what the location shows, never what the page shows. Opening through a symlink or a query result keeps the way the user came, so Up returns there; opening from search, an address, or Open at its location starts a physical route. Why: ORI-17, DEC-04.
+**NAV-03 Routes.** A route changes only what Up does and what the location shows, never what the page shows. Every way of opening an item keeps the way the user came: a click, Open, Enter, and opening to the side or in a new tab, from a row reached through a symlink, a query result, or a folder that is a symlink, so the location reads through the link or view and Up returns there. Opening from search, an address, or a Location link starts a physical route. Why: ORI-17, DEC-04, ORI-231.
 
 **NAV-04 Up.** Up leaves the innermost scope of the current page and focuses what the user came from. It is never the same command as Back. Why: DEC-05, ORI-17.
 
 **NAV-05 Back and Forward.** Back and Forward restore the page the user was on. Typing, saving, expanding, folding, scrolling, selecting, refreshing, and Undo never add history entries. Why: DEC-05, ORI-17.
 
-**NAV-06 Reveal in folder.** Reveal in folder is how the user gets from a route alias, a link, or a query result to where the item physically lives, with the item focused. A page opened through a link also lists where it lives: its Location row, and the Location menu its current location segment opens, on every client that has them. Why: DEC-04, ORI-17, ORI-70, ORI-83, ORI-230.
+**NAV-06 Reveal in folder.** Reveal in folder is how the user gets from a route alias, a link, or a query result to the folder where the item physically lives, with the item focused. A page opened through a link also lists where it lives: its Location row, whose value is a link that opens the item itself at its physical path, and the Location menu its current location segment opens, on every client that has them. Why: DEC-04, ORI-17, ORI-70, ORI-83, ORI-230, ORI-231.
 
 **NAV-07 Section zoom.** Zoom into section opens a heading's section as a page and never changes the stored fold.
 

@@ -32,7 +32,7 @@ pub struct Spec {
     pub adding_field: Option<(String, String)>,
     /// Whether the header's metadata drawer is flipped from its default: open on a todo, closed on a folder (web's seam).
     pub metadata_flipped: bool,
-    /// The Links fields opened to one row per link, by field row key (web's `expandedMetadataFields`).
+    /// The fields opened out of their one line, by field row key (web's `expandedMetadataFields`).
     pub open_fields: BTreeSet<String>,
     /// Show hidden items (`H`), which carries over to the pages the tab opens next, as web's `showHidden`.
     pub show_hidden: bool,
@@ -164,7 +164,7 @@ pub enum Kind {
     /// A text item: a one-line Markdown file whose text is the row; `as_file` when Document shows it as its file instead.
     Text { heading: Option<usize>, as_file: bool },
     /// An entry, a query result or a comment; a todo's title is its text.
-    Item { item: Value, todo: Option<Todo>, symlink: bool, comment: bool, content: Option<Content> },
+    Item { item: Value, todo: Option<Todo>, symlink: bool, comment: bool, content: Option<Content>, result_of: Option<String> },
     /// A creation draft `ori-view` places among the rows (`compose`): what it becomes (`text`, `todo`, `folder`, …) and how far
     /// it is, `editing`, `saving` or `failed`. Its key is its id, which its entry's row keeps as `node.id`.
     Draft { kind: String, state: String },
@@ -235,6 +235,15 @@ impl Row {
 
     /// Whether the row's item is a folder or todo, which a row can move into and a page can open.
     pub fn is_container(&self) -> bool { self.item().is_some_and(is_directory) && !matches!(self.kind, Kind::Item { comment: true, .. }) }
+
+    /// The path a row opens through, which the route to its page keeps (NAV-03): the symlink's own path, or a query match's path under its query.
+    pub fn through(&self, target: &str) -> Option<String> {
+        if let Kind::Item { result_of: Some(query), .. } = &self.kind {
+            let name = target.rsplit('/').next().unwrap_or_default();
+            return Some([query.as_str(), name].iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("/"));
+        }
+        Some(self.path.clone()).filter(|path| path != target)
+    }
 
     /// The path the row opens as a page: its item's path, through a symlink.
     pub fn target(&self) -> Option<String> {
@@ -511,7 +520,7 @@ fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Ro
             row.text = if comment { comment_text(&item) } else { item_text(&item) };
             if comment { row.directory = String::new(); }
             let content = raw["content"].as_str().filter(|kind| matches!(*kind, "markdown" | "text")).map(|kind| Content { markdown: kind == "markdown", body: store.text(&row.path) });
-            Kind::Item { item, todo, symlink: raw["symlink"].as_bool().unwrap_or(false), comment, content }
+            Kind::Item { item, todo, symlink: raw["symlink"].as_bool().unwrap_or(false), comment, content, result_of: raw["resultOf"].as_str().map(str::to_owned) }
         }
         "draft" => {
             let state = string("state");

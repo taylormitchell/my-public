@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The one sheet a screen shows over the stack. Any view presents one with `presenter.sheet = ...`; each case's view lives in its own file.
 enum OriSheet: Identifiable {
-    case details(path: String, field: String? = nil)
+    case details(path: String, field: String? = nil, via: String? = nil)
     case schedule(paths: [String])
     case messageAssignee(paths: [String])
     case assign(paths: [String])
@@ -34,7 +34,7 @@ struct OriSheetView: View {
 
     var body: some View {
         switch sheet {
-        case .details(let path, let field): OriDetailsSheet(path: path, field: field)
+        case .details(let path, let field, let via): OriDetailsSheet(path: path, field: field, via: via)
         case .schedule(let paths): OriScheduleSheet(paths: paths)
         case .messageAssignee(let paths): OriMessageAssigneeSheet(paths: paths)
         case .assign(let paths): OriAssignSheet(paths: paths)

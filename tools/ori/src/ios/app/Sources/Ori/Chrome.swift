@@ -72,3 +72,24 @@ extension View {
             }
     }
 }
+
+extension OriStore {
+    /// The folders an item lives in as its Location names them: `areas › family`.
+    func locationLabel(of path: String) -> String {
+        let folders = Array(path.split(separator: "/").map(String.init).dropLast())
+        return ([""] + folders.indices.map { folders[...$0].joined(separator: "/") }).map { label(of: $0) }.joined(separator: " › ")
+    }
+}
+
+/// The Location link of a page opened through a symlink or query (NAV-03): in the title menu, it opens the item where it lives.
+struct LocationLink: View {
+    let path: String
+    let open: () -> Void
+    @EnvironmentObject private var store: OriStore
+
+    var body: some View {
+        Section("Location") {
+            Button(action: open) { Label(store.locationLabel(of: path), systemImage: "folder") }
+        }
+    }
+}

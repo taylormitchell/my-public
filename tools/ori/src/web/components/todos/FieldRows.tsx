@@ -12,7 +12,8 @@ import { calendarEventLabel } from "../../../shared/calendar-event";
 import { reminderLabel } from "../../../shared/reminder";
 import { todoSchedule, todoStatus } from "../../../client/types";
 import { formAnchor, useSheet } from "../../lib/sheet";
-import { openPath, revealInFolder } from "../../lib/location";
+import { openPath } from "../../lib/location";
+import { useCutOff } from "../../lib/overflow";
 import type { Node } from "../../../client/screen-types";
 import { Parts, stamp } from "../entries/ScreenRow";
 import { useDesktop } from "../../lib/desktop";
@@ -274,12 +275,21 @@ function LocationField({ row, rowKey }: { row: FieldRow; rowKey?: string }) {
   const path = row.item.path;
   const segments = parentPathSegments(path, itemsByPath, workspaceRoot?.split("/").filter(Boolean).at(-1) ?? "Workspace");
   const home = segments.join(" / ");
+  const value = useRef<HTMLButtonElement>(null);
+  const cut = useCutOff(value, !row.expanded, [home, row.expanded]);
   return (
     <Property label="Location" rowKey={rowKey}>
-      <button type="button" className="location-value" title={`Reveal in ${home}`} aria-label={`Reveal in ${home}`} onClick={() => revealInFolder(path)}>
-        {segments.length > 1 ? <><span className="location-ancestors">{segments.slice(0, -1).join(" / ")}</span><span className="location-separator">/</span></> : null}
-        <span className="location-parent">{segments.at(-1)}</span>
-      </button>
+      <span className="field-line">
+        <button ref={value} type="button" className={`location-value${row.expanded ? " open" : ""}`} title={`Open in ${home}`} aria-label={`Open in ${home}`} onClick={() => void openPath(path, { physical: true })}>
+          {segments.length > 1 ? <><span className="location-ancestors">{segments.slice(0, -1).join(" / ")}</span><span className="location-separator">/</span></> : null}
+          <span className="location-parent">{segments.at(-1)}</span>
+        </button>
+        {cut || row.expanded ? (
+          <button type="button" className="field-icon" aria-label={`${row.expanded ? "Collapse" : "Expand"} location`} aria-expanded={row.expanded} data-field-action="toggle" onClick={() => store.getState().setMetadataFieldOpen(row.key, !row.expanded)}>
+            <Icon name={row.expanded ? "expand" : "chevron"} size={14} />
+          </button>
+        ) : null}
+      </span>
     </Property>
   );
 }

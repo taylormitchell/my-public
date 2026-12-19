@@ -4,6 +4,7 @@ import { clearRecovery, readRecovery, registerEditorLeaveGuard, writeRecovery } 
 import { keepKeyboardOpen } from "../../lib/keyboard";
 import { useOriStore } from "../../../client/store";
 import { store } from "../../lib/api";
+import { useCutOff } from "../../lib/overflow";
 import { Icon } from "../ui/Icon";
 import { captureTodoField, releaseTodoField, revalidateTodoField } from "./todo-field-target";
 
@@ -53,7 +54,6 @@ export function TodoInlineField({
   const preview = useRef<HTMLButtonElement>(null);
   const disclosureKey = rowKey ?? recoveryKey;
   const previewOpen = useOriStore((state) => Boolean(state.expandedMetadataFields[disclosureKey]));
-  const [cut, setCut] = useState(false);
   const targetOwner = useRef<string | null>(null);
 
   useEffect(() => () => {
@@ -136,10 +136,7 @@ export function TodoInlineField({
     setEditing(true);
   };
 
-  useLayoutEffect(() => {
-    const element = preview.current;
-    if (element && !previewOpen) setCut(element.scrollWidth > element.clientWidth);
-  }, [value, display, previewOpen, editing]);
+  const cut = useCutOff(preview, !previewOpen, [value, display, previewOpen, editing]);
 
   useEffect(() => {
     if (autoEdit && !recovery) start(false);

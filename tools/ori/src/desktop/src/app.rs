@@ -368,9 +368,11 @@ impl State {
         Ok((conn, true))
     }
 
-    fn make_tab(&mut self, conn: Rc<Conn>, fresh: bool, path: &str) -> TabId {
+    fn make_tab(&mut self, conn: Rc<Conn>, fresh: bool, path: &str) -> TabId { self.make_tab_through(conn, fresh, path, Vec::new()) }
+
+    fn make_tab_through(&mut self, conn: Rc<Conn>, fresh: bool, path: &str, route: Vec<crate::page::Level>) -> TabId {
         let id = self.next_id();
-        let mut tab = Tab::new(id, conn, path);
+        let mut tab = Tab::routed(id, conn, path, route);
         if fresh { tab.connected(); }
         self.tabs.insert(id, tab);
         id
@@ -427,7 +429,7 @@ impl State {
         if wrote {
             for (other, tab) in &mut self.tabs { if *other != id && Rc::ptr_eq(&tab.conn, &conn) { tab.reload(); } }
         }
-        for (path, how) in opens { self.open_from(id, &path, how); }
+        for (path, how, route) in opens { self.open_through(id, &path, how, route); }
     }
 
     /// Makes the tab the active one, in the active pane.
@@ -445,21 +447,24 @@ impl State {
     }
 
     /// Opens `path` from the tab `from`: in it, in a new tab after it, or in the pane to the side (split off when there is none).
-    pub fn open_from(&mut self, from: TabId, path: &str, how: Open) {
+    pub fn open_from(&mut self, from: TabId, path: &str, how: Open) { self.open_through(from, path, how, Vec::new()) }
+
+    /// `open_from`, with the route to `path` through the link or query its row sits in (NAV-03).
+    pub fn open_through(&mut self, from: TabId, path: &str, how: Open, route: Vec<crate::page::Level>) {
         let Some(conn) = self.tabs.get(&from).map(|tab| tab.conn.clone()) else { return };
         let Some(pane) = self.root.pane_of(from) else { return };
         match how {
-            Open::Here => { self.act(from, |tab| tab.open(path)); }
+            Open::Here => { self.act(from, |tab| if route.is_empty() { tab.open(path) } else { tab.open_routed(path, route) }); }
             Open::NewTab => {
                 let at = self.root.pane(pane).unwrap().tabs.iter().position(|tab| *tab == from).unwrap() + 1;
-                let id = self.make_tab(conn, false, path);
+                let id = self.make_tab_through(conn, false, path, route);
                 self.insert_tab(pane, at, id);
             }
             Open::Side => {
                 let panes: Vec<PaneId> = self.root.panes().iter().map(|pane| pane.id).collect();
                 match panes.iter().position(|id| *id == pane).and_then(|i| panes.get(i + 1)).copied().and_then(|side| self.root.pane(side).unwrap().active_tab()) {
-                    Some(shown) => { self.focus_tab(shown); self.act(shown, |tab| tab.open(path)); }
-                    None => { let id = self.make_tab(conn, false, path); let new = self.next_id(); self.root.split(pane, Edge::Right, Pane::new(new, id)); self.focus_tab(id); }
+                    Some(shown) => { self.focus_tab(shown); self.act(shown, |tab| if route.is_empty() { tab.open(path) } else { tab.open_routed(path, route) }); }
+                    None => { let id = self.make_tab_through(conn, false, path, route); let new = self.next_id(); self.root.split(pane, Edge::Right, Pane::new(new, id)); self.focus_tab(id); }
                 }
             }
         }

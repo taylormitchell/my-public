@@ -616,10 +616,8 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
       claim(event);
       if (mod) {
         void runRowAction("item.complete", targetsOf(row));
-      } else if (event.altKey) {
+      } else if (event.altKey || !editsOnEnter(row)) {
         void runRowAction("item.open", [row]);
-      } else if (!editsOnEnter(row)) {
-        void runRowAction("item.open-physical", [row]);
       } else {
         startEditing(row, editLength(row));
       }
@@ -740,7 +738,7 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
       claim(event);
       if (event.repeat) return;
       if (isTitle(field)) fieldHandlers["item.expand"]!(field, stops, event);
-      else if (row) void runRowAction("item.open-physical", [row]);
+      else if (row) void runRowAction("item.open", [row]);
     } else {
       const id = commandOf(event, sequence);
       const handler = id && fieldHandlers[id];

@@ -287,7 +287,7 @@ struct CardTile: View {
 
     var body: some View {
         let (item, title, summary) = content
-        Button { if let item { nav.open(item) } } label: {
+        Button { if let item { nav.open(item, query: row.query) } } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     if let item { TileGlyph(item: item, todo: row.todo, size: 22) }
@@ -324,7 +324,7 @@ private struct IconTile: View {
 
     var body: some View {
         let (item, title) = content
-        Button { if let item { nav.open(item) } } label: {
+        Button { if let item { nav.open(item, query: row.query) } } label: {
             VStack(spacing: 6) {
                 Group {
                     if let item { TileGlyph(item: item, todo: row.todo, size: 56) } else { Image(systemName: "text.alignleft").font(.system(size: 40)).foregroundStyle(.secondary) }

@@ -197,6 +197,9 @@ struct DisclosureKey: Hashable {
     let hostKind: String
     let hostPath: String
     let path: String
+
+    /// The query a row is a result of, which opening it goes through (NAV-03).
+    var query: String? { hostKind == "query" ? hostPath : nil }
 }
 
 enum DisclosureState: Equatable {

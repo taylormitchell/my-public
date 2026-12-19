@@ -8,10 +8,17 @@ enum OriRoute: Hashable {
     case section(page: String, heading: String)
     case comment(String)
     case trash
+    /// An item opened through the symlink or query that led to it (NAV-03): `via` is its path there, which the caption names, and the item lives at `path`.
+    case through(path: String, via: String, file: Bool)
 
-    init(_ item: OriItem) {
+    init(_ item: OriItem, via: String? = nil) {
+        let link = item.entryKind == "symlink" ? item.path : nil
         let item = item.resolved
-        self = item.isContainer ? .page(item.path) : .file(item.path)
+        if let via = via ?? link {
+            self = .through(path: item.path, via: via, file: !item.isContainer)
+        } else {
+            self = item.isContainer ? .page(item.path) : .file(item.path)
+        }
     }
 }
 
@@ -21,11 +28,12 @@ final class OriNav: ObservableObject {
     @Published var path = NavigationPath()
 
     /// A web link opens in the browser and a session link opens its session, as tapping its glyph does on the web; anything else opens as a page.
-    func open(_ item: OriItem) {
+    func open(_ item: OriItem, query: String? = nil) {
+        let via = query.map { "\($0)/\((item.path as NSString).lastPathComponent)" }
         if let uri = item.resolved.linkDetails?.open ?? item.resolved.link?["uri"]?.string, let url = URL(string: uri), url.scheme?.hasPrefix("http") == true || item.resolved.opensLink {
             UIApplication.shared.open(url)
         } else {
-            path.append(OriRoute(item))
+            path.append(OriRoute(item, via: via))
         }
     }
 
@@ -69,6 +77,8 @@ struct OriRoot: View {
                 .navigationDestination(for: OriRoute.self) { route in
                     switch route {
                     case .page(let path): OriPageView(path: path)
+                    case .through(let path, let via, let file):
+                        if !file { OriPageView(path: path, via: via) } else if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path, via: via) }
                     case .file(let path): if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path) }
                     case .note(let path): OriFileView(path: path, quickNote: true)
                     case .section(let page, let heading): OriSectionView(page: page, heading: heading)

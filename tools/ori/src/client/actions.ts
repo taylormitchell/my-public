@@ -801,15 +801,15 @@ function headingScope(target: TextTarget & { headingLevel: number }): DirectoryZ
  * points at, a text item opens as its file, a heading zooms into its
  * section, and an unreadable item retries the view. The opened item opens
  * only when it is a symlink, to its target. The route keeps the symlink or
- * query that led there, or with `physical` is the item's own path (NAV-03).
+ * query that led there (NAV-03).
  */
-function opening(context: ActionContext, physical = false): (() => unknown) | null {
+function opening(context: ActionContext): (() => unknown) | null {
   const target = single(context);
   const state = context.store.getState();
   const go = (place: Place) => () => context.ui.go(place);
-  const place = (path: string, via?: string): Place => physical ? { kind: "item", path, physical } : { kind: "item", path, via };
+  const place = (path: string, via?: string): Place => ({ kind: "item", path, via });
   if (!target || target.kind === "line") return null;
-  if (isFieldRow(target)) return physical ? fieldOpening(context, target) : null;
+  if (isFieldRow(target)) return fieldOpening(context, target);
   if (target.kind === "text-item") {
     const { headingLevel } = target;
     return headingLevel === null ? go(place(target.entryPath)) : go({ kind: "zoom", scope: headingScope({ ...target, headingLevel }) });
@@ -838,9 +838,9 @@ function fieldOf(context: ActionContext): FieldTarget | null {
   return target !== null && isFieldRow(target) ? target : null;
 }
 
-/** What Enter does on a field row: a link or event opens, Location goes to where the item lives, and any other field is edited as clicking its value does. */
+/** What Enter does on a field row: a link or event opens, Location opens the item at the path where it lives, and any other field is edited as clicking its value does. */
 function fieldOpening(context: ActionContext, target: FieldTarget): (() => unknown) | null {
-  if (target.kind === "field" && target.name === "location") return () => context.ui.go({ kind: "reveal", path: target.item.path });
+  if (target.kind === "field" && target.name === "location") return () => context.ui.go({ kind: "item", path: target.item.path, physical: true });
   if (target.kind === "field") return canEditField(target) ? () => context.ui.editField(target) : null;
   if (target.name === "links") return () => openLink(context, target);
   const url = todoEventsFromItem(target.item)[target.index]?.url;
@@ -1038,11 +1038,6 @@ function onFieldRows(id: CommandId, action: Action, field: Action): Action {
     ...action,
     run: (context) => pick(context).run(context),
   };
-}
-
-/** Whether the row stands for an item that lives elsewhere, as a symlink or a query's result, so opening it at its location differs from opening it where it is. */
-export function opensElsewhere(target: ActionTarget | null | undefined): boolean {
-  return target?.kind === "item" && (target.symlink || target.item.entryKind === "symlink" || target.resultOf !== undefined);
 }
 
 /** What Reveal in folder shows: the target's entry, or the opened item when the entry's folder is the view already. */
@@ -1520,9 +1515,6 @@ const ACTIONS = {
   // Only an open text editor has a caret to insert at; the web's inserts one as it types @ or [[.
   "directory.insert-inline-link": {
     run: (context) => context.ui.insertItemLink!(),
-  },
-  "item.open-physical": {
-    run: (context) => opening(context, true)!(),
   },
   "item.open": {
     run: (context) => opening(context)!(),

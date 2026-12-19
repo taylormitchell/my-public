@@ -854,10 +854,10 @@ fn field_opens(field: &FieldView) -> bool {
     field.name == "location" || can_edit(field)
 }
 
-fn opens(cx: &Cx, physical: bool) -> bool {
+fn opens(cx: &Cx) -> bool {
     let Some(target) = cx.single() else { return false };
-    if let Some(field) = target.field_view() {
-        return physical && field_opens(&field);
+    if target.field_view().is_some() {
+        return false;
     }
     if target.text_view().is_some() {
         return true;
@@ -870,10 +870,6 @@ fn opens(cx: &Cx, physical: bool) -> bool {
         return text(view.value, "entryKind") == Some("symlink");
     }
     true
-}
-
-fn opens_elsewhere(target: Option<&Target>) -> bool {
-    target.and_then(Target::item_view).is_some_and(|view| view.symlink || text(view.value, "entryKind") == Some("symlink") || view.result_of.is_some())
 }
 
 fn revealed(cx: &Cx) -> bool {
@@ -1330,27 +1326,17 @@ fn rule(cx: &Cx, id: &str) -> Rule {
         "item.edit" => if cx.any_field() { edit_field_rule(cx) } else { item_edit_rule(cx) },
         "item.edit-source" => Rule::when(client.edits_source && source_item(cx)),
         "directory.insert-inline-link" => Rule::when(client.inserts_item_link),
-        "item.open-physical" => {
-            let target = cx.single();
-            let label = match target {
-                Some(target) if target.field_view().is_some() => { let field = target.field_view().unwrap(); if field.value.is_some() || field.name == "location" { "Open".to_string() } else { "Edit".to_string() } }
-                Some(target) if target.item_view().is_some_and(|view| is_error(view.value)) => "Retry".to_string(),
-                _ => nm(if opens_elsewhere(target) { "item.open-physical" } else { "item.open" }),
-            };
-            let reason = match cx.field() {
-                Some(field) => format!("{} cannot be edited", field.label),
-                None => if cx.targets.len() > 1 { "Open needs a single target".to_string() } else { "Open is unavailable here".to_string() },
-            };
-            let icon = if target.and_then(Target::item_view).is_some_and(|view| is_error(view.value)) { "retry" } else { "open" };
-            Rule::when(opens(cx, true)).label(label).reason(reason).icon(icon)
-        }
         "item.open" => {
+            if let Some(field) = cx.single().and_then(Target::field_view) {
+                let label = if field.value.is_some() || field.name == "location" { "Open" } else { "Edit" };
+                return Rule::when(field_opens(&field)).label(label).reason(format!("{} cannot be edited", field.label)).icon("open");
+            }
             let error = cx.single_item().is_some_and(|view| is_error(view.value));
             let icon = if error { "retry" } else { "open" };
-            Rule::when(opens(cx, false)).label(if error { "Retry".to_string() } else { nm(id) }).reason(if cx.targets.len() > 1 { "Open needs a single target" } else { "Open is unavailable here" }).icon(icon)
+            Rule::when(opens(cx)).label(if error { "Retry".to_string() } else { nm(id) }).reason(if cx.targets.len() > 1 { "Open needs a single target" } else { "Open is unavailable here" }).icon(icon)
         }
-        "item.open-to-right" => Rule::when(client.opens_to_side && cx.single().is_some_and(|target| target.field_view().is_none() && !target.text_view().is_some_and(|text| text.heading_level.is_some())) && opens(cx, false) && !cx.single_item().is_some_and(|view| is_error(view.value))).reason("Open to the Right needs a single page to open"),
-        "view.zoom-in" => Rule::when(opens(cx, false) && !cx.single_item().is_some_and(|view| is_error(view.value))),
+        "item.open-to-right" => Rule::when(client.opens_to_side && cx.single().is_some_and(|target| target.field_view().is_none() && !target.text_view().is_some_and(|text| text.heading_level.is_some())) && opens(cx) && !cx.single_item().is_some_and(|view| is_error(view.value))).reason("Open to the Right needs a single page to open"),
+        "view.zoom-in" => Rule::when(opens(cx) && !cx.single_item().is_some_and(|view| is_error(view.value))),
         "nav.parent" => Rule::when(!cx.options.zoom_stack.is_empty() || !cx.current().is_empty() || client.route_levels > 0),
         "nav.back" => Rule::when(client.can_step.back),
         "nav.forward" => Rule::when(client.can_step.forward),
@@ -1431,7 +1417,7 @@ fn inline_links(raw: &str) -> usize {
 }
 
 const FIELD_COMMANDS: [&str; 14] = [
-    "item.open-physical", "item.edit", "item.copy", "item.copy-rendered", "item.cut", "item.remove", "item.expand", "item.collapse", "item.toggle-contents", "item.insert-above", "item.insert-below", "item.add-field", "item.reorder-up", "item.reorder-down",
+    "item.open", "item.edit", "item.copy", "item.copy-rendered", "item.cut", "item.remove", "item.expand", "item.collapse", "item.toggle-contents", "item.insert-above", "item.insert-below", "item.add-field", "item.reorder-up", "item.reorder-down",
 ];
 
 fn is_item_command(id: &str) -> bool {

@@ -239,7 +239,7 @@ pub struct Tab {
     /// reload), pages to open elsewhere.
     pub(crate) took_focus: bool,
     pub(crate) wrote: bool,
-    pub(crate) opens: Vec<(String, Open)>,
+    pub(crate) opens: Vec<(String, Open, Vec<page::Level>)>,
     /// The field being edited, and the values of fields whose writes are in flight, by row key.
     pub editor: Option<crate::fields::FieldEditor>,
     pub saving: HashMap<String, crate::fields::Saving>,
@@ -288,12 +288,15 @@ fn today() -> String { chrono::Local::now().format("%Y-%m-%d").to_string() }
 
 impl Tab {
     /// A tab on `path`, its build queued.
-    pub fn new(id: TabId, conn: Rc<Conn>, path: &str) -> Tab { Tab::with(id, conn, path, false) }
+    pub fn new(id: TabId, conn: Rc<Conn>, path: &str) -> Tab { Tab::with(id, conn, path, Vec::new(), false) }
+
+    /// A tab opened on `path` through `route`, the way another tab's row led there.
+    pub fn routed(id: TabId, conn: Rc<Conn>, path: &str, route: Vec<page::Level>) -> Tab { Tab::with(id, conn, path, route, false) }
 
     /// A tab restored from the last run, which builds when it is first shown.
-    pub fn restored(id: TabId, conn: Rc<Conn>, path: &str) -> Tab { Tab::with(id, conn, path, true) }
+    pub fn restored(id: TabId, conn: Rc<Conn>, path: &str) -> Tab { Tab::with(id, conn, path, Vec::new(), true) }
 
-    fn with(id: TabId, conn: Rc<Conn>, path: &str, unshown: bool) -> Tab {
+    fn with(id: TabId, conn: Rc<Conn>, path: &str, route: Vec<page::Level>, unshown: bool) -> Tab {
         let mut tab = Tab {
             id, conn, pinned: false, spec: Spec::default(), pending: None, shared_spec: Arc::default(), specs: HashMap::new(), header: Header::default(), screen: None, nodes: Vec::new(), contents_rows: 0, collapsed_metadata: Default::default(), loading: false, unshown, draft_on_load: false,
             lines: Vec::new(), cursor: None, status: Status::default(), back: Vec::new(), forward: Vec::new(),
@@ -302,7 +305,7 @@ impl Tab {
             pass_vertical: false, crossing: None, scratch: TextEdit::new(""), notes: Default::default(), drag: None, incoming: None, rects: Default::default(),
             took_focus: false, wrote: false, opens: Vec::new(), editor: None, saving: HashMap::new(), menu: None, selected: Vec::new(), anchor: None, band: None, press_selects: false, effects: Vec::new(), pending_key: None, palette_answer: None, focus_title: false, pending_field: None, field_drag: None, field_site: None, undone: String::new(), open: None, editing_row: None, focus_on: None, composed_at: 0, editing: None, title: TextEdit::new(""), title_shown: Default::default(), trash: None, file_over: false,
         };
-        tab.navigate(path, Vec::new());
+        tab.navigate(path, route);
         tab
     }
 
@@ -577,13 +580,16 @@ impl Tab {
     pub fn open(&mut self, path: &str) { self.go(path, Vec::new()) }
 
     /// Opens `path` from this page as a click or `.` does: through the symlink at `link` when the row was one, so the crumbs and Up
-    /// keep the link's place (NAV-03). `open` and Enter open at the item's own path.
+    /// keep the link's place (NAV-03). `open` starts the page's own route.
     pub fn open_through(&mut self, path: &str, link: Option<&str>) {
         let route = self.target().route_to(path, link);
         self.go(path, route);
     }
 
-    /// Opens `path` at its own place; the page itself, reached through a symlink, reopens without the route (NAV-06).
+    /// Opens `path` in this tab, with the route another tab's row led there.
+    pub fn open_routed(&mut self, path: &str, route: Vec<page::Level>) { self.go(path, route) }
+
+    /// Opens `path` at its own place; the page itself, reached through a symlink, reopens without the route (NAV-06). The Location link and Where it lives do this.
     pub fn open_physical(&mut self, path: &str) {
         if path != self.target().path { self.open(path); return; }
         if self.target().route.is_empty() { return; }
@@ -595,7 +601,7 @@ impl Tab {
     fn go(&mut self, path: &str, route: Vec<page::Level>) {
         if self.trash.is_some() && self.pending.is_none() && path == self.spec.path && self.spec.zoom.is_empty() { self.trash = None; self.reload(); return; }
         if self.trash.is_none() && path == self.target().path && self.target().zoom.is_empty() { return; }
-        if self.pinned { self.opens.push((path.to_owned(), Open::NewTab)); return; }
+        if self.pinned { self.opens.push((path.to_owned(), Open::NewTab, route)); return; }
         self.back.push(self.visit());
         self.forward.clear();
         self.navigate(path, route);
@@ -604,7 +610,7 @@ impl Tab {
     /// Opens a page with `trail`, the pages above it, kept for Back after the current one: an `ori://` link's folders.
     pub fn open_trail(&mut self, trail: Vec<String>, path: &str) {
         if self.trash.is_none() && path == self.target().path && self.target().zoom.is_empty() { return; }
-        if self.pinned { self.opens.push((path.to_owned(), Open::NewTab)); return; }
+        if self.pinned { self.opens.push((path.to_owned(), Open::NewTab, Vec::new())); return; }
         self.back.push(self.visit());
         for page in trail { if self.back.last() != Some(&page) { self.back.push(page); } }
         self.forward.clear();
@@ -645,18 +651,19 @@ impl Tab {
         self.reload();
     }
 
-    /// Opens a page here, in a new tab or to the side.
-    fn open_row(&mut self, path: &str, link: Option<&str>, how: Open, physical: bool) {
+    /// Opens a page here, in a new tab or to the side, with the route through the link or query that led there.
+    fn open_row(&mut self, path: &str, link: Option<&str>, how: Open) {
         match how {
-            Open::Here if !physical => self.open_through(path, link),
-            how => self.open_with(path, how),
+            Open::Here => self.open_through(path, link),
+            other => { let route = self.target().route_to(path, link); self.opens.push((path.to_owned(), other, route)) }
         }
     }
 
+    /// Opens `path` at its own place here, in a new tab or to the side, as a link inside a page does.
     pub fn open_with(&mut self, path: &str, how: Open) {
         match how {
             Open::Here => self.open(path),
-            other => self.opens.push((path.to_owned(), other)),
+            other => self.opens.push((path.to_owned(), other, Vec::new())),
         }
     }
 
@@ -743,13 +750,8 @@ impl Tab {
     /// What a press on a row that is not a field does: open it, fold it, or reveal what it hides.
     pub fn activate(&mut self, i: usize) { self.activate_with(i, Open::Here) }
 
-    /// Enter on a row: what `activate` does, but a symlink or a result opens at its own path with a physical route (NAV-03, ORI-147).
-    pub fn activate_physical(&mut self, i: usize) { self.activate_how(i, Open::Here, true) }
-
     /// `activate`, opening what the row opens `how`.
-    pub fn activate_with(&mut self, i: usize, how: Open) { self.activate_how(i, how, false) }
-
-    fn activate_how(&mut self, i: usize, how: Open, physical: bool) {
+    pub fn activate_with(&mut self, i: usize, how: Open) {
         let row = self.lines[i].row.clone();
         match &row.kind {
             Kind::Group { .. } => { if !self.spec.collapsed_groups.remove(&row.key) { self.spec.collapsed_groups.insert(row.key.clone()); } self.reload(); }
@@ -759,9 +761,10 @@ impl Tab {
                 self.insert("add", json!({ "kind": "insertion", "command": "item.add-inside", "keys": [host] }));
             }
             Kind::CommentsHeading { .. } => { self.spec.comments_open = !self.spec.comments_open; self.reload(); }
-            Kind::Text { as_file: true, .. } => self.open_row(&row.path, None, how, physical),
+            Kind::Text { as_file: true, .. } => self.open_row(&row.path, None, how),
             Kind::Text { heading: Some(_), .. } => self.toggle_expanded(i),
-            Kind::Item { comment: false, .. } => if let Some(target) = row.target() { self.open_row(&target, Some(row.path.as_str()).filter(|path| *path != target), how, physical) },
+            Kind::Item { comment: false, .. } => if let Some(target) = row.target() { self.open_row(&target, row.through(&target).as_deref(), how) },
+            Kind::Field { name, item, .. } if name == "location" => if let Some(path) = item["path"].as_str() { self.open_physical(path) },
             Kind::Field { name, item, .. } if crate::fields::editable(name) && name != "status" => self.edit_field(&row.key, name, item),
             _ => {}
         }

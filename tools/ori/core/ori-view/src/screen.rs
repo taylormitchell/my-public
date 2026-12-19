@@ -113,6 +113,7 @@ actions! {
     EditField { key: String, name: String } "edit";
     Rename { key: String } "rename";
     OpenChip { key: String, index: usize } "open";
+    OpenLocation { path: String } "open";
     RetryCreate { id: String } "retry";
 }
 
@@ -468,7 +469,13 @@ impl Screen<'_> {
 
     fn field(&self, key: &str, name: &str, item: Option<&Arc<Value>>, base: &str, away: bool) -> Node {
         let mut node = Node::new(Component::Field).with("name", name).at(key);
-        node.action = field_action(key, name);
+        node.action = match (name, item) {
+            ("location", Some(item)) => Some(Action::OpenLocation { path: json::path(item).into() }),
+            _ => field_action(key, name),
+        };
+        if let Some(collapse) = fields::collapse(name) {
+            node = node.with("collapse", collapse).with("state", if self.options.expanded_metadata_fields.contains(key) { "open" } else { "closed" });
+        }
         if let Some(shown) = item.map(|item| schedule_shown(item, &self.options.today)).filter(|shown| name == "schedule" && !shown.trim().is_empty()) {
             node = node.with("format", if shown.chars().any(|c| c.is_ascii_digit()) { "absolute" } else { "relative" });
         }

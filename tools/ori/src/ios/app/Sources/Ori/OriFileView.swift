@@ -5,6 +5,8 @@ import OriEngine
 struct OriFileView: View {
     let path: String
     var quickNote = false
+    /// Where the file was reached through a symlink or query (NAV-03); the file's own path when it was opened at its location.
+    var via: String? = nil
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav
     @EnvironmentObject private var workspace: Workspace
@@ -12,9 +14,10 @@ struct OriFileView: View {
     @State private var item: OriItem?
     @State private var editing: Bool
 
-    init(path: String, quickNote: Bool = false) {
+    init(path: String, quickNote: Bool = false, via: String? = nil) {
         self.path = path
         self.quickNote = quickNote
+        self.via = via
         _editing = State(initialValue: quickNote)
     }
 
@@ -49,6 +52,7 @@ struct OriFileView: View {
                         Button { nav.openPage(stop) } label: { Label(store.label(of: stop), systemImage: stop.isEmpty ? "externaldrive" : "folder") }
                     }
                 }
+                if via != nil { LocationLink(path: path) { nav.path.append(OriRoute.file(path)) } }
             }
             .task { await store.open(path) }
             .task { await load() }
@@ -58,7 +62,7 @@ struct OriFileView: View {
     }
 
     private var stops: [String] {
-        let parts = path.split(separator: "/").map(String.init)
+        let parts = (via ?? path).split(separator: "/").map(String.init)
         return [""] + parts.indices.dropLast().map { parts[...$0].joined(separator: "/") }
     }
 

@@ -187,7 +187,7 @@ struct CommandRunner {
     private var handlers: [String: Handler] {
         var table: [String: Handler] = [
             "item.edit": { _, _ in }, "item.rename-file": { _, _ in }, "todo.status": { _, _ in },
-            "item.open": { targets, _ in nav.open(targets[0].item) },
+            "item.open": { targets, _ in nav.open(targets[0].item, query: targets[0].key?.query) },
             "nav.reveal": { targets, _ in nav.openPage(targets[0].hostPath) },
             "nav.reveal-target": { targets, _ in nav.openPage((targets[0].item.path as NSString).deletingLastPathComponent) },
             "todo.schedule.set": { targets, _ in presenter.sheet = .schedule(paths: targets.map(\.item.path)) },

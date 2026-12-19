@@ -39,6 +39,15 @@ fn label(name: &str) -> &'static str {
     }
 }
 
+/// How a field row collapses to one line (DIS-12): a long `value` truncates and opens to its full text; a `list` shows its items on one line and opens to one row each. None for a field that never wraps.
+pub fn collapse(name: &str) -> Option<&'static str> {
+    match name {
+        "location" | "description" | "next" | "review" => Some("value"),
+        "links" => Some("list"),
+        _ => None,
+    }
+}
+
 fn static_name(name: &str) -> &'static str {
     FIELD_ORDER.iter().find(|candidate| **candidate == name).copied().unwrap_or("")
 }
@@ -259,7 +268,7 @@ pub fn field_block(fc: &FieldCtx, item: &Arc<Value>, item_ref: &ItemRef, base: &
             continue;
         }
         let expanded = fc.options.expanded_metadata_fields.contains(&key);
-        rows.push(Row::Field { key: key.clone(), item: item_ref.clone(), name, label: label(name), depth, expanded, adding: choosing, away });
+        rows.push(Row::Field { key: key.clone(), item: item_ref.clone(), name, label: label(name), depth, expanded, collapse: collapse(name), adding: choosing, away });
         if name == "links" && expanded && !choosing {
             let links = string_fields(get(frontmatter(item), "links"));
             let editing = fc.options.editing_link.as_ref().filter(|editing| editing.field == key);

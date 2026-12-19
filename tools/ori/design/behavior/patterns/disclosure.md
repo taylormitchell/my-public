@@ -10,6 +10,6 @@ This document owns the intent of revealing contents inline. Revealing is never n
 
 **DIS-10 Automatic reveal.** When this client places an entry inside folded or collapsed content, it unfolds and expands what is needed so the entry stays visible and focused. A change made by another client never causes an automatic reveal here.
 
-**DIS-12 Drawer field disclosure.** Each drawer field starts collapsed as a one-line preview, and closing the drawer takes a deliberate second press. Field disclosure lasts for the client session and is not shared. Why: ORI-36, ORI-78, ORI-163.
+**DIS-12 Drawer field disclosure.** Each drawer field starts collapsed as a one-line preview, and closing the drawer takes a deliberate second press. A chevron opens a row with more than fits in place and closes it again: a long value (Description, Next action, Review ask, Location) opens to its full text, and a list (Links) opens to one row per item. Field disclosure lasts for the client session and is not shared. Why: ORI-36, ORI-78, ORI-163, ORI-232.
 
 **DIS-13 Inline properties and first entry.** An expanded todo shows the same rows in the same order as the opened todo's drawer, edited the same way, and follows the todo's drawer choice, so closing a todo's metadata closes it everywhere that todo shows. A container with no entries shows a dim "Add a sub-item" or "Add an item" row that starts a new entry inside. Why: ORI-55, ORI-58, ORI-148, ORI-150, ORI-159, ORI-163, ORI-165.

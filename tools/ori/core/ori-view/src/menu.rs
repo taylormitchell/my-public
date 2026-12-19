@@ -363,7 +363,7 @@ fn single_menu(make: &Make, target: &Target) -> Menu {
 
 fn field_menu(make: &Make, target: &Target) -> Menu {
     let field = target.field_view().expect("a field row");
-    let edit: &[&str] = if field.value.is_none() && field.name != "location" { &["item.edit"] } else { &["item.open-physical", "item.edit"] };
+    let edit: &[&str] = if field.value.is_none() && field.name != "location" { &["item.edit"] } else { &["item.open", "item.edit"] };
     let entries = groups(vec![
         make.act(edit),
         make.act(&["item.copy", "item.cut"]),

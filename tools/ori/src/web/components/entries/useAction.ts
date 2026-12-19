@@ -3,6 +3,7 @@ import type { Action } from "../../../client/screen-types";
 import { isFieldRow } from "../../../client/fields";
 import type { Row } from "../../../client/rows";
 import { store } from "../../lib/api";
+import { openPath } from "../../lib/location";
 import { runRowAction } from "../../lib/actions";
 import { useCompose } from "../../lib/compose";
 import { keepKeyboardOpen } from "../../lib/keyboard";
@@ -78,6 +79,8 @@ export function useAction(row: Row): Press {
         const chip = row.chips?.[action.index];
         return chip?.action ? runChip(row.item, chip.action) : undefined;
       }
+      case "open-location":
+        return void openPath(action.path, { physical: true });
       case "retry-create":
         return useCompose.getState().retryPending(action.id);
       case "status-menu":

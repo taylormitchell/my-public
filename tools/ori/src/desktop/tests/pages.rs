@@ -482,7 +482,7 @@ fn fields(run: &mut Run) {
     }
 }
 
-/// `.` on a symlink row opens the target through the link, so the crumbs show where the link lives and Up returns there; Enter opens it at its own path.
+/// `.` and Enter on a symlink row open the target through the link, so the crumbs show where the link lives and Up returns there; Where it lives and the Location link open it at its own path.
 fn link_routes(run: &mut Run) {
     const LINKS: &str = "drawer/commands";
     const TARGET: &str = "drawer/html-demo";
@@ -512,8 +512,8 @@ fn link_routes(run: &mut Run) {
     on_link(run);
     run.press("Enter", Key::Enter, NONE);
     let (path, shown) = (run.rt.state.tab().spec.path.clone(), labels(run));
-    run.check("Enter on a symlink opens the target at its own path", path == TARGET && shown == ["drawer", "html-demo"], format!("{path} {shown:?}"));
+    run.check("Enter on a symlink opens the target through the link", path == TARGET && shown == ["drawer", "commands", "html-demo"], format!("{path} {shown:?}"));
     run.rt.update(|s, _| s.tab_mut().go_up());
     run.settle();
-    run.check("Up from a page opened at its own path goes to the target's folder", run.rt.state.tab().spec.path == "drawer", run.rt.state.tab().spec.path.clone());
+    run.check("Up from a page opened with Enter returns to the link's folder", run.rt.state.tab().spec.path == LINKS, run.rt.state.tab().spec.path.clone());
 }

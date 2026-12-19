@@ -56,6 +56,8 @@ export type FieldRow = {
   label: string;
   depth: number;
   expanded: boolean;
+  /** How the row collapses to one line (DIS-12): a long `value` truncates and opens to its full text, a `list` shows its items on one line and opens to one row each. Absent for a row that never wraps. */
+  collapse?: "value" | "list";
   /** The user chose to add this field, so its editor opens in place. */
   adding: boolean;
   /** Its block starts with Location, because the item is shown away from where it lives. */

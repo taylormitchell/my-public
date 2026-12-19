@@ -59,7 +59,6 @@ import {
   actionAvailable as sharedActionAvailable,
   actionLabel as sharedActionLabel,
   actionUnavailable as sharedActionUnavailable,
-  opensElsewhere,
   runAction as runSharedAction,
   type ActionContext as SharedActionContext,
   type ActionForm,
@@ -207,7 +206,7 @@ export const ACTIONS: ActionDefinition[] = [
   sharedAction("query.create", { keepsCommandBarOpen: true, placed: true }),
   sharedAction("settings.hidden"),
   sharedAction("settings.edit-workspace"),
-  onFileLines(sharedAction("item.open-physical"), {
+  onFileLines(sharedAction("item.open"), {
     label: (context) => {
       const row = context.focusedRow;
       if (row?.kind === "index-warning") return `${row.expanded ? "Hide" : "Show"} index error details`;
@@ -226,13 +225,6 @@ export const ACTIONS: ActionDefinition[] = [
     },
     also: (context) => activatesInPlace(context.focusedRow),
     run: activateInPlace,
-  }),
-  // Where Open and Open at its location differ, the bar lists both; elsewhere Enter's command is the one Open.
-  sharedAction("item.open", {
-    hidden: (context) => {
-      const row = context.focusedRow;
-      return !row || activatesInPlace(row) || !opensElsewhere(actionTarget(context, row));
-    },
   }),
   sharedAction("view.zoom-in", {
     // On an item it is Open, which the bar already lists.

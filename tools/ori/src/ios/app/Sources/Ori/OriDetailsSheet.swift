@@ -8,6 +8,8 @@ enum DetailsRoute: Hashable {
 /// A todo's fields as a form. A row opens its editor, a swipe clears it, Add Field adds one (PA-50). Editors apply on Save and Back discards.
 struct OriDetailsSheet: View {
     let path: String
+    /// Where the page was reached through a symlink or query, which adds the Location link to where the todo lives.
+    let via: String?
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var presenter: OriPresenter
     @EnvironmentObject private var nav: OriNav
@@ -19,10 +21,15 @@ struct OriDetailsSheet: View {
     @State private var assigning = false
     @State private var starting: PluginCommandSpec?
     @State private var linksOpen = false
+    @State private var openValues: Set<TodoField> = []
+
+    /// The fields that collapse to one line and open to their full text (DIS-12), as `ori_view::collapse` names them. Like the Mac app (PA-63 in `src/desktop/src/view.rs`), it shows the chevron whenever the field has a value.
+    private static let collapsing: Set<TodoField> = [.description, .next, .review]
 
     /// `field` is a field name, or two joined by `/` (`schedule/reminder`) to push both, once the form has loaded.
-    init(path: String, field: String?) {
+    init(path: String, field: String?, via: String? = nil) {
         self.path = path
+        self.via = via
         _pending = State(initialValue: (field ?? "").split(separator: "/").compactMap { TodoField(rawValue: String($0)).map(DetailsRoute.field) })
     }
 
@@ -81,6 +88,14 @@ struct OriDetailsSheet: View {
 
     private func form(_ todo: TodoDetail) -> some View {
         Form {
+            if via != nil {
+                Section {
+                    Button { presenter.sheet = nil; nav.openPage(path) } label: {
+                        LabeledContent("Location") { Text(store.locationLabel(of: path)).foregroundStyle(.tint) }
+                    }
+                    .accessibilityIdentifier("details-location")
+                }
+            }
             Section {
                 Picker(selection: Binding(
                     get: { TodoField.status(of: todo.item) },
@@ -137,7 +152,18 @@ struct OriDetailsSheet: View {
                         FieldBadge(symbol: field.symbol, color: field.color)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(field.title)
-                            Text(value).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                            Text(value).font(.subheadline).foregroundStyle(.secondary).lineLimit(collapses(field) ? (openValues.contains(field) ? nil : 1) : 3)
+                        }
+                        if collapses(field) {
+                            Spacer(minLength: 0)
+                            Button {
+                                if openValues.contains(field) { openValues.remove(field) } else { openValues.insert(field) }
+                            } label: {
+                                Image(systemName: "chevron.right").rotationEffect(.degrees(openValues.contains(field) ? 90 : 0)).foregroundStyle(.secondary).frame(width: 28, height: 28)
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("\(openValues.contains(field) ? "Collapse" : "Expand") \(field.title)")
+                            .accessibilityIdentifier("details-\(field.rawValue)-toggle")
                         }
                     }
                 }
@@ -150,6 +176,8 @@ struct OriDetailsSheet: View {
             }
         }
     }
+
+    private func collapses(_ field: TodoField) -> Bool { Self.collapsing.contains(field) }
 
     /// The Links field: a collapsed line of titles, and one tappable row per link when open.
     private func linksRow(_ todo: TodoDetail) -> some View {
@@ -167,7 +195,7 @@ struct OriDetailsSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(TodoField.links.title)
                     if !linksOpen {
-                        Text(todo.fieldLinks.map(\.label).joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Text(todo.fieldLinks.map(\.label).joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }

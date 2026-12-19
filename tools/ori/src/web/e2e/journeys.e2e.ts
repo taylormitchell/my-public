@@ -1118,7 +1118,7 @@ test.describe("navigation", () => {
       await poll(() => routePath(page)).toBe(dir.path);
     });
 
-    test("a symlinked todo names its home in its expanded properties and on the opened view, and reveals itself there", async ({ page }) => {
+    test("a symlinked todo names its home in its expanded properties and on the opened view, and opens itself there", async ({ page }) => {
       const home = await newFolder("symlink-home");
       const today = await newFolder("symlink-today");
       const todo = await api.todo.create({ parentPath: home.path, title: "Linked todo", position: "end" }, options);
@@ -1130,30 +1130,34 @@ test.describe("navigation", () => {
       await expect(linked.locator(".chip")).toHaveCount(0);
       await page.getByRole("button", { name: "Expand Linked todo" }).click();
       const property = page.locator(".todo-properties .property").filter({ hasText: "Location" });
-      const chip = property.getByRole("button", { name: `Reveal in ${home.name}` });
+      const chip = property.getByRole("button", { name: `Open in ${home.name}` });
       await expect(chip).toContainText(home.name);
       await chip.click();
-      await poll(() => routePath(page)).toBe(home.path);
-      await expect(entryRow(page, todo.path)).toBeVisible();
+      await poll(() => routePath(page)).toBe(todo.path);
+      await expect(page.locator(".topbar")).toContainText(home.name);
+      await expect(page.locator(".topbar")).not.toContainText(today.name);
 
       await page.goBack();
       await poll(() => routePath(page)).toBe(today.path);
       await page.locator(".row-with-actions").filter({ hasText: "Linked todo" }).hover();
       await page.locator(".row-with-actions").filter({ hasText: "Linked todo" }).locator(".open-pill").click();
       await poll(() => routePath(page)).toBe(todo.path);
-      const location = page.locator(".page-header .property").filter({ hasText: "Location" }).getByRole("button", { name: `Reveal in ${home.name}` });
+      await expect(page.locator(".topbar")).toContainText(today.name);
+      const location = page.locator(".page-header .property").filter({ hasText: "Location" }).getByRole("button", { name: `Open in ${home.name}` });
       await expect(location).toContainText(home.name);
-      await expect(page.locator(".topbar").getByRole("button", { name: `Reveal in ${home.name}` })).toHaveCount(0);
       await location.click();
-      await poll(() => routePath(page)).toBe(home.path);
+      await poll(() => routePath(page)).toBe(todo.path);
+      await expect(page.locator(".topbar")).toContainText(home.name);
+      await expect(page.locator(".topbar")).not.toContainText(today.name);
       await page.goBack();
       await poll(() => routePath(page)).toBe(todo.path);
+      await expect(page.locator(".topbar")).toContainText(today.name);
       await page.goBack();
       await poll(() => routePath(page)).toBe(today.path);
       await page.locator(".row-with-actions").filter({ hasText: "Linked todo" }).locator("[data-row-key]").first().focus();
       await page.keyboard.press("Enter");
       await poll(() => routePath(page)).toBe(todo.path);
-      await expect(page.locator(".topbar")).toContainText(home.name);
+      await expect(page.locator(".topbar")).toContainText(today.name);
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.keyboard.press("[");
       await poll(() => routePath(page)).toBe(today.path);
@@ -1168,6 +1172,32 @@ test.describe("navigation", () => {
       await expect(page.locator(".page-header .properties")).toBeHidden();
       await page.locator(".page-header .drawer-seam").click();
       await expect(page.locator(".page-header .property").filter({ hasText: "Location" })).toBeVisible();
+    });
+
+    test("a query match opens through its query, and its Location link opens it where it lives", async ({ page }) => {
+      const home = await newFolder("match-home");
+      const title = `Match ${Date.now()}`;
+      const todo = await api.todo.create({ parentPath: home.path, title, position: "end" }, options);
+      const view = await api.query.create({ parentPath: "", title: `match-view-${Date.now()}`, fields: { query: `type:todo directory:${home.path}` }, position: "end" }, options);
+      await page.goto(addressUrl(view.path));
+
+      const row = page.locator(".row-with-actions").filter({ hasText: title });
+      await row.hover();
+      await row.locator(".open-pill").click();
+      await poll(() => routePath(page)).toBe(todo.path);
+      await expect(page.locator(".topbar")).toContainText(view.name);
+      await page.locator(".page-header .property").filter({ hasText: "Location" }).getByRole("button", { name: `Open in ${home.name}` }).click();
+      await expect(page.locator(".topbar")).toContainText(home.name);
+      await expect(page.locator(".topbar")).not.toContainText(view.name);
+      await page.goBack();
+      await poll(() => routePath(page)).toBe(todo.path);
+      await expect(page.locator(".topbar")).toContainText(view.name);
+      await page.goBack();
+
+      await row.locator("[data-row-key]").first().focus();
+      await page.keyboard.press("Enter");
+      await poll(() => routePath(page)).toBe(todo.path);
+      await expect(page.locator(".topbar")).toContainText(view.name);
     });
 
     test("closing one todo's metadata leaves other todos' metadata open", async ({ page }) => {
@@ -1826,8 +1856,9 @@ test.describe("row cursor keys", () => {
     await poll(async () => (await api.get({ path: away.path }, options)).frontmatter.fieldOrder).toEqual(["status", "location"]);
     await expect(awayLocation).toBeFocused();
     await page.keyboard.press("Enter");
-    await poll(() => routePath(page)).toBe(home.path);
-    await expect(page.locator(`[data-row-key="directory:${home.path}:entry:${away.path}"]`)).toBeFocused();
+    await poll(() => routePath(page)).toBe(away.path);
+    await expect(page.locator(".topbar")).toContainText(home.name);
+    await expect(page.locator(".topbar")).not.toContainText(shortcuts.name);
 
     const bare = await api.todo.create({ parentPath: host.path, title: "Bare todo", position: "end" }, options);
     await page.goto(addressUrl(host.path));
