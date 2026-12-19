@@ -150,8 +150,8 @@ test("writing notes: split and merge text items, change types with slash, search
   await page.goto(addressUrl(table.path));
   await expect(page.getByLabel("File table").getByRole("cell", { name: "London, UK" })).toBeVisible();
 
-  const database = await reusedDatabase();
-  await api.database.sql({ path: database.path, sql: "drop table if exists items; create table items(id integer primary key, name text); insert into items(name) values ('pear')" }, options);
+  const database = await api.database.create({ parentPath: dir.path, name: "shop" }, options);
+  await api.database.sql({ path: database.path, sql: "create table items(id integer primary key, name text); insert into items(name) values ('pear')" }, options);
   await page.goto(addressUrl(database.path));
   await page.getByRole("cell", { name: "pear" }).dblclick();
   await page.getByLabel("Edit name").fill("plum");
@@ -1861,7 +1861,7 @@ test.describe("layouts", () => {
     await tapAction(page, /List/, /^View as/);
     await expect(page.getByText("Nested")).toHaveCount(0);
     await expect(page.locator(".row.item", { hasText: "second-text-item.md" })).toBeVisible();
-    await expect(page.locator(".row.item", { hasText: "untitled.md" })).toHaveCount(0);
+    await expect(page.locator(".row.item", { hasText: "untitled.md" })).toBeVisible();
     await expect(page.locator(".row.text-item")).toHaveCount(0);
 
     await openHeaderMenu(page);
@@ -2112,10 +2112,3 @@ test.describe("frames", () => {
   });
 });
 
-/** Trashing a folder keeps its database home on the host, so every run shares one database instead of leaving a new one behind. */
-async function reusedDatabase() {
-  const root = await api.list({ path: "" }, options);
-  const folder = root.entries.find((entry) => entry.title === "smoke-database") ?? await api.directory.create({ parentPath: "", title: "smoke-database", position: "end" }, options);
-  const existing = (await api.list({ path: folder.path }, options)).entries.at(0);
-  return existing ?? await api.database.create({ parentPath: folder.path, name: "shop" }, options);
-}

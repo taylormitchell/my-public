@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { currentHost } from "../../server/database-link";
 
 export const WEB_BUILD = resolve(".e2e/web");
 
@@ -22,6 +23,8 @@ export async function startWorkerServer(): Promise<{ origin: string; stop(): Pro
       HOST: "::1",
       PORT: new URL(origin).port,
       ORI_ROOT: workspace,
+      ORI_DB_HOST: currentHost(),
+      ORI_DB_ROOT: join(directory, "db"),
       ORI_WEB_ROOT: WEB_BUILD,
       ORI_STRICT_CRITICAL_PATH: "1",
     },
