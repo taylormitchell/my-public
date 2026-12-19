@@ -827,8 +827,8 @@ impl Engine {
         }
     }
 
-    /// A todo written through a symlink to it is the todo the link points to.
-    fn todo_at(&self, path: &str) -> String {
+    /// A todo read or written through a symlink to it is the todo the link points to.
+    pub fn todo_at(&self, path: &str) -> String {
         match normalize(path).and_then(|path| self.backed(&path)) {
             Ok(Some(backed)) if backed.item.entry_kind == EntryKind::Symlink => backed.item.target_path.unwrap_or_else(|| path.to_string()),
             _ => path.to_string(),

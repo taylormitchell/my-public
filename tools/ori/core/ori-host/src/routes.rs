@@ -591,7 +591,7 @@ impl Request<'_> {
             }
             "/fs/read" => Ok(Some(engine.file_read(&need!(string(body, "path")))?)),
             "/todo/get" => {
-                let todo = need!(string(body, "path"));
+                let todo = engine.todo_at(&need!(string(body, "path")));
                 let item = serde_json::to_value(engine.get(&todo)?).map_err(|error| invalid(error.to_string()))?;
                 if item["type"] != "todo" {
                     return Err(invalid(format!("Item is not a todo: {todo}")));

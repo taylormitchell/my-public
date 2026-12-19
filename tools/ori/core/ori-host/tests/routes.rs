@@ -230,6 +230,7 @@ fn a_todo_write_through_a_symlink_to_the_todo_lands_in_the_todo() {
     assert_eq!(post(&host, "/get", json!({ "path": todo }))["frontmatter"]["status"], "done");
     let updated = post(&host, "/todo/update", json!({ "path": "drawer/socks", "patch": { "title": "Buy wool socks" } }));
     assert_eq!(updated["title"], "Buy wool socks");
+    assert_eq!(post(&host, "/todo/get", json!({ "path": "drawer/socks" }))["path"], todo);
     assert!(std::fs::symlink_metadata(root.join("drawer/socks")).unwrap().file_type().is_symlink());
 
     std::fs::remove_dir_all(&root).ok();
