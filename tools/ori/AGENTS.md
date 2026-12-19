@@ -48,5 +48,6 @@ behavior contracts by ID rather than restating them.
   minute) before and after. Interactive clients log per-minute
   input-to-next-frame summaries to `.ori/cache/interactions.log`, and
   event-loop stalls over a second and critical-path violations to
-  `.ori/cache/stalls.log`, both device-local. Check them when a change might
-  affect responsiveness.
+  `.ori/cache/stalls.log`, both device-local (the Mac app logs a remote
+  workspace to `~/Library/Logs/ori-desktop/`; see its README). Check them when
+  a change might affect responsiveness.

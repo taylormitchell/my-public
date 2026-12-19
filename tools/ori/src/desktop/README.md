@@ -36,6 +36,10 @@ A rebuild never quits the running app: `build-app.sh` swaps the new bundle in at
 - **When it stays busy**: a minute after the new build counts, a toast "Ori updated – restart" with a Restart button shows above the foot of the window. The button blurs the focused field (which saves it) and relaunches once nothing is in flight; the app still relaunches on its own as soon as it is idle.
 - **Log**: `~/Library/Logs/ori-desktop-update.log` gets a line for each start (with its build), each relaunch and each ready or give-up.
 
+## Interaction timings
+
+As the web and the TUI do, the app times input to the next drawn frame (`src/timing.rs`, from Rune's `last_input` and `on_frame_drawn`). A frame after new input is one sample, named for the command it ran (`item.open`, `command.open`; the command registry's id) or `input` for typing, clicks, scrolling and pointer moves that run none. Once a minute each action becomes one line in `interactions.log`: `{"at","host","client":"desktop","workspace":"local"|"remote","action","count","overBudget","p50Ms","p95Ms","maxMs"}`, the budget being 100 ms. A frame drawn over a second after its input adds a line `<time> desktop frame drawn <ms>ms after <action> (<kind> workspace)` to `stalls.log`. Both are device-local: a This Mac workspace logs to its `.ori/cache/`, and a my-server or my-pc tab to `~/Library/Logs/ori-desktop/` on this Mac, so `workspace` tells the two apart. The tab that is active when the frame is drawn decides where the line goes. Files are written on a thread of their own, and what a minute has not yet flushed is lost when the app quits.
+
 ## Pick a workspace
 
 The first launch shows the picker; afterwards the app reopens its panes and tabs as you left them. Settings (at the foot of the sidebar) shows the workspace with Change…, which opens the picker for another workspace in the active tab; each tab keeps its own workspace, so tabs on This Mac and my-server can sit side by side.

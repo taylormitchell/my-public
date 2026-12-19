@@ -402,6 +402,7 @@ impl Tab {
 
     /// Runs a command picked from a menu, a key or command search on `targets`, which `answer` said it applies to.
     pub fn run_command(&mut self, targets: &Targets, id: &str, answer: &Answer) {
+        crate::timing::label(id);
         let lines: Vec<usize> = targets.uids.iter().filter_map(|uid| self.index_of_uid(*uid)).collect();
         let first = lines.first().copied();
         let header = targets.keys.first().is_some_and(|key| key.starts_with("header:"));
