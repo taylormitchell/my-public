@@ -929,14 +929,21 @@ export function attachRowKeys(container: HTMLElement, source: RowKeySource): () 
   const onBodyKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing || selectionKey(event)) return;
     const id = commandOf(event, null);
-    if ((id === "item.insert-below" || id === "item.insert-above" || id === "item.create") && fine() && unfocused() && !stopRows().length && !useSheet.getState().sheet && !useCompose.getState().editing) {
+    const atPage = !isSwitchingEditors() && !useSheet.getState().sheet && !useCompose.getState().editing && !(event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], .sidebar'));
+    // Add works wherever the page itself has focus, such as after a click on empty space or a control.
+    if (id === "item.create" && fine() && atPage) {
+      claim(event);
+      void runRowAction(id, []);
+      return;
+    }
+    if ((id === "item.insert-below" || id === "item.insert-above") && fine() && unfocused() && !stopRows().length && !useSheet.getState().sheet && !useCompose.getState().editing) {
       claim(event);
       void runRowAction(id, []);
       return;
     }
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     // Back and Forward work wherever the page itself has focus, such as after a click on empty space or a control.
-    if ((id === "nav.back" || id === "nav.forward") && !isSwitchingEditors() && !useSheet.getState().sheet && !useCompose.getState().editing && !(event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], .sidebar'))) {
+    if ((id === "nav.back" || id === "nav.forward") && atPage) {
       if (keyHandlers[id]!(undefined as never, [], event) !== false) claim(event);
       return;
     }

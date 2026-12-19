@@ -1452,6 +1452,25 @@ test.describe("row cursor keys", () => {
     expect(await texts(folder.path)).toEqual(["Alpha", "Beta", "Gamma"]);
   });
 
+  test("N adds an item wherever the page has focus, after a click on empty space or the header, and an editor keeps the letter", async ({ page }) => {
+    const folder = await newFolder("add-key", ["Alpha", "Beta"]);
+    await page.goto(addressUrl(folder.path));
+    await expect(page.locator(".row.text-item", { hasText: "Beta" })).toBeVisible();
+    for (const click of [() => page.mouse.click(1270, 790), () => page.locator(".page-header").click({ position: { x: 4, y: 4 } })]) {
+      await click();
+      await page.keyboard.press("n");
+      await expect(page.locator(".row.draft")).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".row.draft")).toHaveCount(0);
+    }
+    await page.locator(".row.text-item", { hasText: "Alpha" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(editor(page)).toBeFocused();
+    await page.keyboard.type("n");
+    await expect(editor(page)).toHaveValue(/n$/);
+    await expect(page.locator(".row.draft")).toHaveCount(0);
+  });
+
   test("the row cursor takes the TUI's keys, Backspace is Delete, and an editor keeps every key", async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => { (window as unknown as { copied: string }).copied = text; } } });
