@@ -920,7 +920,9 @@ fn header(tab: &Tab, t: &Look) -> El {
     let title: El = if part(page, Component::IdentityLine).is_none() {
         text(tab.title.text.clone()).key("title").font(look::PAGE_TITLE).color(t.text).grow(1.0).shrink().wrap()
     } else {
-        text_input(&tab.title, look::PAGE_TITLE).key(format!("title:{id}")).color(t.text).grow(1.0).shrink()
+        let input = text_input(&tab.title, look::PAGE_TITLE).key(format!("title:{id}")).color(t.text).grow(1.0).shrink();
+        let input = if tab.title.focused { input } else { input.on_secondary_press(move |s: &mut State, press: PointerPress, _| { s.act(id, |tab| tab.open_header_menu(crate::commands::At::Press(press))); }) };
+        input
             .on_edit(move |s: &mut State| s.field_edit(id, "title"))
             .on_input_key(move |s: &mut State, ev, tx| match ev.key {
                 rune::Key::Enter => { tx.blur(); true }
@@ -1365,6 +1367,8 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
         let input = text_input(&line.edit, font).key(field.clone()).shrink().color(if dim { t.text_secondary } else { t.text });
         let input = if titled { input.min_w(24.0) } else { input.grow(1.0) };
         let input = match &line.row.kind { Kind::Draft { kind, .. } => input.placeholder(crate::creation::placeholder(kind), t.faint), _ => input };
+        // Until the field has focus, a right-click on it opens the row's menu; focused, it keeps the field's own (cut, copy, paste).
+        let input = if line.edit.focused { input } else { input.on_secondary_press(move |s: &mut State, press: PointerPress, _| { s.act(id, |tab| tab.open_menu(uid, crate::commands::At::Press(press))); }) };
         markdown_input(input, styled.spans.clone(), &styled, id, field.clone(), field.clone())
             .on_edit(move |s: &mut State| s.field_edit(id, &edit_key))
             .on_input_key(move |s: &mut State, ev, tx| s.slash_key(ev) || s.link_picker_key(ev) || s.act(id, |tab| field_keys(tab, &key_key, ev, tx, &nav)).unwrap_or(false))

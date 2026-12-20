@@ -33,6 +33,7 @@ pub mod selection;
 pub mod sheets;
 pub mod sync;
 pub mod tab;
+pub mod telemetry;
 pub mod timing;
 pub mod trash;
 pub mod update;

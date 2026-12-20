@@ -233,7 +233,7 @@ struct CommandRunner {
                 let current = store.config?.favourites ?? []
                 let updated = current.contains(path) ? current.filter { $0 != path } : current + [path]
                 attempt("Could not update favourites", finish) {
-                    try await store.api.saveFavourites(updated, expected: current)
+                    try await store.writeFavourites(updated, expected: current)
                     await store.loadHome()
                 }
             },

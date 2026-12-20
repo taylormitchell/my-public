@@ -3,6 +3,7 @@
 //! every second when the workspace is the one Tide syncs, as the iOS app does.
 
 use crate::client::{OriClient, Result, Served, client_id};
+use crate::telemetry::Outcome;
 use ori_host::Host;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -34,10 +35,11 @@ impl Local {
 
 impl OriClient for Local {
     fn call(&self, route: &str, body: Value) -> Result<Value> {
+        let flight = crate::telemetry::begin(crate::telemetry::LOCAL_HOST, route);
         match self.host.route(route, &body, Some(&self.client_id)) {
-            Some(Ok(reply)) => Ok(reply.body),
-            Some(Err(failure)) => Err(format!("{route} {}: {}", failure.status(), failure.error)),
-            None => Err(format!("{route} is not served by the local engine yet")),
+            Some(Ok(reply)) => { flight.finish(0, 0, Outcome::Status(200)); Ok(reply.body) }
+            Some(Err(failure)) => { flight.finish(0, 0, Outcome::Status(failure.status())); Err(format!("{route} {}: {}", failure.status(), failure.error)) }
+            None => { flight.finish(0, 0, Outcome::Status(501)); Err(format!("{route} is not served by the local engine yet")) }
         }
     }
 

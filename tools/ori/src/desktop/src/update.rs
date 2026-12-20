@@ -22,7 +22,7 @@ const READY_WITHIN: Duration = Duration::from_secs(20);
 pub struct Build(pub String);
 
 impl Build {
-    fn of(exe: &std::path::Path) -> Option<Build> {
+    pub fn of(exe: &std::path::Path) -> Option<Build> {
         let meta = std::fs::metadata(exe).ok()?;
         let secs = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
         Some(Build(format!("{secs}-{}", meta.len())))

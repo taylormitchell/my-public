@@ -12,7 +12,7 @@ fn writes_a_summary_and_a_stall() {
     for (i, ms) in [10u64, 20, 300, 1500].into_iter().enumerate() {
         let input = start + Duration::from_millis(i as u64);
         timing::label("item.open");
-        timing::record(dir.clone(), "remote", input, input + Duration::from_millis(ms));
+        timing::record(dir.clone(), "remote", "my-pc", input, input + Duration::from_millis(ms));
     }
     timing::flush();
     let read = |file: &str| (0..100).find_map(|_| { std::thread::sleep(Duration::from_millis(50)); std::fs::read_to_string(dir.join(file)).ok().filter(|text| text.ends_with('\n')) });

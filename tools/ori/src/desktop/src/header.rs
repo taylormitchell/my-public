@@ -29,14 +29,16 @@ impl Conn {
 }
 
 impl Tab {
-    /// `/config` answered: the favourites, whether agents can be assigned, the workspace's name; then the favourites' items.
-    pub(crate) fn configured(&mut self, config: Value) {
+    /// `/config` answered a call made when the favourites had been written `asked` times: whether agents can be assigned, the
+    /// workspace's name, and the favourites and their items unless a later write has changed them since.
+    pub(crate) fn configured(&mut self, config: Value, asked: u64) {
         let favourites: Vec<String> = config["favourites"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
         self.conn.agents.set(config["opencodeServers"].as_array().is_some_and(|servers| !servers.is_empty()));
         if let Some(root) = config["workspaceRoot"].as_str() && let Some(name) = root.rsplit('/').find(|segment| !segment.is_empty()) {
             *self.conn.root_name.borrow_mut() = name.to_owned();
         }
         *self.conn.config.borrow_mut() = config;
+        if asked != self.conn.favourites_written.get() { return; }
         *self.conn.favourites.borrow_mut() = favourites.clone();
         self.load_favourites(favourites);
     }
@@ -57,8 +59,10 @@ impl Tab {
     pub fn save_favourites(&mut self, next: Vec<String>) {
         let previous = self.conn.favourites.replace(next.clone());
         if previous == next { return; }
-        self.run("write", move |worker| worker.client.call("/settings/update", json!({ "patch": { "favourites": next }, "expected": { "favourites": previous } })), |t, saved, _| match saved {
-            Ok(config) => t.configured(config),
+        let asked = self.conn.favourites_written.get() + 1;
+        self.conn.favourites_written.set(asked);
+        self.run("write", move |worker| worker.client.call("/settings/update", json!({ "patch": { "favourites": next }, "expected": { "favourites": previous } })), move |t, saved, _| match saved {
+            Ok(config) => t.configured(config, asked),
             Err(error) => { t.status = Status::error(error); t.connected(); }
         });
     }
@@ -80,12 +84,13 @@ impl Tab {
 
     /// Writes the Settings sheet's fields, guarded by the values it started from.
     pub fn save_settings(&mut self, patch: Value, expected: Value) {
+        let asked = self.conn.favourites_written.get();
         self.run("write", move |worker| -> crate::client::Result<Value> {
             let config = worker.client.call("/settings/update", json!({ "patch": patch, "expected": expected }))?;
             let _ = worker.store.set_config(&config.to_string());
             Ok(config)
-        }, |t, saved, _| match saved {
-            Ok(config) => t.configured(config),
+        }, move |t, saved, _| match saved {
+            Ok(config) => t.configured(config, asked),
             Err(error) => t.status = Status::error(error),
         });
     }

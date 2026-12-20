@@ -180,8 +180,9 @@ impl Tab {
     /// Writes the workspace's filter or hidden items, guarded by the value it read (web's `saveVisibility`), and rebuilds.
     pub fn save_visibility(&mut self, key: &'static str, value: String) {
         let expected = self.conn.config.borrow()[key].clone();
-        self.run("write", move |worker| worker.client.call("/settings/update", json!({ "patch": { key: value }, "expected": { key: expected } })), |tab, saved, _| {
-            match saved { Ok(config) => tab.configured(config), Err(error) => tab.status = Status::error(error) }
+        let asked = self.conn.favourites_written.get();
+        self.run("write", move |worker| worker.client.call("/settings/update", json!({ "patch": { key: value }, "expected": { key: expected } })), move |tab, saved, _| {
+            match saved { Ok(config) => tab.configured(config, asked), Err(error) => tab.status = Status::error(error) }
             tab.reload();
         });
     }

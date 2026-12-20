@@ -1238,8 +1238,18 @@ export function createOriStore(
       ]);
     };
 
+    let favouritesWrites = 0;
+
+    /** Reads the config. A favourites write that began or ended while the read was out is newer than its answer, so its favourites are the ones held. */
+    const readConfig = async (): Promise<OriConfig> => {
+      const written = favouritesWrites;
+      const config = await client.ori.config.get(requestOptions);
+      const held = get().config;
+      return written === favouritesWrites || !held ? config : { ...config, favourites: held.favourites };
+    };
+
     const refreshConfig = async (): Promise<void> => {
-      const [config] = await Promise.all([client.ori.config.get(requestOptions), get().loadPlugins()]);
+      const [config] = await Promise.all([readConfig(), get().loadPlugins()]);
       if (JSON.stringify(config) !== JSON.stringify(get().config)) set({ config });
     };
 
@@ -1912,6 +1922,7 @@ export function createOriStore(
         const previous = get().config?.favourites;
         if (!previous) return false;
         set((state) => ({ config: state.config ? { ...state.config, favourites } : null }));
+        favouritesWrites += 1;
         try {
           await runHistoryMutation("Update favourites", (options) =>
             client.ori.settings.update({ patch: { favourites }, expected: { favourites: previous } }, options),
@@ -1921,6 +1932,8 @@ export function createOriStore(
           set({ error: formatError(error), status: formatError(error) });
           try { await refreshConfig(); } catch {}
           return false;
+        } finally {
+          favouritesWrites += 1;
         }
       },
       replaceBlankTextItem: async (input) => {
@@ -4090,7 +4103,7 @@ export function createOriStore(
           status: "Reloading workspace settings",
         });
         try {
-          const config = await client.ori.config.get(requestOptions);
+          const config = await readConfig();
           set({ config });
           await get().refreshIndex();
           core().changed();
@@ -4108,7 +4121,7 @@ export function createOriStore(
       reloadVisibility: async () => {
         set({ loading: true, error: null, status: "Applying visibility" });
         try {
-          const config = await client.ori.config.get(requestOptions);
+          const config = await readConfig();
           set({ config });
           await reloadAfterMutation();
           set({ loading: false, status: "Applied visibility" });

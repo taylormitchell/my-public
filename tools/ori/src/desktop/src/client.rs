@@ -2,6 +2,7 @@
 //! (an Ori server, on this machine or over the tailnet) or `Local` (the Rust engine in this process, `local.rs`). Both answer
 //! Ori's API routes with the same JSON, so everything above `call` is shared.
 
+use crate::telemetry::Outcome;
 use serde_json::{Value, json};
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -198,7 +199,7 @@ impl OriClient for Elsewhere {
 }
 
 /// An Ori server's API at `base` (ending in `/api`).
-pub struct Http { base: String, agent: std::sync::Mutex<ureq::Agent>, client_id: String }
+pub struct Http { base: String, host: String, agent: std::sync::Mutex<ureq::Agent>, client_id: String }
 
 /// How long `/changes/poll` waits for an answer: it is a short read, so a slower one means the connection died (a laptop that
 /// slept leaves pooled connections that never answer), and the next ask opens a new one.
@@ -209,7 +210,9 @@ const GET_ROUTES: &[&str] = &["/config", "/view-state", "/health"];
 
 impl Http {
     pub fn new(base: impl Into<String>) -> Self {
-        Http { base: base.into().trim_end_matches('/').to_owned(), agent: std::sync::Mutex::new(Self::agent()), client_id: client_id() }
+        let base = base.into().trim_end_matches('/').to_owned();
+        crate::telemetry::watch_host(&base);
+        Http { host: crate::telemetry::host_name(&base), base, agent: std::sync::Mutex::new(Self::agent()), client_id: client_id() }
     }
 
     fn agent() -> ureq::Agent {
@@ -230,22 +233,37 @@ impl OriClient for Http {
     fn call(&self, route: &str, body: Value) -> Result<Value> {
         let url = format!("{}{route}", self.base);
         let agent = self.agent_now();
+        let flight = crate::telemetry::begin(&self.host, route);
+        let mut sent = 0;
         let response = if GET_ROUTES.contains(&route) {
             agent.get(&url).set("x-ori-client", &self.client_id).call()
         } else {
-            let request = agent.post(&url).set("x-ori-client", &self.client_id);
+            let request = agent.post(&url).set("x-ori-client", &self.client_id).set("content-type", "application/json");
             let request = if route == "/changes/poll" { request.timeout(POLL_TIMEOUT) } else { request };
-            request.send_json(body)
+            let payload = body.to_string();
+            sent = payload.len();
+            request.send_string(&payload)
         };
         if matches!(response, Err(ureq::Error::Transport(_))) { self.reconnect(); }
         match response {
-            Ok(response) => response.into_json::<Value>().map_err(|error| error.to_string()),
+            Ok(response) => {
+                let status = response.status();
+                let mut bytes = Vec::new();
+                let read = std::io::Read::read_to_end(&mut response.into_reader(), &mut bytes);
+                flight.finish(sent, bytes.len(), match &read { Ok(_) => Outcome::Status(status), Err(_) => Outcome::Failed("transport:Io".into()) });
+                read.map_err(|error| error.to_string())?;
+                serde_json::from_slice::<Value>(&bytes).map_err(|error| error.to_string())
+            }
             Err(ureq::Error::Status(code, response)) => {
                 let text = response.into_string().unwrap_or_default();
+                flight.finish(sent, text.len(), Outcome::Status(code));
                 let message = serde_json::from_str::<Value>(&text).ok().and_then(|body| body["error"].as_str().or(body["message"].as_str()).map(str::to_owned)).unwrap_or(text);
                 Err(format!("{route} {code}: {message}"))
             }
-            Err(error) => Err(format!("{route}: {error}")),
+            Err(ureq::Error::Transport(error)) => {
+                flight.finish(sent, 0, Outcome::Failed(format!("transport:{:?}", error.kind())));
+                Err(format!("{route}: {}", ureq::Error::Transport(error)))
+            }
         }
     }
 
@@ -253,18 +271,23 @@ impl OriClient for Http {
 
     /// Passes the page's request on to the server as it is, so every route, `/fs/raw` and its `?link` behave as on the web.
     fn serve(&self, method: &str, path: &str, content_type: &str, body: &[u8]) -> Served {
+        let flight = crate::telemetry::begin(&self.host, path);
         let mut response = self.agent_now().request(method, &format!("{}{path}", self.base)).set("x-ori-client", &self.client_id);
         if !content_type.is_empty() { response = response.set("content-type", content_type); }
         let response = if body.is_empty() && method == "GET" { response.call() } else { response.send_bytes(body) };
         let response = match response {
             Ok(response) | Err(ureq::Error::Status(_, response)) => response,
-            Err(error) => { self.reconnect(); return Served::text(502, error.to_string()); }
+            Err(ureq::Error::Transport(error)) => {
+                self.reconnect();
+                flight.finish(body.len(), 0, Outcome::Failed(format!("transport:{:?}", error.kind())));
+                return Served::text(502, ureq::Error::Transport(error).to_string());
+            }
         };
         let (status, media_type) = (response.status(), response.header("content-type").unwrap_or("application/octet-stream").to_owned());
-        let mut body = Vec::new();
-        match std::io::Read::read_to_end(&mut response.into_reader(), &mut body) {
-            Ok(_) => Served { status, media_type, body },
-            Err(error) => Served::text(502, error.to_string()),
+        let mut body_in = Vec::new();
+        match std::io::Read::read_to_end(&mut response.into_reader(), &mut body_in) {
+            Ok(_) => { flight.finish(body.len(), body_in.len(), Outcome::Status(status)); Served { status, media_type, body: body_in } }
+            Err(error) => { flight.finish(body.len(), body_in.len(), Outcome::Failed("transport:Io".into())); Served::text(502, error.to_string()) }
         }
     }
 }

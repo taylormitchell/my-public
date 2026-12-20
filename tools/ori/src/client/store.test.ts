@@ -829,3 +829,40 @@ test("a todo made in a view is filled, becomes a result in the Todos destination
     await cleanupWorkspace(root, client, stores);
   }
 });
+
+test("a favourite removed while a config read is out stays removed", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ori-store-favourites-"));
+  let client: OriClient | null = null;
+  const stores: TestStore[] = [];
+
+  try {
+    await mkdir(join(root, "first"), { recursive: true });
+    await mkdir(join(root, "second"), { recursive: true });
+    client = createEmbeddedOriClient(root);
+    await client.ori.settings.update({ patch: { favourites: ["first", "second"] }, expected: { favourites: [] } });
+    const store = createOriStore(client);
+    stores.push(store);
+    await store.getState().hydrate();
+    expect(store.getState().config?.favourites).toEqual(["first", "second"]);
+
+    const read = client.ori.config.get.bind(client.ori.config);
+    let answer = (): void => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    client.ori.config.get = (async (...args: Parameters<typeof read>) => {
+      const config = await read(...args);
+      await held;
+      return config;
+    }) as typeof read;
+    const reading = store.getState().reloadVisibility();
+    const removed = store.getState().saveFavourites(["first"]);
+    const seen: string[][] = [store.getState().config?.favourites ?? []];
+    store.subscribe((state) => { if (state.config) seen.push(state.config.favourites); });
+    answer();
+    await Promise.all([reading, removed]);
+
+    expect(seen.filter((favourites) => favourites.includes("second")).length).toBe(0);
+    expect(store.getState().config?.favourites).toEqual(["first"]);
+  } finally {
+    await cleanupWorkspace(root, client, stores);
+  }
+});

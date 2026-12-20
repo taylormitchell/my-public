@@ -82,6 +82,9 @@ pub struct Conn {
     pub client: Arc<dyn OriClient>,
     pub service: Service,
     pub favourites: RefCell<Vec<String>>,
+    /// How many times this window has changed the favourites. An answer to a call made before the last change holds the
+    /// favourites as they were, so `configured` takes its favourites only from a call made at the current count.
+    pub favourites_written: Cell<u64>,
     /// The favourites' items, for their type icons and titles, by path.
     pub favourite_items: RefCell<HashMap<String, Value>>,
     /// The workspace folder's name (web's root crumb), and items' titles by path as builds saw them, for the breadcrumbs and
@@ -118,7 +121,7 @@ impl Conn {
         let live = Arc::new(choice.live(&client));
         let service = Service::start(client.clone(), live.clone(), outside.clone(), waker);
         let client: Arc<dyn OriClient> = Arc::new(crate::client::Elsewhere { client, outside });
-        Ok(Rc::new(Conn { live, live_due: Cell::new(None), choice, client, service, favourites: RefCell::default(), favourite_items: RefCell::default(), root_name: RefCell::default(), titles: RefCell::default(), config: RefCell::default(), config_read: Cell::new(ConfigRead::Due), agents: Cell::new(false), clipboard: RefCell::default(), changed, sync, stop }))
+        Ok(Rc::new(Conn { live, live_due: Cell::new(None), choice, client, service, favourites: RefCell::default(), favourites_written: Cell::new(0), favourite_items: RefCell::default(), root_name: RefCell::default(), titles: RefCell::default(), config: RefCell::default(), config_read: Cell::new(ConfigRead::Due), agents: Cell::new(false), clipboard: RefCell::default(), changed, sync, stop }))
     }
 }
 
@@ -408,15 +411,16 @@ impl Tab {
     /// Reads the workspace's config; a failed read leaves it due, and a change while it was asked keeps it due.
     pub fn read_config(&mut self) {
         self.conn.config_read.set(ConfigRead::Asking);
+        let asked = self.conn.favourites_written.get();
         self.run("config", |worker| -> crate::client::Result<Value> {
             let config = worker.client.call("/config", json!({}))?;
             let _ = worker.store.set_config(&config.to_string());
             Ok(config)
-        }, |t, config, _| {
-            let asked = t.conn.config_read.get() == ConfigRead::Asking;
+        }, move |t, config, _| {
+            let still_asking = t.conn.config_read.get() == ConfigRead::Asking;
             match config {
-                Ok(config) => { t.configured(config); if asked { t.conn.config_read.set(ConfigRead::Current); } }
-                Err(_) => if asked { t.conn.config_read.set(ConfigRead::Due); },
+                Ok(config) => { t.configured(config, asked); if still_asking { t.conn.config_read.set(ConfigRead::Current); } }
+                Err(_) => if still_asking { t.conn.config_read.set(ConfigRead::Due); },
             }
         });
     }

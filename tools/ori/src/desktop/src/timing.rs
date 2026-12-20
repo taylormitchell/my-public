@@ -18,7 +18,7 @@ const STALL_MS: f64 = 1000.0;
 const FLUSH: Duration = Duration::from_secs(60);
 
 #[derive(PartialEq, Eq, Hash)]
-struct Bucket { dir: PathBuf, workspace: &'static str, action: String }
+struct Bucket { dir: PathBuf, workspace: &'static str, host: String, action: String }
 
 enum Line { Interaction(PathBuf, Value), Stall(PathBuf, String) }
 
@@ -62,14 +62,17 @@ fn place(choice: &Choice) -> (PathBuf, &'static str) {
 struct Recorder { seen: Option<Instant>, label: Option<String>, samples: HashMap<Bucket, Vec<f64>>, flushed: Instant }
 
 impl Recorder {
-    fn frame(&mut self, input: Option<Instant>, now: Instant, dir: PathBuf, workspace: &'static str) {
+    fn frame(&mut self, input: Option<Instant>, now: Instant, dir: PathBuf, workspace: &'static str, host: &str) {
         let label = self.label.take();
         if input.is_some() && input != self.seen {
             self.seen = input;
             let ms = now.saturating_duration_since(input.unwrap()).as_secs_f64() * 1000.0;
             let action = label.unwrap_or_else(|| "input".to_owned());
-            if ms > STALL_MS { let _ = writer().send(Line::Stall(dir.clone(), format!("desktop frame drawn {}ms after {action} ({workspace} workspace)", ms.round()))); }
-            self.samples.entry(Bucket { dir, workspace, action }).or_default().push(ms);
+            if ms > STALL_MS {
+                let _ = writer().send(Line::Stall(dir.clone(), format!("desktop frame drawn {}ms after {action} ({workspace} workspace)", ms.round())));
+                crate::telemetry::stall(host, workspace, &action, ms, input.unwrap(), now);
+            }
+            self.samples.entry(Bucket { dir, workspace, host: host.to_owned(), action }).or_default().push(ms);
         }
         if now.duration_since(self.flushed) >= FLUSH { self.flush(now); }
     }
@@ -84,6 +87,7 @@ impl Recorder {
                 "overBudget": list.iter().filter(|ms| **ms > BUDGET_MS).count(),
                 "p50Ms": at(0.5), "p95Ms": at(0.95), "maxMs": list.last().unwrap().round(),
             });
+            crate::telemetry::interaction(&bucket.host, bucket.workspace, &bucket.action, list.len(), list.iter().filter(|ms| **ms > BUDGET_MS).count(), at(0.5), at(0.95), list.last().unwrap().round());
             let _ = writer().send(Line::Interaction(bucket.dir, fields));
         }
     }
@@ -95,6 +99,7 @@ thread_local! {
 
 /// Names the pending interaction after the command it ran; input nothing names is recorded as `input`.
 pub fn label(action: &str) {
+    crate::telemetry::trigger(action);
     RECORDER.with(|recorder| recorder.borrow_mut().label = Some(action.to_owned()));
 }
 
@@ -102,12 +107,12 @@ pub fn label(action: &str) {
 pub fn frame_drawn(rt: &rune::Runtime<State>) {
     let Some(tab) = rt.state.active_tab() else { return };
     let (dir, workspace) = place(&tab.conn.choice);
-    if let Some(input) = rune::last_input() { record(dir, workspace, input, Instant::now()); }
+    if let Some(input) = rune::last_input() { record(dir, workspace, &tab.conn.choice.host(), input, Instant::now()); }
 }
 
 /// One frame drawn at `now` for the input that arrived at `input`.
-pub fn record(dir: PathBuf, workspace: &'static str, input: Instant, now: Instant) {
-    RECORDER.with(|recorder| recorder.borrow_mut().frame(Some(input), now, dir, workspace));
+pub fn record(dir: PathBuf, workspace: &'static str, host: &str, input: Instant, now: Instant) {
+    RECORDER.with(|recorder| recorder.borrow_mut().frame(Some(input), now, dir, workspace, host));
 }
 
 /// Writes what is held now.

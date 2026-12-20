@@ -353,6 +353,13 @@ impl Tab {
     /// the answer lands.
     pub fn open_menu(&mut self, uid: u64, at: At) {
         let targets = self.targets_of(uid);
+        self.open_menu_for(targets, at);
+    }
+
+    /// Right-click on the page's title: the opened item's own menu, as a row's.
+    pub fn open_header_menu(&mut self, at: At) { self.open_menu_for(self.header_targets(), at); }
+
+    fn open_menu_for(&mut self, targets: Targets, at: At) {
         self.ask_commands(targets, matches!(at, At::Anchor(_)), move |tab, targets, answer| {
             let entries = shared(&answer.entries, &answer);
             if entries.is_empty() { return; }

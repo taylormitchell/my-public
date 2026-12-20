@@ -34,6 +34,8 @@ final class OriStore: ObservableObject {
     /// Rows a page shows the contents of without being expanded (a file shown as its content), by page.
     private var contents: [String: Set<String>] = [:]
     private var inFlight = 0
+    /// Counts the beginnings and ends of favourites writes, so a read that spans one is known to be older than it.
+    private var favouritesWrites = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
     /// This launch's undo history; every change made through `api` is reported to it.
@@ -218,16 +220,18 @@ final class OriStore: ObservableObject {
         }
     }
 
-    /// The settings and the item of each favourite; a favourite whose item is not found keeps its place.
+    /// The settings and the item of each favourite; a favourite whose item is not found keeps its place. A read that a favourites write began or ended during is older than the write, so its answer is dropped.
     private func loadFavourites() async throws {
+        let written = favouritesWrites
         let data = try await api.configData()
+        guard written == favouritesWrites else { return }
         let config = try JSONDecoder().decode(OriConfig.self, from: data)
         self.config = config
         // The display settings decide how rows show an unread update and a todo's URL (PRE-04).
         try? source.core.setConfig(answer: String(decoding: data, as: UTF8.self))
         source.invalidate()
         let api = self.api
-        favourites = await withTaskGroup(of: (Int, OriItem?).self) { group in
+        let loaded = await withTaskGroup(of: (Int, OriItem?).self) { group in
             for (index, path) in config.favourites.enumerated() {
                 group.addTask { (index, try? await api.get(path)) }
             }
@@ -235,6 +239,15 @@ final class OriStore: ObservableObject {
             for await (index, item) in group { found[index] = item }
             return config.favourites.enumerated().map { Favourite(path: $0.element, item: found[$0.offset]) }
         }
+        guard written == favouritesWrites else { return }
+        favourites = loaded
+    }
+
+    /// Writes the favourites setting, guarded by the order it read.
+    func writeFavourites(_ paths: [String], expected: [String]) async throws {
+        favouritesWrites += 1
+        defer { favouritesWrites += 1 }
+        try await api.saveFavourites(paths, expected: expected)
     }
 
     /// Saves a new order of the favourites, shown at once (WSP-04); a failure shows the saved order again.
@@ -242,7 +255,7 @@ final class OriStore: ObservableObject {
         let expected = config?.favourites ?? []
         favourites = next
         do {
-            try await api.saveFavourites(next.map(\.path), expected: expected)
+            try await writeFavourites(next.map(\.path), expected: expected)
             await loadHome()
             Notices.shared.show(status)
         } catch where !error.isCancellation {

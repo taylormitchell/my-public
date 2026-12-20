@@ -27,6 +27,11 @@ impl Choice {
         match self { Choice::Local { root, .. } => format!("{} on this machine", root.display()), Choice::Remote { url, .. } => url.clone() }
     }
 
+    /// What central telemetry calls the machine serving this workspace.
+    pub fn host(&self) -> String {
+        match self { Choice::Local { .. } => crate::telemetry::LOCAL_HOST.into(), Choice::Remote { url, .. } => crate::telemetry::host_name(url) }
+    }
+
     pub fn connect(&self) -> Result<Arc<dyn OriClient>> {
         Ok(match self {
             Choice::Local { root, .. } => Arc::new(Local::open(root)?),

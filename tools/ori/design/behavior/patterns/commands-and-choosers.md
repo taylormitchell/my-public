@@ -6,7 +6,7 @@ This document owns the intent behind command naming, menus, forms, help, and the
 
 **CMD-01 One name, one meaning.** A command has one name and one effect everywhere. A label may add the target ("Move 3 entries to…") but never renames the command, and a different effect is a different command.
 
-**CMD-02 Contextual menus.** A menu lists only the commands available for what the user acted on, with Delete last. A command may be left out of a menu when it has a closer home, such as a todo's agent commands on its Assignee field, so long as command search and its key still reach it. Why: ORI-23, ORI-47, ORI-67, ORI-132.
+**CMD-02 Contextual menus.** A menu lists only the commands available for what the user acted on, with Delete last. A command may be left out of a menu when it has a closer home, such as a todo's agent commands on its Assignee field, so long as command search and its key still reach it. A right-click on the words of a row's inline field opens the row's menu while the field is not focused, without focusing it or moving its caret; once the field is focused, a right-click opens its text menu (cut, copy, paste), and a left click always focuses it. Why: ORI-23, ORI-47, ORI-67, ORI-132, ORI-234.
 
 **CMD-05 Forms.** A form edits a structured value and applies only on Save, so dismissing it with Escape discards. Forms are the one place Escape does not save; every other text field is an inline editor that saves on Escape ([editing.md](editing.md) EDT-04). A saved form is one undo step.
 
