@@ -13,7 +13,7 @@ const serverUrl = "https://my-pc.example.ts.net:4098";
 
 /** What each session's server answered. */
 async function sessionsOf(service: OriOpenCodeSessionService, ids: string[]): Promise<Map<string, SessionInfo | null>> {
-  const answers = await service.lookup(ids, ["my-pc"]);
+  const answers = await service.lookup(ids.map((sessionId) => ({ sessionId })), ["my-pc"]);
   return new Map(ids.map((id) => {
     const answer = answers.get(id);
     return [id, answer && typeof answer === "object" ? answer.session : null];
@@ -94,9 +94,9 @@ describe("OriOpenCodeSessionService", () => {
         activity: "Question waiting",
       },
     ]);
-    expect(sessions[0]?.uri).toBe("opencode://session/ses_v2");
+    expect(sessions[0]?.uri).toBe("opencode://session/ses_v2?service=my-pc");
 
-    const answer = (await service.lookup(["ses_v2"], ["my-pc"])).get("ses_v2");
+    const answer = (await service.lookup([{ sessionId: "ses_v2" }], ["my-pc"])).get("ses_v2");
     expect(answer).toMatchObject({
       title: "V2 session",
       session: {
@@ -109,6 +109,43 @@ describe("OriOpenCodeSessionService", () => {
         updatedAt: 4,
       },
     });
+  });
+
+  test("a session that records its service asks that service first, and the others only when it lacks the session", async () => {
+    const asked: string[] = [];
+    const connect = async (serverId: string): Promise<OpenCodeConnection> => ({
+      id: serverId,
+      url: `http://${serverId}`,
+      get: async (id: string) => {
+        asked.push(`${serverId}:${id}`);
+        if (serverId !== "service-b" || id === "ses_nowhere") throw Object.assign(new Error("not found"), { status: 404 });
+        return { id, title: "On b", directory: "/b", time: { created: 1, updated: 2 } };
+      },
+      statuses: async () => ({}),
+      pending: async () => ({ permissions: [], questions: [], unavailableSessions: [] }),
+      shells: async () => new Map(),
+      activity: async () => null,
+    }) as unknown as OpenCodeConnection;
+    const connections = async () => ({
+      "service-a": { url: "http://service-a", directory: "/a", runtime: "v2" as const },
+      "service-b": { url: "http://service-b", directory: "/b", runtime: "v2" as const },
+    });
+    const service = new OriOpenCodeSessionService(connect, connections);
+    const enabled = ["service-a", "service-b"];
+
+    const named = await service.lookup([{ sessionId: "ses_b", service: "service-b" }], enabled);
+    expect(asked).toEqual(["service-b:ses_b"]);
+    expect(service.serverFor("ses_b", enabled)).toBe("service-b");
+    expect(typeof named.get("ses_b")).toBe("object");
+
+    asked.length = 0;
+    await service.lookup([{ sessionId: "ses_moved", service: "service-a" }], enabled);
+    expect(asked.sort()).toEqual(["service-a:ses_moved", "service-b:ses_moved"]);
+    expect(service.serverFor("ses_moved", enabled)).toBe("service-b");
+
+    asked.length = 0;
+    await service.lookup([{ sessionId: "ses_unnamed" }, { sessionId: "ses_gone", service: "elsewhere" }], enabled);
+    expect(asked.sort()).toEqual(["service-a:ses_gone", "service-a:ses_unnamed", "service-b:ses_gone", "service-b:ses_unnamed"]);
   });
 
   test("a session is working while one of its subagents runs", async () => {
@@ -350,11 +387,11 @@ describe("OriOpenCodeSessionService", () => {
 
       expect((await post("/plugins/command/run", { id: "opencode.start-agent", paths: [], input: { server: "my-pc" } })).status).toBe(400);
       const run = await post("/plugins/command/run", { id: "opencode.start-agent", paths: [todo.path], input: { server: "my-pc", agent: "plan" } });
-      expect(run.body).toMatchObject({ effects: [{ kind: "toast", tone: "good" }], data: { serverId: "my-pc", sessionId: "ses_new", uri: "opencode://session/ses_new" } });
+      expect(run.body).toMatchObject({ effects: [{ kind: "toast", tone: "good" }], data: { serverId: "my-pc", sessionId: "ses_new", uri: "opencode://session/ses_new?service=my-pc" } });
       expect(prompts).toEqual([{ text: `Sent from Ori. You've been assigned the todo \`${todo.path}\` (Fix login).` }]);
-      expect((await application.dependencies.repository.getItem(todo.path))?.assignee?.uri).toBe("opencode://session/ses_new");
+      expect((await application.dependencies.repository.getItem(todo.path))?.assignee?.uri).toBe("opencode://session/ses_new?service=my-pc");
 
-      expect((await post("/link/search", { provider: "opencode", query: "" })).body.results).toMatchObject([{ provider: "opencode", uri: "opencode://session/ses_old", title: "Session ses_old", state: "idle", data: { serverId: "my-pc", sessionId: "ses_old" } }]);
+      expect((await post("/link/search", { provider: "opencode", query: "" })).body.results).toMatchObject([{ provider: "opencode", uri: "opencode://session/ses_old?service=my-pc", title: "Session ses_old", state: "idle", data: { serverId: "my-pc", sessionId: "ses_old" } }]);
 
       const terminal = await post("/plugins/command/run", { id: "opencode.open-terminal", paths: [todo.path], input: {} });
       expect(terminal.body.effects).toEqual([{ kind: "terminal", argv: ["opencode", "--server", serverUrl, "--session", "ses_new", "/repo/a"], fallbackUrl: "opencode://session/ses_new" }]);

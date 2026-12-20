@@ -14,8 +14,9 @@ pub const EVERY: Duration = Duration::from_secs(5);
 const SILENCE: Duration = Duration::from_secs(30);
 
 pub struct Live {
-    /// Where `/live` is asked: the workspace's own server, or for a folder on this machine my-pc's.
-    client: Arc<dyn OriClient>,
+    /// Where `/live` is asked, in order, the first to answer winning: the workspace's own server, or for a folder on this machine
+    /// (which has no OpenCode) the Ori servers that have it, whose OpenCode integration reaches each session's service.
+    clients: Vec<Arc<dyn OriClient>>,
     sessions: Mutex<HashMap<String, Value>>,
     /// Counts the answers kept, so a build puts a new one into what the store holds once.
     revision: AtomicUsize,
@@ -24,8 +25,8 @@ pub struct Live {
 }
 
 impl Live {
-    pub fn new(client: Arc<dyn OriClient>) -> Live {
-        Live { client, sessions: Mutex::default(), revision: AtomicUsize::new(0), silent_until: Mutex::default(), asking: AtomicBool::new(false) }
+    pub fn new(clients: Vec<Arc<dyn OriClient>>) -> Live {
+        Live { clients, sessions: Mutex::default(), revision: AtomicUsize::new(0), silent_until: Mutex::default(), asking: AtomicBool::new(false) }
     }
 
     pub fn asking(&self) -> bool { self.asking.load(Ordering::Relaxed) }
@@ -43,8 +44,8 @@ impl Live {
         let live = self.clone();
         std::thread::spawn(move || {
             let paths: Vec<&String> = shown.iter().map(|(path, _)| path).collect();
-            match live.client.call("/live", json!({ "paths": paths })) {
-                Ok(answer) => {
+            match live.clients.iter().find_map(|client| client.call("/live", json!({ "paths": paths })).ok()) {
+                Some(answer) => {
                     let mut moved_any = false;
                     let mut sessions = live.sessions();
                     for item in answer["items"].as_array().into_iter().flatten() {
@@ -56,7 +57,7 @@ impl Live {
                     live.revision.fetch_add(1, Ordering::Relaxed);
                     if moved_any { moved(); }
                 }
-                Err(_) => *live.silent_until.lock().unwrap() = Some(Instant::now() + SILENCE),
+                None => *live.silent_until.lock().unwrap() = Some(Instant::now() + SILENCE),
             }
             live.asking.store(false, Ordering::Relaxed);
         });

@@ -110,7 +110,7 @@ test("starting an agent sends a one-line handoff naming the todo", async () => {
     const todo = await application.dependencies.mutations.create({ parentPath: "", title: "Review the explainer", type: "todo" });
     const response = await application.app.request("/plugins/command/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: "opencode.start-agent", paths: [todo.path], input: { server: "my-pc", agent: "build" } }) });
     expect(response.status).toBe(200);
-    expect((await application.dependencies.repository.getItem(todo.path))?.assignee?.uri).toBe("opencode://session/ses_started");
+    expect((await application.dependencies.repository.getItem(todo.path))?.assignee?.uri).toBe("opencode://session/ses_started?service=my-pc");
     expect(record.prompts).toEqual([`Sent from Ori. You've been assigned the todo \`${todo.path}\` (Review the explainer).`]);
   } finally {
     await application.dispose();

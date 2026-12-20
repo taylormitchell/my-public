@@ -1,4 +1,4 @@
-import { openCodeSessionUri } from "./uri";
+import { openCodeSessionUri, type SessionRef } from "./uri";
 import type { OpenCodeServerSettings } from "./settings";
 
 const REQUEST_TIMEOUT_MS = 1_500;
@@ -121,7 +121,7 @@ export class OriOpenCodeSessionService {
       AbortSignal.timeout(START_TIMEOUT_MS),
     );
     this.answers.delete(input.serverId);
-    return { sessionId, uri: openCodeSessionUri(sessionId) };
+    return { sessionId, uri: openCodeSessionUri(sessionId, input.serverId) };
   }
 
   /** Admits `text` to an existing session; the reply runs on the server. */
@@ -129,7 +129,7 @@ export class OriOpenCodeSessionService {
     const openCode = await this.connect(input.serverId);
     await openCode.send(input.sessionId, input.text, AbortSignal.timeout(START_TIMEOUT_MS), input.messageId);
     this.answers.delete(input.serverId);
-    return { uri: openCodeSessionUri(input.sessionId) };
+    return { uri: openCodeSessionUri(input.sessionId, input.serverId) };
   }
 
   /** Marks the reply the session went idle with at `idle` as read, so it no longer shows as replied here or in the OpenCode apps. */
@@ -183,7 +183,7 @@ export class OriOpenCodeSessionService {
           return {
             serverId,
             sessionId: session.id,
-            uri: openCodeSessionUri(session.id),
+            uri: openCodeSessionUri(session.id, serverId),
             title: session.title?.trim() || "Untitled session",
             directory: session.directory,
             state: blocked?.state ?? providerState,
@@ -209,10 +209,27 @@ export class OriOpenCodeSessionService {
     return answers.length > 0 && answers.every((answer) => answer === "missing") ? "missing" : "unavailable";
   }
 
-  /** `answerFor` each session after asking the enabled servers for those they have no recent answer for, so a read that already asked costs nothing. */
-  async lookup(sessionIds: string[], enabledServers: string[]): Promise<Map<string, SessionAnswer | null>> {
-    await Promise.all(enabledServers.map((serverId) => this.sessionsOnServer(serverId, sessionIds, REUSE_MS)));
-    return new Map(sessionIds.map((id) => [id, this.answerFor(id, enabledServers)]));
+  /**
+   * `answerFor` each session after asking for those the servers have no recent answer for, so a read that already asked costs
+   * nothing. A session that names an enabled service asks only that service, then the others when it does not have it; one
+   * that names none, or a service that is not enabled, asks every enabled server.
+   */
+  async lookup(sessions: SessionRef[], enabledServers: string[]): Promise<Map<string, SessionAnswer | null>> {
+    const named = (session: SessionRef) => session.service !== undefined && enabledServers.includes(session.service) ? session.service : undefined;
+    const ask = (asking: Map<string, Set<string>>) => Promise.all([...asking].map(([serverId, ids]) => this.sessionsOnServer(serverId, [...ids], REUSE_MS)));
+    const first = new Map<string, Set<string>>();
+    for (const session of sessions) {
+      for (const serverId of named(session) ? [named(session)!] : enabledServers) first.set(serverId, (first.get(serverId) ?? new Set()).add(session.sessionId));
+    }
+    await ask(first);
+    const rest = new Map<string, Set<string>>();
+    for (const session of sessions) {
+      const service = named(session);
+      if (!service || typeof this.known.get(service)?.get(session.sessionId)?.answer === "object") continue;
+      for (const serverId of enabledServers) if (serverId !== service) rest.set(serverId, (rest.get(serverId) ?? new Set()).add(session.sessionId));
+    }
+    await ask(rest);
+    return new Map(sessions.map(({ sessionId }) => [sessionId, this.answerFor(sessionId, enabledServers)]));
   }
 
   /** The enabled server that last answered for the session. */

@@ -1,9 +1,12 @@
-import { realpath } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
+import { hostname } from "node:os";
+import { join } from "node:path";
 import type { Command } from "commander";
 import { assertKnownInput, guideTopics, isRecord, readAgentOperations, readGuide, type AgentOperation } from "../../agent/tools";
 import { connectOriClient, disposeOriClient } from "../../sdk/runtime";
 import { invokeOriOperation, oriErrorMessage } from "../../sdk/operation";
 import { resolveWorkspaceRoot } from "../../sdk/workspace";
+import { parseOpenCodeSettings, serviceOnHost } from "./settings";
 import { openCodeSessionUri } from "./uri";
 
 /**
@@ -53,10 +56,11 @@ export function addOpenCodeToolCommands(program: Command): void {
         const identityField = operationId === ASSIGN_OPERATION
           ? "assignee"
           : AUTHORED_OPERATIONS.has(operationId) ? "author" : null;
+        const root = await realpath(await resolveWorkspaceRoot());
         if (identityField && request[identityField] === undefined) {
-          request[identityField] = openCodeSessionUri(options.session);
+          request[identityField] = openCodeSessionUri(options.session, await localService(root));
         }
-        const client = await connectOriClient(await realpath(await resolveWorkspaceRoot()));
+        const client = await connectOriClient(root);
         try {
           process.stdout.write(JSON.stringify(await invokeOriOperation(client, operationId, request) ?? null));
         } finally {
@@ -67,6 +71,16 @@ export function addOpenCodeToolCommands(program: Command): void {
         process.exitCode = 1;
       }
     });
+}
+
+/** The OpenCode service this machine runs, which the sessions it starts live on; none when the workspace does not name it. */
+async function localService(root: string): Promise<string | undefined> {
+  try {
+    const settings = JSON.parse(await readFile(join(root, ".ori/settings.json"), "utf8"));
+    return serviceOnHost(parseOpenCodeSettings(settings.integrations?.opencode ?? {}).connections, hostname());
+  } catch {
+    return undefined;
+  }
 }
 
 function optionalIdentity(schema: Record<string, unknown>, field: string): Record<string, unknown> {

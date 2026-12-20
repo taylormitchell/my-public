@@ -149,8 +149,10 @@ pub struct Saving { pub shown: String, pub answered: bool }
 
 pub fn input_key(tab: u64, input: usize) -> String { format!("fe:{tab}:{input}") }
 
-/// The assignee's URI, which the agent chip opens and the assignee field's click opens.
-pub fn assignee_uri(item: &Value) -> Option<&str> { item["assignee"]["uri"].as_str().filter(|uri| !uri.is_empty()) }
+/// What the agent chip and the assignee field's click open: the address its provider says opens it (an `opencode://session/<id>` the apps open, without the service the stored URI records), else the stored URI.
+pub fn assignee_uri(item: &Value) -> Option<&str> {
+    item["assignee"]["details"]["open"].as_str().or_else(|| item["assignee"]["uri"].as_str()).filter(|uri| !uri.is_empty())
+}
 
 impl Tab {
     /// Opens the editor on a field row (`key`) of the todo `item`, focused in its first input; a field already being edited is

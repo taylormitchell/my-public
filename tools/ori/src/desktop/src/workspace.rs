@@ -40,11 +40,15 @@ impl Choice {
     }
 
     /// What answers `/live` (OpenCode's session state) for a workspace served by `client`: the service itself, or for a folder
-    /// on this machine, my-pc's server (`ORI_DESKTOP_LIVE` names another), as the iOS app asks it.
+    /// on this machine, the Ori servers that run the OpenCode integration (`ORI_DESKTOP_LIVE` names one instead), as the iOS
+    /// app asks them.
     pub fn live(&self, client: &Arc<dyn OriClient>) -> Live {
         Live::new(match self {
-            Choice::Local { .. } => Arc::new(Http::new(std::env::var("ORI_DESKTOP_LIVE").unwrap_or_else(|_| MY_PC.into()))),
-            Choice::Remote { .. } => client.clone(),
+            Choice::Local { .. } => match std::env::var("ORI_DESKTOP_LIVE") {
+                Ok(url) => vec![Arc::new(Http::new(url))],
+                Err(_) => known().into_iter().filter_map(|choice| match choice { Choice::Remote { url, .. } => Some(Arc::new(Http::new(url)) as Arc<dyn OriClient>), Choice::Local { .. } => None }).collect(),
+            },
+            Choice::Remote { .. } => vec![client.clone()],
         })
     }
 

@@ -283,9 +283,12 @@ fn signal(details: &Value) -> Value {
     json!([details["state"], details["stateLabel"], details["title"], details["unavailable"], details["unread"]["at"]])
 }
 
-/// Whether an item has a link a provider describes, whose live details are worth asking `/live` for (web's `hasLiveSession`).
+/// Whether an item names a link a provider may describe, which `/live` is worth asking about: one with details already, or a
+/// URI that is not a heading of an Ori workspace (a folder on this machine has no providers, so its items carry no details
+/// until `/live` answers), or a todo's link items (web's `hasLiveSession`).
 pub fn has_live_link(item: &Value) -> bool {
-    ["link", "assignee", "reviewLink"].iter().any(|key| item[*key]["details"].is_object()) || item["linkItems"].as_array().is_some_and(|links| !links.is_empty())
+    let names = |link: &Value| link["details"].is_object() || link["uri"].as_str().is_some_and(|uri| !uri.is_empty() && !uri.starts_with("ori:"));
+    ["link", "assignee", "reviewLink"].iter().any(|key| names(&item[*key])) || item["linkItems"].as_array().is_some_and(|links| !links.is_empty())
 }
 
 /// The details an item shows, which a `/live` answer may change.

@@ -22,3 +22,9 @@ const OpenCodeSettingsSchema = z
 export function parseOpenCodeSettings(settings: Record<string, unknown>) {
   return OpenCodeSettingsSchema.parse(settings);
 }
+
+/** The service that runs on `host`, as `hostname` reports it, when the settings name one. */
+export function serviceOnHost(connections: Record<string, OpenCodeServerSettings>, host: string): string | undefined {
+  const local = host.replace(/\.local$/, "").toLowerCase();
+  return Object.entries(connections).find(([, connection]) => connection.host?.toLowerCase() === local)?.[0];
+}

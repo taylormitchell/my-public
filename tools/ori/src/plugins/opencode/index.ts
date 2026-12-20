@@ -3,12 +3,12 @@
  * starting an agent, and opening a session in a terminal. It uses only the plugin contract (src/plugin.ts).
  */
 import { createHash } from "node:crypto";
-import { definePlugin, type CommandOption, type LinkDetails, type LinkSearchResult, type LinkState } from "../../plugin";
+import { definePlugin, type CommandOption, type LinkDetails, type LinkRef, type LinkSearchResult, type LinkState } from "../../plugin";
 import { buildSessionPrompt } from "../../shared/session-prompt";
 import { connectOpenCodeServer } from "./connection";
 import { OriOpenCodeSessionService, type OpenCodeConnect, type SessionAnswer, type SessionState } from "./session";
 import { parseOpenCodeSettings } from "./settings";
-import { canonicalSessionUri, openCodeSessionUri, parseSessionUri } from "./uri";
+import { canonicalSessionUri, openCodeSessionUri, parseSessionRef, parseSessionUri, type SessionRef } from "./uri";
 
 const STATES: Record<SessionState, LinkState> = {
   working: "working",
@@ -67,7 +67,7 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
         fetch: async (refs) => {
           const current = await settings();
           lastServers = current.servers;
-          const answers = await service.lookup(refs.map((ref) => ref.key), current.servers);
+          const answers = await service.lookup(refs.map(sessionOf), current.servers);
           return new Map(refs.flatMap((ref) => {
             const answer = answers.get(ref.key);
             return answer ? [[ref.key, detailsFor(ref.key, answer, current.unread)] as const] : [];
@@ -76,7 +76,7 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
         freshMs: 3_000,
         send: async (ref, text, delivery) => {
           const enabled = await servers();
-          await service.lookup([ref.key], enabled);
+          await service.lookup([sessionOf(ref)], enabled);
           const serverId = service.serverFor(ref.key, enabled);
           if (!serverId) throw new Error(`No OpenCode server answers for session ${ref.key}`);
           await service.send({ serverId, sessionId: ref.key, text, ...(delivery ? { messageId: decisionMessageId(delivery.id, delivery.at) } : {}) });
@@ -88,7 +88,7 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
         },
         markRead: async (ref, at) => {
           const enabled = await servers();
-          await service.lookup([ref.key], enabled);
+          await service.lookup([sessionOf(ref)], enabled);
           const serverId = service.serverFor(ref.key, enabled);
           if (!serverId) throw new Error(`No OpenCode server answers for session ${ref.key}`);
           await service.view({ serverId, sessionId: ref.key, idle: at });
@@ -178,6 +178,11 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
 }
 
 export default createOpenCodePlugin();
+
+/** The session a ref names, with the service its URI records. */
+function sessionOf(ref: LinkRef): SessionRef {
+  return parseSessionRef(ref.uri) ?? { sessionId: ref.key };
+}
 
 function terminalArgv({ serverUrl, sessionId, directory }: { serverUrl: string; sessionId: string; directory: string }): string[] {
   return ["opencode", "--server", serverUrl, "--session", sessionId, directory];
