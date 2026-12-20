@@ -527,9 +527,9 @@ export function createOriRoutes({
     return failure ? { failure } : { failure: null, item: requireHistoryValue(execution) };
   };
   const requireFileTarget = async (path: string) => {
-    const storage = await repository.getStorage(path).catch(() => null);
+    const storage = await repository.getStorageToRead(path);
     if (!storage) throw new OriRepositoryError(`Not found: ${path}`, 404);
-    const target = storage.item.entryKind === "symlink" && storage.item.targetPath ? await repository.getStorage(storage.item.targetPath).catch(() => null) : storage;
+    const target = storage.item.entryKind === "symlink" && storage.item.targetPath ? await repository.getStorageToRead(storage.item.targetPath) : storage;
     if (!target || target.item.entryKind !== "file") throw new OriRepositoryError(`Not a file: ${path}`);
     return target;
   };
@@ -2555,8 +2555,8 @@ export function createOriRoutes({
       validator("query", z.object({ path: z.string() })),
       async (c) => {
         const { path } = c.req.valid("query");
-        const storage = await repository.getStorage(path);
-        const target = storage?.item.entryKind === "symlink" && storage.item.targetPath !== null ? await repository.getStorage(storage.item.targetPath) : storage;
+        const storage = await repository.getStorageToRead(path);
+        const target = storage?.item.entryKind === "symlink" && storage.item.targetPath !== null ? await repository.getStorageToRead(storage.item.targetPath) : storage;
         if (!target || target.item.entryKind !== "file" || target.item.type === "link" || displayKind(target.item) !== "image") return c.json({ error: `Not an image: ${path}` }, 404);
         const body = await readFile(target.absolutePath);
         return new Response(body, {
@@ -2641,6 +2641,8 @@ export function createOriRoutes({
       async (c) => {
         const { parentPath, name } = c.req.valid("query");
         const bytes = new Uint8Array(await c.req.arrayBuffer());
+        const declared = Number(c.req.header("Content-Length") ?? bytes.length);
+        if (declared !== bytes.length) return c.json({ error: `${name}: the request declared ${declared} bytes and carried ${bytes.length}, so nothing was written` }, 400);
         const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", createLabel(name, "Add file"), () => addFile(repository, mutations, { parentPath, name, bytes }));
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;

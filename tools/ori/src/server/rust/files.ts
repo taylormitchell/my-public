@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { OriComment, OriItem, OriTodo } from "../contracts";
+import { fetchHeldBack } from "../held-back";
 import { OriRepositoryError } from "../repository-error";
 import type { RustEngine } from "./engine";
 
@@ -43,6 +44,13 @@ export class RustFiles {
   async getStorage(path: string): Promise<OriStorageEntry | null> {
     const item = await this.getItem(path);
     return item ? { item, absolutePath: join(this.engine.root, path), isSymlink: item.entryKind === "symlink" } : null;
+  }
+
+  /** `getStorage` for a read of the file's bytes: a file Tide holds back on this machine is fetched first. */
+  async getStorageToRead(path: string): Promise<OriStorageEntry | null> {
+    const storage = await this.getStorage(path).catch(() => null);
+    if (storage) return storage;
+    return await fetchHeldBack(this.engine, path) ? this.getStorage(path) : null;
   }
 
   async getContent(path: string): Promise<OriFileContent> {

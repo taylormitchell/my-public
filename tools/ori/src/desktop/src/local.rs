@@ -15,19 +15,20 @@ use std::time::{Duration, Instant};
 #[derive(Default)]
 struct Feed { caught_up: Mutex<Option<Instant>>, nudged: AtomicBool }
 
-pub struct Local { host: Arc<Host>, client_id: String, feed: Option<Arc<Feed>> }
+pub struct Local { host: Arc<Host>, client_id: String, feed: Option<Arc<Feed>>, tide: Option<PathBuf> }
 
 impl Local {
     pub fn open(root: &Path) -> Result<Local> {
         if !root.join(".ori").is_dir() { return Err(format!("{} is not an Ori workspace (it has no .ori folder)", root.display())); }
         let host = Arc::new(Host::open(root).map_err(|error| error.to_string())?);
-        let feed = tide_for(root).map(|tide| {
+        let tide = tide_for(root);
+        let feed = tide.clone().map(|tide| {
             let (host, feed) = (host.clone(), Arc::new(Feed::default()));
             let followed = feed.clone();
             std::thread::spawn(move || follow_feed(&host, &tide, &followed));
             feed
         });
-        Ok(Local { host, client_id: client_id(), feed })
+        Ok(Local { host, client_id: client_id(), feed, tide })
     }
 }
 
@@ -58,7 +59,10 @@ impl OriClient for Local {
     fn raw(&self, path: &str) -> Result<Served> {
         if path.is_empty() || path.starts_with('/') || path.split('/').any(|part| part.is_empty() || part == "." || part == "..") { return Err(format!("Invalid item path: {path}")); }
         let file = self.host.engine().root().join(path);
-        if !file.is_file() { return Err(format!("Not a file: {path}")); }
+        if !file.is_file() {
+            if let Some(tide) = &self.tide { fetch_held_back(tide, path)?; }
+            if !file.is_file() { return Err(format!("Not a file: {path}")); }
+        }
         let body = std::fs::read(&file).map_err(|error| error.to_string())?;
         Ok(Served { status: 200, media_type: ori_view::file_kind(path).served_type.into(), body })
     }
@@ -70,6 +74,18 @@ fn tide_for(root: &Path) -> Option<PathBuf> {
     let synced = home.join("my").canonicalize().ok()? == root.canonicalize().ok()?;
     let tide = home.join(".local/bin/tide");
     (synced && tide.exists() && home.join(".config/tide/my.json").exists()).then_some(tide)
+}
+
+/// Downloads `path` through Tide when Tide holds it back on this machine (`tide ls` calls it `deferred`: a new file over the
+/// device's size limit), so a read finds it. Any other path is left alone.
+fn fetch_held_back(tide: &Path, path: &str) -> Result<()> {
+    let listed = std::process::Command::new(tide).args(["ls", path, "--json"]).output().map_err(|error| format!("tide ls: {error}"))?;
+    if !listed.status.success() { return Ok(()); }
+    let entries: Value = serde_json::from_slice(&listed.stdout).unwrap_or(Value::Null);
+    let deferred = entries.as_array().is_some_and(|entries| entries.iter().any(|entry| entry["path"] == path && entry["kind"] == "file" && entry["status"] == "deferred"));
+    if !deferred { return Ok(()); }
+    let fetched = std::process::Command::new(tide).args(["fetch", path]).output().map_err(|error| format!("tide fetch: {error}"))?;
+    if fetched.status.success() { Ok(()) } else { Err(format!("Could not fetch {path} from Tide: {}", String::from_utf8_lossy(&fetched.stderr).trim())) }
 }
 
 /// Brings the index up to Tide's change feed once a second; the host tells `/changes/poll` clients when anything changed.

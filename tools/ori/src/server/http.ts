@@ -25,8 +25,8 @@ export function createOriServer(options: OriServerOptions): Hono {
   const { app, dependencies: { repository } } = createOriApplication(serverOptions);
   const rawPath = (requestPath: string) => decodeURIComponent(requestPath.slice(requestPath.indexOf("/fs/raw/") + "/fs/raw/".length));
   const rawTarget = async (requestPath: string) => {
-    const storage = await repository.getStorage(rawPath(requestPath)).catch(() => null);
-    const target = storage?.item.entryKind === "symlink" && storage.item.targetPath ? await repository.getStorage(storage.item.targetPath) : storage;
+    const storage = await repository.getStorageToRead(rawPath(requestPath));
+    const target = storage?.item.entryKind === "symlink" && storage.item.targetPath ? await repository.getStorageToRead(storage.item.targetPath) : storage;
     return target && target.item.entryKind === "file" ? target : null;
   };
   return new Hono().use(`${API_PATH}/*`, cors({

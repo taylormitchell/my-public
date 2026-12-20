@@ -15,6 +15,7 @@ import {
   type OriItem,
 } from "../contracts";
 import { hasQuerySource, renderedEntryText } from "../../shared/directory";
+import { fetchHeldBack } from "../held-back";
 import { OriRepositoryError } from "../repository-error";
 import type { OriComment } from "../contracts";
 import type { RustHost } from "./host";
@@ -150,7 +151,10 @@ export function createRustReadHandlers({ host, hydrate, hydrateItems, hydrateCom
       return comment!;
     }),
     "/fs/read": handle(OriItemContentInputSchema, async (input) => {
-      const result = await engine.route<{ item: OriItem }>("/fs/read", input);
+      const result = await engine.route<{ item: OriItem }>("/fs/read", input).catch(async (error: unknown) => {
+        if (!(error instanceof OriRepositoryError) || error.status !== 404 || !await fetchHeldBack(engine, input.path)) throw error;
+        return engine.route<{ item: OriItem }>("/fs/read", input);
+      });
       return { ...result, item: (await hydrateItems([result.item]))[0] };
     }),
     "/document/read": handle(OriDocumentReadInputSchema, async (input) => {

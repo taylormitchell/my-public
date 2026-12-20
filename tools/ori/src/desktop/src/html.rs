@@ -177,7 +177,9 @@ fn build(window: &rune::WindowHandle, shown: &Shown, client: Arc<dyn OriClient>)
             std::thread::spawn(move || {
                 let path = request.uri().path_and_query().map_or("/", |path| path.as_str()).to_owned();
                 let content_type = request.headers().get("content-type").and_then(|value| value.to_str().ok()).unwrap_or_default().to_owned();
+                let declared = request.headers().get("content-length").and_then(|value| value.to_str().ok()).and_then(|value| value.parse::<usize>().ok());
                 let served = match path.strip_prefix("/api") {
+                    Some(_) if declared.is_some_and(|declared| declared != request.body().len()) => Served::text(400, format!("The request body arrived with {} bytes of the {} it declared", request.body().len(), declared.unwrap_or_default())),
                     Some(route) if route.starts_with('/') => client.serve(request.method().as_str(), route, &content_type, request.body()),
                     _ => Served::text(404, format!("Not in Ori's API: {path}")),
                 };
