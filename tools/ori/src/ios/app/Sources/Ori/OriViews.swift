@@ -172,9 +172,9 @@ struct OriRowView: View {
         case .heading(let item, _, let folded, let key):
             if let node = row.node { headingRow(item, node, folded: folded, key: key) }
         case .text(let item, let key):
-            if let node = row.node { InlineTextRow(item: item, node: node, key: key, depth: row.depth) }
+            if let node = row.node { InlineTextRow(item: item, node: node, key: key, depth: row.depth, rowTarget: row.target) }
         case .item(let item):
-            if let node = row.node { ItemRowView(row: item, node: node) }
+            if let node = row.node { ItemRowView(row: item, node: node, target: row.target) }
         case .filtered:
             if let node = row.node {
                 Button { press(node.action) } label: { FilteredRow(count: node.count ?? 0, revealed: node.revealed) }
@@ -258,7 +258,7 @@ struct OriRowView: View {
         case .openItem, .openChip: if let item { nav.open(item, query: key?.query) }
         case .expand: if let key { store.toggleExpanded(key) }
         case .foldSection: if let key { store.toggleFolded(key) }
-        case .editText: edit()
+        case .editText, .rename: edit()
         case .collapseGroup(let id):
             if store.collapsedGroups[page, default: []].contains(id) { store.collapsedGroups[page, default: []].remove(id) } else { store.collapsedGroups[page, default: []].insert(id) }
         case .revealFiltered(let collection):
@@ -266,7 +266,7 @@ struct OriRowView: View {
         case .toggleComments(let path): store.toggleExpanded(CommentsSection.key(path))
         case .openLocation(let path): nav.openPage(path)
         case .retryCreate(let id): OriComposer.shared.retry(id)
-        case .toggleMetadata, .insertBelow, .addFieldBeside, .addInside, .addComment, .showMoreLines, .rowMenu, .fieldMenu, .statusMenu, .editField, .rename, nil: break
+        case .toggleMetadata, .insertBelow, .addFieldBeside, .addInside, .addComment, .showMoreLines, .rowMenu, .fieldMenu, .statusMenu, .editField, nil: break
         }
     }
 }
@@ -274,33 +274,98 @@ struct OriRowView: View {
 private struct ItemRowView: View {
     let row: ItemRow
     let node: ScreenNode
+    let target: CommandTarget?
+    @Environment(\.pagePath) private var page
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav
+    @EnvironmentObject private var presenter: OriPresenter
+    @ObservedObject private var typing = OriTyping.shared
+    @State private var text: String?
+    @State private var caret: String.Index?
+    @State private var selection: TextSelection?
+    @State private var width: CGFloat = 0
+    @FocusState private var focused: Bool
 
     private var press: RowPress { RowPress(store: store, nav: nav) }
 
+    /// A tap on the words edits them in place, as in Reminders (PA-65): the full text wraps, and the glyph sits on its first line (`onFirstLine`).
     var body: some View {
         let item = row.item
         let line = node.arrangement
-        HStack(spacing: 12) {
-            ForEach(Array(line.leading.enumerated()), id: \.offset) { part($1).frame(width: 28) }
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            ForEach(Array(line.leading.enumerated()), id: \.offset) { part($1).frame(width: 28).onFirstLine() }
             if let label = line.label {
-                Button { press.run(label.action, item: item, key: row.key) } label: {
-                    HStack(spacing: 8) {
-                        Text(node.label(or: item.label))
-                            .lineLimit(2)
-                            .foregroundStyle(dimmed ? .secondary : .primary)
-                        // PRE-04: the chips sit in a column at the row's end, and the title truncates before them.
-                        Spacer(minLength: 0)
-                        ForEach(Array(line.trailing.enumerated()), id: \.offset) { if let chip = $1.chip { PhoneChip(chip: chip, identifier: $1.identifier(label: item.label)).fixedSize() } }
-                    }
-                    .frame(minHeight: 32)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item.label)
+                words(label)
+                // PRE-04: the chips sit in a column at the row's end, and the title wraps before them.
+                ForEach(Array(line.trailing.enumerated()), id: \.offset) { if let chip = $1.chip { PhoneChip(chip: chip, identifier: $1.identifier(label: item.label)).fixedSize() } }
             }
-            ForEach(Array(line.trailing.enumerated()), id: \.offset) { part($1) }
+            ForEach(Array(line.trailing.enumerated()), id: \.offset) { part($1).onFirstLine() }
+        }
+    }
+
+    @ViewBuilder private func words(_ label: ScreenNode) -> some View {
+        let item = row.item
+        let shown = node.label(or: item.label)
+        if text != nil, let target {
+            TextField("", text: Binding(get: { text ?? "" }, set: { text = $0 }), selection: $selection, axis: .vertical)
+                .focused($focused)
+                .onAppear { focused = true }
+                .accessibilityIdentifier("title-editor")
+                .onChange(of: text) { _, new in
+                    if new?.hasSuffix("\n") == true { commit(target, returned: true) }
+                }
+                .onChange(of: focused) { _, now in
+                    guard text != nil else { return }
+                    guard now else { if typing.choosing == nil { commit(target) }; return }
+                    typing.editing = page
+                    Task { selection = TextSelection(insertionPoint: caret.flatMap { $0 <= (text ?? "").endIndex ? $0 : nil } ?? (text ?? "").endIndex) }
+                }
+                .onChange(of: typing.linkRequests) { _, _ in
+                    guard focused, target.renamesTitle else { return }
+                    typing.choose(.item) { pick in
+                        if case .item(let linked) = pick { var edited = text ?? ""; edited.insertAtCaret("[[\(linked.path)]]", &selection); text = edited }
+                        focused = true
+                    }
+                }
+        } else {
+            Text(shown)
+                .foregroundStyle(dimmed ? .secondary : .primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                .contentShape(Rectangle())
+                .gesture(SpatialTapGesture().onEnded { tap in
+                    press.run(label.action, item: item, key: row.key, edit: { if let target { begin(target, shownText: shown, at: tap.location) } })
+                })
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(item.label)
+                .accessibilityHint(opens(label.action) ? "Opens it" : "Edits the words")
+        }
+    }
+
+    private func opens(_ action: ScreenNode.Action?) -> Bool {
+        if case .openItem? = action { return true }
+        return false
+    }
+
+    private func begin(_ target: CommandTarget, shownText: String, at point: CGPoint) {
+        let edited = target.renameText
+        text = edited
+        caret = edited == shownText ? TextHit.caret(edited, at: point, width: width) : nil
+        if target.renamesTitle { OriComposer.shared.edit(page: target.page.path, key: target.id, path: target.item.path, text: edited, textItem: false, store: store) }
+    }
+
+    /// Return on a title also starts a sibling below it, as Reminders does: the draft `ori-view`'s Insert below gives (ORI-229 keeps it if left empty).
+    private func commit(_ target: CommandTarget, returned: Bool = false) {
+        guard let edited = text?.trimmingCharacters(in: .newlines) else { return }
+        text = nil
+        if typing.editing == page { typing.editing = nil }
+        RowRename.commit(target, text: edited, store: store) { failed in
+            begin(target, shownText: "", at: .zero)
+            text = failed
+        }
+        if returned, target.renamesTitle, edited.trimmed != nil {
+            CommandRunner(store: store, nav: nav, presenter: presenter).insert("item.insert-below", [target]) {}
         }
     }
 

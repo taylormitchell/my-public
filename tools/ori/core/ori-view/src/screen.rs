@@ -467,6 +467,15 @@ impl Screen<'_> {
         self.pointer.then(|| Node::new(Component::OpenControl).does(Action::OpenItem { path: path.into() }))
     }
 
+    /// PA-64: an iOS item row lists an Open control that the client draws as the rightmost swipe-left action, since a tap on its words edits (PA-65). Why: ORI-233. Reason: a swipe is the touch way to reach a row's secondary commands, and the tap is taken by editing.
+    fn swipe_open(&self, path: &str) -> Option<Node> {
+        self.ios().then(|| Node::new(Component::OpenControl).does(Action::OpenItem { path: path.into() }))
+    }
+
+    fn ios(&self) -> bool {
+        self.client.platform == "ios"
+    }
+
     fn field(&self, key: &str, name: &str, item: Option<&Arc<Value>>, base: &str, away: bool) -> Node {
         let mut node = Node::new(Component::Field).with("name", name).at(key);
         node.action = match (name, item) {
@@ -634,7 +643,8 @@ impl Screen<'_> {
                 parts.push(glyph);
             }
             // PA-34: web desktop renames from the words of a row's title, web phone only from the long-press sheet, so a tap on the label opens. Why: ORI-53, ORI-58, ORI-67, ORI-103, ORI-145. Reason: a pointer can tell text from margin.
-            let mut label = Node::new(Component::Label).with("type", kind).does(if renames && (self.pointer || (tile && todo)) { Action::Rename { key: key.clone() } } else { open() });
+            // PA-65: an iOS list row renames from a tap on its words, like Reminders, and opens from its swipe action (PA-64). Why: ORI-233. Reason: a finger edits where it taps, and the glyph and swipe actions are the other targets.
+            let mut label = Node::new(Component::Label).with("type", kind).does(if renames && (self.pointer || (tile && todo) || (self.ios() && !tile)) { Action::Rename { key: key.clone() } } else { open() });
             label.text = Some(title.to_owned());
             parts.push(label);
             parts.extend(cards.then(|| Node::part(Part::TileBody)));
@@ -650,6 +660,9 @@ impl Screen<'_> {
         }
         if !tile || cards {
             parts.extend(self.open_control(entry_path));
+        }
+        if !tile {
+            parts.extend(self.swipe_open(entry_path));
         }
         if trailing {
             parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.clone() }));
@@ -827,6 +840,30 @@ mod tests {
       - glyph [state:ready type:todo] (todo.toggle)
       - label [type:todo] (item.open)
 "#.trim_start());
+    }
+
+    #[test]
+    fn an_ios_row_renames_by_a_tap_and_lists_open_for_its_swipe() {
+        let mut parent = entry("home/call-the-plumber", "directory", "todo", json!({ "status": "ready" }));
+        parent["hasChildren"] = json!(true);
+        let mut view = View::new();
+        view.put("item", "home", &entry("home", "directory", "folder", json!({})).to_string()).unwrap();
+        view.put("listing", "home", &json!({ "entries": [parent, entry("home/receipts", "directory", "folder", json!({}))], "display": { "default": "content" } }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "scoped": true }).to_string();
+        let mut printed = String::new();
+        let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "platform": "ios", "input": "touch" } }).to_string()).unwrap()).unwrap();
+        print(&serde_json::from_value::<Node>(answer["screen"].clone()).unwrap(), 0, &mut printed);
+        assert_eq!(printed.split("  - contents").nth(1).unwrap(), r#" [kind:entries state:ideal]
+    - item [path:home/call-the-plumber placement:placed type:todo] (item.open)
+      - glyph [state:ready type:todo] (todo.toggle)
+      - label [type:todo] (rename)
+      - open-control (item.open)
+      - disclosure (toggle)
+    - item [path:home/receipts placement:placed type:folder] (item.open)
+      - disclosure (toggle)
+      - label [type:folder] (rename)
+      - open-control (item.open)
+"#);
     }
 
     #[test]

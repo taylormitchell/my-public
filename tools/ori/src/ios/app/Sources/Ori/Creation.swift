@@ -552,20 +552,20 @@ struct DraftRowView: View {
     var body: some View {
         let line = node.arrangement
         let heading = line.label?.level.map { $0 <= 1 ? Font.title2.bold() : Font.title3.bold() }
-        HStack(spacing: 12) {
-            ForEach(Array(line.leading.enumerated()), id: \.offset) { DraftPart(part: $1, row: row).frame(width: 28) }
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            ForEach(Array(line.leading.enumerated()), id: \.offset) { DraftPart(part: $1, row: row).frame(width: 28).onFirstLine() }
             if let draft = composer.draft, draft.id == row.id {
                 DraftField(draft: draft, font: heading)
             } else {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(line.label?.text ?? "").font(heading).lineLimit(2)
+                    Text(line.label?.text ?? "").font(heading)
                     if let failure = node.children.first(where: { $0.part == "failure" }) {
-                        Text(failure.label ?? "").font(.footnote).foregroundStyle(.red).lineLimit(2)
+                        Text(failure.label ?? "").font(.footnote).foregroundStyle(.red)
                     }
                 }
                 Spacer(minLength: 0)
             }
-            ForEach(Array(line.trailing.enumerated()), id: \.offset) { DraftPart(part: $1, row: row) }
+            ForEach(Array(line.trailing.enumerated()), id: \.offset) { DraftPart(part: $1, row: row).onFirstLine() }
             if node.variants["state"] == "failed" {
                 Button("Retry") { composer.retry(row.id) }.font(.subheadline)
                 Button("Discard", role: .destructive) { composer.discard(row.id) }.font(.subheadline)
@@ -573,7 +573,6 @@ struct DraftRowView: View {
         }
         .padding(.top, heading == nil ? 0 : 10)
         .buttonStyle(.borderless)
-        .frame(minHeight: line.leading.isEmpty ? nil : 32)
     }
 }
 

@@ -44,6 +44,15 @@ final class CreationFlows: XCTestCase {
         element.tap()
     }
 
+    /// A row opens from its swipe-left action: a tap on its words edits them.
+    private func openRow(_ label: String, line: UInt = #line) {
+        let element = app.buttons[label].firstMatch
+        wait(element, label, line: line)
+        element.swipeLeft()
+        let open = app.buttons["Open"].firstMatch
+        if open.waitForExistence(timeout: 3) { open.tap() }
+    }
+
     func testCreateItems() throws {
         launch(open: folder)
         wait(app.buttons["Step4 todo"].firstMatch, "folder rows")
@@ -499,7 +508,7 @@ final class CreationFlows: XCTestCase {
 
     func testMarkdownEdit() throws {
         launch(open: folder)
-        tap("step4-notes.md")
+        openRow("step4-notes.md")
         tap("Edit")
         let editor = app.textViews["file-editor"]
         wait(editor, "editor")
@@ -562,7 +571,7 @@ final class CreationFlows: XCTestCase {
 
     func testDatabase() throws {
         launch(open: folder)
-        tap("step4-db")
+        openRow("step4-db")
         wait(app.staticTexts["Oatmeal"], "rows")
         try shot("27-database")
         let sql = app.textFields["sql-field"].exists ? app.textFields["sql-field"] : app.textViews["sql-field"]

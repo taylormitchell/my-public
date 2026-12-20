@@ -31,6 +31,15 @@ final class RowActionFlows: XCTestCase {
         return element
     }
 
+    /// A row opens from its swipe-left action: a tap on its words edits them.
+    private func openRow(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let element = app.buttons[label].firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 20), "no \(label)", file: file, line: line)
+        element.swipeLeft()
+        let open = app.buttons["Open"].firstMatch
+        if open.waitForExistence(timeout: 3) { open.tap() }
+    }
+
     /// A sheet ends with Remove, named by its effect: a link's deletes the link rather than the item it points to (ORG-04).
     private func menu(_ label: String, last: String = "Remove (Delete item)") {
         let element = row(label)
@@ -125,7 +134,7 @@ final class RowActionFlows: XCTestCase {
         XCTAssertTrue(target.waitForExistence(timeout: 20))
         target.tap()
         XCTAssertTrue(app.buttons["Step2 todo B"].waitForNonExistence(timeout: 20))
-        row("Step2 target").tap()
+        openRow("Step2 target")
         menu("Step2 todo B")
         app.buttons["Move to…"].firstMatch.tap()
         let back = app.buttons["move-\(folder)"].firstMatch
@@ -161,7 +170,7 @@ final class RowActionFlows: XCTestCase {
 
     /// The opened folder's title menu lists its own commands; Rename renames it and the page follows its new path.
     func testPageCommands() throws {
-        row("Step2 folder").tap()
+        openRow("Step2 folder")
         XCTAssertTrue(app.navigationBars.staticTexts["Step2 folder"].waitForExistence(timeout: 20))
         titleMenu("Step2 folder").tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add to favourites'")).firstMatch.waitForExistence(timeout: 10))

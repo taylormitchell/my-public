@@ -16,7 +16,7 @@ Owns what a command acts on: rows, focus, selection, and the target a command ca
 
 **INT-14 Selection targets.** A command on a selection applies to every selected row as one undo step, in display order rather than pick order.
 
-**INT-15 Each part of a row does one thing.** On an entry's row the words of its title edit it, and the rest of the row opens it, so a person never has to aim at a small target to open something. Controls on the row keep their own actions, a todo's icon is its completion checkbox and does not open it, and no type has a private way to open. Why: ORI-58, ORI-145.
+**INT-15 Each part of a row does one thing.** On an entry's row the words of its title edit it, and the rest of the row opens it, so a person never has to aim at a small target to open something. Controls on the row keep their own actions, a todo's icon is its completion checkbox and does not open it, and no type has a private way to open. Where touch edits in place, the words edit and Open is a swipe action instead. Why: ORI-58, ORI-145, ORI-233.
 
 ## Lifecycle and failure
 

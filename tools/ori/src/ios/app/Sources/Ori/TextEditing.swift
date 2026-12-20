@@ -229,6 +229,7 @@ struct InlineTextRow: View {
     let node: ScreenNode
     let key: DisclosureKey
     let depth: Int
+    let rowTarget: CommandTarget?
     @Environment(\.pagePath) private var page
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav
@@ -236,8 +237,11 @@ struct InlineTextRow: View {
     @State private var target: OriTextEditing.Target?
     @State private var text = ""
     @State private var selection: TextSelection?
+    @State private var caret: String.Index?
+    @State private var width: CGFloat = 0
     @FocusState private var focused: Bool
     @ObservedObject private var composer = OriComposer.shared
+    @EnvironmentObject private var presenter: OriPresenter
     private var rowKey: String { node.key ?? item.path }
 
     var body: some View {
@@ -260,7 +264,7 @@ struct InlineTextRow: View {
                         text = old
                         choose(first)
                     } else {
-                        commit()
+                        commit(returned: true)
                     }
                 }
                 .onChange(of: typing.linkRequests) { _, _ in
@@ -274,8 +278,12 @@ struct InlineTextRow: View {
                 HStack {
                     Text(shown.isEmpty ? " " : shown)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
                         .contentShape(Rectangle())
-                        .onTapGesture { RowPress(store: store, nav: nav).run(node.action, item: item, key: key, edit: { begin() }) }
+                        .gesture(SpatialTapGesture().onEnded { tap in
+                            RowPress(store: store, nav: nav).run(node.action, item: item, key: key, edit: { begin(at: tap.location, shown: shown) })
+                        })
                         .accessibilityLabel(shown.isEmpty ? "Blank text item" : shown)
                         .accessibilityHint("Edits the text")
                         .onAppear { resume() }
@@ -294,8 +302,8 @@ struct InlineTextRow: View {
             guard target != nil else { return }
             guard now else { if typing.choosing == nil { commit() }; return }
             typing.editing = page
-            // UIKit places the caret as the field takes focus; it starts at the end, as before the field reported it.
-            Task { selection = TextSelection(insertionPoint: text.endIndex) }
+            // UIKit places the caret as the field takes focus; it starts where the tap was, or at the end.
+            Task { selection = TextSelection(insertionPoint: caret.flatMap { $0 <= text.endIndex ? $0 : nil } ?? text.endIndex) }
         }
     }
 
@@ -306,8 +314,9 @@ struct InlineTextRow: View {
         begin()
     }
 
-    private func begin(_ text: String? = nil) {
+    private func begin(_ text: String? = nil, at point: CGPoint? = nil, shown: String = "") {
         let source = item.rawText ?? item.renderedText ?? ""
+        caret = point.flatMap { source == shown ? TextHit.caret(source, at: $0, width: width) : nil }
         target = OriTextEditing.Target(page: page, key: rowKey, path: item.path, original: source)
         self.text = text ?? source
         composer.edit(page: page, key: rowKey, path: item.path, text: source, textItem: true, store: store)
@@ -326,11 +335,13 @@ struct InlineTextRow: View {
         composer.replace(item, row: rowKey, depth: depth, with: option, page: page, store: store)
     }
 
-    private func commit() {
+    /// Return also starts a text draft below, as Reminders does; one left empty stays a blank text (ORI-229).
+    private func commit(returned: Bool = false) {
         guard let target else { return }
         self.target = nil
         if typing.editing == page { typing.editing = nil }
         let edited = text.trimmingCharacters(in: .newlines)
+        if returned, edited.trimmed != nil, let row = rowTarget { CommandRunner(store: store, nav: nav, presenter: presenter).insert("item.insert-below", [row]) {} }
         guard composer.commit(rowKey, text: edited) else { return }
         Task {
             if await OriTextEditing.persist(target, edited, store: store) { return }

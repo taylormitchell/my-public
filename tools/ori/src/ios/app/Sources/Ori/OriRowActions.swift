@@ -27,6 +27,10 @@ private struct RowActionsModifier: ViewModifier {
                     RowSummaryPreview(target: target, state: store.state(of: target.item))
                 }
                 .swipeActions(edge: .trailing) {
+                    // The tree's Open control (PA-64) is the first swipe-left action, the one a full swipe runs.
+                    if let open = row.node?.part(.openControl) {
+                        Button { RowPress(store: store, nav: nav).run(open.action, item: target.item, key: target.key) } label: { Label("Open", systemImage: "arrow.up.forward.square") }.tint(.blue)
+                    }
                     // PA-59: iOS rows also take Remove by a full trailing swipe whose button names the effect ("Later", "Delete link", "Delete"), red only when it deletes, with Delete as a second button where it differs; the web reaches Remove by key and menu (ORI-210). Reason: swiping a row is the touch platform's convention for taking it out of a list.
                     let remove = target.remove
                     Button(role: remove?.deletes == false ? nil : .destructive) { runner.run("item.remove", targets) } label: { Label(remove?.short ?? "Delete", systemImage: remove?.deletes == false ? "minus.circle" : "trash") }.tint(remove?.deletes == false ? .teal : nil)
@@ -57,23 +61,38 @@ private struct RowActionsModifier: ViewModifier {
     private func perform(_ id: String, _ target: CommandTarget) {
         switch id {
         case "item.edit", "item.rename-file":
-            draft = renameText(target)
+            draft = target.renameText
             renaming = true
-            if renamesTitle(target) { OriComposer.shared.edit(page: target.page.path, key: target.id, path: target.item.path, text: draft, textItem: false, store: store) }
+            if target.renamesTitle { OriComposer.shared.edit(page: target.page.path, key: target.id, path: target.item.path, text: draft, textItem: false, store: store) }
         default: runner.run(id, [target])
         }
     }
 
-    /// A todo or folder is renamed by its title; anything else by its file name.
-    private func renameText(_ target: CommandTarget) -> String { renamesTitle(target) ? target.item.label : target.item.name }
-    private func renamesTitle(_ target: CommandTarget) -> Bool { target.isTodo || target.kind == .folder }
-
-    /// A title shows the new text from the frame the prompt closes until the reload shows it (ORI-217); a failed rename opens the prompt again.
     private func rename(_ target: CommandTarget) {
+        RowRename.commit(target, text: draft, store: store) { text in
+            perform("item.edit", target)
+            draft = text
+        }
+    }
+}
+
+extension CommandTarget {
+    /// A todo or folder is renamed by its title; anything else by its file name.
+    var renamesTitle: Bool { isTodo || kind == .folder }
+    var renameText: String { renamesTitle ? item.label : item.name }
+}
+
+enum RowRename {
+    /// Saves `text` as the row's title or file name, which every editor of it shares. A title shows the new text from the frame the editor closes until the reload shows it (ORI-217); a save that failed calls `reopen` with the text. False when there was nothing to save.
+    @MainActor @discardableResult
+    static func commit(_ target: CommandTarget, text raw: String, store: OriStore, reopen: @escaping (String) -> Void) -> Bool {
         let composer = OriComposer.shared
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        let titled = renamesTitle(target)
-        guard !text.isEmpty, text != renameText(target), !titled || composer.commit(target.id, text: text) else { return composer.cancel(target.id) }
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let titled = target.renamesTitle
+        guard !text.isEmpty, text != target.renameText, !titled || composer.commit(target.id, text: text) else {
+            composer.cancel(target.id)
+            return false
+        }
         let field = titled ? "title" : "name"
         Task {
             let renamed = await store.predicting(titled ? nil : ["kind": "rename", "path": target.entryPath, "title": text, "field": field], failure: "Could not rename") {
@@ -82,9 +101,9 @@ private struct RowActionsModifier: ViewModifier {
             guard titled else { return }
             if renamed { return composer.saved(target.id, page: target.page.path) }
             composer.editFailed(target.id, error: store.banner ?? "Could not rename")
-            perform("item.edit", target)
-            draft = text
+            reopen(text)
         }
+        return true
     }
 }
 

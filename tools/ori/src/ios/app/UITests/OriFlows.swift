@@ -23,6 +23,15 @@ final class OriFlows: XCTestCase {
         element.tap()
     }
 
+    /// A row opens from its swipe-left action: a tap on its words edits them.
+    private func openRow(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let element = app.buttons[label].firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 20), "no \(label)", file: file, line: line)
+        element.swipeLeft()
+        let open = app.buttons["Open"].firstMatch
+        if open.waitForExistence(timeout: 3) { open.tap() }
+    }
+
     /// Disclosure is shared and persists between runs, so a row may already be open.
     private func expand(_ title: String) {
         let closed = app.buttons["Expand \(title)"].firstMatch
@@ -44,7 +53,7 @@ final class OriFlows: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'glyph-'")).firstMatch.waitForExistence(timeout: 20))
         back()
         app.staticTexts["my"].firstMatch.tap()
-        tap("areas")
+        openRow("areas")
         XCTAssertTrue(app.buttons["scaffolding"].waitForExistence(timeout: 20))
         try shot("03-areas")
     }
@@ -109,18 +118,18 @@ final class OriFlows: XCTestCase {
         glyph.tap()
         XCTAssertTrue(waitForLabel(glyph, "Ready"))
 
-        tap("Native parent todo")
+        openRow("Native parent todo")
         XCTAssertTrue(app.buttons["Native child todo"].waitForExistence(timeout: 20))
         try shot("14-todo-page")
         back()
 
-        tap("notes.md")
+        openRow("notes.md")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
         sleep(2)
         try shot("15-markdown")
         back()
 
-        tap("page.html")
+        openRow("page.html")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
         try shot("16-html")
         app.webViews.firstMatch.links["Open notes"].tap()
@@ -143,18 +152,18 @@ final class OriFlows: XCTestCase {
     func testFileViewers() throws {
         launch(open: "ios-test/viewers")
         try shot("19-viewers-folder")
-        tap("app.ts")
+        openRow("app.ts")
         let code = app.descendants(matching: .any)["code-file"].firstMatch
         let shown = code.waitForExistence(timeout: 20)
         try shot("20-code")
         XCTAssertTrue(shown)
         back()
-        tap("people.csv")
+        openRow("people.csv")
         XCTAssertTrue(app.descendants(matching: .any)["table-file"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["London, UK"].firstMatch.waitForExistence(timeout: 10))
         try shot("21-table")
         back()
-        tap("data.json")
+        openRow("data.json")
         XCTAssertTrue(app.descendants(matching: .any)["json-file"].firstMatch.waitForExistence(timeout: 20))
         try shot("22-json")
     }
