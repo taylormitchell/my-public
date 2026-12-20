@@ -1,7 +1,7 @@
 //! Navigation is instant: after a click or a key opens another page, the frames the window draws while the page loads and lands
 //! hold no layout in motion, so no frame differs from the one before it by a spring step or a fade. A new item and an edited
 //! one are each one row from the first key to the saved entry (ORI-217): the same element in the same place, with its glyph
-//! and the text its editor left with in every frame.
+//! and the text its editor left with in every frame, as the window drew it, not as the line's edit holds it.
 
 mod harness;
 
@@ -75,30 +75,43 @@ fn navigation_draws_no_intermediate_frames() {
     let frames = frames_after(&mut run);
     steady(&mut run, "a breadcrumb", frames);
     a_new_or_edited_row_is_one_row_until_saved(&mut run);
+    a_new_item_keeps_its_text_when_left(&mut run);
     run.finish();
+
+    let mut local = Run::start_with(4797, true);
+    a_new_item_keeps_its_text_when_left(&mut local);
+    local.finish();
 }
 
-/// Sends `keys` a frame apart, then draws until every call has landed and a few frames more; each frame as each line's uid,
-/// edit text, row rect and opacity and whether its todo glyph showed, and whether any element was springing or leaving.
-fn frames_of(run: &mut Run, keys: Vec<Key>) -> Vec<(Vec<(u64, String, [i32; 5], bool)>, bool)> {
-    let shot = |run: &Run| {
-        let elements = run.rt.elements();
-        let element = |key: &str| elements.iter().find(|element| element.key.as_deref() == Some(key));
-        let lines = run.rt.state.tab().lines.iter().filter_map(|line| {
-            let row = element(&format!("row:{}", line.uid))?;
-            let [x, y, w, h] = row.rect.map(|v| (v * 100.0) as i32);
-            Some((line.uid, line.edit.text.clone(), [x, y, w, h, (row.opacity * 1000.0) as i32], element(&format!("check:{}", line.uid)).is_some()))
-        }).collect();
-        let moving = elements.iter().any(|element| element.exiting || element.rect.iter().zip(element.target).any(|(a, b)| (a - b).abs() > 0.01));
-        (lines, moving)
-    };
+/// One line as a frame drew it: its element's rect and opacity, whether its todo glyph showed, the text its field element
+/// drew (not the edit's own, which a stale tree can leave unseen), and that field's place, colour and typography.
+#[derive(Clone, PartialEq)]
+struct Seen { uid: u64, drawn: String, rect: [i32; 5], glyph: bool, ink: String }
+
+/// The lines of one frame, and whether any element was springing or leaving.
+type Frame = (Vec<Seen>, bool);
+
+fn shot(run: &Run) -> Frame {
+    let elements = run.rt.elements();
+    let element = |key: &str| elements.iter().find(|element| element.key.as_deref() == Some(key));
+    let lines = run.rt.state.tab().lines.iter().filter_map(|line| {
+        let row = element(&format!("row:{}", line.uid))?;
+        let [x, y, w, h] = row.rect.map(|v| (v * 100.0) as i32);
+        let field = element(&line.field());
+        let drawn = field.and_then(|field| field.text.clone()).unwrap_or_default();
+        let ink = field.map(|field| format!("{:?} {:?} {:?}", field.rect.map(|v| (v * 100.0) as i32)[..2].to_vec(), field.text_color, field.text_style)).unwrap_or_default();
+        Some(Seen { uid: line.uid, drawn, rect: [x, y, w, h, (row.opacity * 1000.0) as i32], glyph: element(&format!("check:{}", line.uid)).is_some(), ink })
+    }).collect();
+    let moving = elements.iter().any(|element| element.exiting || element.rect.iter().zip(element.target).any(|(a, b)| (a - b).abs() > 0.01));
+    (lines, moving)
+}
+
+/// Runs `act`, which calls `draw` after each input to draw a frame, then draws until every call has landed and a few frames
+/// more; each frame as what `shot` saw.
+fn frames_during(run: &mut Run, act: impl FnOnce(&mut Run, &mut dyn FnMut(&mut Run))) -> Vec<Frame> {
     run.rt.pointer_move(2.0, 300.0);
     let mut frames = Vec::new();
-    for key in keys {
-        run.rt.key(KeyEvent { key, mods: NONE });
-        run.rt.frame(1.0 / 60.0);
-        frames.push(shot(run));
-    }
+    act(run, &mut |run| { run.rt.frame(1.0 / 60.0); frames.push(shot(run)); });
     let start = Instant::now();
     while run.rt.state.in_flight() > 0 && start.elapsed().as_secs_f64() < 5.0 {
         std::thread::sleep(std::time::Duration::from_millis(2));
@@ -109,20 +122,25 @@ fn frames_of(run: &mut Run, keys: Vec<Key>) -> Vec<(Vec<(u64, String, [i32; 5], 
     frames
 }
 
+/// Sends `keys` a frame apart, then draws until every call has landed.
+fn frames_of(run: &mut Run, keys: Vec<Key>) -> Vec<Frame> {
+    frames_during(run, |run, draw| for key in keys { run.rt.key(KeyEvent { key, mods: NONE }); draw(run); })
+}
+
 /// What drew `uid` differently from the frame before, from the frame it first showed in: it went, moved, lost or gained its
-/// glyph, or showed a text other than one of `texts`.
-fn changes(frames: &[(Vec<(u64, String, [i32; 5], bool)>, bool)], uid: u64, texts: &[&str]) -> Vec<String> {
-    let shown: Vec<Option<&(u64, String, [i32; 5], bool)>> = frames.iter().map(|(lines, _)| lines.iter().find(|line| line.0 == uid)).collect();
+/// glyph, changed its colour, typography or place, or drew a text other than one of `texts`.
+fn changes(frames: &[Frame], uid: u64, texts: &[&str]) -> Vec<String> {
+    let shown: Vec<Option<&Seen>> = frames.iter().map(|(lines, _)| lines.iter().find(|line| line.uid == uid)).collect();
     let first = shown.iter().position(Option::is_some).unwrap_or(shown.len());
     let mut changes = Vec::new();
     for (i, pair) in shown[first..].windows(2).enumerate() {
         match pair {
-            [Some(a), Some(b)] if a.2 != b.2 || a.3 != b.3 => changes.push(format!("frame {}: {:?} -> {:?}", first + i + 1, (a.2, a.3), (b.2, b.3))),
+            [Some(a), Some(b)] if a.rect != b.rect || a.glyph != b.glyph || a.ink != b.ink => changes.push(format!("frame {}: {:?} -> {:?}", first + i + 1, (a.rect, a.glyph, &a.ink), (b.rect, b.glyph, &b.ink))),
             [Some(_), None] => changes.push(format!("frame {}: gone", first + i + 1)),
             _ => {}
         }
     }
-    changes.extend(shown.iter().enumerate().skip(first).filter_map(|(i, line)| line.filter(|line| !texts.contains(&line.1.as_str())).map(|line| format!("frame {i}: text {:?}", line.1))));
+    changes.extend(shown.iter().enumerate().skip(first).filter_map(|(i, line)| line.filter(|line| !texts.contains(&line.drawn.as_str())).map(|line| format!("frame {i}: text {:?}", line.drawn))));
     changes
 }
 
@@ -148,4 +166,23 @@ fn a_new_or_edited_row_is_one_row_until_saved(run: &mut Run) {
     let title = std::fs::read_to_string(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/plan-the-trip/.ori.json", run.port)).unwrap_or_default();
     run.check("leaving an edited title shows its new text until the saved title arrives, in the same row", changed.is_empty() && title.contains("Plan the trip soon"),
         format!("{changed:?} of {} frames, rows {:?}", frames.len(), run.texts()));
+}
+
+/// New item, its text typed a key at a time, then left by Escape or by a click beside the rows: the row draws the text it was
+/// left with, in the same colour, typography and place, in every frame until the entry is saved. The tree the row is drawn
+/// from was built before the typing, so a frame drawn before the next build lands must not take its text from there.
+fn a_new_item_keeps_its_text_when_left(run: &mut Run) {
+    let port = run.port;
+    let made = |name: &str| std::fs::metadata(format!("/tmp/ori-rune-spike-{port}/my/{PAGE}/{name}")).is_ok() || std::fs::metadata(format!("/tmp/ori-rune-spike-{port}/my/{PAGE}/{name}.md")).is_ok();
+    for (label, prefix, text, name, escape) in [("text, Escape", "", "Fresh idea", "fresh-idea", true), ("text, click away", "", "Second idea", "second-idea", false), ("todo, Escape", "[] ", "Fresh todo", "fresh-todo", true), ("todo, click away", "[] ", "Second todo", "second-todo", false), ("empty, Escape", "", "", "untitled", true)] {
+        run.tap("new-item");
+        let uid = run.rt.state.tab().focused().map(|i| run.rt.state.tab().lines[i].uid).unwrap_or_default();
+        if !prefix.is_empty() { run.typed(prefix); }
+        for letter in text.chars() { run.typed(&letter.to_string()); }
+        let frames = if escape { frames_of(run, vec![Key::Escape]) } else { frames_during(run, |run, draw| { run.rt.pointer_down(700.0, 480.0); run.rt.pointer_up(700.0, 480.0); draw(run); }) };
+        let changed = changes(&frames, uid, &[text]);
+        let moved = frames.iter().filter(|(_, moving)| *moving).count();
+        run.check(&format!("a new item ({label}) draws its text, colour and place unchanged from leaving it to the saved entry"), changed.is_empty() && moved == 0 && made(name) && run.rt.state.tab().lines.iter().any(|line| line.uid == uid), format!("{changed:?}, {moved} frames in motion of {}, made {}, rows {:?}", frames.len(), made(name), run.texts()));
+        run.settle();
+    }
 }

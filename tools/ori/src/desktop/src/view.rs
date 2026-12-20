@@ -1372,7 +1372,9 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
                 if !now { tab.commit_field(&blur_key) } else if tab.take_press_selects() { tx.blur() } else { tab.clear_selection() }
             })
     } else {
-        let text = text(label.and_then(|label| label.text.clone()).unwrap_or_else(|| line.row.text.clone())).key(field.clone()).font(font).color(t.text).shrink().max_lines(1);
+        // A draft's text is its field's: the tree was built before the typing, so its label says what compose last built.
+        let shown = if line.row.is_draft() { line.edit.text.clone() } else { label.and_then(|label| label.text.clone()).unwrap_or_else(|| line.row.text.clone()) };
+        let text = text(shown).key(field.clone()).font(font).color(t.text).shrink().max_lines(1);
         let text = if titled { text.truncate().min_w(0.0) } else { text.grow(1.0) };
         match label.and_then(|label| press(label, &at)) { Some(press) => give(text, press, &at, t), None => text }
     };
