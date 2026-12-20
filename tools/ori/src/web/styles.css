@@ -17,6 +17,8 @@
   --shadow: 0 10px 40px rgb(0 0 0 / 0.16);
   --bg-row-hover: rgb(55 53 47 / 0.05);
   --selection-bg: rgb(35 131 226 / 0.14);
+  --knock-hover: color-mix(in srgb, rgb(55 53 47) 5%, var(--bg));
+  --knock-selected: color-mix(in srgb, rgb(35 131 226) 14%, var(--bg));
   --indent: 22px;
   --row-pad: 12px;
   --row-gap: 6px;
@@ -54,6 +56,8 @@
     --shadow: 0 10px 40px rgb(0 0 0 / 0.5);
     --bg-row-hover: rgb(255 255 255 / 0.05);
     --selection-bg: rgb(35 131 226 / 0.26);
+    --knock-hover: color-mix(in srgb, #fff 5%, var(--bg));
+    --knock-selected: color-mix(in srgb, rgb(35 131 226) 26%, var(--bg));
     --code-keyword: #c678dd;
     --code-string: #98c379;
     --code-number: #d19a66;
@@ -1777,6 +1781,46 @@ body.dragging-tab * {
 .todo-box {
   width: var(--glyph-w);
   color: var(--text);
+}
+
+/* ORI-236: the alias mark sits at the glyph's lower-left corner, on the glyph's own background so it never touches the box's stroke. Its knock-out takes the row's current background. */
+.glyph.aliased {
+  position: relative;
+}
+
+.alias-mark {
+  position: absolute;
+  left: 0;
+  bottom: 8px;
+  --size: 11px;
+  width: var(--size);
+  height: var(--size);
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* A text row has no glyph to carry the mark, so it hangs in the margin before the row's first character. */
+.text-item > .alias-mark {
+  left: calc(var(--row-pad) + var(--indent-depth, 0) * var(--indent) - 15px);
+  top: calc(var(--row-pad-y) + 9px);
+  bottom: auto;
+}
+
+.alias-mark .knock {
+  stroke: var(--knock, var(--bg));
+  stroke-width: 3.8;
+}
+
+.alias-mark .ink {
+  stroke: var(--text-dim);
+  stroke-width: 1.6;
+}
+
+.row.selected {
+  --knock: var(--knock-selected);
 }
 
 .todo-box.state-done,
@@ -3805,6 +3849,13 @@ body.linking .drop-indicator {
   body:not(.dragging) .row:hover:not(.editing),
   .row:active:not(.editing) {
     --band: var(--band-hover);
+    --knock: var(--knock-hover);
+  }
+
+  .alias-mark {
+    --size: 10px;
+    left: -3px;
+    bottom: 2px;
   }
 
   .row:focus-visible {
@@ -3824,6 +3875,7 @@ body.linking .drop-indicator {
   .row-with-actions.selected .row {
     --band: transparent;
     --bar: transparent;
+    --knock: var(--knock-selected);
   }
 
   .row-with-actions.selected .row:focus-visible {
@@ -6439,3 +6491,14 @@ body.linking .drop-indicator {
 .link-details-row.tone-good dd { color: var(--good, #2a8a4a); }
 .link-details-row.tone-warn dd { color: var(--warn, #b8860b); }
 .link-details-row.tone-bad dd { color: var(--bad, #c0392b); }
+
+/* On a 1x display the two shapes blur, so the mark is a little larger and heavier: both still read as a mark at the corner, which is what says the row is not here. */
+@media (max-resolution: 1.5dppx) {
+  .alias-mark {
+    --size: 12px;
+  }
+
+  .alias-mark .ink {
+    stroke-width: 2;
+  }
+}

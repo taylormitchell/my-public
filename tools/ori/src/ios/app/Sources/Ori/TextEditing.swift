@@ -297,6 +297,7 @@ struct InlineTextRow: View {
                 }
             }
         }
+        .aliasHanging(node.variants["alias"])
         // On the row, not the field, so a field that goes away with its focus, as a replacement's does, is not seen losing it when the next one opens.
         .onChange(of: focused) { _, now in
             guard target != nil else { return }

@@ -8,6 +8,7 @@ use crate::commands::{self, Client, Input};
 use crate::fields::{self, FieldBlock};
 use crate::json::{self, get, item_type, string};
 use crate::rows::{self, DisplayKind, Options, Row};
+use crate::remove::inside;
 use crate::store::Store;
 use crate::todo::ItemState;
 use serde::{Deserialize, Serialize};
@@ -39,6 +40,41 @@ components!(
     Gutter = "gutter", AddControl = "add-control", DragHandle = "drag-handle", Label = "label", Fold = "fold", Chip = "chip", OpenControl = "open-control",
     Disclosure = "disclosure", GroupHeading = "group-heading", FilteredRow = "filtered-row", GhostRow = "ghost-row", Preview = "preview", Comments = "comments",
 );
+
+/// The alias mark a row carries: it is not placed in the page's folder, so what Remove, Delete and Cut do to it differs from a child (ORI-212, ORI-227). A symlink and a query result mark themselves, and a row shown below an expanded one of them takes its mark (by path, as `remove::of_row` does).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Alias {
+    Symlink,
+    Result,
+}
+
+impl Alias {
+    fn id(self) -> &'static str {
+        match self {
+            Alias::Symlink => "symlink",
+            Alias::Result => "result",
+        }
+    }
+}
+
+/// The mark of each of the page's entry rows, in order.
+fn aliases<'a>(rows: impl Iterator<Item = &'a Row>, page: &str) -> Vec<Option<Alias>> {
+    let mut open: Vec<(usize, Alias)> = vec![];
+    rows.map(|row| {
+        while open.last().is_some_and(|(depth, _)| *depth >= row.depth()) {
+            open.pop();
+        }
+        let inherited = |directory: &str| if inside(directory, page) { None } else { open.last().map(|(_, alias)| *alias) };
+        let alias = match row {
+            Row::Item { symlink: true, .. } => Some(Alias::Symlink),
+            Row::Item { directory_path: None, result_of: Some(_), .. } => Some(Alias::Result),
+            Row::Item { directory_path: Some(directory), .. } | Row::TextItem { directory_path: directory, .. } => inherited(directory),
+            _ => None,
+        };
+        open.extend(alias.map(|alias| (row.depth(), alias)));
+        alias
+    }).collect()
+}
 
 /// What a node the catalogue does not name is: a row's own parts (a comment's, a content row's or a tile's) and the rows with no component. Printers walk through them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -197,6 +233,13 @@ impl Node {
     fn with(mut self, dimension: &str, value: impl Into<String>) -> Node {
         self.variants.insert(dimension.into(), value.into());
         self
+    }
+
+    fn aliased(self, alias: Option<Alias>) -> Node {
+        match alias {
+            Some(alias) => self.with("alias", alias.id()),
+            None => self,
+        }
     }
 
     fn does(mut self, action: Action) -> Node {
@@ -374,21 +417,22 @@ impl Screen<'_> {
         let (comments, entries): (Vec<(&Row, &str)>, Vec<(&Row, &str)>) = rows.iter().zip(texts).map(|(row, text)| (row, text.as_str())).partition(|(row, _)| is_comment_section(row));
         if directory {
             let state = if entries.is_empty() { "empty" } else { "ideal" };
-            parts.push(Node::new(Component::Contents).with("kind", "entries").with("state", state).holding(entries.into_iter().map(|(row, text)| self.row(row, text)).collect()));
+            let aliases = aliases(entries.iter().map(|(row, _)| *row), path);
+            parts.push(Node::new(Component::Contents).with("kind", "entries").with("state", state).holding(entries.into_iter().zip(aliases).map(|((row, text), alias)| self.row(row, text, alias)).collect()));
         }
-        parts.extend(comments.into_iter().map(|(row, text)| self.row(row, text)));
+        parts.extend(comments.into_iter().map(|(row, text)| self.row(row, text, None)));
         page.children = parts;
         page
     }
 
-    fn row(&self, row: &Row, text: &str) -> Node {
+    fn row(&self, row: &Row, text: &str, alias: Option<Alias>) -> Node {
         match row {
             Row::TextItem { key, entry_path, raw_text, heading_level, as_file, expandable, .. } => {
                 let state = self.overlay.edits.get(key).map(|edit| edit.state);
-                self.marked(key, self.known(key, text, (state, self.born(key)), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable)))
+                self.marked(key, self.known(key, text, (state, self.born(key), alias), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable, alias)))
             }
             Row::Item { comments_of: Some(_), .. } => self.comment(row),
-            Row::Item { key, .. } => self.marked(key, self.item(row, text)),
+            Row::Item { key, .. } => self.marked(key, self.item(row, text, alias)),
             Row::Draft { .. } => self.draft(row),
             Row::Group { key, label, count, collapsed, .. } => Node { label: Some(label.clone()), count: Some(*count), collapsed: *collapsed, ..Node::new(Component::GroupHeading).does(Action::CollapseGroup { key: key.clone() }).at(key) },
             Row::Filtered { key, collection_path, count, revealed, .. } => Node { count: Some(*count), revealed: *revealed, ..Node::new(Component::FilteredRow).does(Action::RevealFiltered { collection: collection_path.clone() }).at(key) },
@@ -500,9 +544,9 @@ impl Screen<'_> {
         *self.adds.borrow_mut().entry(base.to_string()).or_insert_with(|| commands::addable_fields(self.store, self.options, item, base, away) > 0)
     }
 
-    fn text(&self, key: &str, path: &str, raw_text: &str, heading: Option<usize>, as_file: bool, expandable: bool) -> Node {
+    fn text(&self, key: &str, path: &str, raw_text: &str, heading: Option<usize>, as_file: bool, expandable: bool, alias: Option<Alias>) -> Node {
         let kind = if as_file { "file" } else if heading.is_some() { "heading" } else { "text" };
-        let mut node = Node::new(Component::Item).with("type", kind).with("placement", "placed").with("path", variant_path(path)).at(key);
+        let mut node = Node::new(Component::Item).with("type", kind).with("placement", "placed").with("path", variant_path(path)).aliased(alias).at(key);
         let mut parts: Vec<Node> = self.gutter((!path.is_empty()).then(|| Action::InsertBelow { key: key.into() }), Action::RowMenu { key: key.into() }).into_iter().collect();
         let open = || Action::OpenItem { path: path.into() };
         if as_file {
@@ -526,7 +570,7 @@ impl Screen<'_> {
         node.holding(parts)
     }
 
-    fn item(&self, row: &Row, text: &str) -> Node {
+    fn item(&self, row: &Row, text: &str, alias: Option<Alias>) -> Node {
         let Row::Item { key, entry_path, value, symlink, content, state, .. } = row else { return Node::bare(row.key()) };
         let todo = state.todo.is_some();
         let kind = item_kind(value, *symlink, todo);
@@ -541,7 +585,7 @@ impl Screen<'_> {
         let edit = self.overlay.edits.get(key);
         let title = edit.and_then(|edit| edit.text.clone()).unwrap_or_else(|| item_text(value));
         let renames = !*symlink && item_type(value) != "error";
-        self.known(key, text, (kind, &title, shown, renames, content_state, edit.map(|edit| edit.state), self.born(key)), || self.item_node(row, kind, shown, renames, &title, content_state))
+        self.known(key, text, (kind, &title, shown, renames, content_state, edit.map(|edit| edit.state), self.born(key), alias), || self.item_node(row, kind, shown, renames, &title, content_state, alias))
     }
 
     fn born(&self, key: &str) -> Option<&str> {
@@ -567,7 +611,7 @@ impl Screen<'_> {
         // A flat layout shows a text item as its file (LAY-10), so a text draft there is drawn as one.
         let flat = self.options.layout.as_deref().is_some_and(|layout| layout != "document");
         let mut node = if draft_type == "text" && !flat {
-            self.text(key, "", text, *heading_level, false, false)
+            self.text(key, "", text, *heading_level, false, false, None)
         } else {
             let value = Arc::new(becomes(if draft_type == "text" { "md" } else { draft_type }, text, directory_path));
             let symlink = draft_type == "symlink";
@@ -592,7 +636,7 @@ impl Screen<'_> {
                 chips: vec![],
                 remove: None,
             };
-            self.item_node(&shaped, kind, false, true, &title, None)
+            self.item_node(&shaped, kind, false, true, &title, None, None)
         };
         let label = node.children.iter().position(|part| part.component == Some(Component::Label)).unwrap_or(0);
         let mut parts: Vec<Node> = node.children.drain(..).enumerate().filter(|(index, part)| match part.component {
@@ -611,10 +655,10 @@ impl Screen<'_> {
         node.with("placement", "draft").with("state", *state).holding(parts)
     }
 
-    fn item_node(&self, row: &Row, kind: &str, shown: bool, renames: bool, title: &str, content: Option<&str>) -> Node {
+    fn item_node(&self, row: &Row, kind: &str, shown: bool, renames: bool, title: &str, content: Option<&str>, alias: Option<Alias>) -> Node {
         let Row::Item { key, directory_path, entry_path, value, symlink, expandable, expanded, state, chips, .. } = row else { return Node::bare(row.key()) };
         let open = || Action::OpenItem { path: entry_path.clone() };
-        let node = Node::new(Component::Item).with("type", kind).with("placement", if directory_path.is_none() { "result" } else { "placed" }).with("path", variant_path(entry_path)).does(if shown { Action::EditText { key: key.clone() } } else { open() }).at(key);
+        let node = Node::new(Component::Item).with("type", kind).with("placement", if directory_path.is_none() { "result" } else { "placed" }).with("path", variant_path(entry_path)).aliased(alias).does(if shown { Action::EditText { key: key.clone() } } else { open() }).at(key);
         let mut parts: Vec<Node> = self.gutter((!entry_path.is_empty()).then(|| Action::InsertBelow { key: key.clone() }), Action::RowMenu { key: key.clone() }).into_iter().collect();
         parts.extend(content.map(|state| Node::part(Part::Content).with("state", state)));
         let todo = state.todo.is_some();
@@ -788,7 +832,7 @@ mod tests {
       - label [type:folder] (rename)
       - open-control (item.open)
       - disclosure (toggle)
-    - item [path:chores/fix-the-drawer placement:result type:todo] (item.open)
+    - item [alias:result path:chores/fix-the-drawer placement:result type:todo] (item.open)
       - gutter
         - add-control (create)
         - drag-handle (menu)
@@ -864,6 +908,24 @@ mod tests {
       - label [type:folder] (rename)
       - open-control (item.open)
 "#);
+    }
+
+    #[test]
+    fn a_symlink_and_what_is_shown_below_it_carry_an_alias_mark() {
+        let mut link = entry("home/link", "symlink", "folder", json!({}));
+        link["targetPath"] = json!("elsewhere/box");
+        link["target"] = entry("elsewhere/box", "directory", "folder", json!({}));
+        let mut note = entry("elsewhere/box/note.md", "file", "md", json!({}));
+        note["rawText"] = json!("Sealed");
+        let mut view = View::new();
+        view.put("item", "home", &entry("home", "directory", "folder", json!({})).to_string()).unwrap();
+        view.put("item", "elsewhere/box", &entry("elsewhere/box", "directory", "folder", json!({})).to_string()).unwrap();
+        view.put("listing", "home", &json!({ "entries": [link, entry("home/receipts", "directory", "folder", json!({}))], "display": { "default": "content" } }).to_string()).unwrap();
+        view.put("listing", "elsewhere/box", &json!({ "entries": [entry("elsewhere/box/tape", "directory", "todo", json!({ "status": "ready" })), note], "display": { "default": "content" } }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "scoped": true, "expandedRows": ["directory:home:entry:home/link"] }).to_string();
+        let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "input": "pointer" } }).to_string()).unwrap()).unwrap();
+        let marks: Vec<String> = answer["screen"]["children"].as_array().unwrap().iter().find(|part| part["component"] == "contents").unwrap()["children"].as_array().unwrap().iter().filter(|row| row["component"] == "item").map(|row| format!("{} {}", row["variants"]["path"].as_str().unwrap(), row["variants"]["alias"].as_str().unwrap_or("-"))).collect();
+        assert_eq!(marks, ["home/link symlink", "elsewhere/box/tape symlink", "elsewhere/box/note.md symlink", "home/receipts -"]);
     }
 
     #[test]

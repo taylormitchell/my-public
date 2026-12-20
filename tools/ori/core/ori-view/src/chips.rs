@@ -180,7 +180,7 @@ fn blocker_title(store: &Store, item: &Value, id: &str) -> Option<String> {
     Some(text(sent, "title").map_or_else(|| json::base_name(path).to_string(), str::to_string))
 }
 
-/// The chips of the item a row shows. PA-47: web desktop shows a todo row's error, its agent's unread reply, a review ask its checkbox does not show and an overdue date at the row's end; a review ask its checkbox shows as Your move, its schedule date, blocker, URL and assignee link show on hover; no agent activity, reminder, calendar, symlink or parent chip on a todo (ORI-111, ORI-112, ORI-143, ORI-157, ORI-206). Reason: a hover cluster has room for few chips. `symlink` is whether the row's entry is a symlink, `result_parent` a query result's home.
+/// The chips of the item a row shows. PA-47: web desktop shows a todo row's error, its agent's unread reply, a review ask its checkbox does not show and an overdue date at the row's end; a review ask its checkbox shows as Your move, its schedule date, blocker, URL and assignee link show on hover; no agent activity, reminder, calendar, symlink or parent chip on a todo (ORI-111, ORI-112, ORI-143, ORI-157, ORI-206, ORI-236). Reason: a hover cluster has room for few chips, and a todo that lives elsewhere already says so at rest by the alias mark on its checkbox, so the home chip stays off todos. `symlink` is whether the row's entry is a symlink, `result_parent` a query result's home.
 pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Option<&str>, today: &str) -> Vec<Chip> {
     let todo = item_type(item) == "todo";
     let fields = frontmatter(item);

@@ -293,7 +293,7 @@ private struct ItemRowView: View {
         let item = row.item
         let line = node.arrangement
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            ForEach(Array(line.leading.enumerated()), id: \.offset) { part($1).frame(width: 28).onFirstLine() }
+            ForEach(Array(line.leading.enumerated()), id: \.offset) { part($1).frame(width: 28).aliasMarked(node.variants["alias"], lift: $1.variants["type"] == "todo" ? 4 : -3).onFirstLine() }
             if let label = line.label {
                 words(label)
                 // PRE-04: the chips sit in a column at the row's end, and the title wraps before them.

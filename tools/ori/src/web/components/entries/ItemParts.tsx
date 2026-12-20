@@ -44,8 +44,22 @@ export function clickedTitleText(event: MouseEvent): boolean {
   return event.detail === 0 || (event.target instanceof Element && event.target.closest("[data-raw-start]") !== null);
 }
 
+/** The alias mark at a glyph's lower-left corner (ORI-236): Finder's alias arrow on a symlink, a magnifier on a query result, knocked out of the glyph by the row's own background. A row that lives in the page's folder has none. */
+export function AliasMark({ alias }: { alias: string | undefined }) {
+  if (alias !== "symlink" && alias !== "result") return null;
+  const shape = alias === "symlink"
+    ? <path d="M2.6 7.4L7.4 2.6M3.9 2.6h3.5v3.5" />
+    : <><circle cx="4.3" cy="4.3" r="2.7" /><path d="M6.4 6.4L8.7 8.7" /></>;
+  return (
+    <svg className="alias-mark" viewBox="0 0 10 10" aria-hidden="true" data-alias={alias}>
+      <g className="knock">{shape}</g>
+      <g className="ink">{shape}</g>
+    </svg>
+  );
+}
+
 /** PA-05: the glyph is the completion checkbox, and right-click (desktop) or press and hold (phone) on it opens only the status chooser. Why: ORI-52, ORI-127. Reason: one-tap completion is core to touch. */
-export function TodoBox({ item, stamp, press }: { item: OriItem; stamp?: Stamp; press?: () => void }) {
+export function TodoBox({ item, stamp, press, alias }: { item: OriItem; stamp?: Stamp; press?: () => void; alias?: string }) {
   const { display: state, agent, mark, title } = itemState(item).todo!;
   const done = state === "done" || state === "closed";
   const button = useRef<HTMLButtonElement>(null);
@@ -54,7 +68,7 @@ export function TodoBox({ item, stamp, press }: { item: OriItem; stamp?: Stamp; 
     <button
       ref={button}
       type="button"
-      className={`glyph todo-box state-${state}${agent ? ` agent-${agent}` : ""}`}
+      className={`glyph todo-box state-${state}${agent ? ` agent-${agent}` : ""}${alias ? " aliased" : ""}`}
       data-component="glyph"
       data-variant={`type:todo state:${agent ? `agent-${agent}` : state}`}
       data-action="todo.toggle"
@@ -74,14 +88,15 @@ export function TodoBox({ item, stamp, press }: { item: OriItem; stamp?: Stamp; 
       }}
     >
       <TodoStateShape state={state} agent={agent} mark={mark} />
+      <AliasMark alias={alias} />
     </button>
   );
 }
 
 /** The row's one glyph: a todo's checkbox or a type icon. */
-export function ItemGlyph({ row, opens, stamp, press }: { row: ItemRow; opens: boolean; stamp?: Stamp; press?: () => void }) {
+export function ItemGlyph({ row, opens, stamp, press, alias }: { row: ItemRow; opens: boolean; stamp?: Stamp; press?: () => void; alias?: string }) {
   const item = row.item;
-  if (item.type === "todo") return <TodoBox item={item} stamp={stamp} press={press} />;
+  if (item.type === "todo") return <TodoBox item={item} stamp={stamp} press={press} alias={alias} />;
   const icon =
     item.type === "folder"
       ? "folder"
@@ -96,7 +111,7 @@ export function ItemGlyph({ row, opens, stamp, press }: { row: ItemRow; opens: b
     return (
       <button
         type="button"
-        className="glyph type-icon open-icon"
+        className={`glyph type-icon open-icon${alias ? " aliased" : ""}`}
         data-component="glyph"
         data-variant={`type:${variantType(item.type)}${decision ? ` state:${decision}` : ""}`}
         data-action="item.open"
@@ -112,12 +127,14 @@ export function ItemGlyph({ row, opens, stamp, press }: { row: ItemRow; opens: b
         }}
       >
         {shape}
+        <AliasMark alias={alias} />
       </button>
     );
   }
   return (
-    <span className="glyph type-icon" data-component="glyph" data-variant={`type:${variantType(item.type)}`} {...stamp} aria-hidden="true" title={activity}>
+    <span className={`glyph type-icon${alias ? " aliased" : ""}`} data-component="glyph" data-variant={`type:${variantType(item.type)}`} {...stamp} aria-hidden="true" title={activity}>
       {shape}
+      <AliasMark alias={alias} />
     </span>
   );
 }

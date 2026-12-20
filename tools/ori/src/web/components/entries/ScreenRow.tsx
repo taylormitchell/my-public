@@ -17,7 +17,7 @@ import { canOpenRow, canRenameRow } from "../../lib/item";
 import { renameEditKey } from "../../../client/rows";
 import { Icon } from "../ui/Icon";
 import { InlineText, TitleText } from "./InlineText";
-import { ChipView, ItemGlyph } from "./ItemParts";
+import { AliasMark, ChipView, ItemGlyph } from "./ItemParts";
 import { RenameField } from "./RenameField";
 import { TextItemRowView } from "./TextItemRowView";
 import { indentStyle, rowName } from "./list";
@@ -167,6 +167,7 @@ function TextScreenRow({ row, node }: { row: TextItemRow; node: Node }) {
         if (event.key === "Enter" && event.target === event.currentTarget && node.action) press(node.action);
       }}
     >
+      <AliasMark alias={node.variants?.alias} />
       <Parts nodes={node.children ?? []} row={row} owner={node} />
       {recovery ? <span role="status">Unsaved text available <button type="button" onClick={(event) => { event.stopPropagation(); keepKeyboardOpen(); useCompose.getState().edit(row.key, recovery.text.length, true); }}>Recover draft</button></span> : null}
     </div>
@@ -198,10 +199,10 @@ function DragHandle({ node, row }: Props) {
   );
 }
 
-function Glyph({ node, row }: Props) {
+function Glyph({ node, row, owner }: Props) {
   const press = useAction(row);
   const act = () => press(node.action!);
-  if (row.kind === "item") return <ItemGlyph row={row} opens={node.action?.kind === "open-item"} stamp={stamp(node)} press={act} />;
+  if (row.kind === "item") return <ItemGlyph row={row} opens={node.action?.kind === "open-item"} stamp={stamp(node)} press={act} alias={owner.variants?.alias} />;
   return (
     <button type="button" className="glyph type-icon open-icon" {...stamp(node)} tabIndex={-1} aria-label={`Open ${rowName(row)}`} data-no-select onClick={(event) => { event.stopPropagation(); act(); }}>
       <Icon name="file" size={17} />
@@ -274,13 +275,14 @@ function Disclosure({ node, row, owner }: Props) {
   return (
     <button
       type="button"
-      className={`glyph disclosure${leading ? "" : " trailing-disclosure"}${expanded ? " open" : ""}${!leading && (!item || item.hasChildren || item.type !== "todo") ? " has-children" : ""}`}
+      className={`glyph disclosure${leading ? "" : " trailing-disclosure"}${expanded ? " open" : ""}${!leading && (!item || item.hasChildren || item.type !== "todo") ? " has-children" : ""}${leading && owner.variants?.alias ? " aliased" : ""}`}
       {...stamp(node)}
       aria-label={`${expanded ? "Collapse" : "Expand"} ${title}`}
       aria-expanded={expanded}
       onClick={(event) => { event.stopPropagation(); press(node.action!, event); }}
     >
       <Icon name="chevron" size={16} />
+      {leading ? <AliasMark alias={owner.variants?.alias} /> : null}
     </button>
   );
 }

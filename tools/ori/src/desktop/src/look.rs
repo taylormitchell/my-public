@@ -59,6 +59,8 @@ pub struct Look {
     pub current: Color,
     /// A selected row's band and the rubber band's fill (web's `--selection-bg`).
     pub selection: Color,
+    /// `selection` over `bg`: what a selected row's background is where something must be knocked out of it (the alias mark).
+    pub selection_solid: Color,
 }
 
 impl Deref for Look {
@@ -76,14 +78,14 @@ pub fn look(dark: bool) -> Look {
             (rgb(25, 25, 25), rgb(37, 37, 37), rgb(51, 50, 48), rgb(232, 230, 225), rgb(155, 153, 147), rgb(51, 50, 48), rgb(42, 42, 42), rgb(50, 50, 50));
         Look {
             theme, dark, sidebar: rgb(32, 32, 32), faint: rgb(95, 94, 90), border: rgb(51, 50, 48), accent: rgb(90, 162, 239), danger: rgb(239, 107, 97), catching: rgb(201, 160, 80), todo: rgb(122, 181, 133),
-            pressed: rgb(50, 50, 50), row_hover: rgb(37, 37, 37), cursor_band: rgb(31, 37, 44), current: rgb(50, 50, 49), selection: rgb(35, 131, 226).alpha(0.26),
+            pressed: rgb(50, 50, 50), row_hover: rgb(37, 37, 37), cursor_band: rgb(31, 37, 44), current: rgb(50, 50, 49), selection: rgb(35, 131, 226).alpha(0.26), selection_solid: rgb(28, 53, 77),
         }
     } else {
         (theme.bg, theme.card, theme.card_border, theme.text, theme.text_secondary, theme.separator, theme.hover, theme.press) =
             (rgb(255, 255, 255), rgb(255, 255, 255), rgb(230, 228, 223), rgb(47, 46, 43), rgb(139, 137, 132), rgb(230, 228, 223), rgb(242, 241, 238), rgb(235, 234, 230));
         Look {
             theme, dark, sidebar: rgb(247, 246, 243), faint: rgb(185, 183, 177), border: rgb(230, 228, 223), accent: rgb(46, 125, 215), danger: rgb(209, 69, 59), catching: rgb(196, 148, 58), todo: rgb(79, 138, 91),
-            pressed: rgb(235, 234, 230), row_hover: rgb(245, 245, 244), cursor_band: rgb(236, 243, 251), current: rgb(229, 228, 225), selection: rgb(35, 131, 226).alpha(0.14),
+            pressed: rgb(235, 234, 230), row_hover: rgb(245, 245, 244), cursor_band: rgb(236, 243, 251), current: rgb(229, 228, 225), selection: rgb(35, 131, 226).alpha(0.14), selection_solid: rgb(224, 238, 251),
         }
     }
 }
@@ -154,6 +156,16 @@ marks! {
     MERGE = r#"<path d="M6.6 14.4v-1.6Q6.6 9.4 10 9.4T13.4 12.8v1.6M10 9.4V5.4M8.1 7.2L10 5.3l1.9 1.9"/>"#,
     QUEUE = r#"<path d="M6 6.8h8M6 10h8M6 13.2h8"/>"#,
     REVIEW = r#"<path d="M4.9 10Q10 3.6 15.1 10Q10 16.4 4.9 10zM10 9.2a.8.8 0 1 1 0 1.6.8.8 0 1 1 0-1.6z"/>"#,
+    ALIAS_ARROW = r#"<path d="M5.2 14.8L14.8 5.2M7.8 5.2h7v7" stroke-width="3.2"/>"#,
+    ALIAS_ARROW_KNOCK = r#"<path d="M5.2 14.8L14.8 5.2M7.8 5.2h7v7" stroke-width="7.6"/>"#,
+    ALIAS_GLASS = r#"<circle cx="8.6" cy="8.6" r="5.4" stroke-width="3.2"/><path d="M12.8 12.8L17.4 17.4" stroke-width="3.2"/>"#,
+    ALIAS_GLASS_KNOCK = r#"<circle cx="8.6" cy="8.6" r="5.4" stroke-width="7.6"/><path d="M12.8 12.8L17.4 17.4" stroke-width="7.6"/>"#,
+}
+
+/// The alias mark (ORI-236), 10 points square: Finder's alias arrow for `symlink`, else a magnifier, in `ink` over a knock-out stroke in `halo`, the row's background there.
+pub fn alias_mark(kind: &str, ink: Color, halo: Color) -> El {
+    let (knock, shape) = if kind == "symlink" { (&ALIAS_ARROW_KNOCK, &ALIAS_ARROW) } else { (&ALIAS_GLASS_KNOCK, &ALIAS_GLASS) };
+    el().size(10.0, 10.0).child(icon(knock, 10.0).color(halo).absolute(0.0, 0.0)).child(icon(shape, 10.0).color(ink).absolute(0.0, 0.0))
 }
 
 /// An icon `size` points square in `color`.

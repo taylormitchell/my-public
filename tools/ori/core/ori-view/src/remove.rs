@@ -216,7 +216,7 @@ pub enum Command {
 
 /// Whether a placement in `directory` lies inside `page`, the folder being viewed: in it, or in a folder below it shown
 /// by expanding a row. Rows shown through a query match or a link to somewhere else are not.
-fn inside(directory: &str, page: &str) -> bool {
+pub(crate) fn inside(directory: &str, page: &str) -> bool {
     page.is_empty() || directory == page || directory.strip_prefix(page).is_some_and(|rest| rest.starts_with('/'))
 }
 

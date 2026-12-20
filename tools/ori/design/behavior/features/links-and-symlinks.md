@@ -21,3 +21,5 @@ This document owns symlink entries and link entries. A symlink places a workspac
 **LNK-22 The database page.** A database page writes every change at once and none is an Ori undo step; Undo on the page reverses the page's own changes while it stays open. The SQL box runs any statement, reads and writes alike.
 
 **LNK-23 Link providers.** Ori itself knows no provider: a plugin recognises links by their URI and supplies live details such as title, state, badges and actions. Details never delay a page: the last known show at once and refresh while the row is shown. Why: ORI-218, ORI-219, ORI-220, ORI-223.
+
+**LNK-24 The alias mark.** A row that does not live in the page's folder wears an alias mark at its glyph's corner: Finder's alias arrow when it is a symlink, a small magnifier when it is a query result, and the same mark on whatever is shown under an expanded one. A row that lives there has none. The mark exists to predict what Delete and Cut do to the row (ORG-04, CLP-08): they act on the link, or on the matched item, never on a plain child. Why: ORI-212, ORI-227, ORI-236.
