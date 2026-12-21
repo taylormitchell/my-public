@@ -341,8 +341,15 @@ fn item_text(item: &Value) -> String {
     Some(string(item, "title")).filter(|title| !title.is_empty()).unwrap_or_else(|| string(item, "name")).to_owned()
 }
 
-fn glyph_state(state: &ItemState) -> Option<String> {
-    state.todo.as_ref().map(|todo| todo.agent.map_or_else(|| todo.display.to_string(), |agent| format!("agent-{agent}")))
+/// A todo's checkbox, the one definition of what it draws (TDO-02): its `state` is the todo's display state, or `agent-<state>` while an agent's shows in its place, `mark` the shape its provider draws in the agent state's place, and `text` its tooltip. Clients draw this node and choose nothing.
+fn todo_glyph(state: &ItemState, path: &str) -> Option<Node> {
+    let todo = state.todo.as_ref()?;
+    let mut glyph = Node::new(Component::Glyph).with("type", "todo").with("state", todo.agent.map_or_else(|| todo.display.to_string(), |agent| format!("agent-{agent}")));
+    if let Some(mark) = todo.mark {
+        glyph = glyph.with("mark", mark);
+    }
+    glyph.text = Some(todo.title.clone()).filter(|title| !title.is_empty());
+    Some(glyph.does(Action::CompleteTodo { path: path.into() }))
 }
 
 fn chip_kind(chip: &Chip) -> String {
@@ -383,7 +390,7 @@ impl Screen<'_> {
         if self.options.zoom_stack.is_empty() {
             if todo {
                 let state = crate::todo::item_state(item, &self.options.today);
-                parts.push(Node::new(Component::Glyph).with("type", "todo").with("state", glyph_state(&state).unwrap_or_default()).does(Action::CompleteTodo { path: path.into() }).at(&header));
+                parts.extend(todo_glyph(&state, path).map(|glyph| glyph.at(&header)));
             }
             if decision {
                 parts.push(Node::new(Component::Glyph).with("type", "decision").with("state", crate::decision::status_value(item)).at(&header));
@@ -664,8 +671,8 @@ impl Screen<'_> {
             if leading {
                 parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.clone() }));
             } else {
-                let glyph = match glyph_state(state) {
-                    Some(state) => Node::new(Component::Glyph).with("type", "todo").with("state", state).does(Action::CompleteTodo { path: json::path(value).to_owned() }),
+                let glyph = match todo_glyph(state, json::path(value)) {
+                    Some(glyph) => glyph,
                     None => {
                         let glyph = Node::new(Component::Glyph).with("type", if matches!(kind, "query" | "folder" | "decision") { kind } else { "file" });
                         // DCN-05: a decision's glyph shows its status, and a press opens its page, since no click alone answers it.
@@ -851,7 +858,16 @@ mod tests {
         let page = entry("home", "directory", "folder", json!({}));
         let mut view = View::new();
         view.put("item", "home", &page.to_string()).unwrap();
-        view.put("listing", "home", &json!({ "entries": [parent, entry("home/receipts", "directory", "folder", json!({})), entry("home/leaf", "directory", "todo", json!({ "status": "ready" }))], "display": { "default": "content" } }).to_string()).unwrap();
+        let agent = |state: &str| json!({ "uri": "opencode://session/ses_1", "target": null, "details": { "provider": "opencode", "uri": "opencode://session/ses_1", "title": "Agent", "state": state, "updatedAt": null, "error": null, "stateLabel": "Using bash" } });
+        let mut waiting = entry("home/print-the-letter", "directory", "todo", json!({ "status": "ready", "blocked": { "by": "other-todo" } }));
+        waiting["assignee"] = agent("working");
+        waiting["blocker"] = json!({ "id": "other-todo", "path": "home/publish", "title": "Publish", "terminal": false });
+        let mut asking = entry("home/ask-the-owner", "directory", "todo", json!({ "status": "ready", "blocked": { "reason": "Waiting" } }));
+        asking["assignee"] = agent("question");
+        let mut unblocked = entry("home/after-the-publish", "directory", "todo", json!({ "status": "ready", "blocked": { "by": "other-todo" } }));
+        unblocked["assignee"] = agent("working");
+        unblocked["blocker"] = json!({ "id": "other-todo", "path": "home/publish", "title": "Publish", "terminal": true });
+        view.put("listing", "home", &json!({ "entries": [parent, entry("home/receipts", "directory", "folder", json!({})), entry("home/leaf", "directory", "todo", json!({ "status": "ready" })), waiting, asking, unblocked], "display": { "default": "content" } }).to_string()).unwrap();
         let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "scoped": true }).to_string();
         let mut printed = String::new();
         let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "input": "touch" } }).to_string()).unwrap()).unwrap();
@@ -873,7 +889,20 @@ mod tests {
     - item [path:home/leaf placement:placed type:todo] (item.open)
       - glyph [state:ready type:todo] (todo.toggle)
       - label [type:todo] (item.open)
+    - item [path:home/print-the-letter placement:placed type:todo] (item.open)
+      - glyph [state:blocked type:todo] (todo.toggle)
+      - label [type:todo] (item.open)
+    - item [path:home/ask-the-owner placement:placed type:todo] (item.open)
+      - glyph [state:agent-question type:todo] (todo.toggle)
+      - label [type:todo] (item.open)
+    - item [path:home/after-the-publish placement:placed type:todo] (item.open)
+      - glyph [state:agent-working type:todo] (todo.toggle)
+      - label [type:todo] (item.open)
 "#.trim_start());
+        let rows = &answer["screen"]["children"][2]["children"];
+        let title = |path: &str| rows.as_array().unwrap().iter().find(|row| row["variants"]["path"] == path).unwrap()["children"].as_array().unwrap().iter().find(|part| part["component"] == "glyph").unwrap()["text"].clone();
+        assert_eq!(title("home/print-the-letter"), json!("Blocked"));
+        assert_eq!(title("home/ask-the-owner"), json!("Agent has a question"));
     }
 
     #[test]

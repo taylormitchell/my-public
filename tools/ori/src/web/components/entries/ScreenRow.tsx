@@ -201,7 +201,7 @@ function DragHandle({ node, row }: Props) {
 function Glyph({ node, row, owner }: Props) {
   const press = useAction(row);
   const act = () => press(node.action!);
-  if (row.kind === "item") return <ItemGlyph row={row} opens={node.action?.kind === "open-item"} stamp={stamp(node)} press={act} alias={owner.variants?.alias} />;
+  if (row.kind === "item") return <ItemGlyph row={row} node={node} opens={node.action?.kind === "open-item"} stamp={stamp(node)} press={act} alias={owner.variants?.alias} />;
   return (
     <button type="button" className="glyph type-icon open-icon" {...stamp(node)} tabIndex={-1} aria-label={`Open ${rowName(row)}`} data-no-select onClick={(event) => { event.stopPropagation(); act(); }}>
       <Icon name="file" size={17} />

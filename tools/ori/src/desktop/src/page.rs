@@ -147,6 +147,13 @@ impl Todo {
         Todo { display: string("display"), label: string("label"), agent: state["agent"].as_str().map(str::to_owned), mark: state["mark"].as_str().map(str::to_owned), title: string("title"), deferred: state["deferred"].as_bool().unwrap_or(false) }
     }
 
+    /// What the tree's todo glyph node says to draw (TDO-02): its `state` is the display state, or `agent-<state>` while an agent's shows in its place, with its `mark` and its `text` as the tooltip. Nothing else is drawn from.
+    pub fn drawn(glyph: &ori_view::Node) -> Todo {
+        let state = glyph.variants.get("state").map_or("ready", String::as_str);
+        let agent = state.strip_prefix("agent-");
+        Todo { display: if agent.is_some() { "ready" } else { state }.to_owned(), label: String::new(), agent: agent.map(str::to_owned), mark: glyph.variants.get("mark").cloned(), title: glyph.text.clone().unwrap_or_default(), deferred: false }
+    }
+
     /// The state of one todo item, for a glyph drawn outside the page's rows.
     pub fn of(item: &Value, today: &str) -> Todo {
         let states = ori_view::item_states(&Value::Array(vec![item.clone()]).to_string(), today).unwrap_or_default();

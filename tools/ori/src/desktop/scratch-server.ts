@@ -81,6 +81,8 @@ await ori.file.createMany({ parentPath: board, texts: ["## Next", "Plan the spri
 await ori.file.create({ parentPath: board, name: "parser-notes.md", body: "Handles nested lists.\nFirst pass only.\n", position: "end" }, options);
 const agent = (await ori.todo.create({ parentPath: commands, title: "Fix the build" }, options)).path;
 await ori.todo.assign({ path: agent, assignee: "opencode://session/ses_scratch" }, options);
+const waiting = (await ori.todo.create({ parentPath: commands, title: "Print the letter", blocked: { reason: "Waiting on the build" } }, options)).path;
+await ori.todo.assign({ path: waiting, assignee: "opencode://session/ses_scratch" }, options);
 await ori.comments.add({ path: commands, summary: "Looks good" }, options);
 await disposeOriClient(client);
 

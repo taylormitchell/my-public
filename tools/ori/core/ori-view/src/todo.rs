@@ -86,6 +86,16 @@ pub fn blocked_by(item: &Value) -> Option<&str> {
     filled(get(get(frontmatter(item), "blocked"), "by"))
 }
 
+/// Whether nobody can move the todo forward: it has a reason, or it waits on a todo that is not finished. A todo's `blocker` is what the service knows of the todo it waits on; a blocker the service could not find, sent as null, waits on nothing, and no word at all keeps it waiting.
+pub fn is_blocked(item: &Value) -> bool {
+    blocked_reason(item).is_some()
+        || blocked_by(item).is_some() && match item.get("blocker") {
+            Some(Value::Null) => false,
+            Some(blocker) => blocker["terminal"].as_bool() != Some(true),
+            None => true,
+        }
+}
+
 /// One state per todo, in the priority order of TDO-02; None for an item that is not a todo.
 pub fn visual_state(item: &Value, today: &str) -> Option<&'static str> {
     if item_type(item) != "todo" {
@@ -96,11 +106,7 @@ pub fn visual_state(item: &Value, today: &str) -> Option<&'static str> {
     if category == "done" || category == "closed" {
         return Some(category);
     }
-    let blocked = match get(fields, "__oriComputedBlocked") {
-        Value::Bool(computed) => *computed,
-        _ => blocked_reason(item).is_some() || blocked_by(item).is_some(),
-    };
-    if blocked {
+    if is_blocked(item) {
         return Some("blocked");
     }
     if review_ask(item).is_some() {
@@ -151,7 +157,7 @@ fn agent_glyph(state: Option<&str>) -> Option<&'static str> {
 /// The marks a provider may draw in place of its state's shape (docs/PLUGINS.md); a name outside them draws the state's own.
 const MARKS: [&str; 3] = ["merge", "queue", "review"];
 
-/// The live state that shows in place of the todo's own, by TDO-02's priority: its assignee's, else, unless it is blocked, what a link provider says about its `url` or `links` (docs/PLUGINS.md).
+/// The live state that shows in place of the todo's own, by TDO-02's priority: its assignee's, which when the todo is blocked shows only if it needs the owner (permission or a question), else, unless it is blocked, what a link provider says about its `url` or `links` (docs/PLUGINS.md).
 pub fn agent_state(item: &Value, today: &str) -> Option<&'static str> {
     live_details(item, today).map(|(state, _)| state)
 }
@@ -164,7 +170,8 @@ fn live_details<'a>(item: &'a Value, today: &str) -> Option<(&'static str, &'a V
     }
     let assignee = get(get(item, "assignee"), "details");
     let link = get(item, "linkDetails");
-    assigned_state(item).map(|state| (state, assignee)).or_else(|| link_state(item).filter(|_| display != "blocked").map(|state| (state, link)))
+    let blocked = display == "blocked";
+    assigned_state(item).filter(|state| !blocked || matches!(*state, "permission" | "question")).map(|state| (state, assignee)).or_else(|| link_state(item).filter(|_| !blocked).map(|state| (state, link)))
 }
 
 fn assigned_state(item: &Value) -> Option<&'static str> {
@@ -331,6 +338,36 @@ mod tests {
         assert_eq!(idle.agent, None);
         let gone = item_state(&todo_assigned(details("working", json!({ "unavailable": "unreachable" }))), "2026-12-14").todo.unwrap();
         assert_eq!(gone.agent, None);
+    }
+
+    #[test]
+    fn blocked_outranks_an_agent_that_does_not_need_the_owner() {
+        let blocked = |state: &str| {
+            let mut item = todo_assigned(details(state, json!({})));
+            item["frontmatter"]["blocked"] = json!({ "reason": "Waiting on the quote" });
+            let todo = item_state(&item, "2026-12-14").todo.unwrap();
+            (todo.display, todo.agent, todo.deferred)
+        };
+        assert_eq!(blocked("working"), ("blocked", None, true));
+        assert_eq!(blocked("watching"), ("blocked", None, true));
+        assert_eq!(blocked("failed"), ("blocked", None, true));
+        assert_eq!(blocked("question"), ("blocked", Some("question"), false));
+        assert_eq!(blocked("attention"), ("blocked", Some("permission"), false));
+    }
+
+    #[test]
+    fn a_todo_waits_on_a_blocker_until_it_is_finished_or_gone() {
+        let waiting = |blocker: Option<Value>| {
+            let mut item = json!({ "path": "t", "type": "todo", "entryKind": "directory", "frontmatter": { "status": "ready", "blocked": { "by": "other" } } });
+            if let Some(blocker) = blocker {
+                item["blocker"] = blocker;
+            }
+            display_state(&item, "2026-12-14")
+        };
+        assert_eq!(waiting(None), "blocked");
+        assert_eq!(waiting(Some(json!({ "id": "other", "path": "o", "title": null, "terminal": false }))), "blocked");
+        assert_eq!(waiting(Some(json!({ "id": "other", "path": "o", "title": null, "terminal": true }))), "ready");
+        assert_eq!(waiting(Some(Value::Null)), "ready");
     }
 
     #[test]

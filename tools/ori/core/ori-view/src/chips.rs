@@ -4,7 +4,7 @@ use crate::dates::schedule_date_label;
 use crate::json::{self, frontmatter, get, item_type, string, text};
 use crate::rows::{display_title, Row};
 use crate::store::Store;
-use crate::todo::{blocked_by, blocked_reason, detailed, display_state, read_schedule, review_ask, schedule_state, state_label, unread_reply, Schedule};
+use crate::todo::{blocked_by, blocked_reason, detailed, is_blocked, display_state, read_schedule, review_ask, schedule_state, state_label, unread_reply, Schedule};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -223,7 +223,7 @@ pub fn item_chips(store: &Store, item: &Value, result_parent: Option<&str>, toda
     if let Some(reason) = blocked {
         chips.push(Chip::new(ChipKind::Blocked, reason, false).title(format!("Blocked: {reason}")));
     }
-    if let Some(id) = blocked_by(item).filter(|_| todo && blocked.is_none() && get(fields, "__oriComputedBlocked") != &Value::Bool(false)) {
+    if let Some(id) = blocked_by(item).filter(|_| todo && blocked.is_none() && is_blocked(item)) {
         let waiting = blocker_title(store, item, id).unwrap_or_else(|| "another todo".into());
         chips.push(Chip::new(ChipKind::Waiting, format!("Waiting on {waiting}"), false).title(format!("Waiting on: {waiting}")));
     }

@@ -17,6 +17,8 @@ import { remoteFilePath } from "../../../shared/remote-file";
 import { variantFormat, variantType } from "../../lib/components";
 import { DecisionGlyph } from "../decision/DecisionGlyph";
 import type { Stamp } from "./ScreenRow";
+import type { Node } from "../../../client/screen-types";
+import type { AgentGlyphState, LinkMark, TodoDisplayState } from "../../../client/todo-state";
 
 function chipAction(open: () => void, title: string, label = title) {
   return {
@@ -58,9 +60,22 @@ export function AliasMark({ alias }: { alias: string | undefined }) {
   );
 }
 
+/** What a todo glyph node of the screen tree says to draw (TDO-02): the display state, or the agent state that shows in its place, the provider's mark and the tooltip. */
+function drawnBy(glyph: Node): { state: TodoDisplayState; agent: AgentGlyphState | null; mark: LinkMark | null; title: string } {
+  const state = glyph.variants?.state ?? "ready";
+  const agent = state.startsWith("agent-") ? (state.slice("agent-".length) as AgentGlyphState) : null;
+  return { state: agent ? "ready" : (state as TodoDisplayState), agent, mark: (glyph.variants?.mark as LinkMark | undefined) ?? null, title: glyph.text ?? "" };
+}
+
+/** The same for a checkbox drawn outside a page's rows, which has no node: the item's state as `ori-view` gives it. */
+function fromItem(item: OriItem) {
+  const { display, agent, mark, title } = itemState(item).todo!;
+  return { state: display, agent, mark, title };
+}
+
 /** PA-05: the glyph is the completion checkbox, and right-click (desktop) or press and hold (phone) on it opens only the status chooser. Why: ORI-52, ORI-127. Reason: one-tap completion is core to touch. */
-export function TodoBox({ item, stamp, press, alias }: { item: OriItem; stamp?: Stamp; press?: () => void; alias?: string }) {
-  const { display: state, agent, mark, title } = itemState(item).todo!;
+export function TodoBox({ item, glyph, stamp, press, alias }: { item: OriItem; glyph?: Node; stamp?: Stamp; press?: () => void; alias?: string }) {
+  const { state, agent, mark, title } = glyph ? drawnBy(glyph) : fromItem(item);
   const done = state === "done" || state === "closed";
   const button = useRef<HTMLButtonElement>(null);
   const hold = longPress(() => useSheet.getState().open({ kind: "status", paths: [item.path], anchor: button.current ?? undefined }));
@@ -94,9 +109,9 @@ export function TodoBox({ item, stamp, press, alias }: { item: OriItem; stamp?: 
 }
 
 /** The row's one glyph: a todo's checkbox or a type icon. */
-export function ItemGlyph({ row, opens, stamp, press, alias }: { row: ItemRow; opens: boolean; stamp?: Stamp; press?: () => void; alias?: string }) {
+export function ItemGlyph({ row, node, opens, stamp, press, alias }: { row: ItemRow; node: Node; opens: boolean; stamp?: Stamp; press?: () => void; alias?: string }) {
   const item = row.item;
-  if (item.type === "todo") return <TodoBox item={item} stamp={stamp} press={press} alias={alias} />;
+  if (item.type === "todo") return <TodoBox item={item} glyph={node} stamp={stamp} press={press} alias={alias} />;
   const icon =
     item.type === "folder"
       ? "folder"

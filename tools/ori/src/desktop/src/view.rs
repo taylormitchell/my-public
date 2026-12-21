@@ -907,7 +907,7 @@ fn header(tab: &Tab, t: &Look) -> El {
     let mut title_row = row().w_full().gap(8.0).center_y();
     if let Some(glyph) = part(page, Component::Glyph) {
         let at = At { id, uid: 0, row: None, slot: String::new() };
-        let check = row().key("header-check").size(30.0, 30.0).center().radius(5.0).hover_fill(t.hover).child(look::todo_box(&Todo::of(item, &tab.spec.today), 22.0, t));
+        let check = row().key("header-check").size(30.0, 30.0).center().radius(5.0).hover_fill(t.hover).child(look::todo_box(&Todo::drawn(glyph), 22.0, t));
         title_row = title_row.child(drawn(reporting(check, Some(glyph), &["type", "state"]), glyph, &at, t));
     } else if page.variants.get("kind").is_some_and(|kind| kind == "file") {
         title_row = title_row.child(icon(if item["link"].is_object() { &look::LINK } else { &look::FILE }, 22.0).color(t.text_secondary));
@@ -1135,7 +1135,7 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
 fn el_dot(color: Color) -> El { el().size(7.0, 7.0).radius(3.5).fill(color) }
 
 /// A row's glyph, 20 wide in the glyph column: a todo's checkbox (which completes it), else the icon of the type the tree names.
-fn glyph(node: &Part, at: &At, line: &Line, alias: Option<(&str, Color)>, t: &Look) -> El {
+fn glyph(node: &Part, at: &At, alias: Option<(&str, Color)>, t: &Look) -> El {
     let uid = at.uid;
     let cell = || {
         let cell = rune::row().w(GLYPH_W).h(ROW_H).center();
@@ -1145,10 +1145,9 @@ fn glyph(node: &Part, at: &At, line: &Line, alias: Option<(&str, Color)>, t: &Lo
         }
     };
     let kind = node.variants.get("type").map_or("", String::as_str);
-    let drafted = line.row.is_draft().then(|| crate::page::Todo { display: "ready".into(), label: String::new(), agent: None, mark: None, title: String::new(), deferred: false });
-    if let Some(todo) = line.row.todo().or(drafted.as_ref()).filter(|_| kind == "todo") {
+    if kind == "todo" {
         let id = at.id;
-        return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t)
+        return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(&Todo::drawn(node), 16.0, t)), node, at, t)
             .on_secondary_press(move |s: &mut State, _: PointerPress, tx: &mut Tx| { s.act(id, |tab| tab.open_status_menu(uid)); s.follow_commands(tx); });
     }
     if kind == "decision" { return drawn(cell().key(format!("glyph:{uid}")).child(crate::decision::glyph(node.variants.get("state").map_or("open", String::as_str), 16.0, t)), node, at, t); }
@@ -1160,7 +1159,7 @@ fn glyph(node: &Part, at: &At, line: &Line, alias: Option<(&str, Color)>, t: &Lo
 fn tile_glyph(tab: &Tab, line: &Line, t: &Look) -> El {
     let node = node_of(tab, line);
     let at = At { id: tab.id, uid: line.uid, row: Some(&line.row), slot: String::new() };
-    part(&node, Component::Glyph).map_or_else(|| rune::row().w(GLYPH_W).h(ROW_H).center(), |glyph| self::glyph(glyph, &at, line, node.variants.get("alias").map(|kind| (kind.as_str(), t.bg)), t))
+    part(&node, Component::Glyph).map_or_else(|| rune::row().w(GLYPH_W).h(ROW_H).center(), |glyph| self::glyph(glyph, &at, node.variants.get("alias").map(|kind| (kind.as_str(), t.bg)), t))
 }
 
 /// The page's rows; `cursor` when the row cursor shows (the tab is active and no window field has focus).
@@ -1402,7 +1401,7 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
         item = item.child(look::alias_mark(kind, t.text_secondary, halo).absolute(9.0, 8.0));
     }
     if let Some(glyph) = part(node, Component::Glyph) {
-        item = item.child(self::glyph(glyph, &at, line, alias, t)).child(el().w(GLYPH_GAP));
+        item = item.child(self::glyph(glyph, &at, alias, t)).child(el().w(GLYPH_GAP));
     } else if comment {
         item = item.child(rune::row().w(GLYPH_W).h(ROW_H).center().child(icon(&look::COMMENT, 16.0).color(t.text_secondary))).child(el().w(GLYPH_GAP));
     }

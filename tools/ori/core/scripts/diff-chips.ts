@@ -61,7 +61,7 @@ function webChips(item: OriItem, symlink: boolean, resultParent: string | undefi
   const reviewUrl = review ? pillUrl(item.reviewLink) : null;
   const itemError = typeof item.frontmatter.error === "string" ? item.frontmatter.error : null;
   const url = todo && typeof item.frontmatter.url === "string" && /^https?:\/\//i.test(item.frontmatter.url.trim()) ? item.frontmatter.url.trim() : null;
-  const waitingOn = blockerId && !blocked && item.frontmatter.__oriComputedBlocked !== false ? blocker ?? "another todo" : null;
+  const waitingOn = blockerId && !blocked && item.blocker !== null && item.blocker?.terminal !== true ? blocker ?? "another todo" : null;
   const chips: Chip[] = [];
   if (itemError) chips.push({ kind: "error", text: `Error: ${itemError}`, standing: true });
   const replyLink = state.reply ? itemSession(item) : null;
@@ -179,7 +179,7 @@ const schedules = [undefined, { by: "2026-11-20" }, { by: "2026-11-29" }, { by: 
 const statuses = ["ready", "done", "closed", "backlog", "active"];
 const blockeds = [undefined, { reason: "Waiting for parts" }, { by: "missing-id" }, { by: String(Object.values(itemsByPath).find((item) => item.type === "todo" && item.frontmatter.id)?.frontmatter.id) }, { reason: " ", by: "missing-id" }];
 const reviews = [undefined, { ask: "Approve the plan" }];
-const extras = [{}, { url: " https://example.com/x " }, { url: "ftp://nope" }, { error: "Bad YAML" }, { error: "" }, { __oriComputedBlocked: false }];
+const extras = [{}, { url: " https://example.com/x " }, { url: "ftp://nope" }, { error: "Bad YAML" }, { error: "" }];
 const entries: OriItem[] = [];
 let n = 0;
 for (const schedule of schedules) for (const status of statuses) for (const blocked of blockeds) for (const review of reviews) for (const extra of extras) {

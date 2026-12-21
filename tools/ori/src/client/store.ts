@@ -569,41 +569,15 @@ export function createOriStore(
   let removalSequence = 0;
   let unsubscribeDisclosure: (() => void) | null = null;
 
-  const todoItemWithComputedBlockState = (
+  /** A todo waits on the todo `blocked.by` names until that one is finished (`ori-view` reads `blocker.terminal`); the service says so when it reads the item, and the statuses keep it current after. */
+  const todoItemWithBlockerState = (
     item: OriItem,
     statusesById: Record<string, string>,
   ): OriItem => {
-    if (item.type !== "todo") return item;
-    const blocked = item.frontmatter.blocked;
-    const blockedRecord =
-      typeof blocked === "object" &&
-      blocked !== null &&
-      !Array.isArray(blocked)
-        ? Object.fromEntries(Object.entries(blocked))
-        : null;
-    const reason =
-      typeof blockedRecord?.reason === "string" &&
-      blockedRecord.reason.trim()
-        ? true
-        : false;
-    const blockerId =
-      typeof blockedRecord?.by === "string"
-        ? blockedRecord.by
-        : null;
-    const computedBlocked =
-      reason ||
-      Boolean(
-        blockerId &&
-          statusesById[blockerId] !== undefined &&
-          !isTodoTerminalStatus(statusesById[blockerId]),
-      );
-    return {
-      ...item,
-      frontmatter: {
-        ...item.frontmatter,
-        __oriComputedBlocked: computedBlocked,
-      },
-    };
+    const status = item.blocker ? statusesById[item.blocker.id] : undefined;
+    if (!item.blocker || status === undefined) return item;
+    const terminal = isTodoTerminalStatus(status);
+    return item.blocker.terminal === terminal ? item : { ...item, blocker: { ...item.blocker, terminal } };
   };
 
   const readListing = (path: string): Promise<OriDirectory> =>
@@ -807,7 +781,7 @@ export function createOriStore(
         const itemsByPath = { ...state.itemsByPath };
         let changed = false;
         for (const item of items) {
-          const next = keepIfSame(state.itemsByPath[item.path], todoItemWithComputedBlockState(item, state.todoStatusesById));
+          const next = keepIfSame(state.itemsByPath[item.path], todoItemWithBlockerState(item, state.todoStatusesById));
           if (next !== state.itemsByPath[item.path]) changed = true;
           itemsByPath[item.path] = next;
         }
@@ -857,7 +831,7 @@ export function createOriStore(
           let changed = statusesById !== state.todoStatusesById;
           const itemsByPath = Object.fromEntries(
             Object.values(state.itemsByPath).map((item) => {
-              const next = keepIfSame(item, todoItemWithComputedBlockState(item, statusesById));
+              const next = keepIfSame(item, todoItemWithBlockerState(item, statusesById));
               if (next !== item) changed = true;
               return [item.path, next];
             }),

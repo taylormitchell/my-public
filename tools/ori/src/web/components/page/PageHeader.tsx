@@ -48,7 +48,7 @@ export function PageHeader({ item, page }: { item: OriItem; page: Node }) {
           openIdentityLineActions(item);
         }}
       >
-        {glyph && item.type === "todo" ? <TodoBox item={item} stamp={stamp(glyph)} press={() => press(glyph.action!)} /> : <FileGlyph item={item} />}
+        {glyph && item.type === "todo" ? <TodoBox item={item} glyph={glyph} stamp={stamp(glyph)} press={() => press(glyph.action!)} /> : <FileGlyph item={item} />}
         <div className="page-title-line" {...stamp(identity)}>
           {caret !== null ? (
             <RenameField item={item} path={item.path} editKey={titleKey} caret={caret} className="page-title-field" />
