@@ -920,9 +920,9 @@ impl State {
                         tx.popup_menu(menu, anchor.as_str(), move |s: &mut State, picked, _| if let Some(name) = picked { let name = name.to_owned(); s.act(id, |tab| tab.add_picked_field(row, &name)); });
                     }
                     other @ (crate::commands::Effect::Comment { .. } | crate::commands::Effect::TrashPreview(_) | crate::commands::Effect::DeleteFailed { .. } | crate::commands::Effect::CloseSheet | crate::commands::Effect::SheetError(_) | crate::commands::Effect::MigrationStatus(_)) => self.sheet_effect(id, other),
-                    crate::commands::Effect::Status { paths, current } => {
+                    crate::commands::Effect::Status { paths, current, anchor } => {
                         let menu = rune::PopupMenu::new().items(crate::fields::STATUSES.iter().map(|status| rune::PopupItem::new(*status, crate::fields::status_label(status)).checked(*status == current)));
-                        let anchor = self.tabs.get(&id).and_then(|tab| tab.cursor.and_then(|i| tab.lines.get(i)).map(|line| format!("row:{}", line.uid))).unwrap_or_else(|| format!("page-menu:{id}"));
+                        let anchor = anchor.or_else(|| self.tabs.get(&id).and_then(|tab| tab.cursor.and_then(|i| tab.lines.get(i)).map(|line| format!("row:{}", line.uid)))).unwrap_or_else(|| format!("page-menu:{id}"));
                         tx.popup_menu(menu, anchor.as_str(), move |s: &mut State, picked, _| if let Some(status) = picked {
                             let status = status.to_owned();
                             s.act(id, |tab| tab.write("write", move |worker| { let paths: Vec<String> = paths.iter().map(|name| worker.resolve(name)).collect(); worker.client.call("/todo/update-many", json!({ "paths": paths, "patch": { "status": status } })) }));

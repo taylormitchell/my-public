@@ -356,6 +356,14 @@ impl Tab {
         self.open_menu_for(targets, at);
     }
 
+    /// Right-click on a todo's glyph: the status menu on that row's todo, anchored at the glyph.
+    pub fn open_status_menu(&mut self, uid: u64) {
+        let Some(line) = self.index_of_uid(uid).and_then(|i| self.lines.get(i)) else { return };
+        let Some(item) = line.row.todo().and(line.row.item()) else { return };
+        let current = item["frontmatter"]["status"].as_str().unwrap_or("ready").to_owned();
+        self.effects.push(Effect::Status { paths: vec![line.id()], current, anchor: Some(format!("check:{uid}")) });
+    }
+
     /// Right-click on the page's title: the opened item's own menu, as a row's.
     pub fn open_header_menu(&mut self, at: At) { self.open_menu_for(self.header_targets(), at); }
 
@@ -511,7 +519,7 @@ impl Tab {
                 let action = if linking { crate::palette::Choice::MoveRows { rows: answer.moving.clone() } } else { crate::palette::Choice::Place { operation, paths } };
                 self.effects.push(Effect::Choose(crate::palette::Chooser { caption: format!("{verb} “{title}”"), placeholder: "Search containers".into(), action }));
             }
-            "todo.status" => self.effects.push(Effect::Status { paths, current: self.todo_of(header, first).map(|item| item["frontmatter"]["status"].as_str().unwrap_or_default().to_owned()).unwrap_or_default() }),
+            "todo.status" => self.effects.push(Effect::Status { paths, current: self.todo_of(header, first).map(|item| item["frontmatter"]["status"].as_str().unwrap_or_default().to_owned()).unwrap_or_default(), anchor: None }),
             "todo.schedule.today" | "todo.schedule.tomorrow" | "todo.schedule.this-weekend" | "todo.schedule.next-week" | "todo.schedule.later" => {
                 let action = id.trim_start_matches("todo.schedule.").to_owned();
                 let today = self.spec.today.clone();
@@ -721,4 +729,4 @@ impl Tab {
 }
 
 /// What a command asks of the window, which a tab cannot do itself: the clipboard, the browser, a sheet or a menu.
-pub enum Effect { Comment { path: String, about: Option<String> }, TrashPreview(crate::trash::Preview), DeleteFailed { error: String, ids: Vec<String> }, CloseSheet, SheetError(String), AddFiles(String), Copy(String), OpenUrl(String), Help, Settings, Palette, Choose(crate::palette::Chooser), Status { paths: Vec<String>, current: String }, Schedule { paths: Vec<String>, items: Vec<Value> }, Message(Value), Plugin { command: String, paths: Vec<String> }, Calendar { path: String, block: bool }, Query { path: String, field: &'static str, item: Value }, Facets(crate::queries::Facets), AddField { names: Vec<String>, row: Option<u64> }, Migrations, MigrationStatus(Result<Value>) }
+pub enum Effect { Comment { path: String, about: Option<String> }, TrashPreview(crate::trash::Preview), DeleteFailed { error: String, ids: Vec<String> }, CloseSheet, SheetError(String), AddFiles(String), Copy(String), OpenUrl(String), Help, Settings, Palette, Choose(crate::palette::Chooser), Status { paths: Vec<String>, current: String, anchor: Option<String> }, Schedule { paths: Vec<String>, items: Vec<Value> }, Message(Value), Plugin { command: String, paths: Vec<String> }, Calendar { path: String, block: bool }, Query { path: String, field: &'static str, item: Value }, Facets(crate::queries::Facets), AddField { names: Vec<String>, row: Option<u64> }, Migrations, MigrationStatus(Result<Value>) }

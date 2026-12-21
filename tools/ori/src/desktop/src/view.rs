@@ -1146,7 +1146,11 @@ fn glyph(node: &Part, at: &At, line: &Line, alias: Option<(&str, Color)>, t: &Lo
     };
     let kind = node.variants.get("type").map_or("", String::as_str);
     let drafted = line.row.is_draft().then(|| crate::page::Todo { display: "ready".into(), label: String::new(), agent: None, mark: None, title: String::new(), deferred: false });
-    if let Some(todo) = line.row.todo().or(drafted.as_ref()).filter(|_| kind == "todo") { return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t); }
+    if let Some(todo) = line.row.todo().or(drafted.as_ref()).filter(|_| kind == "todo") {
+        let id = at.id;
+        return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t)
+            .on_secondary_press(move |s: &mut State, _: PointerPress, tx: &mut Tx| { s.act(id, |tab| tab.open_status_menu(uid)); s.follow_commands(tx); });
+    }
     if kind == "decision" { return drawn(cell().key(format!("glyph:{uid}")).child(crate::decision::glyph(node.variants.get("state").map_or("open", String::as_str), 16.0, t)), node, at, t); }
     let shape = match kind { "query" => &look::QUERY, "folder" => &look::FOLDER, _ => &look::FILE };
     drawn(cell().key(format!("glyph:{uid}")).child(icon(shape, 16.0).color(t.text_secondary)), node, at, t)

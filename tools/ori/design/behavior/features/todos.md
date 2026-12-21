@@ -10,7 +10,7 @@ A todo is a typed directory with a title, a status (ready by default), a todo ID
 
 **TDO-02 Display state and priority.** A todo's glyph shows one state, answering whose move it is: needs permission, has a question, and a review ask are the owner's move; working, watching, and blocked are not. An unread reply is not a state: the glyph shows the state the agent returns to once read, and a chip says it is the owner's move. Why: ORI-43, ORI-64, ORI-111, ORI-134, ORI-135, ORI-143, ORI-157, ORI-223.
 
-**TDO-03 Complete and Reopen.** Complete accepts the work: it clears the reminder and the review ask and keeps the assignee. A repeating todo is not marked done; it advances to its next occurrence and stays open. Undo restores everything the completion changed. On a symlink to a todo, Complete, Reopen and every edit of its fields act on the todo the link points to. Why: ORI-04, ORI-113, ORI-230.
+**TDO-03 Complete and Reopen.** Complete accepts the work: it clears the reminder and the review ask and keeps the assignee. A repeating todo is not marked done; it advances to its next occurrence and stays open. Undo restores everything the completion changed. On a symlink to a todo, Complete, Reopen and every edit of its fields act on the todo the link points to. A secondary press on a todo's glyph opens only its status choices; on the rest of the row it opens the row's menu. Why: ORI-04, ORI-113, ORI-230, ORI-52, ORI-127, ORI-242.
 
 **TDO-06 Description.** The description is a short summary. Longer prose belongs in a `README.md` inside the todo.
 
