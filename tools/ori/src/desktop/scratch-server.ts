@@ -63,6 +63,18 @@ const commands = (await ori.directory.create({ parentPath: "drawer", name: "comm
 await ori.file.createMany({ parentPath: commands, texts: ["## Errands", "Post the letter", "Return the books"], position: "end" }, options);
 await ori.symlink.create({ parentPath: commands, targetPath: "drawer/html-demo", name: "html-demo", position: "end" }, options);
 await ori.file.create({ parentPath: commands, name: "notes.md", body: "# Notes\n\nSome notes.\n", position: "end" }, options);
+// A page of todos with hover chips: one whose long title fits a line at rest, with a schedule, a blocker, an agent and an open decision,
+// and one whose title wraps at rest.
+const hovers = (await ori.directory.create({ parentPath: "drawer", name: "hover-chips" }, options)).path;
+const publish = await ori.todo.create({ parentPath: hovers, title: "Publish A trip around memory island at island.taylors.tech", position: "end" }, options);
+const letter = await ori.todo.create({
+  parentPath: hovers, title: "Print a letter introducing the game, with its QR code", schedule: { by: "2099-12-23" }, blocked: { by: publish.id ?? undefined },
+  assignee: "opencode://session/ses_scratch", position: "end",
+}, options);
+await ori.decisions.create({ parentPath: letter.path, title: "Which paper?", questions: [{ title: "Paper", options: ["Matte", "Gloss"] }] }, options);
+await ori.todo.create({
+  parentPath: hovers, title: "Write the letter that goes in the box with the game, explaining in a few warm sentences what it is, who made it, how long it takes, why the QR code matters, and what to do when you get stuck partway", schedule: { by: "2099-12-23" }, assignee: "opencode://session/ses_scratch", position: "end",
+}, options);
 // A page of headings and cards for the Kanban layout: a column per heading, its cards under it.
 const board = (await ori.directory.create({ parentPath: "drawer", name: "kanban-board" }, options)).path;
 await ori.file.createMany({ parentPath: board, texts: ["## Next", "Plan the sprint", "Write the parser", "## Doing", "Test the board"], position: "end" }, options);

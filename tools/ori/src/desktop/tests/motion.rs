@@ -78,6 +78,7 @@ fn navigation_draws_no_intermediate_frames() {
     a_new_or_edited_row_is_one_row_until_saved(&mut run);
     a_new_item_keeps_its_text_when_left(&mut run);
     a_heading_draft_is_laid_out_as_the_heading_it_becomes(&mut run);
+    hovering_a_row_never_changes_its_height(&mut run);
     run.finish();
 
     let mut local = Run::start_with(4797, true);
@@ -222,5 +223,27 @@ fn a_heading_draft_is_laid_out_as_the_heading_it_becomes(run: &mut Run) {
     let moved = frames.iter().filter(|(_, moving)| *moving).count();
     run.check("a heading draft draws its marker, text and font where the saved heading does, in every frame", changed.is_empty() && same && made && moved == 0,
         format!("{changed:?}, draft {:?} saved {:?}, made {made}, {moved} frames in motion of {}, rows {:?}", first.map(|line| (line.marker, &line.ink)), last.map(|line| (line.marker, &line.ink)), frames.len(), run.texts()));
+    run.settle();
+}
+
+/// A row's hover chips float over the end of its title (PRE-04): hovering a row with several of them, one whose title fits a
+/// line and one whose title wraps, shows the chips and leaves the row's height and its title's line count as they were at rest.
+fn hovering_a_row_never_changes_its_height(run: &mut Run) {
+    run.rt.update(|s, _| s.tab_mut().open("drawer/hover-chips"));
+    run.settle();
+    for title in ["Print a letter introducing the game, with its QR code", "Write the letter that goes in the box with the game, explaining in a few warm sentences what it is, who made it, how long it takes, why the QR code matters, and what to do when you get stuck partway"] {
+        let uid = run.uid(title);
+        let (row, field) = (format!("row:{uid}"), run.rt.state.tab().lines[run.index(title)].field());
+        let chips = |run: &Run| run.rt.elements().iter().filter(|element| element.key.as_deref().is_some_and(|key| key.starts_with(&format!("chip:{uid}:")))).count();
+        run.rt.pointer_move(2.0, 300.0);
+        run.settle();
+        let (rest, rest_chips) = ([run.rect(&row)[3], run.rect(&field)[3]], chips(run));
+        let [x, y, w, h] = run.rect(&row);
+        run.rt.pointer_move(x + w / 2.0, y + h / 2.0);
+        run.settle();
+        let (hover, hover_chips) = ([run.rect(&row)[3], run.rect(&field)[3]], chips(run));
+        run.check(&format!("hovering {title:?} shows its chips and leaves its row and title as tall as at rest"), hover_chips > rest_chips && hover == rest, format!("at rest: row and title {rest:?} with {rest_chips} chips, hovered: {hover:?} with {hover_chips} chips"));
+    }
+    run.rt.pointer_move(2.0, 300.0);
     run.settle();
 }

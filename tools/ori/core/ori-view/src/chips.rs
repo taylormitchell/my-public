@@ -2,7 +2,7 @@
 
 use crate::dates::schedule_date_label;
 use crate::json::{self, frontmatter, get, item_type, string, text};
-use crate::rows::{display_title, parent_label, Row};
+use crate::rows::{display_title, Row};
 use crate::store::Store;
 use crate::todo::{blocked_by, blocked_reason, detailed, display_state, read_schedule, review_ask, schedule_state, state_label, unread_reply, Schedule};
 use serde::{Deserialize, Serialize};
@@ -33,7 +33,6 @@ pub enum ChipKind {
     Agent,
     /// A link provider's state, badge or action (docs/PLUGINS.md), drawn in its tone.
     Status,
-    Symlink,
     Result,
 }
 
@@ -47,8 +46,6 @@ pub enum ChipAction {
     Link { field: String },
     /// The assignee's main action; `url` is where it opens for a client without agent actions.
     Agent { url: String },
-    /// Reveal a symlink's target in its folder.
-    Reveal { path: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -180,8 +177,8 @@ fn blocker_title(store: &Store, item: &Value, id: &str) -> Option<String> {
     Some(text(sent, "title").map_or_else(|| json::base_name(path).to_string(), str::to_string))
 }
 
-/// The chips of the item a row shows. PA-47: web desktop shows a todo row's error, its agent's unread reply, a review ask its checkbox does not show and an overdue date at the row's end; a review ask its checkbox shows as Your move, its schedule date, blocker, URL and assignee link show on hover; no agent activity, reminder, calendar, symlink or parent chip on a todo (ORI-111, ORI-112, ORI-143, ORI-157, ORI-206, ORI-236). Reason: a hover cluster has room for few chips, and a todo that lives elsewhere already says so at rest by the alias mark on its checkbox, so the home chip stays off todos. `symlink` is whether the row's entry is a symlink, `result_parent` a query result's home.
-pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Option<&str>, today: &str) -> Vec<Chip> {
+/// The chips of the item a row shows. PA-47: web desktop shows a todo row's error, its agent's unread reply, a review ask its checkbox does not show and an overdue date at the row's end; a review ask its checkbox shows as Your move, its schedule date, blocker, URL and assignee link show on hover; no agent activity, reminder, calendar or parent chip on a todo, and no home chip on a symlink of any kind (ORI-111, ORI-112, ORI-143, ORI-157, ORI-206, ORI-236, ORI-240). Reason: a hover cluster has room for few chips, and a symlink already says it lives elsewhere at rest by the alias mark on its glyph and says where in its Location field, so no chip repeats it. `result_parent` is a query result's home.
+pub fn item_chips(store: &Store, item: &Value, result_parent: Option<&str>, today: &str) -> Vec<Chip> {
     let todo = item_type(item) == "todo";
     let fields = frontmatter(item);
     let done = todo && matches!(display_state(item, today), "done" | "closed");
@@ -228,7 +225,7 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
     }
     if let Some(id) = blocked_by(item).filter(|_| todo && blocked.is_none() && get(fields, "__oriComputedBlocked") != &Value::Bool(false)) {
         let waiting = blocker_title(store, item, id).unwrap_or_else(|| "another todo".into());
-        chips.push(Chip::new(ChipKind::Waiting, &waiting, false).title(format!("Waiting on: {waiting}")));
+        chips.push(Chip::new(ChipKind::Waiting, format!("Waiting on {waiting}"), false).title(format!("Waiting on: {waiting}")));
     }
     let assigned = get(item, "assignee").is_object();
     if let Some(url) = text(fields, "url").map(str::trim).filter(|url| todo && http(url) && (store.display.url_with_assignee || !assigned)) {
@@ -257,11 +254,6 @@ pub fn item_chips(store: &Store, item: &Value, symlink: bool, result_parent: Opt
         let mut chip = Chip::new(ChipKind::Agent, "", false).title(format!("Agent: {name}{away}")).acts(format!("Open agent {name}{away}"), ChipAction::Agent { url });
         chip.unavailable = !away.is_empty();
         chips.push(chip);
-    }
-    if symlink && !todo {
-        let path = json::path(item);
-        let parent = if path.is_empty() { display_title(item) } else { parent_label(store, path) };
-        chips.push(Chip::new(ChipKind::Symlink, &parent, false).title(format!("Reveal target in {parent}")).acts(format!("Reveal target in {parent}"), ChipAction::Reveal { path: path.to_string() }));
     }
     if let Some(parent) = result_parent.filter(|_| !todo && item_type(item) != "decision") {
         chips.push(Chip::new(ChipKind::Result, parent, false).title("Query result"));
@@ -365,11 +357,11 @@ fn present(store: &Store, item: &Value, chips: &mut Vec<Chip>) {
 /// A comment shows its own tag, author and place instead (COM-12).
 pub fn attach(store: &Store, today: &str, rows: &mut [Row]) {
     for row in rows {
-        if let Row::Item { value, symlink, result_parent, chips, comments_of: None, .. } = row {
+        if let Row::Item { value, result_parent, chips, comments_of: None, .. } = row {
             if item_type(value) == "comment" {
                 continue;
             }
-            *chips = item_chips(store, value, *symlink, result_parent.as_deref(), today);
+            *chips = item_chips(store, value, result_parent.as_deref(), today);
             present(store, value, chips);
         }
     }

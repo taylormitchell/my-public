@@ -174,13 +174,18 @@ impl Tab {
         });
     }
 
-    /// A todo's drawer is the shared choice of its item (default open); a folder's is this page's own (default closed), as web's.
+    /// The drawer of a todo, or of a page reached through a symlink, is the shared choice of its item (default open); any other folder's is this page's own (default closed), as web's.
     pub fn metadata_open(&self) -> bool {
-        if self.header.item["type"] == "todo" { !self.collapsed_metadata.contains(&self.spec.path) } else { self.spec.metadata_flipped }
+        if self.drawer_is_items() { !self.collapsed_metadata.contains(&self.spec.path) } else { self.spec.metadata_flipped }
+    }
+
+    fn drawer_is_items(&self) -> bool {
+        let kind = self.header.item["type"].as_str().unwrap_or_default();
+        kind == "todo" || (self.spec.route.iter().any(|level| level.crossed) && !matches!(kind, "decision" | "error"))
     }
 
     pub fn toggle_metadata(&mut self) {
-        if self.header.item["type"] == "todo" { let path = self.spec.path.clone(); self.toggle_item_metadata(&path) } else { self.spec.metadata_flipped = !self.spec.metadata_flipped; }
+        if self.drawer_is_items() { let path = self.spec.path.clone(); self.toggle_item_metadata(&path) } else { self.spec.metadata_flipped = !self.spec.metadata_flipped; }
     }
 
     /// Opens or closes a collapsible field: full text for a value, one row per link for Links.

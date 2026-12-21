@@ -1,13 +1,8 @@
 import SwiftUI
 
 extension View {
-    /// The alias mark (ORI-236) at a glyph's lower-left corner, knocked out of the glyph so it never touches its stroke: Finder's alias arrow for a symlink, a magnifier for a query result. `kind` is the item node's `alias` variant; `lift` raises it from the glyph's bottom edge.
+    /// The alias mark (ORI-236, ORI-240) at a glyph's lower-left corner, knocked out of the glyph so it never touches its stroke: Finder's alias arrow for a symlink, a magnifier for a query result. `kind` is the item node's `alias` variant; `lift` raises it from the glyph's bottom edge.
     func aliasMarked(_ kind: String?, lift: CGFloat = 0) -> some View { modifier(AliasMarked(kind: kind, lift: lift)) }
-
-    /// The mark of a text row, which has no glyph: it hangs in the margin before the row's first character.
-    func aliasHanging(_ kind: String?) -> some View {
-        overlay(alignment: .topLeading) { if let kind { AliasStroke(kind: kind, width: 1.6).offset(x: -15, y: 7) } }
-    }
 }
 
 private struct AliasShape: Shape {

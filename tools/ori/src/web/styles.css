@@ -1802,13 +1802,6 @@ body.dragging-tab * {
   pointer-events: none;
 }
 
-/* A text row has no glyph to carry the mark, so it hangs in the margin before the row's first character. */
-.text-item > .alias-mark {
-  left: calc(var(--row-pad) + var(--indent-depth, 0) * var(--indent) - 15px);
-  top: calc(var(--row-pad-y) + 9px);
-  bottom: auto;
-}
-
 .alias-mark .knock {
   stroke: var(--knock, var(--bg));
   stroke-width: 3.8;
@@ -2269,29 +2262,9 @@ body.dragging-tab * {
     max-width: 36ch;
   }
 
-  .row-hover .symlink-chip {
-    max-width: 28ch;
-  }
-
   .row:not(:hover, :focus-within) [data-reveal="hover"] {
     display: none;
   }
-}
-
-.symlink-chip {
-  max-width: min(100%, 28ch);
-  cursor: pointer;
-}
-
-.symlink-chip .chip-label {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.symlink-chip:hover {
-  color: var(--text);
 }
 
 .item.deferred .item-title {

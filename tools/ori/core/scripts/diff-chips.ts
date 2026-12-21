@@ -62,7 +62,6 @@ function webChips(item: OriItem, symlink: boolean, resultParent: string | undefi
   const itemError = typeof item.frontmatter.error === "string" ? item.frontmatter.error : null;
   const url = todo && typeof item.frontmatter.url === "string" && /^https?:\/\//i.test(item.frontmatter.url.trim()) ? item.frontmatter.url.trim() : null;
   const waitingOn = blockerId && !blocked && item.frontmatter.__oriComputedBlocked !== false ? blocker ?? "another todo" : null;
-  const symlinkParent = symlink && !todo ? item.path === "" ? displayTitle(item) : parentLabel(item.path, items) : null;
   const chips: Chip[] = [];
   if (itemError) chips.push({ kind: "error", text: `Error: ${itemError}`, standing: true });
   const replyLink = state.reply ? itemSession(item) : null;
@@ -79,7 +78,7 @@ function webChips(item: OriItem, symlink: boolean, resultParent: string | undefi
     chips.push({ kind: overdue ? "overdue" : "schedule", text: scheduled.label, standing: overdue, ...(schedule?.repeat ? { title: `${scheduled.label}, repeats ${schedule.repeat}`, repeat: true } : {}) });
   }
   if (blocked) chips.push({ kind: "blocked", text: blocked, title: `Blocked: ${blocked}`, standing: false });
-  if (waitingOn) chips.push({ kind: "waiting", text: waitingOn, title: `Waiting on: ${waitingOn}`, standing: false });
+  if (waitingOn) chips.push({ kind: "waiting", text: `Waiting on ${waitingOn}`, title: `Waiting on: ${waitingOn}`, standing: false });
   if (url) chips.push({ kind: "url", text: "", title: url, standing: false, label: `Open ${url}`, action: { kind: "url", url } });
   if (linksAway(item)) {
     const title = displayTitle(item);
@@ -92,7 +91,6 @@ function webChips(item: OriItem, symlink: boolean, resultParent: string | undefi
     const away = assignee.session && assignee.session.availability !== "available" ? ` (${(assignee.session.activity ?? "unavailable").toLowerCase()})` : "";
     chips.push({ kind: "agent", text: "", title: `Agent: ${name}${away}`, standing: false, label: `Open agent ${name}${away}`, action: { kind: "agent", url: link ? link.uri : assignee.uri }, ...(away ? { unavailable: true as const } : {}) });
   }
-  if (symlinkParent !== null) chips.push({ kind: "symlink", text: symlinkParent, title: `Reveal target in ${symlinkParent}`, standing: false, label: `Reveal target in ${symlinkParent}`, action: { kind: "reveal", path: item.path } });
   if (resultParent !== undefined && !todo) chips.push({ kind: "result", text: resultParent, title: "Query result", standing: false });
   return chips;
 }

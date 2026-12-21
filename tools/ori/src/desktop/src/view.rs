@@ -198,14 +198,9 @@ fn give(element: El, press: Press, at: &At, t: &Look) -> El {
             let target = match action {
                 ori_view::ChipAction::Url { url } | ori_view::ChipAction::Agent { url } => url,
                 ori_view::ChipAction::Link { field } => at.row.and_then(Row::item).map_or("", |item| item[field.as_str()]["uri"].as_str().unwrap_or_default()).to_owned(),
-                ori_view::ChipAction::Reveal { path } => path,
             };
-            let reveal = chip.kind == ori_view::ChipKind::Symlink;
             element.hover_fill(t.pressed).on_press(move |s: &mut State| {
-                if reveal {
-                    // Finder shows the target in its folder when the workspace is on this machine.
-                    if let Some(Choice::Local { root, .. }) = s.home.as_ref().map(|conn| &conn.choice) { let _ = std::process::Command::new("open").arg("-R").arg(root.join(&target)).spawn(); }
-                } else if !target.is_empty() {
+                if !target.is_empty() {
                     let _ = std::process::Command::new("open").arg(&target).spawn();
                 }
             })
@@ -467,7 +462,7 @@ pub(crate) fn item_shape(item: &serde_json::Value, today: &str, t: &Look) -> El 
     if let Some(emoji) = item["frontmatter"]["icon"].as_str().map(str::trim).filter(|emoji| !emoji.is_empty()) {
         return row().w(15.0).h(15.0).center().child(text(emoji.to_owned()).font(rune::TextStyle::new(13.5, 400.0)));
     }
-    let shape = if item["entryKind"] == "symlink" || item["type"] == "link" || item["type"] == "symlink" { &look::LINK }
+    let shape = if item["type"] == "link" { &look::LINK }
         else if crate::page::is_directory(item) { &look::FOLDER }
         else { &look::FILE };
     icon(shape, 15.0).color(t.text_secondary)
@@ -1120,11 +1115,9 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
     };
     let lead = match c.kind {
         ChipKind::Reply => Some(&look::REPLY),
-        ChipKind::Blocked => Some(&look::BLOCKED),
-        ChipKind::Waiting => Some(&look::LATER),
+        ChipKind::Blocked | ChipKind::Waiting => Some(&look::BLOCKED),
         ChipKind::Url | ChipKind::Away => Some(&look::LINK),
         ChipKind::Agent | ChipKind::Author => Some(&look::BOT),
-        ChipKind::Symlink => Some(&look::CHAIN),
         ChipKind::Result => Some(&look::QUERY),
         _ => None,
     };
@@ -1136,7 +1129,6 @@ fn row_chip(part: &Part, index: usize, at: &At, t: &Look) -> Option<El> {
     if c.repeat { shown = shown.child(icon(&look::REPEAT, 12.0).color(color)); }
     if c.kind == ChipKind::Review && c.action.is_some() { shown = shown.child(icon(&look::LINK, 12.0).color(color)); }
     if matches!(c.kind, ChipKind::Blocked | ChipKind::Waiting) { shown = shown.max_w(240.0); }
-    if c.kind == ChipKind::Symlink { shown = shown.max_w(190.0); }
     Some(drawn(shown.key(format!("chip:{}:{index}:{}", at.uid, part.variants.get("kind").map_or("", String::as_str))), part, at, t))
 }
 
@@ -1156,7 +1148,7 @@ fn glyph(node: &Part, at: &At, line: &Line, alias: Option<(&str, Color)>, t: &Lo
     let drafted = line.row.is_draft().then(|| crate::page::Todo { display: "ready".into(), label: String::new(), agent: None, mark: None, title: String::new(), deferred: false });
     if let Some(todo) = line.row.todo().or(drafted.as_ref()).filter(|_| kind == "todo") { return drawn(cell().key(format!("check:{uid}")).child(look::todo_box(todo, 16.0, t)), node, at, t); }
     if kind == "decision" { return drawn(cell().key(format!("glyph:{uid}")).child(crate::decision::glyph(node.variants.get("state").map_or("open", String::as_str), 16.0, t)), node, at, t); }
-    let shape = match kind { "symlink" => &look::CHAIN, "query" => &look::QUERY, "folder" => &look::FOLDER, _ => &look::FILE };
+    let shape = match kind { "query" => &look::QUERY, "folder" => &look::FOLDER, _ => &look::FILE };
     drawn(cell().key(format!("glyph:{uid}")).child(icon(shape, 16.0).color(t.text_secondary)), node, at, t)
 }
 
@@ -1431,13 +1423,24 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
     let chips = |reveal: bool| node.children.iter().filter(|part| is(part, Component::Chip)).enumerate().filter(move |(_, part)| part.reveal.is_some() == reveal);
     let open = part(node, Component::OpenControl);
     if titled && !comment {
-        // PRE-04: the chips and the Open control sit in a column at the row's end and the title truncates before them; the quiet chips
-        // and the Open control show while the row is hovered, and the Open control keeps its place when hidden, so the column holds still.
+        // PRE-04: the standing chips and the Open control sit in a column at the row's end and the title wraps or truncates before them;
+        // the Open control keeps its place when hidden, so the column holds still. The quiet chips shown while the row is hovered float
+        // over the end of the title, left of that column, and take no width, so hovering never changes the title's lines or the row's height.
         let mut end = row().gap(4.0).ml(8.0).center_y();
-        if hovered { for (n, chip) in chips(true) { end = end.child(row_chip(chip, n, &at, t).unwrap_or_else(el)); } }
         for (n, chip) in chips(false) { end = end.child(row_chip(chip, n, &at, t).unwrap_or_else(el)); }
         if let Some(open) = open { end = end.child(drawn(open_control(t).key(format!("open:{uid}")), open, &at, t).group_opacity(0.0, 1.0)); }
-        item = item.child(el().grow(1.0)).child(end);
+        item = item.child(el().grow(1.0));
+        if hovered {
+            let tint = if tab.is_selected(uid) { t.selection_solid } else { t.row_hover };
+            let mut quiet = row().key(format!("quiet:{uid}")).gap(4.0).h(ROW_H).center_y().fill(tint).pin(None, Some(0.0), Some(0.0), None);
+            let mut any = false;
+            for (n, chip) in chips(true) { quiet = quiet.child(row_chip(chip, n, &at, t).unwrap_or_else(el)); any = true; }
+            if any {
+                let fade = el().w(20.0).h(ROW_H).linear_gradient(std::f32::consts::FRAC_PI_2, [(0.0, tint.alpha(0.0)), (1.0, tint)]).absolute(-20.0, 0.0);
+                item = item.child(el().w(0.0).h(ROW_H).child(quiet.child(fade)));
+            }
+        }
+        item = item.child(end);
     }
     if let Some(open) = open.filter(|_| !titled) {
         // Web's pill is absolute at the row's right edge, so it takes no width from the text.

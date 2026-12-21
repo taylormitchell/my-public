@@ -1410,8 +1410,9 @@ test.describe("a link to the workspace root", () => {
     await poll(() => routePath(page)).toBe(dir.path);
     const link = entryRow(page, linkPath);
     await expect(link).toContainText(rootName);
+    await expect(link.locator(".alias-mark")).toHaveCount(1);
     await link.hover();
-    await expect(link.locator(".symlink-chip")).toContainText(rootName);
+    await expect(link.locator(".symlink-chip")).toHaveCount(0);
     await openRowMenu(link);
     await tapAction(page, "Paste as link below", "Paste");
     await poll(async () => (await api.list({ path: dir.path }, options)).entries.map((entry) => entry.targetPath)).toEqual(["", ""]);

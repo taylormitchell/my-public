@@ -4,7 +4,7 @@ use crate::plugins::{Plugins, SettingField};
 use serde_json::{json, Map, Value};
 
 /// The chip kinds the form lists, in order, with their labels (PRE-04).
-const CHIP_KINDS: [(&str, &str); 13] = [
+const CHIP_KINDS: [(&str, &str); 12] = [
     ("error", "Error"),
     ("review", "Review ask"),
     ("decisions", "Open decisions"),
@@ -16,7 +16,6 @@ const CHIP_KINDS: [(&str, &str); 13] = [
     ("away", "Link"),
     ("agent", "Agent"),
     ("status", "Plugin status"),
-    ("symlink", "Symlink"),
     ("result", "Query result's parent"),
 ];
 
@@ -174,7 +173,6 @@ mod tests {
                             { "key": "away", "label": "Link", "kind": "choice", "default": "", "options": [{ "value": "", "label": "Default" }, { "value": "standing", "label": "Always" }, { "value": "quiet", "label": "On hover" }, { "value": "hidden", "label": "Hidden" }], "value": "", "target": { "chips": "away" } },
                             { "key": "agent", "label": "Agent", "kind": "choice", "default": "", "options": [{ "value": "", "label": "Default" }, { "value": "standing", "label": "Always" }, { "value": "quiet", "label": "On hover" }, { "value": "hidden", "label": "Hidden" }], "value": "", "target": { "chips": "agent" } },
                             { "key": "status", "label": "Plugin status", "kind": "choice", "default": "", "options": [{ "value": "", "label": "Default" }, { "value": "standing", "label": "Always" }, { "value": "quiet", "label": "On hover" }, { "value": "hidden", "label": "Hidden" }], "value": "", "target": { "chips": "status" } },
-                            { "key": "symlink", "label": "Symlink", "kind": "choice", "default": "", "options": [{ "value": "", "label": "Default" }, { "value": "standing", "label": "Always" }, { "value": "quiet", "label": "On hover" }, { "value": "hidden", "label": "Hidden" }], "value": "", "target": { "chips": "symlink" } },
                             { "key": "result", "label": "Query result's parent", "kind": "choice", "default": "", "options": [{ "value": "", "label": "Default" }, { "value": "standing", "label": "Always" }, { "value": "quiet", "label": "On hover" }, { "value": "hidden", "label": "Hidden" }], "value": "", "target": { "chips": "result" } },
                         ],
                     },
@@ -205,7 +203,7 @@ mod tests {
         assert_eq!(sections.len(), 3);
         assert_eq!(sections[0]["fields"][0]["value"], json!("label"));
         assert_eq!(sections[1]["fields"][3], json!({ "key": "overdue", "label": "Overdue schedule", "kind": "choice", "default": "", "options": [{ "value": "", "label": "Default" }, { "value": "standing", "label": "Always" }, { "value": "quiet", "label": "On hover" }, { "value": "hidden", "label": "Hidden" }], "value": "hidden", "target": { "chips": "overdue" } }));
-        assert_eq!(sections[1]["fields"][13], json!({ "key": "github", "label": "Plugin status: github", "kind": "choice", "default": "", "options": [{ "value": "", "label": "Default" }, { "value": "standing", "label": "Always" }, { "value": "quiet", "label": "On hover" }, { "value": "hidden", "label": "Hidden" }], "value": "standing", "target": { "chips": "github" } }));
+        assert_eq!(sections[1]["fields"][12], json!({ "key": "github", "label": "Plugin status: github", "kind": "choice", "default": "", "options": [{ "value": "", "label": "Default" }, { "value": "standing", "label": "Always" }, { "value": "quiet", "label": "On hover" }, { "value": "hidden", "label": "Hidden" }], "value": "standing", "target": { "chips": "github" } }));
         assert_eq!(
             sections[2],
             json!({

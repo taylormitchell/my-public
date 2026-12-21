@@ -628,31 +628,38 @@ fn expanded_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref: &ItemRef
     rows
 }
 
+/// What an expanded row shows below it: its properties, then its contents. A todo shows them (DIS-13), and so does a symlink of any kind, whose Location says where it lives (ORI-240).
 #[allow(clippy::too_many_arguments)]
 fn expansion_content_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref: &ItemRef, depth: usize, symlink: bool, result_of: Option<&str>, ancestors: &Ancestors) -> Vec<Row> {
+    let todo = is_directory(item) && item_type(item) == "todo";
+    let shown = ctx.options.todo_properties && (todo || (symlink && item_type(item) != "todo"));
+    let properties = if shown { properties_rows(ctx, row_key, item, item_ref, depth, symlink || result_of.is_some()) } else { vec![] };
+    properties.into_iter().chain(expansion_body_rows(ctx, row_key, item, item_ref, depth, ancestors)).collect()
+}
+
+fn expansion_body_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref: &ItemRef, depth: usize, ancestors: &Ancestors) -> Vec<Row> {
     let path = json::path(item);
-    let properties: Vec<Row> = if is_directory(item) && item_type(item) == "todo" && ctx.options.todo_properties { properties_rows(ctx, row_key, item, item_ref, depth, symlink || result_of.is_some()) } else { vec![] };
     let already_shown = |path: &str| ancestors.contains(path) || !ctx.shown.borrow_mut().insert(path.to_string());
     let shown_above = || vec![Row::Detail { key: format!("cycle:{row_key}"), label: String::new(), value: "Already shown above".into(), depth: depth + 1 }];
     if has_query_source(item) {
         if already_shown(path) {
-            return properties.into_iter().chain(shown_above()).collect();
+            return shown_above();
         }
         let mut inner = ancestors.clone();
         inner.insert(path.to_string());
         let rows = grouped_page_rows(ctx, path, query_content_rows(ctx, path, depth + 1, &inner));
-        return properties.into_iter().chain(rows).collect();
+        return rows;
     }
     if is_directory(item) {
         if already_shown(path) {
-            return properties.into_iter().chain(shown_above()).collect();
+            return shown_above();
         }
         let children = directory_rows(ctx, path, depth + 1, ancestors);
         if !children.is_empty() {
-            return properties.into_iter().chain(children).collect();
+            return children;
         }
         let label = if item_type(item) == "todo" { "Add a sub-item" } else { "Add an item" };
-        return properties.into_iter().chain([Row::Ghost { key: format!("ghost:{row_key}"), label: label.into(), directory_path: path.into(), depth: depth + 1 }]).collect();
+        return vec![Row::Ghost { key: format!("ghost:{row_key}"), label: label.into(), directory_path: path.into(), depth: depth + 1 }];
     }
     if item_type(item) == "decision" {
         return vec![Row::DecisionPreview { key: format!("decision:{row_key}"), path: path.into(), item: item_ref.clone(), depth: depth + 1 }];

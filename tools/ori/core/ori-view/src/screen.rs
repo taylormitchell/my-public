@@ -8,7 +8,6 @@ use crate::commands::{self, Client, Input};
 use crate::fields::{self, FieldBlock};
 use crate::json::{self, get, item_type, string};
 use crate::rows::{self, DisplayKind, Options, Row};
-use crate::remove::inside;
 use crate::store::Store;
 use crate::todo::ItemState;
 use serde::{Deserialize, Serialize};
@@ -41,7 +40,7 @@ components!(
     Disclosure = "disclosure", GroupHeading = "group-heading", FilteredRow = "filtered-row", GhostRow = "ghost-row", Preview = "preview", Comments = "comments",
 );
 
-/// The alias mark a row carries: it is not placed in the page's folder, so what Remove, Delete and Cut do to it differs from a child (ORI-212, ORI-227). A symlink and a query result mark themselves, and a row shown below an expanded one of them takes its mark (by path, as `remove::of_row` does).
+/// The alias mark a row carries: it is itself a symlink or a query result (ORI-236, ORI-240). What is shown below an expanded one is the target's real children and carries none; Remove, Delete and Cut still tell them apart by path, as `remove::of_row` does (ORI-212).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Alias {
     Symlink,
@@ -58,22 +57,13 @@ impl Alias {
 }
 
 /// The mark of each of the page's entry rows, in order.
-fn aliases<'a>(rows: impl Iterator<Item = &'a Row>, page: &str) -> Vec<Option<Alias>> {
-    let mut open: Vec<(usize, Alias)> = vec![];
-    rows.map(|row| {
-        while open.last().is_some_and(|(depth, _)| *depth >= row.depth()) {
-            open.pop();
-        }
-        let inherited = |directory: &str| if inside(directory, page) { None } else { open.last().map(|(_, alias)| *alias) };
-        let alias = match row {
-            Row::Item { symlink: true, .. } => Some(Alias::Symlink),
-            Row::Item { directory_path: None, result_of: Some(_), .. } => Some(Alias::Result),
-            Row::Item { directory_path: Some(directory), .. } | Row::TextItem { directory_path: directory, .. } => inherited(directory),
-            _ => None,
-        };
-        open.extend(alias.map(|alias| (row.depth(), alias)));
-        alias
-    }).collect()
+fn aliases<'a>(rows: impl Iterator<Item = &'a Row>) -> Vec<Option<Alias>> {
+    rows.map(|row| match row {
+        Row::Item { symlink: true, .. } => Some(Alias::Symlink),
+        Row::Item { directory_path: None, result_of: Some(_), .. } => Some(Alias::Result),
+        _ => None,
+    })
+    .collect()
 }
 
 /// What a node the catalogue does not name is: a row's own parts (a comment's, a content row's or a tile's) and the rows with no component. Printers walk through them.
@@ -324,9 +314,9 @@ fn field_action(key: &str, name: &str) -> Option<Action> {
     }
 }
 
-/// What an item row draws as: its type, or how it links.
-fn item_kind(value: &Value, symlink: bool, todo: bool) -> &'static str {
-    if symlink { "symlink" } else if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "decision" { "decision" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" }
+/// What an item row draws as: its type, or how it links. A symlink draws as its target (ORI-240).
+fn item_kind(value: &Value, todo: bool) -> &'static str {
+    if !get(value, "link").is_null() { "link" } else if todo { "todo" } else if item_type(value) == "decision" { "decision" } else if item_type(value) == "query" { "query" } else if is_dir(value) { "folder" } else { "file" }
 }
 
 /// The entry a draft of `kind` becomes, as far as its row shows it: a todo is ready, a folder, todo or query a directory, a Markdown note's name ends in `.md` (NEW-03).
@@ -401,10 +391,10 @@ impl Screen<'_> {
             if !path.is_empty() {
                 parts.push(Node::new(Component::IdentityLine).at(&header));
             }
-            if !path.is_empty() && directory {
-                let open = if todo { !self.options.collapsed_metadata.contains(path) } else { self.ui.metadata_flipped };
+            let away = self.options.crossed_symlink && !decision && item_type(item) != "error";
+            if !path.is_empty() && (directory || away) {
+                let open = if todo || away { !self.options.collapsed_metadata.contains(path) } else { self.ui.metadata_flipped };
                 if open {
-                    let away = self.options.crossed_symlink;
                     let base = format!("field:{path}");
                     let block: FieldBlock = fields::detached_block(item, self.options, &base, 0, away);
                     parts.extend(block.rows.iter().map(|row| self.field_or_value(row, Some(item), &base, away)));
@@ -417,7 +407,7 @@ impl Screen<'_> {
         let (comments, entries): (Vec<(&Row, &str)>, Vec<(&Row, &str)>) = rows.iter().zip(texts).map(|(row, text)| (row, text.as_str())).partition(|(row, _)| is_comment_section(row));
         if directory {
             let state = if entries.is_empty() { "empty" } else { "ideal" };
-            let aliases = aliases(entries.iter().map(|(row, _)| *row), path);
+            let aliases = aliases(entries.iter().map(|(row, _)| *row));
             parts.push(Node::new(Component::Contents).with("kind", "entries").with("state", state).holding(entries.into_iter().zip(aliases).map(|((row, text), alias)| self.row(row, text, alias)).collect()));
         }
         parts.extend(comments.into_iter().map(|(row, text)| self.row(row, text, None)));
@@ -429,7 +419,7 @@ impl Screen<'_> {
         match row {
             Row::TextItem { key, entry_path, raw_text, heading_level, as_file, expandable, .. } => {
                 let state = self.overlay.edits.get(key).map(|edit| edit.state);
-                self.marked(key, self.known(key, text, (state, self.born(key), alias), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable, alias)))
+                self.marked(key, self.known(key, text, (state, self.born(key)), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable)))
             }
             Row::Item { comments_of: Some(_), .. } => self.comment(row),
             Row::Item { key, .. } => self.marked(key, self.item(row, text, alias)),
@@ -544,9 +534,9 @@ impl Screen<'_> {
         *self.adds.borrow_mut().entry(base.to_string()).or_insert_with(|| commands::addable_fields(self.store, self.options, item, base, away) > 0)
     }
 
-    fn text(&self, key: &str, path: &str, raw_text: &str, heading: Option<usize>, as_file: bool, expandable: bool, alias: Option<Alias>) -> Node {
+    fn text(&self, key: &str, path: &str, raw_text: &str, heading: Option<usize>, as_file: bool, expandable: bool) -> Node {
         let kind = if as_file { "file" } else if heading.is_some() { "heading" } else { "text" };
-        let mut node = Node::new(Component::Item).with("type", kind).with("placement", "placed").with("path", variant_path(path)).aliased(alias).at(key);
+        let mut node = Node::new(Component::Item).with("type", kind).with("placement", "placed").with("path", variant_path(path)).at(key);
         let mut parts: Vec<Node> = self.gutter((!path.is_empty()).then(|| Action::InsertBelow { key: key.into() }), Action::RowMenu { key: key.into() }).into_iter().collect();
         let open = || Action::OpenItem { path: path.into() };
         if as_file {
@@ -573,7 +563,7 @@ impl Screen<'_> {
     fn item(&self, row: &Row, text: &str, alias: Option<Alias>) -> Node {
         let Row::Item { key, entry_path, value, symlink, content, state, .. } = row else { return Node::bare(row.key()) };
         let todo = state.todo.is_some();
-        let kind = item_kind(value, *symlink, todo);
+        let kind = item_kind(value, todo);
         let loaded = self.store.contents.get(entry_path);
         let shown = content.is_some() && loaded.is_some_and(|content| !content.truncated && content.body.is_some());
         let content_state = match content {
@@ -611,12 +601,12 @@ impl Screen<'_> {
         // A flat layout shows a text item as its file (LAY-10), so a text draft there is drawn as one.
         let flat = self.options.layout.as_deref().is_some_and(|layout| layout != "document");
         let mut node = if draft_type == "text" && !flat {
-            self.text(key, "", text, *heading_level, false, false, None)
+            self.text(key, "", text, *heading_level, false, false)
         } else {
             let value = Arc::new(becomes(if draft_type == "text" { "md" } else { draft_type }, text, directory_path));
             let symlink = draft_type == "symlink";
             let todo_state = crate::todo::item_state(&value, &self.options.today);
-            let kind = item_kind(&value, symlink, todo_state.todo.is_some());
+            let kind = item_kind(&value, todo_state.todo.is_some());
             let title = item_text(&value);
             let shaped = Row::Item {
                 key: key.clone(),
@@ -656,7 +646,7 @@ impl Screen<'_> {
     }
 
     fn item_node(&self, row: &Row, kind: &str, shown: bool, renames: bool, title: &str, content: Option<&str>, alias: Option<Alias>) -> Node {
-        let Row::Item { key, directory_path, entry_path, value, symlink, expandable, expanded, state, chips, .. } = row else { return Node::bare(row.key()) };
+        let Row::Item { key, directory_path, entry_path, value, expandable, expanded, state, chips, .. } = row else { return Node::bare(row.key()) };
         let open = || Action::OpenItem { path: entry_path.clone() };
         let node = Node::new(Component::Item).with("type", kind).with("placement", if directory_path.is_none() { "result" } else { "placed" }).with("path", variant_path(entry_path)).aliased(alias).does(if shown { Action::EditText { key: key.clone() } } else { open() }).at(key);
         let mut parts: Vec<Node> = self.gutter((!entry_path.is_empty()).then(|| Action::InsertBelow { key: key.clone() }), Action::RowMenu { key: key.clone() }).into_iter().collect();
@@ -677,7 +667,7 @@ impl Screen<'_> {
                 let glyph = match glyph_state(state) {
                     Some(state) => Node::new(Component::Glyph).with("type", "todo").with("state", state).does(Action::CompleteTodo { path: json::path(value).to_owned() }),
                     None => {
-                        let glyph = Node::new(Component::Glyph).with("type", if *symlink { "symlink" } else if matches!(kind, "query" | "folder" | "decision") { kind } else { "file" });
+                        let glyph = Node::new(Component::Glyph).with("type", if matches!(kind, "query" | "folder" | "decision") { kind } else { "file" });
                         // DCN-05: a decision's glyph shows its status, and a press opens its page, since no click alone answers it.
                         let glyph = match state.decision { Some(status) => glyph.with("state", status), None => glyph };
                         // A touch row opens as a whole by a tap, so its type icon is no control (PA-35).
@@ -911,7 +901,7 @@ mod tests {
     }
 
     #[test]
-    fn a_symlink_and_what_is_shown_below_it_carry_an_alias_mark() {
+    fn a_symlink_carries_an_alias_mark_and_its_children_carry_none() {
         let mut link = entry("home/link", "symlink", "folder", json!({}));
         link["targetPath"] = json!("elsewhere/box");
         link["target"] = entry("elsewhere/box", "directory", "folder", json!({}));
@@ -925,7 +915,23 @@ mod tests {
         let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "scoped": true, "expandedRows": ["directory:home:entry:home/link"] }).to_string();
         let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "input": "pointer" } }).to_string()).unwrap()).unwrap();
         let marks: Vec<String> = answer["screen"]["children"].as_array().unwrap().iter().find(|part| part["component"] == "contents").unwrap()["children"].as_array().unwrap().iter().filter(|row| row["component"] == "item").map(|row| format!("{} {}", row["variants"]["path"].as_str().unwrap(), row["variants"]["alias"].as_str().unwrap_or("-"))).collect();
-        assert_eq!(marks, ["home/link symlink", "elsewhere/box/tape symlink", "elsewhere/box/note.md symlink", "home/receipts -"]);
+        assert_eq!(marks, ["home/link symlink", "elsewhere/box/tape -", "elsewhere/box/note.md -", "home/receipts -"]);
+    }
+
+    #[test]
+    fn a_query_result_carries_a_mark_and_its_children_carry_none() {
+        let drawer = entry("chores/fix-the-drawer", "directory", "todo", json!({ "status": "ready" }));
+        let stuff = entry("chores/fix-the-drawer/stuff", "directory", "todo", json!({ "status": "ready" }));
+        let mut view = View::new();
+        view.put("item", "home", &entry("home", "directory", "query", json!({ "query": "todos" })).to_string()).unwrap();
+        view.put("item", "chores/fix-the-drawer", &drawer.to_string()).unwrap();
+        view.put("query", "home", &json!({ "query": entry("home", "directory", "query", json!({ "query": "todos" })), "children": [], "items": [drawer] }).to_string()).unwrap();
+        view.put("listing", "home", &json!({ "entries": [], "display": { "default": "content" } }).to_string()).unwrap();
+        view.put("listing", "chores/fix-the-drawer", &json!({ "entries": [stuff], "display": { "default": "content" } }).to_string()).unwrap();
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "scoped": true, "expandedRows": ["query:home:item:chores/fix-the-drawer"] }).to_string();
+        let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "input": "pointer" } }).to_string()).unwrap()).unwrap();
+        let marks: Vec<String> = answer["screen"]["children"].as_array().unwrap().iter().find(|part| part["component"] == "contents").unwrap()["children"].as_array().unwrap().iter().filter(|row| row["component"] == "item").map(|row| format!("{} {}", row["variants"]["path"].as_str().unwrap(), row["variants"]["alias"].as_str().unwrap_or("-"))).collect();
+        assert_eq!(marks, ["chores/fix-the-drawer result", "chores/fix-the-drawer/stuff -"]);
     }
 
     #[test]

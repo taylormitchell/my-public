@@ -167,7 +167,6 @@ function TextScreenRow({ row, node }: { row: TextItemRow; node: Node }) {
         if (event.key === "Enter" && event.target === event.currentTarget && node.action) press(node.action);
       }}
     >
-      <AliasMark alias={node.variants?.alias} />
       <Parts nodes={node.children ?? []} row={row} owner={node} />
       {recovery ? <span role="status">Unsaved text available <button type="button" onClick={(event) => { event.stopPropagation(); keepKeyboardOpen(); useCompose.getState().edit(row.key, recovery.text.length, true); }}>Recover draft</button></span> : null}
     </div>

@@ -44,7 +44,7 @@ export function clickedTitleText(event: MouseEvent): boolean {
   return event.detail === 0 || (event.target instanceof Element && event.target.closest("[data-raw-start]") !== null);
 }
 
-/** The alias mark at a glyph's lower-left corner (ORI-236): Finder's alias arrow on a symlink, a magnifier on a query result, knocked out of the glyph by the row's own background. A row that lives in the page's folder has none. */
+/** The alias mark at a glyph's lower-left corner (ORI-236, ORI-240): Finder's alias arrow on a symlink, a magnifier on a query result, knocked out of the glyph by the row's own background. A row that lives in the page's folder has none. */
 export function AliasMark({ alias }: { alias: string | undefined }) {
   if (alias !== "symlink" && alias !== "result") return null;
   const shape = alias === "symlink"
@@ -102,7 +102,7 @@ export function ItemGlyph({ row, opens, stamp, press, alias }: { row: ItemRow; o
       ? "folder"
       : remoteFilePath(item.link?.uri ?? "")
         ? "cloud"
-        : item.type === "link" || item.type === "symlink"
+        : item.type === "link"
         ? "link"
         : "file";
   const { signal, activity, decision } = itemState(item);
@@ -154,7 +154,6 @@ export function runChip(item: OriItem, action: ChipAction): void {
       const link = itemLink(item);
       return link ? runMainAgentAction(item) : openExternalUri(action.url);
     }
-    case "reveal": return void import("../../lib/location").then(({ revealInFolder }) => revealInFolder(action.path));
   }
 }
 
@@ -179,7 +178,6 @@ const chipClass: Record<ChipKind, string> = {
   away: "chip url-chip",
   agent: "chip agent-link",
   status: "chip status",
-  symlink: "chip symlink-chip",
   result: "chip query-result",
 };
 
@@ -192,14 +190,12 @@ export function ChipView({ item, chip, interactive = true, stamp, open }: { item
     <span data-component="chip" data-variant={`kind:${chip.kind} presence:${chip.standing ? "standing" : "quiet"}${chip.kind === "schedule" || chip.kind === "overdue" ? ` format:${variantFormat(chip.text)}` : ""}`} data-action={chip.action && interactive ? "open" : undefined} className={className} {...(chip.kind === "error" ? { role: "note" } : {})} {...chipProps(item, chip, interactive, open)} {...stamp}>
       {chip.kind === "reply" ? dot ? <span className="state-dot" /> : <Icon name="reply" size={12} />
         : chip.kind === "review" ? <span className="state-dot" />
-        : chip.kind === "blocked" ? <Icon name="blocked" size={12} />
-        : chip.kind === "waiting" ? <Icon name="later" size={12} />
+        : chip.kind === "blocked" || chip.kind === "waiting" ? <Icon name="blocked" size={12} />
         : chip.kind === "url" || chip.kind === "away" ? <Icon name="link" size={12} />
-        : chip.kind === "symlink" ? <><Icon name="chain" size={12} />{" "}</>
         : chip.kind === "result" ? <><Icon name="query" size={12} />{" "}</>
         : chip.kind === "author" ? <Icon name="bot" size={13} />
         : null}
-      {chip.kind === "symlink" || chip.kind === "result" ? <span className="chip-label">{chip.text}</span>
+      {chip.kind === "result" ? <span className="chip-label">{chip.text}</span>
         : chip.kind === "error" || chip.kind === "schedule" || chip.kind === "overdue" ? chip.text
         : chip.text ? <span className="chip-text">{chip.text}</span> : null}
       {chip.repeat ? <Icon name="repeat" size={12} /> : null}
