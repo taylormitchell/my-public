@@ -4,10 +4,15 @@ use rune::Key;
 
 fn dump(run: &Run, what: &str) {
     println!("== {what}");
-    for e in run.rt.elements() {
-        let k = e.key.clone().unwrap_or_default();
-        if k.starts_with("marker") || k.starts_with("field") || k.starts_with("row:") || k.starts_with("fold") || k.starts_with("add") || k.starts_with("check") || k.starts_with("glyph") {
-            println!("{k} rect {:?} text {:?}", e.rect, e.text);
+    let line = run.rt.state.tab().lines.iter().find(|l| l.edit.text.contains("side") ).map(|l| l.uid);
+    let Some(uid) = line else { println!("no line"); return };
+    let els = run.rt.elements();
+    let row = els.iter().find(|e| e.key.as_deref() == Some(&format!("row:{uid}"))).unwrap();
+    let [_, ry, _, rh] = row.rect;
+    for e in els.iter() {
+        let [x, y, w, h] = e.rect;
+        if y >= ry - 1.0 && y + h <= ry + rh + 1.0 && x > 200.0 && !e.key.clone().unwrap_or_default().starts_with("row:") && !e.key.clone().unwrap_or_default().starts_with("add:") {
+            println!("{:?} rect {:?} text {:?} style {:?}", e.key, e.rect, e.text, e.text_style);
         }
     }
 }

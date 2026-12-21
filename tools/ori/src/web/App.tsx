@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { installSyncTelemetry } from "./lib/sync-telemetry";
 import { useOriStore } from "../client/store";
 import { createInteractionRecorder } from "../client/interaction-timing";
 import { flushCommandUsage, startCommandUsage } from "../client/command-usage";
@@ -41,6 +42,7 @@ export function App() {
 
   useEffect(() => startLocationSync(), []);
   useEffect(() => startComponentStates(), []);
+  useEffect(() => installSyncTelemetry(), []);
 
   useEffect(() => {
     const stop = startCommandUsage((summaries) => store.getState().reportCommandUsage("web", summaries));

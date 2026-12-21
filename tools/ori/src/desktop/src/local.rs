@@ -3,7 +3,7 @@
 //! every second when the workspace is the one Tide syncs, as the iOS app does.
 
 use crate::client::{OriClient, Result, Served, client_id};
-use crate::telemetry::Outcome;
+use crate::telemetry::{Outcome, Round};
 use ori_host::Host;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -93,21 +93,34 @@ fn fetch_held_back(tide: &Path, path: &str) -> Result<()> {
 /// Brings the index up to Tide's change feed once a second; the host tells `/changes/poll` clients when anything changed.
 /// The first round with no index checkpoint walks the workspace and builds the index.
 fn follow_feed(host: &Host, tide: &Path, feed: &Feed) {
+    crate::telemetry::feed_open(&host.engine().root().to_string_lossy(), &tide.to_string_lossy());
     loop {
         let began = Instant::now();
         let cursor = host.engine().index_checkpoint().ok().and_then(|checkpoint| checkpoint.feed_cursor).unwrap_or(0);
+        crate::telemetry::feed_step("poll");
         let output = std::process::Command::new(tide).args(["changes", "--since", &cursor.to_string(), "--json"]).output();
+        let poll_ms = began.elapsed().as_secs_f64() * 1000.0;
+        let mut round = Round { poll_ms, catch_up_ms: None, cursor_before: cursor.max(0) as u64, cursor_after: None, paths: 0, walk: false, error: None };
         match output {
             Ok(output) if output.status.success() => match serde_json::from_slice::<Value>(&output.stdout) {
-                Ok(changes) => match host.catch_up(&changes) {
-                    Ok(_) => *feed.caught_up.lock().unwrap() = Some(began),
-                    Err(error) => eprintln!("ori-desktop: index catch-up failed: {error}"),
-                },
-                Err(error) => eprintln!("ori-desktop: tide changes: {error}"),
+                Ok(changes) => {
+                    round.paths = changes["paths"].as_array().map_or(0, Vec::len);
+                    round.cursor_after = changes["cursor"].as_u64();
+                    let applying = Instant::now();
+                    round.walk = cursor == 0 || changes["reset"] == true;
+                    if round.paths > 0 || round.walk { crate::telemetry::feed_step("catch-up"); }
+                    match host.catch_up(&changes) {
+                        Ok(_) => *feed.caught_up.lock().unwrap() = Some(began),
+                        Err(error) => { eprintln!("ori-desktop: index catch-up failed: {error}"); round.error = Some(format!("index catch-up failed: {error}")); }
+                    }
+                    round.catch_up_ms = Some(applying.elapsed().as_secs_f64() * 1000.0);
+                }
+                Err(error) => { eprintln!("ori-desktop: tide changes: {error}"); round.error = Some(format!("tide changes: {error}")); }
             },
-            Ok(output) => eprintln!("ori-desktop: tide changes: {}", String::from_utf8_lossy(&output.stderr).trim()),
-            Err(error) => eprintln!("ori-desktop: tide changes: {error}"),
+            Ok(output) => { let error = String::from_utf8_lossy(&output.stderr).trim().to_owned(); eprintln!("ori-desktop: tide changes: {error}"); round.error = Some(format!("tide changes: {error}")); }
+            Err(error) => { eprintln!("ori-desktop: tide changes: {error}"); round.error = Some(format!("tide changes: {error}")); }
         }
+        crate::telemetry::feed_round(round);
         let until = Instant::now() + Duration::from_secs(1);
         while Instant::now() < until && !feed.nudged.swap(false, Ordering::Relaxed) { std::thread::sleep(Duration::from_millis(20)); }
     }

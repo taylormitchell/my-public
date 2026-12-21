@@ -16,6 +16,7 @@ import { SaveQuerySheet } from "./SaveQuerySheet";
 import { NewDatabaseSheet } from "./NewDatabaseSheet";
 import { SettingsSheet } from "./SettingsSheet";
 import { HelpSheet } from "./HelpSheet";
+import { SyncInspectSheet } from "./SyncInspectSheet";
 import { DetailsSheet, LocationSheet } from "./LocationSheet";
 import { FacetSheet } from "./FacetSheet";
 import { PlaceItemSheet } from "./PlaceItemSheet";
@@ -82,6 +83,8 @@ function sheetContent(sheet: Sheet, close: () => void): ReactNode {
       return <FacetSheet key={`${sheet.target}:${sheet.path ?? ""}`} target={sheet.target} path={sheet.path} />;
     case "help":
       return <HelpSheet />;
+    case "sync-inspect":
+      return <SyncInspectSheet />;
     case "location":
       return <LocationSheet route={sheet.route} physical={sheet.physical} onClose={close} />;
     case "details":

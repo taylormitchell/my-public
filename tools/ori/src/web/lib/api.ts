@@ -1,4 +1,5 @@
 import { createOriStore } from "../../client/store";
+import { syncLog } from "../../client/sync-log";
 import { createOriClient } from "../../sdk/client";
 import { ORI_CLIENT_HEADER } from "../../shared/changes";
 import { activeBackend } from "./backend";
@@ -10,9 +11,18 @@ export const clientId = `web-${Math.random().toString(36).slice(2)}${Date.now().
 const pendingRequests = new Set<Promise<Response>>();
 
 const trackedFetch: typeof fetch = async (input, init) => {
+  const started = performance.now();
+  const route = new URL(input instanceof Request ? input.url : String(input), window.location.href).pathname.replace(/^.*\/api(?=\/)/, "");
+  const note = (status: string) => {
+    if (!route.startsWith("/changes/poll") && !route.startsWith("/telemetry")) syncLog.request(route, performance.now() - started, status);
+  };
   const request = fetch(input, init).then(async (response) => {
     try { await response.clone().arrayBuffer(); } catch {}
+    note(String(response.status));
     return response;
+  }, (error: unknown) => {
+    note("failed");
+    throw error;
   });
   pendingRequests.add(request);
   try {

@@ -137,6 +137,7 @@ export function SettingsSheet() {
           })}
         </section>
       ))}
+      <button type="button" onClick={() => useSheet.getState().open({ kind: "sync-inspect" })}>Sync and diagnostics</button>
       {error ? <p role="alert">{error}</p> : null}
       <div className="sheet-form-actions">
         <button type="button" onClick={close}>Cancel</button>

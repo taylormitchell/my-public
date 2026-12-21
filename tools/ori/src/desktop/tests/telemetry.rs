@@ -75,3 +75,15 @@ fn sends_what_it_recorded_to_the_store() {
     let summary = events.iter().find(|event| event["message"] == "request.summary").expect("request.summary");
     assert_eq!((summary["context"]["count"].as_i64(), summary["context"]["bytesIn"].as_i64(), summary["context"]["bytesOut"].as_i64()), (Some(1), Some(300), Some(20)));
 }
+
+#[test]
+fn the_sheet_reads_what_the_feed_did() {
+    telemetry::feed_open("/Users/me/my", "/Users/me/.local/bin/tide");
+    telemetry::feed_step("poll");
+    telemetry::feed_round(telemetry::Round { poll_ms: 40.0, catch_up_ms: Some(1500.0), cursor_before: 100, cursor_after: Some(104), paths: 6, walk: false, error: None });
+    telemetry::feed_round(telemetry::Round { poll_ms: 30.0, catch_up_ms: None, cursor_before: 104, cursor_after: None, paths: 0, walk: false, error: Some("tide changes: no such file".into()) });
+    let text = telemetry::inspect_text();
+    for expected in ["State: error", "Change feed cursor: 104", "Workspace this Mac follows: /Users/me/my", "tide changes: no such file", "feed cursor 100 to 104, 6 paths"] {
+        assert!(text.contains(expected), "{expected} is missing from:\n{text}");
+    }
+}

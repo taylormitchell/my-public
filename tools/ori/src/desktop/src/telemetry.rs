@@ -4,7 +4,8 @@
 //! `/health` every 45 seconds (`probe.summary`), and `timing.rs` adds its per-action summaries (`interaction.summary`) and
 //! stalls (`interaction.stall`, with the requests in flight around them). Events are batched on a thread of their own and
 //! posted to the central telemetry store (app `ori`, runtime `desktop`); an unreachable store leaves them in a capped queue
-//! on disk. Nothing here blocks the caller or fails it. Outside an `Ori.app` bundle nothing is sent unless
+//! on disk. This Mac's follow of Tide's change feed (`local.rs`) is the sync here: `Feed` keeps its state and recent steps, which
+//! the Sync and diagnostics sheet draws and `sync.*` events report. Nothing here blocks the caller or fails it. Outside an `Ori.app` bundle nothing is sent unless
 //! `ORI_DESKTOP_TELEMETRY_URL` names an endpoint.
 
 use serde_json::{Value, json};
@@ -27,6 +28,9 @@ const DETAIL_PER_HOUR: u32 = 120;
 const TRIGGER_AGE: Duration = Duration::from_secs(10);
 const RECENT_CAP: usize = 256;
 const RECENT_AGE: Duration = Duration::from_secs(30);
+const SLOW_SYNC: Duration = Duration::from_secs(10);
+const FEED_WINDOW: Duration = Duration::from_secs(600);
+const ACTIVITY_CAP: usize = 50;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome { Status(u16), Failed(String) }
@@ -148,6 +152,48 @@ impl Aggregator {
     }
 }
 
+/// One line of what sync or the app did lately, for the sheet.
+#[derive(Clone)]
+pub struct Activity { pub at: chrono::DateTime<chrono::Utc>, pub kind: &'static str, pub text: String, pub ms: Option<f64> }
+
+#[derive(Default)]
+struct FeedWindow { opened: Option<Instant>, opened_at: Option<chrono::DateTime<chrono::Utc>>, rounds: u32, errors: u32, poll_ms: Vec<f64>, catch_up_ms: Vec<f64>, paths: u64, reloads: u32, slow: u32, from: Option<u64>, to: Option<u64> }
+
+/// This Mac's follow of Tide's change feed: the state it is in, since when, and what it did lately.
+struct Feed {
+    state: &'static str,
+    since: Instant,
+    since_at: chrono::DateTime<chrono::Utc>,
+    step: Option<(&'static str, Instant)>,
+    slow_sent: u32,
+    last_ok: Option<chrono::DateTime<chrono::Utc>>,
+    cursor: Option<u64>,
+    errors: VecDeque<Activity>,
+    activity: VecDeque<Activity>,
+    requests: VecDeque<Activity>,
+    window: FeedWindow,
+    workspace: String,
+    tide: String,
+}
+
+impl Feed {
+    fn new() -> Feed {
+        Feed { state: "idle", since: Instant::now(), since_at: chrono::Utc::now(), step: None, slow_sent: 0, last_ok: None, cursor: None, errors: VecDeque::new(), activity: VecDeque::new(), requests: VecDeque::new(), window: FeedWindow::default(), workspace: String::new(), tide: String::new() }
+    }
+}
+
+fn keep(list: &mut VecDeque<Activity>, cap: usize, entry: Activity) {
+    list.push_front(entry);
+    list.truncate(cap);
+}
+
+fn summarize(ms: &[f64]) -> Value {
+    if ms.is_empty() { return Value::Null; }
+    let mut sorted = ms.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    json!({ "p50Ms": (percentile(&sorted, 0.5) * 10.0).round() / 10.0, "p95Ms": (percentile(&sorted, 0.95) * 10.0).round() / 10.0, "maxMs": (sorted[sorted.len() - 1] * 10.0).round() / 10.0 })
+}
+
 struct Done { host: String, route: String, started: Instant, ended: Instant }
 
 struct Hub {
@@ -169,6 +215,7 @@ struct Hub {
     trigger: Option<(String, Instant)>,
     hosts: BTreeSet<String>,
     probing: bool,
+    feed: Feed,
 }
 
 fn hub() -> &'static Mutex<Hub> {
@@ -189,7 +236,7 @@ fn hub() -> &'static Mutex<Hub> {
             session: format!("{}-{started}", std::process::id()),
             queue_file: std::env::var_os("ORI_DESKTOP_TELEMETRY_QUEUE").map(PathBuf::from).unwrap_or_else(|| home.join("Library/Logs/ori-desktop/telemetry-queue.jsonl")),
             counter: 0, next_flight: 0, agg: Aggregator::default(), pending: Vec::new(), offline: false, detail: (Instant::now(), 0),
-            inflight: HashMap::new(), recent: VecDeque::new(), trigger: None, hosts: BTreeSet::new(), probing: false,
+            inflight: HashMap::new(), recent: VecDeque::new(), trigger: None, hosts: BTreeSet::new(), probing: false, feed: Feed::new(),
         };
         if enabled {
             hub.pending = std::fs::read_to_string(&hub.queue_file).map(|text| text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect()).unwrap_or_default();
@@ -235,6 +282,49 @@ impl Hub {
             let event = self.event(message, summary.context(), None);
             self.push(event);
         }
+        if self.feed.window.rounds > 0 && (all || self.feed.window.opened.is_some_and(|opened| opened.elapsed() >= FEED_WINDOW)) { self.feed_summary(); }
+        self.feed_slow();
+    }
+
+    fn feed_summary(&mut self) {
+        let window = std::mem::take(&mut self.feed.window);
+        let context = json!({
+            "host": LOCAL_HOST, "workspace": self.feed.workspace, "windowStart": window.opened_at.map(|at| at.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()), "windowSec": window.opened.map_or(0, |opened| opened.elapsed().as_secs()),
+            "rounds": window.rounds, "errors": window.errors, "poll": summarize(&window.poll_ms), "catchUp": summarize(&window.catch_up_ms), "paths": window.paths, "reloads": window.reloads, "slowEvents": window.slow,
+            "cursorFrom": window.from, "cursorTo": window.to, "state": self.feed.state, "offline": self.offline,
+        });
+        let event = self.event("sync.summary", context, None);
+        self.push(event);
+    }
+
+    /// A step that has run over 10 seconds is reported while it is still running, then again after 30 and every 60 more.
+    fn feed_slow(&mut self) {
+        let Some((step, began)) = self.feed.step else { return };
+        let busy = began.elapsed();
+        let due = if self.feed.slow_sent == 0 { SLOW_SYNC } else { SLOW_SYNC + Duration::from_secs(20 + 60 * (self.feed.slow_sent as u64 - 1)) };
+        if busy < due || self.feed.slow_sent >= 5 { return; }
+        self.feed.slow_sent += 1;
+        self.feed.window.slow += 1;
+        let requests: Vec<Value> = self.inflight.values().map(|(host, route, started)| json!({ "host": host, "route": route, "ageMs": started.elapsed().as_millis() as u64 })).take(8).collect();
+        let context = json!({ "host": LOCAL_HOST, "workspace": self.feed.workspace, "state": self.feed.state, "step": step, "busyMs": busy.as_millis() as u64, "stateMs": self.feed.since.elapsed().as_millis() as u64, "cursor": self.feed.cursor, "requests": requests });
+        let mut event = self.event("sync.slow", context, None);
+        event["level"] = json!("warn");
+        self.push(event);
+    }
+
+    /// Moves the feed to `state`; a change of state is an event unless it is only the poll starting.
+    fn feed_state(&mut self, state: &'static str, detail: Option<String>, emit: bool) {
+        if self.feed.state == state { return; }
+        let from = self.feed.state;
+        let from_ms = self.feed.since.elapsed().as_millis() as u64;
+        self.feed.state = state;
+        self.feed.since = Instant::now();
+        self.feed.since_at = chrono::Utc::now();
+        if emit && !(from == "polling" && state == "idle") {
+            let context = json!({ "host": LOCAL_HOST, "workspace": self.feed.workspace, "from": from, "to": state, "fromMs": from_ms, "detail": detail, "cursor": self.feed.cursor });
+            let event = self.event("sync.state", context, None);
+            self.push(event);
+        }
     }
 }
 
@@ -276,6 +366,10 @@ impl Drop for Flight {
 
 fn record(hub: &mut Hub, sample: &Sample, action: Option<(String, u64)>) {
     hub.agg.add(sample, Instant::now(), chrono::Utc::now());
+    if !sample.probe && !BACKGROUND.contains(&sample.route.as_str()) {
+        let text = format!("{} {} {}{}", sample.host, sample.route, sample.outcome.label(), if sample.bytes_in + sample.bytes_out > 0 { format!(", {} bytes", sample.bytes_in + sample.bytes_out) } else { String::new() });
+        keep(&mut hub.feed.requests, ACTIVITY_CAP, Activity { at: chrono::Utc::now(), kind: "request", text, ms: Some(sample.ms) });
+    }
     if sample.ms <= SLOW_MS || !hub.detail_allowed() { return; }
     let context = json!({
         "host": sample.host, "route": sample.route, "bytesOut": sample.bytes_out, "bytesIn": sample.bytes_in, "error": sample.outcome.is_error().then(|| sample.outcome.label()),
@@ -285,6 +379,129 @@ fn record(hub: &mut Hub, sample: &Sample, action: Option<(String, u64)>) {
     let request = json!({ "route": sample.route, "durationMs": (sample.ms * 10.0).round() / 10.0, "status": match sample.outcome { Outcome::Status(status) => Some(status), Outcome::Failed(_) => None } });
     let event = hub.event(if sample.probe { "probe.slow" } else { "request.slow" }, context, Some(request));
     hub.push(event);
+}
+
+/// The workspace this Mac follows through Tide, for the sheet and the events.
+pub fn feed_open(workspace: &str, tide: &str) {
+    let mut hub = lock();
+    hub.feed.workspace = workspace.to_owned();
+    hub.feed.tide = tide.to_owned();
+}
+
+/// The feed thread begins `step` (`poll` asks Tide for the changes since the cursor, `catch-up` applies them to the index), or ends the round with `idle`.
+pub fn feed_step(step: &'static str) {
+    let mut hub = lock();
+    match step {
+        "poll" => { if hub.feed.state == "idle" { hub.feed_state("polling", None, false); } hub.feed.step = Some((step, Instant::now())); hub.feed.slow_sent = 0; }
+        "catch-up" => { hub.feed_state("applying", None, true); hub.feed.step = Some((step, Instant::now())); hub.feed.slow_sent = 0; }
+        _ => hub.feed.step = None,
+    }
+}
+
+/// One round of the feed thread.
+pub struct Round { pub poll_ms: f64, pub catch_up_ms: Option<f64>, pub cursor_before: u64, pub cursor_after: Option<u64>, pub paths: usize, pub walk: bool, pub error: Option<String> }
+
+pub fn feed_round(round: Round) {
+    let mut hub = lock();
+    let now = chrono::Utc::now();
+    hub.feed.step = None;
+    let slow = round.walk || round.poll_ms >= SLOW_MS || round.catch_up_ms.is_some_and(|ms| ms >= SLOW_MS);
+    if let Some(cursor) = round.cursor_after { hub.feed.cursor = Some(cursor); }
+    let window = &mut hub.feed.window;
+    if window.opened.is_none() { window.opened = Some(Instant::now()); window.opened_at = Some(now); window.from = Some(round.cursor_before); }
+    window.rounds += 1;
+    window.poll_ms.push(round.poll_ms);
+    if let Some(ms) = round.catch_up_ms { window.catch_up_ms.push(ms); }
+    window.paths += round.paths as u64;
+    window.to = round.cursor_after.or(window.to);
+    if round.error.is_some() { window.errors += 1; }
+    let total = round.poll_ms + round.catch_up_ms.unwrap_or(0.0);
+    if let Some(error) = &round.error {
+        keep(&mut hub.feed.errors, 5, Activity { at: now, kind: "error", text: error.clone(), ms: Some(total) });
+        keep(&mut hub.feed.activity, ACTIVITY_CAP, Activity { at: now, kind: "error", text: format!("feed round failed: {error}"), ms: Some(total) });
+        hub.feed_state("error", Some(error.clone()), true);
+    } else {
+        hub.feed.last_ok = Some(now);
+        hub.feed_state("idle", None, true);
+    }
+    if round.paths > 0 || round.error.is_some() || slow {
+        let text = match &round.error {
+            Some(error) => format!("feed failed: {error}"),
+            None => format!("{}feed cursor {} to {}, {} paths, poll {:.0} ms, catch-up {:.0} ms", if round.walk { "index walk, " } else { "" }, round.cursor_before, round.cursor_after.unwrap_or(round.cursor_before), round.paths, round.poll_ms, round.catch_up_ms.unwrap_or(0.0)),
+        };
+        keep(&mut hub.feed.activity, ACTIVITY_CAP, Activity { at: now, kind: "round", text, ms: Some(total) });
+        let context = json!({ "host": LOCAL_HOST, "workspace": hub.feed.workspace, "pollMs": (round.poll_ms * 10.0).round() / 10.0, "catchUpMs": round.catch_up_ms.map(|ms| (ms * 10.0).round() / 10.0), "cursorBefore": round.cursor_before, "cursorAfter": round.cursor_after, "paths": round.paths, "walk": round.walk, "error": round.error });
+        if hub.detail_allowed() {
+            let mut event = hub.event("sync.round", context, None);
+            if round.error.is_some() { event["level"] = json!("warn"); }
+            hub.push(event);
+        }
+    }
+}
+
+/// The window reloaded its tabs because the workspace changed.
+pub fn feed_reload(tabs: usize) {
+    let mut hub = lock();
+    hub.feed.window.reloads += 1;
+    keep(&mut hub.feed.activity, ACTIVITY_CAP, Activity { at: chrono::Utc::now(), kind: "reload", text: format!("reloaded {tabs} tabs after another writer changed the workspace"), ms: None });
+}
+
+/// What the Sync and diagnostics sheet shows and Copy all prints: sections of label and value.
+pub fn inspect() -> Vec<(String, Vec<(String, String)>)> {
+    let hub = lock();
+    let now = chrono::Utc::now();
+    let clock = |at: chrono::DateTime<chrono::Utc>| at.with_timezone(&chrono::Local).format("%H:%M:%S").to_string();
+    let ago = |at: chrono::DateTime<chrono::Utc>| format!("{} s ago", (now - at).num_seconds().max(0));
+    let feed = &hub.feed;
+    let step = feed.step.map(|(step, began)| format!("{step} for {:.1} s", began.elapsed().as_secs_f64()));
+    let mut here = vec![
+        ("State".to_owned(), format!("{}{}, for {:.0} s", feed.state, step.map_or(String::new(), |step| format!(" ({step})")), feed.since.elapsed().as_secs_f64())),
+        ("Last success".to_owned(), feed.last_ok.map_or("never".to_owned(), ago)),
+        ("Pending local changes".to_owned(), "none: Tide publishes this Mac's writes itself".to_owned()),
+        ("Change feed cursor".to_owned(), feed.cursor.map_or("unknown".to_owned(), |cursor| cursor.to_string())),
+        ("Telemetry".to_owned(), format!("{}, {} buffered", if hub.enabled { if hub.offline { "store unreachable" } else { "sending" } } else { "off" }, hub.pending.len())),
+    ];
+    let mut flights: Vec<String> = hub.inflight.values().map(|(host, route, started)| format!("{host} {route} {:.1} s", started.elapsed().as_secs_f64())).collect();
+    flights.sort();
+    here.push(("In flight".to_owned(), if flights.is_empty() { "none".to_owned() } else { flights.join("; ") }));
+    here.push(("Last errors".to_owned(), if feed.errors.is_empty() { "none".to_owned() } else { feed.errors.iter().map(|error| format!("{} {}", clock(error.at), error.text)).collect::<Vec<_>>().join("\n") }));
+    let line = |activity: &Activity| (format!("{} {}{}", clock(activity.at), activity.kind, activity.ms.map_or(String::new(), |ms| format!(" {ms:.0} ms"))), activity.text.clone());
+    let hosts: Vec<String> = hub.hosts.iter().map(|base| host_name(base)).collect();
+    vec![
+        ("Sync now".to_owned(), here),
+        ("Where".to_owned(), vec![
+            ("Workspace this Mac follows".to_owned(), if feed.workspace.is_empty() { "none (a server workspace)".to_owned() } else { feed.workspace.clone() }),
+            ("Tide".to_owned(), if feed.tide.is_empty() { "not used".to_owned() } else { feed.tide.clone() }),
+            ("Servers watched".to_owned(), if hosts.is_empty() { "none".to_owned() } else { hosts.join(", ") }),
+            ("Machine".to_owned(), hub.machine.clone()),
+            ("Session".to_owned(), hub.session.clone()),
+        ]),
+        ("Versions".to_owned(), vec![
+            ("App build".to_owned(), hub.release.clone()),
+            ("ori-desktop".to_owned(), env!("CARGO_PKG_VERSION").to_owned()),
+            ("Tide".to_owned(), tide_version(&feed.tide)),
+        ]),
+        ("Sync steps, newest first".to_owned(), feed.activity.iter().map(line).collect()),
+        ("Recent requests, newest first".to_owned(), feed.requests.iter().map(line).collect()),
+    ]
+}
+
+fn tide_version(tide: &str) -> String {
+    static VERSION: OnceLock<String> = OnceLock::new();
+    VERSION.get_or_init(|| {
+        if tide.is_empty() { return "not used".to_owned(); }
+        std::process::Command::new(tide).arg("--version").output().ok().map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned()).filter(|text| !text.is_empty()).unwrap_or_else(|| "unknown".to_owned())
+    }).clone()
+}
+
+/// The sheet's text, one line per row, for the clipboard.
+pub fn inspect_text() -> String {
+    let mut text = format!("Ori desktop sync report, {}\n", chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ"));
+    for (title, rows) in inspect() {
+        text.push_str(&format!("\n{title}\n"));
+        for (label, value) in rows { text.push_str(&format!("- {label}: {value}\n")); }
+    }
+    text
 }
 
 /// Names the action the user just ran, so the requests it starts in the next ten seconds carry it.
@@ -379,7 +596,10 @@ fn send() {
             Err(ureq::Error::Transport(_)) => false,
         };
         let mut hub = lock();
+        let was_offline = hub.offline;
         hub.offline = !delivered;
+        if delivered && was_offline { let buffered = hub.pending.len(); let event = hub.event("sync.online", json!({ "buffered": buffered }), None); hub.pending.push(event); }
+        if !delivered && !was_offline { let buffered = hub.pending.len(); let event = hub.event("sync.offline", json!({ "buffered": buffered }), None); hub.pending.push(event); }
         if delivered { let sent = batch.len().min(hub.pending.len()); hub.pending.drain(..sent); } else { break; }
     }
     let hub = lock();

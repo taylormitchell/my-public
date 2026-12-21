@@ -59,6 +59,14 @@ pub extern "C" fn ori_sync_answered() -> u64 {
     tide::store::last_answer_ms()
 }
 
+// The sync running now, as JSON: {"step", "sinceMs", "totals", "requests"} (`tide::progress`). Step is `idle` between syncs.
+#[no_mangle]
+pub extern "C" fn ori_sync_progress() -> *mut c_char {
+    let mut progress = tide::progress::json();
+    progress["core"] = json!(env!("CARGO_PKG_VERSION"));
+    CString::new(progress.to_string()).unwrap_or_default().into_raw()
+}
+
 #[no_mangle]
 pub extern "C" fn ori_free(text: *mut c_char) {
     if !text.is_null() {
@@ -79,13 +87,25 @@ fn scan(request: &str) -> Result<Value> {
     let paths: Vec<String> = request["paths"].as_array().into_iter().flatten().filter_map(|path| path.as_str().map(str::to_string)).collect();
     let store = open_store(&config)?;
     let lock = acquire_lock(&config.state, "scan")?;
+    let _idle = Idle;
     let device = Device::open(config, store)?;
     device.scanner.paths(&paths, false)?;
     drop(lock);
     Ok(json!({"scanned": paths.len()}))
 }
 
+struct Idle;
+
+impl Drop for Idle {
+    fn drop(&mut self) {
+        tide::progress::set_step("idle");
+    }
+}
+
 fn sync(request: &str) -> Result<Value> {
+    tide::progress::begin();
+    let _idle = Idle;
+    tide::progress::set_step("open");
     let request: Value = serde_json::from_str(request)?;
     let config = read_config(&request)?;
     if config.mode == Mode::Publish {
@@ -94,8 +114,11 @@ fn sync(request: &str) -> Result<Value> {
     std::fs::create_dir_all(&config.state)?;
     tide::store::share_connections();
     let started = Instant::now();
+    let ms = |d: std::time::Duration| (d.as_secs_f64() * 1000.0).round();
     let store = open_store(&config)?;
+    tide::progress::set_step("lock");
     let lock = acquire_lock(&config.state, "sync")?;
+    tide::progress::set_step("open");
     // `stall` (seconds, the simulator's `-oriSyncStall`) holds the sync here as a frozen request would, to see the app's watchdog cancel it.
     if let Some(seconds) = request["stall"].as_u64() {
         std::thread::sleep(std::time::Duration::from_secs(seconds));
@@ -103,21 +126,25 @@ fn sync(request: &str) -> Result<Value> {
     let fresh = !State::open(&config.state, &config.prefix)?.initialised();
     let device = if fresh { Device::init(config, store, false)? } else { Device::open(config, store)? };
     let opened = started.elapsed();
+    let mut scan = Value::Null;
     if fresh || request["scan"].as_bool().unwrap_or(true) {
-        device.scanner.full(false)?;
+        let result = device.scanner.full(false)?;
+        scan = json!({"kind": "full", "ms": ms(started.elapsed() - opened), "files": result.walked, "changed": result.changed.len(), "removed": result.removed.len()});
     } else {
         // The paths Ori wrote that no sync has published: a targeted scan made beside a running sync cannot take the lock, so the sync records them itself and publishes them before it applies anything.
         let paths: Vec<String> = request["paths"].as_array().into_iter().flatten().filter_map(|path| path.as_str().map(str::to_string)).collect();
         if !paths.is_empty() {
-            device.scanner.paths(&paths, false)?;
+            let before = started.elapsed();
+            let result = device.scanner.paths(&paths, false)?;
+            scan = json!({"kind": "paths", "ms": ms(started.elapsed() - before), "files": paths.len(), "changed": result.changed.len(), "removed": result.removed.len()});
         }
     }
     let scanned = started.elapsed();
     let result = device.sync(&mut |_| {})?;
     let synced = started.elapsed();
-    let ms = |d: std::time::Duration| (d.as_secs_f64() * 1000.0).round();
+    tide::progress::set_step("idle");
     let problems: Vec<Value> = device.state.problems()?.into_iter().map(|problem| json!({"path": problem.path, "reason": problem.reason})).collect();
-    let reply = json!({"fresh": fresh, "head": device.state.head()?, "sync": result_json(&result), "problems": problems, "store": device.store.stats().json(), "timings": {"open": ms(opened), "scan": ms(scanned - opened), "sync": ms(synced - scanned)}, "requests": device.store.objects.take_trace()});
+    let reply = json!({"fresh": fresh, "head": device.state.head()?, "sync": result_json(&result), "problems": problems, "store": device.store.stats().json(), "timings": {"open": ms(opened), "scan": ms(scanned - opened), "sync": ms(synced - scanned)}, "scan": scan, "phases": tide::progress::json()["totals"], "requests": device.store.objects.take_trace()});
     drop(lock);
     Ok(reply)
 }

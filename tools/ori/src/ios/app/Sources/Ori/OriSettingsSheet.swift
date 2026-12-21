@@ -36,6 +36,7 @@ struct OriSettingsSheet: View {
                     Button { presenter.sheet = .syncSetup } label: {
                         LabeledContent("Sync Token", value: workspace.ownToken ? "Set" : "Shared key")
                     }
+                    NavigationLink("Sync and diagnostics") { SyncInspectView(activity: workspace.activity, status: workspace.status) }
                 } footer: {
                     SyncStatusText(status: workspace.status)
                 }

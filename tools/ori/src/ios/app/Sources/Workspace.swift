@@ -33,6 +33,9 @@ final class SyncStatus: ObservableObject {
     /// When the sync running now started.
     @Published fileprivate(set) var started = Date.distantPast
 
+    private(set) static weak var current: SyncStatus?
+    init() { Self.current = self }
+
     static let staleAfter: TimeInterval = 3 * 3600
     static let unsentAfter: TimeInterval = 15 * 60
 
@@ -69,6 +72,7 @@ final class SyncStatus: ObservableObject {
 final class Workspace: ObservableObject {
     private(set) var syncing = false { didSet { status.syncing = syncing } }
     let status = SyncStatus()
+    let activity = SyncActivity.shared
     /// Sends after each sync that changed the replica.
     let changed = PassthroughSubject<Void, Never>()
     /// Whether this phone can sign R2 requests; with the shared key as the fallback (`SyncToken.current`) it always can. Test mode needs no key, since it syncs with a folder store.
@@ -180,6 +184,7 @@ final class Workspace: ObservableObject {
             status.text = "Syncing…"
             syncStarted = Date()
             status.started = syncStarted
+            activity.begin(triggers: cause, scan: scanning)
             let paths = Array(status.unsent.keys)
             Fresh.mark("sync start scan=\(scanning)")
             let stall = Self.stall(for: cause)
@@ -205,7 +210,8 @@ final class Workspace: ObservableObject {
             status.text = Self.describe(reply)
             UserDefaults.standard.set(status.text, forKey: "lastStatus")
             Fresh.mark("sync end moved=\(moved) " + String(decoding: (try? JSONSerialization.data(withJSONObject: ["timings": reply["timings"] ?? [:], "requests": reply["requests"] ?? []])) ?? Data(), as: UTF8.self))
-            report(reply, triggers: cause, scanning: scanning, cursors: (before, after))
+            let notable = report(reply, triggers: cause, scanning: scanning, cursors: (before, after))
+            activity.finish(reply: reply, triggers: cause, seconds: Date().timeIntervalSince(syncStarted), head: reply["head"] as? Int, cursors: (before, after), notable: notable)
             if moved { changed.send() }
             if let onSynced { onSynced(moved) } else { missed = (missed ?? false) || moved }
         } while syncAgain
@@ -229,7 +235,8 @@ final class Workspace: ObservableObject {
         var running = syncStarted
         var checked = Date()
         while true {
-            if let done = await Self.first(call, within: 5) { return (done, false) }
+            if let done = await Self.first(call, within: 1) { return (done, false) }
+            activity.observe(Self.progress())
             if Date().timeIntervalSince(checked) > 15 { running = Date() }
             checked = Date()
             let answered = Date(timeIntervalSince1970: Double(ori_sync_answered()) / 1000)
@@ -239,6 +246,7 @@ final class Workspace: ObservableObject {
             Fresh.mark("sync watchdog idle=\(Int(idle))")
             status.failure = "no answer from the store for \(Int(idle)) s"
             let done = await Self.first(call, within: Self.cancelGrace)
+            activity.watchdog(idleSeconds: Int(idle), returned: done != nil)
             Telemetry.shared.log("sync watchdog fired", level: "warn", context: [
                 "triggers": triggers,
                 "ms": Int(Date().timeIntervalSince(syncStarted) * 1000),
@@ -288,7 +296,9 @@ final class Workspace: ObservableObject {
     }
 
     /// Sends one sync to telemetry. The 15-second timer's syncs only when they moved something, failed or were slow, so an idle app in front stays quiet.
-    private func report(_ reply: [String: Any], triggers: [String], scanning: Bool, cursors: (before: Int, after: Int)) {
+    /// Returns whether it sent the sync's event.
+    @discardableResult
+    private func report(_ reply: [String: Any], triggers: [String], scanning: Bool, cursors: (before: Int, after: Int)) -> Bool {
         let seconds = Date().timeIntervalSince(syncStarted)
         let sync = reply["sync"] as? [String: Any] ?? [:]
         let written = sync["written"] as? Int ?? 0
@@ -303,7 +313,7 @@ final class Workspace: ObservableObject {
             if error == nil { lastProblems = problems }
         }
         let quiet = written + deleted + published == 0 && cursors.before == cursors.after && cursors.before >= 0 && error == nil && seconds < 5 && !problemsMoved
-        if triggers == ["timer"], quiet { return }
+        if triggers == ["timer"], quiet { return false }
         var context: [String: Any] = [
             "triggers": triggers,
             "scan": scanning,
@@ -320,12 +330,18 @@ final class Workspace: ObservableObject {
             "feedCursorAfter": cursors.after,
             "moved": cursors.after != cursors.before,
             "timings": reply["timings"] ?? [:],
+            "steps": reply["phases"] ?? [:],
+            "scanInfo": reply["scan"] ?? NSNull(),
+            "bytesDown": sync["bytesDown"] as? Int ?? 0,
+            "bytesUp": sync["bytesUp"] as? Int ?? 0,
+            "r2Requests": (reply["requests"] as? [Any])?.count ?? 0,
             "fresh": reply["fresh"] as? Bool ?? false,
         ]
         context.merge(status.telemetry) { mine, _ in mine }
         if let error { context["error"] = error }
         let summary = error.map { "sync failed: \($0)" } ?? "sync \(triggers.joined(separator: "+")) to changeset \(head ?? 0), \(written) written, \(deleted) deleted, \(published) published"
         Telemetry.shared.log(summary, level: error == nil && cursors.before >= 0 && cursors.after >= 0 ? "info" : "warn", context: context)
+        return true
     }
 
     /// The app came to the front: a sync that started a moment ago (at launch) already has what this one would fetch.
@@ -397,6 +413,13 @@ final class Workspace: ObservableObject {
 
     /// Records `paths` in Tide's change journal without syncing, for writes made outside Ori's server. False when Tide could not (a sync holds the state), in which case the next full scan covers them.
     nonisolated static func scan(_ paths: [String]) -> Bool {
+        let started = Date()
+        let scanned = targetedScan(paths)
+        SyncActivity.scanned(paths: paths.count, ms: Int(Date().timeIntervalSince(started) * 1000), ok: scanned)
+        return scanned
+    }
+
+    nonisolated private static func targetedScan(_ paths: [String]) -> Bool {
         guard let text = Self.request(), var request = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return false }
         request["paths"] = paths
         guard let data = try? JSONSerialization.data(withJSONObject: request), let reply = String(decoding: data, as: UTF8.self).withCString({ ori_scan($0) }) else { return false }
@@ -404,6 +427,13 @@ final class Workspace: ObservableObject {
         let scanned = !String(cString: reply).contains("\"error\"")
         if !scanned { scanFailed.withLock { $0 = true } }
         return scanned
+    }
+
+    /// The Rust side's step and requests in flight, which it keeps readable while a sync runs.
+    nonisolated static func progress() -> [String: Any] {
+        let reply = ori_sync_progress()
+        defer { ori_free(reply) }
+        return reply.flatMap { (try? JSONSerialization.jsonObject(with: Data(String(cString: $0).utf8))) as? [String: Any] } ?? [:]
     }
 
     nonisolated private static func latestCursor() -> Int {

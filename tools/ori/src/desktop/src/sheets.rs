@@ -22,7 +22,7 @@ pub struct Settings {
     started: Value,
 }
 
-pub enum Sheet { Settings(Settings), Help, Schedule(Box<crate::schedule::ScheduleForm>), Message(Box<crate::agents::MessageForm>), Plugin(Box<crate::plugins::PluginForm>), Calendar(Box<crate::calendar::CalendarForm>), Query(Box<crate::queries::QueryForm>), Facets(Box<crate::queries::FacetForm>), Comment(Box<crate::comments::CommentForm>), Confirm(crate::trash::Confirm), Preview(crate::trash::Preview), Migrations(Migrations) }
+pub enum Sheet { Settings(Settings), Help, Inspect, Schedule(Box<crate::schedule::ScheduleForm>), Message(Box<crate::agents::MessageForm>), Plugin(Box<crate::plugins::PluginForm>), Calendar(Box<crate::calendar::CalendarForm>), Query(Box<crate::queries::QueryForm>), Facets(Box<crate::queries::FacetForm>), Comment(Box<crate::comments::CommentForm>), Confirm(crate::trash::Confirm), Preview(crate::trash::Preview), Migrations(Migrations) }
 
 /// Run migrations (web's migrations sheet in `App.tsx`): what `/migrations/preview` says is pending, and Run.
 pub struct Migrations { pub tab: crate::panes::TabId, pub status: Option<Value>, pub running: bool, pub error: Option<String> }
@@ -147,6 +147,7 @@ pub fn sheet(s: &State, t: &Look) -> El {
     let (title, body) = match s.sheet.as_ref().unwrap() {
         Sheet::Settings(settings) => ("Workspace settings".to_owned(), settings_body(s, settings, t)),
         Sheet::Help => ("Ori help".to_owned(), help_body(t)),
+        Sheet::Inspect => ("Sync and diagnostics".to_owned(), inspect_body(t)),
         Sheet::Message(form) => (form.title.clone(), crate::agents::body(form, t)),
         Sheet::Plugin(form) => (form.title.clone(), crate::plugins::body(form, t)),
         Sheet::Calendar(form) => ((if form.block { "Block time" } else { "Link event" }).to_owned(), crate::calendar::body(form, t)),
@@ -159,7 +160,7 @@ pub fn sheet(s: &State, t: &Look) -> El {
         Sheet::Migrations(migrations) => ("Workspace migrations".to_owned(), migrations_body(migrations, t)),
     };
     let facets = matches!(s.sheet, Some(Sheet::Facets(_)));
-    let width = if facets { 468.0 } else { 288.0 };
+    let width = if facets { 468.0 } else if matches!(s.sheet, Some(Sheet::Inspect)) { 560.0 } else { 288.0 };
     let footer = if settings { settings_actions(t).px(13.0).pb(12.0) } else { el() };
     let panel = col().key("sheet").w(width).shrink().min_h(0.0).max_h(if settings { 600.0 } else { 640.0 }).radius(10.0).fill(t.card).border(1.0, t.card_border)
         .shadow(10.0, 40.0, rune::Color::BLACK.alpha(if t.dark { 0.5 } else { 0.16 }))
@@ -168,7 +169,7 @@ pub fn sheet(s: &State, t: &Look) -> El {
         .child(footer)
         .on_background_press(|_: &mut State| {});
     let layer = col().key("sheet-scrim").absolute(0.0, 0.0).w_full().h_full();
-    let layer = if facets { layer.items_center().py(36.0) } else if settings { layer.justify_end().items_start().pl(8.0).pb(36.0) } else if matches!(s.sheet, Some(Sheet::Schedule(_) | Sheet::Message(_) | Sheet::Plugin(_) | Sheet::Calendar(_) | Sheet::Query(_) | Sheet::Facets(_) | Sheet::Comment(_) | Sheet::Confirm(_) | Sheet::Migrations(_))) { layer.items_center().pt(72.0) } else { layer.items_center().py(8.0) };
+    let layer = if facets { layer.items_center().py(36.0) } else if settings { layer.justify_end().items_start().pl(8.0).pb(36.0) } else if matches!(s.sheet, Some(Sheet::Schedule(_) | Sheet::Message(_) | Sheet::Plugin(_) | Sheet::Calendar(_) | Sheet::Query(_) | Sheet::Facets(_) | Sheet::Comment(_) | Sheet::Confirm(_) | Sheet::Migrations(_) | Sheet::Inspect)) { layer.items_center().pt(72.0) } else { layer.items_center().py(8.0) };
     layer.child(panel).on_background_press(|s: &mut State| s.sheet = None)
 }
 
@@ -207,6 +208,21 @@ fn settings_body(s: &State, settings: &Settings, t: &Look) -> El {
         let mut fields = col().w_full().gap(8.0).child(text(title.to_owned()).key(format!("settings-section:{title}")).font(look::SECTION_TITLE).color(t.text).pt(4.0));
         for field in section["fields"].as_array().into_iter().flatten() { fields = fields.child(setting_field(settings, field, t)); }
         body = body.child(fields);
+    }
+    body.child(crate::view::button("Sync and diagnostics…", t, true).key("settings-inspect").fill(t.hover).on_press(|s: &mut State| s.sheet = Some(Sheet::Inspect)))
+}
+
+/// What sync is doing and has done, from the same record the `sync.*` telemetry events report, with Copy all for an agent.
+fn inspect_body(t: &Look) -> El {
+    let mut body = col().w_full().gap(8.0);
+    body = body.child(row().w_full().justify_end()
+        .child(crate::view::button("Copy all", t, true).key("inspect-copy").fill(t.hover).on_press_tx(|s: &mut State, tx: &mut Tx| { tx.copy(crate::telemetry::inspect_text()); let _ = s; })));
+    for (title, rows) in crate::telemetry::inspect() {
+        body = body.child(text(title.clone()).key(format!("inspect-section:{title}")).font(look::SECTION_TITLE).color(t.text).pt(6.0));
+        if rows.is_empty() { body = body.child(text("Nothing yet".to_owned()).font(look::BODY).color(t.text_secondary)); }
+        for (label, value) in rows {
+            body = body.child(col().w_full().child(text(label).font(look::SMALL).color(t.text_secondary).wrap().w_full()).child(text(value).font(look::BODY).color(t.text).wrap().w_full()));
+        }
     }
     body
 }

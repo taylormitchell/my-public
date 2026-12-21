@@ -661,7 +661,9 @@ impl State {
             }
             if conn.changed.swap(false, Ordering::Relaxed) {
                 conn.config_read.set(ConfigRead::Due);
-                for tab in self.tabs.values_mut() { if Rc::ptr_eq(&tab.conn, &conn) { tab.reload(); } }
+                let mut reloaded = 0;
+                for tab in self.tabs.values_mut() { if Rc::ptr_eq(&tab.conn, &conn) { tab.reload(); reloaded += 1; } }
+                crate::telemetry::feed_reload(reloaded);
                 changed = true;
             }
         }
@@ -1162,6 +1164,7 @@ pub fn spec() -> AppSpec<State> {
             ("drawer", |s| { s.settle_blocking(); s.tab_mut().toggle_metadata(); }),
             ("settings", |s| { s.settle_blocking(); s.open_settings(); }),
             ("help", |s| { s.settle_blocking(); s.sheet = Some(crate::sheets::Sheet::Help); }),
+            ("inspect", |s| { s.settle_blocking(); crate::telemetry::feed_open("~/my", "~/.local/bin/tide"); crate::telemetry::feed_round(crate::telemetry::Round { poll_ms: 38.0, catch_up_ms: Some(212.0), cursor_before: 30040, cursor_after: Some(30044), paths: 6, walk: false, error: None }); s.sheet = Some(crate::sheets::Sheet::Inspect); }),
             ("migrations", |s| { s.settle_blocking(); let id = s.active_id().unwrap(); s.open_migrations(id); s.settle_blocking(); s.take_effects(id); }),
             ("new", |s| { s.settle_blocking(); s.open_palette(crate::palette::Mode::Commands); if let Some(palette) = &mut s.palette { palette.search.edit.replace_text("new"); } s.settle_palette(); }),
             ("palette", |s| { s.settle_blocking(); s.open_palette(crate::palette::Mode::Commands); s.settle_palette(); }),

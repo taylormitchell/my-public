@@ -85,6 +85,7 @@ import { hasQuerySource, parseDirectoryText, renderedEntryText } from "../shared
 import { displayKind, placeDefaultDisplay, placeDisplay, type ItemDisplay } from "../shared/item-display";
 import { GROUPING_LABELS, isFlatLayout, LAYOUT_LABELS, type Grouping, type Layout, type PageGrouping } from "../shared/layout";
 import { commentRowKey, entryRowKey } from "./rows";
+import { syncLog } from "./sync-log";
 import { COMMENTS_SHOWN, commentDirectoryPath, commentsFoldKey, commentsOpen, isCommentPath } from "./comments";
 import type { ViewContext, ViewGroup } from "../shared/view-fill";
 import { createStoreCore, predict, putPlugins, viewContext, viewLoaded, type MovePlanRow, type Prediction, type PredictRequest, type RemovePlan } from "./view";
@@ -4033,25 +4034,40 @@ export function createOriStore(
       pollChanges: async () => {
         if (changePollPromise) return changePollPromise;
         changePollPromise = (async () => {
+          const before = changeRevision;
+          const started = performance.now();
+          syncLog.pollStarted();
+          let polled: { revision: number; changed: boolean } | null = null;
           try {
             const result = await client.ori.changes.poll(
               changeRevision === null ? undefined : { after: changeRevision },
               requestOptions,
             );
+            polled = result;
+            syncLog.pollEnded({ ms: performance.now() - started, revisionBefore: before, revisionAfter: result.revision, changed: result.changed, error: null, offline: false });
             if (!result.changed) {
               changeRevision = result.revision;
               set({ connectionError: null });
               return;
             }
+            const reloading = performance.now();
+            syncLog.reloadStarted();
             trackBackground(get().refreshIndexStatus());
             core().changed();
-            await Promise.all([reloadAfterMutation(), refreshConfig()]);
+            try {
+              await Promise.all([reloadAfterMutation(), refreshConfig()]);
+              syncLog.reloadEnded(performance.now() - reloading, null);
+            } catch (error) {
+              syncLog.reloadEnded(performance.now() - reloading, formatError(error));
+              throw error;
+            }
             changeRevision = result.revision;
             set({ connectionError: null });
           } catch (error) {
             // Background synchronization is best-effort. Keep the old cursor so
             // the next poll retries both the notification and the view reload.
             const message = formatError(error);
+            if (polled === null) syncLog.pollEnded({ ms: performance.now() - started, revisionBefore: before, revisionAfter: null, changed: false, error: message, offline: isConnectionFailure(message) });
             if (isConnectionFailure(message)) set({ connectionError: message });
           }
         })().finally(() => {

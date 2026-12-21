@@ -79,6 +79,7 @@ export type Sheet = (
   | { kind: "visibility"; target: "filter" | "hidden" }
   | { kind: "facets"; target: "filter" | "hidden" | "query"; path?: string }
   | { kind: "help" }
+  | { kind: "sync-inspect" }
   /** The route taken and, when it crossed a link, where the opened item lives. */
   | { kind: "location"; route: LocationLevel[]; physical: LocationLevel[] | null }
   /** A phone's view of the opened todo's fields. */
