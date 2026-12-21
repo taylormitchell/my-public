@@ -61,7 +61,7 @@ pub struct Draft {
     #[serde(rename = "type")]
     pub kind: String,
     pub text: String,
-    /// The typed shortcut, such as `[] `, that turned a text draft into another type, or a text draft's heading marker, such as `## `, which its field leaves out so the marker draws where a heading's does; Backspace restores it (BLK-05, ORI-218).
+    /// The typed shortcut, such as `[] `, that turned a text draft into another type, or a text draft's heading marker, such as `## `, which its field leaves out so the marker draws where a heading's does; Backspace restores it (BLK-05, ORI-238).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefix: Option<String>,
     /// A blank text item this draft replaces once it commits (NEW-05).
@@ -135,7 +135,7 @@ pub(crate) fn draft_heading_level(draft: &Draft) -> Option<usize> {
     draft.prefix.as_deref().filter(|_| draft.kind == "text").and_then(heading_level)
 }
 
-/// A text draft that starts with a heading marker and a space keeps the marker as its `prefix`, as a todo draft keeps `[] `, so its field holds only the title, as a heading's editor does, and the marker draws in the glyph slot (ORI-218). Answers the UTF-16 units taken out of the text.
+/// A text draft that starts with a heading marker and a space keeps the marker as its `prefix`, as a todo draft keeps `[] `, so its field holds only the title, as a heading's editor does, and the marker draws in the glyph slot (ORI-238). Answers the UTF-16 units taken out of the text.
 pub(crate) fn shape(draft: &mut Draft) -> usize {
     if draft.kind != "text" || draft.prefix.is_some() || draft.rest.contains_key("pasteLines") {
         return 0;
@@ -302,7 +302,7 @@ fn edit(draft: &Draft, caret: usize) -> Value {
     json!({ "kind": "edit", "draft": draft, "caret": caret })
 }
 
-/// The drafts a step leaves open, shaped (ORI-218): a heading's marker goes to the prefix and the caret moves with the text. The draft a step submits keeps its marker in its text, as the entry it makes holds it.
+/// The drafts a step leaves open, shaped (ORI-238): a heading's marker goes to the prefix and the caret moves with the text. The draft a step submits keeps its marker in its text, as the entry it makes holds it.
 fn shaped_step(mut step: Value) -> Value {
     let open = match step["kind"].as_str() {
         Some("edit") => "draft",

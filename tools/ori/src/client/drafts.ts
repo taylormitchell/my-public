@@ -29,7 +29,7 @@ export type Draft = {
   depth: number;
   type: DraftType;
   text: string;
-  /** The typed shortcut, such as `[] `, that turned a text draft into another type, or a text draft's heading marker, such as `## `, which its field leaves out; Backspace restores it (BLK-05, ORI-218). */
+  /** The typed shortcut, such as `[] `, that turned a text draft into another type, or a text draft's heading marker, such as `## `, which its field leaves out; Backspace restores it (BLK-05, ORI-238). */
   prefix?: string;
   pasteLines?: boolean;
   /** A blank text item this draft replaces once it commits (NEW-05). */

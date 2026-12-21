@@ -2419,7 +2419,8 @@ body.dragging-tab * {
   overflow-wrap: anywhere;
 }
 
-.text-item.heading .text-item-text {
+.text-item.heading .text-item-text,
+.text-item.heading .text-item-field {
   font-weight: 650;
   line-height: 1.3;
 }

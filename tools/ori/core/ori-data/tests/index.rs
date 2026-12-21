@@ -92,6 +92,19 @@ fn search_ranks_names_and_paths() {
 }
 
 #[test]
+fn search_ranks_a_folder_above_what_it_holds() {
+    let dir = workspace();
+    for path in ["tools/ori/todos/docs", "tools/ori/todos/ideas.md", "tools/ori/todos/Agent queue", "tools/ori/todos/page-creation-ux"] {
+        fs::create_dir_all(dir.path().join(path)).unwrap();
+    }
+    fs::write(dir.path().join("tools/ori/todos/README.md"), "# Todos\n").unwrap();
+    let engine = Engine::open(dir.path()).unwrap();
+    let found = paths(engine.search("ori todos", 10).unwrap());
+    assert_eq!(found.first().map(String::as_str), Some("tools/ori/todos"));
+    assert!(found.contains(&"tools/ori/todos/README.md".to_string()));
+}
+
+#[test]
 fn a_feed_checkpoint_is_kept() {
     let dir = workspace();
     let engine = Engine::open(dir.path()).unwrap();

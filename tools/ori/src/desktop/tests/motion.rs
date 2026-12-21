@@ -2,7 +2,7 @@
 //! hold no layout in motion, so no frame differs from the one before it by a spring step or a fade. A new item and an edited
 //! one are each one row from the first key to the saved entry (ORI-217): the same element in the same place, with its glyph
 //! and the text its editor left with in every frame, as the window drew it, not as the line's edit holds it. A heading draft
-//! draws its dim `#` marker in the glyph slot and its title at the x it has once saved (ORI-218), from the first frame.
+//! draws its dim `#` marker in the glyph slot and its title at the x it has once saved (ORI-238), from the first frame.
 
 mod harness;
 

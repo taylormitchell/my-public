@@ -312,7 +312,7 @@ impl Hub {
         self.push(event);
     }
 
-    /// Moves the feed to `state`; a change of state is an event unless it is only the poll starting.
+    /// Moves the feed to `state`; entering or leaving `error` is an event, the routine polling and applying are not (a slow round is a `sync.round`).
     fn feed_state(&mut self, state: &'static str, detail: Option<String>, emit: bool) {
         if self.feed.state == state { return; }
         let from = self.feed.state;
@@ -320,7 +320,7 @@ impl Hub {
         self.feed.state = state;
         self.feed.since = Instant::now();
         self.feed.since_at = chrono::Utc::now();
-        if emit && !(from == "polling" && state == "idle") {
+        if emit && (from == "error" || state == "error") {
             let context = json!({ "host": LOCAL_HOST, "workspace": self.feed.workspace, "from": from, "to": state, "fromMs": from_ms, "detail": detail, "cursor": self.feed.cursor });
             let event = self.event("sync.state", context, None);
             self.push(event);
@@ -393,7 +393,7 @@ pub fn feed_step(step: &'static str) {
     let mut hub = lock();
     match step {
         "poll" => { if hub.feed.state == "idle" { hub.feed_state("polling", None, false); } hub.feed.step = Some((step, Instant::now())); hub.feed.slow_sent = 0; }
-        "catch-up" => { hub.feed_state("applying", None, true); hub.feed.step = Some((step, Instant::now())); hub.feed.slow_sent = 0; }
+        "catch-up" => { hub.feed_state("applying", None, false); hub.feed.step = Some((step, Instant::now())); hub.feed.slow_sent = 0; }
         _ => hub.feed.step = None,
     }
 }
@@ -429,9 +429,9 @@ pub fn feed_round(round: Round) {
             Some(error) => format!("feed failed: {error}"),
             None => format!("{}feed cursor {} to {}, {} paths, poll {:.0} ms, catch-up {:.0} ms", if round.walk { "index walk, " } else { "" }, round.cursor_before, round.cursor_after.unwrap_or(round.cursor_before), round.paths, round.poll_ms, round.catch_up_ms.unwrap_or(0.0)),
         };
-        keep(&mut hub.feed.activity, ACTIVITY_CAP, Activity { at: now, kind: "round", text, ms: Some(total) });
+        if round.error.is_none() { keep(&mut hub.feed.activity, ACTIVITY_CAP, Activity { at: now, kind: "round", text, ms: Some(total) }); }
         let context = json!({ "host": LOCAL_HOST, "workspace": hub.feed.workspace, "pollMs": (round.poll_ms * 10.0).round() / 10.0, "catchUpMs": round.catch_up_ms.map(|ms| (ms * 10.0).round() / 10.0), "cursorBefore": round.cursor_before, "cursorAfter": round.cursor_after, "paths": round.paths, "walk": round.walk, "error": round.error });
-        if hub.detail_allowed() {
+        if (round.error.is_some() || slow) && hub.detail_allowed() {
             let mut event = hub.event("sync.round", context, None);
             if round.error.is_some() { event["level"] = json!("warn"); }
             hub.push(event);

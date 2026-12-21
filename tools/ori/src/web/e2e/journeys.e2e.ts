@@ -2141,5 +2141,32 @@ test.describe("frames", () => {
       for (const row of after) expect(row.top, `row ${row.text} jumped in frame ${index}`).toBe(at(before, row.id)!.top);
     }
   });
+
+  test("a heading draft draws its marker, text and font where the saved heading does (ORI-238)", async ({ page }) => {
+    const folder = await newFolder("frames-heading", ["Alpha"]);
+    await page.goto(addressUrl(folder.path));
+    const alpha = page.locator(".row-with-actions", { hasText: "Alpha" });
+    await expect(alpha).toBeVisible();
+    await settled(page);
+    await alpha.hover();
+    await alpha.locator("[data-component~='add-control']").click();
+    await page.keyboard.type("## side");
+    const draft = page.locator(".row.draft");
+    await expect(draft.locator(".heading-marker")).toHaveText("##");
+    await expect(editor(page)).toHaveValue("side");
+    /** Where a heading row puts its marker and its text, and the row's font, top and height. */
+    const laidOut = (row: Locator) => row.evaluate((element) => {
+      const marker = element.querySelector(".heading-marker")!.getBoundingClientRect();
+      const text = element.querySelector(".text-item-field, .text-item-text")!;
+      const font = getComputedStyle(text);
+      return { marker: [marker.left, marker.top, marker.width], text: text.getBoundingClientRect().left, font: [font.fontSize, font.fontWeight, font.lineHeight, font.fontFamily], top: element.getBoundingClientRect().top, height: element.getBoundingClientRect().height };
+    });
+    const drafted = await laidOut(draft);
+    await page.keyboard.press("Escape");
+    await poll(() => texts(folder.path)).toEqual(["Alpha", "## side"]);
+    await settled(page);
+    const saved = await laidOut(page.locator(".row.text-item.heading", { hasText: "side" }));
+    expect(drafted).toEqual(saved);
+  });
 });
 

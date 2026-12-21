@@ -211,13 +211,20 @@ fn path_tier(path: &str, query: &str) -> i32 {
         0
     } else if name == query {
         1
-    } else if name.starts_with(&query) {
+    } else if name.starts_with(&query) || ends_with_words(&path, &query) {
         2
     } else if path.starts_with(&query) {
         3
     } else {
         4
     }
+}
+
+/// Whether each word of `query` (split at spaces and slashes) starts the matching segment among the path's last segments, as "ori todos" does for `tools/ori/todos`.
+fn ends_with_words(path: &str, query: &str) -> bool {
+    let words: Vec<&str> = query.split(|c: char| c.is_whitespace() || c == '/').filter(|word| !word.is_empty()).collect();
+    let segments: Vec<&str> = path.split('/').collect();
+    words.len() > 1 && words.len() <= segments.len() && segments[segments.len() - words.len()..].iter().zip(&words).all(|(segment, word)| segment.starts_with(word))
 }
 
 fn units(text: &str) -> Vec<u16> {

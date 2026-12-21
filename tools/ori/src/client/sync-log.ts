@@ -180,7 +180,7 @@ export function createSyncLog(clock: () => number = Date.now) {
       if (result.changed || result.ms >= 1000) {
         window.changed += result.changed ? 1 : 0;
         keep(activity, { at: now, kind: "poll", text: `revision ${result.revisionBefore ?? "none"} to ${result.revisionAfter ?? "none"}${result.changed ? ", another client changed the workspace" : ""}`, ms: result.ms });
-        emit("sync.round", { kind: "poll", ms: Math.round(result.ms), revisionBefore: result.revisionBefore, revisionAfter: result.revisionAfter, changed: result.changed, error: null });
+        if (result.ms >= 1000) emit("sync.round", { kind: "poll", ms: Math.round(result.ms), revisionBefore: result.revisionBefore, revisionAfter: result.revisionAfter, changed: result.changed, error: null });
       }
       if (!result.changed) move("idle");
     },
@@ -194,7 +194,7 @@ export function createSyncLog(clock: () => number = Date.now) {
       step = null;
       window.reloadMs.push(ms);
       keep(activity, { at: now, kind: error ? "error" : "reload", text: error ? `reload failed: ${error}` : "reloaded the views and settings after the change", ms });
-      emit("sync.round", { kind: "reload", ms: Math.round(ms), revisionAfter: revision, error }, error ? "warn" : "info");
+      if (error || ms >= 1000) emit("sync.round", { kind: "reload", ms: Math.round(ms), revisionAfter: revision, error }, error ? "warn" : "info");
       if (error) keep(errors, { at: now, kind: "error", text: `reload failed: ${error}`, ms }, 5);
       move(error ? "error" : "idle", error ?? undefined);
     },
