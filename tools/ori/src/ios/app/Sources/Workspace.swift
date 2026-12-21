@@ -90,7 +90,11 @@ final class Workspace: ObservableObject {
     private var joined: [CheckedContinuation<Void, Never>] = []
     private var scanWanted = false
     private var scanScheduled = false
-    private var lastScan = Date.distantPast
+    private var lastScan = Date(timeIntervalSince1970: UserDefaults.standard.object(forKey: "lastFullScan") as? Double ?? Date().timeIntervalSince1970) {
+        didSet { UserDefaults.standard.set(lastScan.timeIntervalSince1970, forKey: "lastFullScan") }
+    }
+    /// Everything Ori writes here reaches Tide through a targeted scan, so the full scan is only a safety net. On the phone it took 28 to 47 s, with every other sync waiting behind it (Dec 20).
+    private static let scanEvery: TimeInterval = 24 * 3600
     private var syncStarted = Date.distantPast
     private var triggers: Set<String> = []
     private var lastHead: Int?
@@ -110,6 +114,7 @@ final class Workspace: ObservableObject {
         #if targetEnvironment(simulator)
         if !TestMode.enabled { Self.seedFromSnapshot() }
         #endif
+        UserDefaults.standard.set(lastScan.timeIntervalSince1970, forKey: "lastFullScan")
         if let last = UserDefaults.standard.string(forKey: "lastStatus") {
             status.text = last
         }
@@ -150,7 +155,7 @@ final class Workspace: ObservableObject {
     }
     #endif
 
-    /// A sync asked for while one runs follows it, so a write made meanwhile is published, and its caller waits for it. A sync pulls without walking the whole replica (about a second), so what arrived shows at once; a full scan, which finds files changed behind Tide's back, follows a few seconds later at launch, after a targeted scan failed and every ten minutes, or at once with `scan`.
+    /// A sync asked for while one runs follows it, so a write made meanwhile is published, and its caller waits for it. A sync pulls without walking the whole replica (about a second), so what arrived shows at once; a full scan, which finds files changed behind Tide's back, follows a few seconds later after a targeted scan failed and once a day (it takes 28 to 47 s on the phone, and every sync waits behind it), or at once with `scan`.
     /// It runs under a background task: a sync iOS suspended mid-request when the app left the front stayed "running" until its request timed out with the app in front again, and every sync asked for meanwhile, the background refresh's too, only joined it, so a phone opened for a few seconds at a time went a day without pulling or publishing.
     func sync(_ trigger: String, scan: Bool = false) async {
         if scan { scanWanted = true }
@@ -209,7 +214,7 @@ final class Workspace: ObservableObject {
         joined = []
         // Before the background task ends: a sync that ran after the app left would otherwise log after it is suspended, and the monitor would keep seeing an unsent change until the next open.
         await Telemetry.shared.flush()
-        if Self.scanFailed.withLock({ $0 }) || Date().timeIntervalSince(lastScan) > 600 { scheduleScan() }
+        if Self.scanFailed.withLock({ $0 }) || Date().timeIntervalSince(lastScan) > Self.scanEvery { scheduleScan() }
     }
 
     private struct SyncCall: @unchecked Sendable {
