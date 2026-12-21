@@ -1234,15 +1234,17 @@ test.describe("navigation", () => {
         position: "end",
       }, options);
       const later = await api.todo.create({ parentPath: dir.path, title: "Later", schedule: { from: "2099-01-02", by: "2099-01-02" }, position: "end" }, options);
-      const working = await api.todo.create({ parentPath: dir.path, title: "Agent at work", review: { ask: "Approve the draft" }, blocked: { reason: "Waiting on CI" }, position: "end" }, options);
+      const working = await api.todo.create({ parentPath: dir.path, title: "Agent at work", review: { ask: "Approve the draft" }, position: "end" }, options);
+      const blockedAtWork = await api.todo.create({ parentPath: dir.path, title: "Agent held up", blocked: { reason: "Waiting on CI" }, position: "end" }, options);
       const asking = await api.todo.create({ parentPath: dir.path, title: "Agent asking", review: { ask: "Approve the draft" }, position: "end" }, options);
       const reviewing = await api.todo.create({ parentPath: dir.path, title: "Agent done", review: { ask: "Approve the draft" }, position: "end" }, options);
-      const replied = await api.todo.create({ parentPath: dir.path, title: "Agent replied", review: { ask: "Approve the push" }, blocked: { reason: "Waiting on CI" }, position: "end" }, options);
+      const replied = await api.todo.create({ parentPath: dir.path, title: "Agent replied", review: { ask: "Approve the push" }, position: "end" }, options);
       const waiting = await api.todo.create({ parentPath: dir.path, title: "Waiting on CI", review: { ask: "Comment /merge" }, blocked: { reason: "Waiting on CI" }, position: "end" }, options);
       const sessionLink = await api.file.create({ parentPath: dir.path, name: "demo.uri", body: "opencode://session/ses_link\n", position: "end" }, options);
       const unread = { at: 20, state: "watching", activity: "Watching gh pr checks --watch" };
       const sessions: Record<string, [string, string, typeof unread?]> = {
         [working.path]: ["working", "Running bun test"],
+        [blockedAtWork.path]: ["working", "Running bun test"],
         [asking.path]: ["permission", "Permission required"],
         [reviewing.path]: ["idle", "Idle"],
         [replied.path]: ["replied", "Replied while watching gh pr checks --watch", unread],
@@ -1295,6 +1297,9 @@ test.describe("navigation", () => {
       const box = (path: string) => entryRow(page, path).locator(".todo-box");
       await expect(box(working.path)).toHaveClass(/agent-working/);
       await expect(box(working.path)).toHaveAttribute("title", "Agent working: Running bun test");
+      await expect(box(blockedAtWork.path)).toHaveClass(/state-blocked/);
+      await expect(box(blockedAtWork.path)).not.toHaveClass(/agent-/);
+      await expect(box(blockedAtWork.path)).toHaveAttribute("title", "Blocked");
       await expect(box(asking.path)).toHaveClass(/agent-permission/);
       await expect(box(reviewing.path)).toHaveClass(/state-review/);
       await expect(box(reviewing.path)).not.toHaveClass(/agent-/);
