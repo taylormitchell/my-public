@@ -448,6 +448,7 @@ pub fn feed_reload(tabs: usize) {
 
 /// What the Sync and diagnostics sheet shows and Copy all prints: sections of label and value.
 pub fn inspect() -> Vec<(String, Vec<(String, String)>)> {
+    let tide = tide_version(&lock().feed.tide);
     let hub = lock();
     let now = chrono::Utc::now();
     let clock = |at: chrono::DateTime<chrono::Utc>| at.with_timezone(&chrono::Local).format("%H:%M:%S").to_string();
@@ -479,7 +480,7 @@ pub fn inspect() -> Vec<(String, Vec<(String, String)>)> {
         ("Versions".to_owned(), vec![
             ("App build".to_owned(), hub.release.clone()),
             ("ori-desktop".to_owned(), env!("CARGO_PKG_VERSION").to_owned()),
-            ("Tide".to_owned(), tide_version(&feed.tide)),
+            ("Tide".to_owned(), tide),
         ]),
         ("Sync steps, newest first".to_owned(), feed.activity.iter().map(line).collect()),
         ("Recent requests, newest first".to_owned(), feed.requests.iter().map(line).collect()),

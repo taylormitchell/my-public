@@ -3,7 +3,34 @@
 
 use ori_desktop::telemetry::{self, Aggregator, Outcome, Sample};
 use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
+
+/// The hub reads its endpoint once, when the first test touches it, so every test that does starts here: nothing in this file reaches the real store.
+fn store() -> &'static TcpListener {
+    static STORE: OnceLock<TcpListener> = OnceLock::new();
+    STORE.get_or_init(|| {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        unsafe {
+            std::env::set_var("ORI_DESKTOP_TELEMETRY_URL", format!("http://{}/api/telemetry/events", listener.local_addr().unwrap()));
+            std::env::set_var("ORI_DESKTOP_TELEMETRY_QUEUE", std::env::temp_dir().join(format!("ori-telemetry-queue-{}", std::process::id())));
+        }
+        listener
+    })
+}
+
+fn accept(listener: &TcpListener) -> std::net::TcpStream {
+    let deadline = Instant::now() + Duration::from_secs(15);
+    loop {
+        match listener.accept() {
+            Ok((stream, _)) => { stream.set_nonblocking(false).unwrap(); return stream; }
+            Err(_) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            Err(error) => panic!("nothing was sent to the store: {error}"),
+        }
+    }
+}
 
 fn sample(route: &str, ms: f64, outcome: Outcome) -> Sample {
     Sample { probe: false, host: "my-pc".into(), route: route.into(), ms, bytes_out: 10, bytes_in: 100, outcome }
@@ -40,13 +67,9 @@ fn names_routes_without_ids_and_hosts_by_machine() {
 
 #[test]
 fn sends_what_it_recorded_to_the_store() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    unsafe {
-        std::env::set_var("ORI_DESKTOP_TELEMETRY_URL", format!("http://{}/api/telemetry/events", listener.local_addr().unwrap()));
-        std::env::set_var("ORI_DESKTOP_TELEMETRY_QUEUE", std::env::temp_dir().join(format!("ori-telemetry-queue-{}", std::process::id())));
-    }
+    let listener = store();
     let server = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
+        let mut stream = accept(listener);
         let mut request = Vec::new();
         let mut chunk = [0u8; 4096];
         let body = loop {
@@ -78,6 +101,7 @@ fn sends_what_it_recorded_to_the_store() {
 
 #[test]
 fn the_sheet_reads_what_the_feed_did() {
+    store();
     telemetry::feed_open("/Users/me/my", "/Users/me/.local/bin/tide");
     telemetry::feed_step("poll");
     telemetry::feed_round(telemetry::Round { poll_ms: 40.0, catch_up_ms: Some(1500.0), cursor_before: 100, cursor_after: Some(104), paths: 6, walk: false, error: None });
