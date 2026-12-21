@@ -528,7 +528,7 @@ fn convert(store: &ori_store::Resolver, raw: &Value, given: &Value) -> Option<Ro
         "draft" => {
             let state = string("state");
             row.text = string("text");
-            if raw["headingLevel"].is_u64() && state != "editing" { row.text = row.text.trim_start_matches('#').trim_start().to_owned(); }
+            if raw["headingLevel"].is_u64() { row.text = row.text.trim_start_matches('#').trim_start().to_owned(); }
             Kind::Draft { kind: string("type"), state }
         }
         "group" => Kind::Group,

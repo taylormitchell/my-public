@@ -123,7 +123,8 @@ final class OriComposer: ObservableObject {
         guard let draft = draft as? [String: Any], let id = draft["id"] as? String else { return self.draft = nil }
         let text = draft["text"] as? String ?? ""
         let replaces = (draft["replacesTextItem"] as? [String: Any])?["rowKey"] as? String
-        self.draft = Draft(id: id, page: page, kind: DraftKind(draftType: draft["type"] as? String ?? "text", text: text), text: text, replaces: replaces)
+        // A heading draft's field holds only its title; its marker is the draft's `prefix`, which a committed heading row does not draw on iOS either.
+        self.draft = Draft(id: id, page: page, kind: DraftKind(draftType: draft["type"] as? String ?? "text", text: (draft["prefix"] as? String ?? "") + text), text: text, replaces: replaces)
     }
 
     func start(_ kind: DraftKind, in placement: DraftPlacement, store: OriStore) {
@@ -232,7 +233,7 @@ final class OriComposer: ObservableObject {
     func submit() {
         guard let draft else { return }
         // PA-08: the iOS software keyboard has no Escape key, so Return on an empty line ends composing, which leaves the draft as any exit does, and a hardware keyboard's Escape leaves it too; every client passes each exit to `ori-view`'s draft `exit` rule, so an empty draft stays as a blank text on every client. Why: DEC-51b, ORI-195. Reason: software keyboards lack Escape.
-        guard draft.text.trimmed != nil else { return finish() }
+        guard draft.text.trimmed != nil || draft.kind == .heading else { return finish() }
         guard let step = send(["event": "enter", "caret": draft.text.utf16.count]) as? [String: Any] else { return }
         switch step["kind"] as? String {
         case "submit":

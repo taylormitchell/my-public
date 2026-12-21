@@ -226,9 +226,10 @@ impl Tab {
     }
 
     /// Backspace at the start of a row: an empty row goes and the caret goes to the end of the row above; otherwise the row
-    /// joins the text row above it. In an empty draft, `ori-view`'s `backspace` rule decides (BLK-05, NEW-05).
+    /// joins the text row above it. In an empty draft, and at the start of a heading draft's title, `ori-view`'s `backspace` rule decides (BLK-05, NEW-05).
     fn backspace_at_start(&mut self, i: usize) {
-        if self.is_open(i) && self.lines[i].edit.text.is_empty() {
+        let heading = self.node_of(&self.lines[i]).is_some_and(|node| node.children.iter().any(|part| part.component == Some(ori_view::Component::Label) && part.level.is_some()));
+        if self.is_open(i) && (self.lines[i].edit.text.is_empty() || heading) {
             let answer = self.compose(json!({ "event": "backspace" }));
             if answer["kind"] == "edit" {
                 let draft = &answer["draft"];

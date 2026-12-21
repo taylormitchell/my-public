@@ -50,17 +50,18 @@ export function DraftRowView({ row, node }: { row: DraftRow; node: Node }) {
   const label = parts[labelAt];
   const failure = parts.find((part) => part.part === "failure");
   const text = node.variants?.type === "text" || node.variants?.type === "heading";
-  const level = draft ? undefined : label?.level;
+  const level = label?.level;
   const todo = node.variants?.type === "todo";
   const className = `row draft ${text ? `text-item${level === undefined ? "" : ` heading h${Math.min(level, 3)}`}` : `item type-${node.variants?.type}`}`;
   const folds = parts.filter((part) => part.component === "fold").map((part, index) => <span key={index} className="glyph disclosure trailing-disclosure open" {...stamp(part)}><Icon name="chevron" size={16} /></span>);
-  if (draft) return <DraftEditor draft={draft} className={className} node={node} label={label} before={before} after={folds} line={desktop && !text} />;
+  const marker = level === undefined ? null : <span className="glyph heading-marker" aria-hidden="true">{"#".repeat(level)}</span>;
+  if (draft) return <DraftEditor draft={draft} className={className} node={node} label={label} before={<>{before}{marker}</>} after={folds} line={desktop && !text} />;
   return (
     <div className={className} data-row-key={row.key} {...stamp(node)} style={indentStyle(row.depth)}>
       {before}
       {text ? (
         <>
-          {level === undefined ? null : <span className="glyph heading-marker" aria-hidden="true">{"#".repeat(level)}</span>}
+          {marker}
           <div className="text-item-text" {...(label ? stamp(label) : {})}>
             {label?.text ? <InlineText text={label.text} rawStart={level === undefined ? 0 : row.text.indexOf(label.text)} /> : <span role="img" aria-label="Blank text item">{" "}</span>}
           </div>
@@ -98,7 +99,7 @@ function DraftEditor({ draft, className, node, label, before, after, line }: { d
   const [slashClosed, setSlashClosed] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
   const [textCaret, setTextCaret] = useState(draft.text.length);
-  const slash = !slashClosed && draft.type === "text" ? slashQuery(draft.text, textCaret) : null;
+  const slash = !slashClosed && draft.type === "text" && !draft.prefix ? slashQuery(draft.text, textCaret) : null;
   const slashActive = slash !== null;
   const options = slashActive ? slashOptions(slash) : [];
   const activeOption = Math.min(slashIndex, options.length - 1);
@@ -178,7 +179,7 @@ function DraftEditor({ draft, className, node, label, before, after, line }: { d
             }
             // The editor stays when Enter keeps the draft open, so only a submit hands focus on.
             if (compose.enterDraft(event.currentTarget.selectionStart)) keepKeyboardOpen();
-          } else if (event.key === "Backspace" && draft.text === "") {
+          } else if (event.key === "Backspace" && (draft.text === "" || (draft.type === "text" && draft.prefix && event.currentTarget.selectionStart === 0 && event.currentTarget.selectionEnd === 0))) {
             event.preventDefault();
             const rowsBefore = listRows();
             if (compose.backspaceDraft()) editPreviousRow(rowsBefore, draft.id);

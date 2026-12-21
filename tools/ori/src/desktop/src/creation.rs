@@ -13,11 +13,6 @@ pub fn rule(request: Value) -> Value {
     ori_view::draft(&request.to_string()).ok().and_then(|answer| serde_json::from_str(&answer).ok()).unwrap_or(Value::Null)
 }
 
-/// The level of the heading a text draft's `text` already is, by `ori-view`'s rule.
-pub fn heading_level(text: &str) -> Option<usize> {
-    rule(json!({ "event": "heading-level", "text": text })).as_u64().map(|level| level as usize)
-}
-
 /// The byte offset in `text` of an `ori-view` caret, which counts UTF-16 units.
 pub fn byte_at(text: &str, caret: usize) -> usize {
     let mut units = 0;
@@ -204,10 +199,10 @@ impl Tab {
 
     /// The open draft's field changed: `compose` takes its text, and a typed prefix retypes it.
     pub fn follow_draft(&mut self, i: usize) {
-        let Some(open) = self.open.clone().filter(|open| open.id == self.lines[i].ident && open.text != self.lines[i].edit.text) else { return };
+        if !self.is_open(i) || self.open.as_ref().is_some_and(|open| open.text == self.lines[i].edit.text) { return; }
         let typed = self.compose(json!({ "event": "type", "text": self.lines[i].edit.text }));
         let (kind, text) = (text_of(&typed["draft"], "type"), text_of(&typed["draft"], "text"));
-        let reshaped = typed["retyped"] == true || heading_level(&open.text) != heading_level(&text);
+        let reshaped = typed["retyped"] == true;
         self.set_open(i, kind, text, typed["caret"].as_u64().unwrap_or(0) as usize);
         if reshaped { self.recompose(); }
     }

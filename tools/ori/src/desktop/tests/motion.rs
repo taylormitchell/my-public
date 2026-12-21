@@ -1,7 +1,8 @@
 //! Navigation is instant: after a click or a key opens another page, the frames the window draws while the page loads and lands
 //! hold no layout in motion, so no frame differs from the one before it by a spring step or a fade. A new item and an edited
 //! one are each one row from the first key to the saved entry (ORI-217): the same element in the same place, with its glyph
-//! and the text its editor left with in every frame, as the window drew it, not as the line's edit holds it.
+//! and the text its editor left with in every frame, as the window drew it, not as the line's edit holds it. A heading draft
+//! draws its dim `#` marker in the glyph slot and its title at the x it has once saved (ORI-218), from the first frame.
 
 mod harness;
 
@@ -76,17 +77,20 @@ fn navigation_draws_no_intermediate_frames() {
     steady(&mut run, "a breadcrumb", frames);
     a_new_or_edited_row_is_one_row_until_saved(&mut run);
     a_new_item_keeps_its_text_when_left(&mut run);
+    a_heading_draft_is_laid_out_as_the_heading_it_becomes(&mut run);
     run.finish();
 
     let mut local = Run::start_with(4797, true);
     a_new_item_keeps_its_text_when_left(&mut local);
+    a_heading_draft_is_laid_out_as_the_heading_it_becomes(&mut local);
     local.finish();
 }
 
-/// One line as a frame drew it: its element's rect and opacity, whether its todo glyph showed, the text its field element
-/// drew (not the edit's own, which a stale tree can leave unseen), and that field's place, colour and typography.
+/// One line as a frame drew it: its element's rect and opacity, whether its todo glyph showed, the heading marker's rect, the
+/// text its field element drew (not the edit's own, which a stale tree can leave unseen), and that field's place, colour and
+/// typography.
 #[derive(Clone, PartialEq)]
-struct Seen { uid: u64, drawn: String, rect: [i32; 5], glyph: bool, ink: String }
+struct Seen { uid: u64, drawn: String, rect: [i32; 5], glyph: bool, marker: Option<[i32; 4]>, ink: String }
 
 /// The lines of one frame, and whether any element was springing or leaving.
 type Frame = (Vec<Seen>, bool);
@@ -100,7 +104,8 @@ fn shot(run: &Run) -> Frame {
         let field = element(&line.field());
         let drawn = field.and_then(|field| field.text.clone()).unwrap_or_default();
         let ink = field.map(|field| format!("{:?} {:?} {:?}", field.rect.map(|v| (v * 100.0) as i32)[..2].to_vec(), field.text_color, field.text_style)).unwrap_or_default();
-        Some(Seen { uid: line.uid, drawn, rect: [x, y, w, h, (row.opacity * 1000.0) as i32], glyph: element(&format!("check:{}", line.uid)).is_some(), ink })
+        let marker = element(&format!("marker:{}", line.uid)).map(|marker| marker.rect.map(|v| (v * 100.0) as i32));
+        Some(Seen { uid: line.uid, drawn, rect: [x, y, w, h, (row.opacity * 1000.0) as i32], glyph: element(&format!("check:{}", line.uid)).is_some(), marker, ink })
     }).collect();
     let moving = elements.iter().any(|element| element.exiting || element.rect.iter().zip(element.target).any(|(a, b)| (a - b).abs() > 0.01));
     (lines, moving)
@@ -128,14 +133,14 @@ fn frames_of(run: &mut Run, keys: Vec<Key>) -> Vec<Frame> {
 }
 
 /// What drew `uid` differently from the frame before, from the frame it first showed in: it went, moved, lost or gained its
-/// glyph, changed its colour, typography or place, or drew a text other than one of `texts`.
+/// glyph or heading marker, changed its colour, typography or place, or drew a text other than one of `texts`.
 fn changes(frames: &[Frame], uid: u64, texts: &[&str]) -> Vec<String> {
     let shown: Vec<Option<&Seen>> = frames.iter().map(|(lines, _)| lines.iter().find(|line| line.uid == uid)).collect();
     let first = shown.iter().position(Option::is_some).unwrap_or(shown.len());
     let mut changes = Vec::new();
     for (i, pair) in shown[first..].windows(2).enumerate() {
         match pair {
-            [Some(a), Some(b)] if a.rect != b.rect || a.glyph != b.glyph || a.ink != b.ink => changes.push(format!("frame {}: {:?} -> {:?}", first + i + 1, (a.rect, a.glyph, &a.ink), (b.rect, b.glyph, &b.ink))),
+            [Some(a), Some(b)] if a.rect != b.rect || a.glyph != b.glyph || a.marker != b.marker || a.ink != b.ink => changes.push(format!("frame {}: {:?} -> {:?}", first + i + 1, (a.rect, a.glyph, a.marker, &a.ink), (b.rect, b.glyph, b.marker, &b.ink))),
             [Some(_), None] => changes.push(format!("frame {}: gone", first + i + 1)),
             _ => {}
         }
@@ -185,4 +190,37 @@ fn a_new_item_keeps_its_text_when_left(run: &mut Run) {
         run.check(&format!("a new item ({label}) draws its text, colour and place unchanged from leaving it to the saved entry"), changed.is_empty() && moved == 0 && made(name) && run.rt.state.tab().lines.iter().any(|line| line.uid == uid), format!("{changed:?}, {moved} frames in motion of {}, made {}, rows {:?}", frames.len(), made(name), run.texts()));
         run.settle();
     }
+}
+
+/// A heading typed as `## ` and its title, then saved by Escape: the draft draws as the heading it becomes. Its marker is in the
+/// glyph slot and its field holds only the title, at the x the saved heading's text has, in the same font, so no frame from
+/// the first key to the saved entry moves or changes either. Backspace in the empty heading draft gives the marker back as
+/// text, and typing a space after it makes the heading again.
+fn a_heading_draft_is_laid_out_as_the_heading_it_becomes(run: &mut Run) {
+    let port = run.port;
+    run.tap("new-item");
+    let uid = run.rt.state.tab().focused().map(|i| run.rt.state.tab().lines[i].uid).unwrap_or_default();
+    run.typed("##");
+    run.typed(" ");
+    let empty = shot(run).0.into_iter().find(|line| line.uid == uid);
+    run.check("typing `## ` puts the marker in the glyph slot and leaves the field empty", empty.as_ref().is_some_and(|line| line.marker.is_some() && line.drawn.is_empty()), format!("{:?}", empty.map(|line| (line.marker, line.drawn))));
+    run.press("Backspace (give the marker back)", Key::Backspace, NONE);
+    let text = shot(run).0.into_iter().find(|line| line.uid == uid);
+    run.check("Backspace in an empty heading draft returns the marker to the text", text.as_ref().is_some_and(|line| line.marker.is_none() && line.drawn == "## "), format!("{:?}", text.map(|line| (line.marker, line.drawn))));
+    run.typed("s");
+    run.typed("ide");
+    let draft = shot(run);
+    let seen = draft.0.iter().find(|line| line.uid == uid).cloned();
+    run.check("a heading draft's field holds its title only, beside the marker", seen.as_ref().is_some_and(|line| line.marker.is_some() && line.drawn == "side"), format!("{:?}", seen.as_ref().map(|line| (line.marker, &line.drawn))));
+
+    let mut frames = vec![draft];
+    frames.extend(frames_of(run, vec![Key::Escape]));
+    let changed = changes(&frames, uid, &["side"]);
+    let (first, last) = (frames.first().and_then(|(lines, _)| lines.iter().find(|line| line.uid == uid)), frames.last().and_then(|(lines, _)| lines.iter().find(|line| line.uid == uid)));
+    let same = first.zip(last).is_some_and(|(draft, saved)| draft.marker.is_some() && draft.marker == saved.marker && draft.ink == saved.ink && draft.rect == saved.rect);
+    let made = std::fs::read_to_string(format!("/tmp/ori-rune-spike-{port}/my/{PAGE}/side.md")).is_ok_and(|text| text.trim_end() == "## side");
+    let moved = frames.iter().filter(|(_, moving)| *moving).count();
+    run.check("a heading draft draws its marker, text and font where the saved heading does, in every frame", changed.is_empty() && same && made && moved == 0,
+        format!("{changed:?}, draft {:?} saved {:?}, made {made}, {moved} frames in motion of {}, rows {:?}", first.map(|line| (line.marker, &line.ink)), last.map(|line| (line.marker, &line.ink)), frames.len(), run.texts()));
+    run.settle();
 }

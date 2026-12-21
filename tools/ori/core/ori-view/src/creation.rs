@@ -61,7 +61,7 @@ pub struct Draft {
     #[serde(rename = "type")]
     pub kind: String,
     pub text: String,
-    /// The typed shortcut, such as `[] `, that turned a text draft into another type; Backspace restores it (BLK-05).
+    /// The typed shortcut, such as `[] `, that turned a text draft into another type, or a text draft's heading marker, such as `## `, which its field leaves out so the marker draws where a heading's does; Backspace restores it (BLK-05, ORI-218).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefix: Option<String>,
     /// A blank text item this draft replaces once it commits (NEW-05).
@@ -122,30 +122,88 @@ fn block_markup(text: &str) -> bool {
     rest.starts_with(js_space)
 }
 
-/// Typing into a text draft: `[] ` and `> ` turn it into a todo or folder draft. Typing a heading marker or a bullet at the start of a todo, folder or query draft, such as a todo query's default, makes it a text draft, so what the draft shows is what it creates.
+/// The heading marker and the space after it that start a text, such as `## `: what a heading draft keeps out of its field.
+fn heading_marker(text: &str) -> Option<&str> {
+    let level = heading_level(text)?;
+    let rest = &text[level..];
+    let title = rest.trim_start_matches(|c: char| c.is_whitespace() && c != '\n' && c != '\r');
+    (!rest.is_empty()).then(|| &text[..text.len() - title.len()])
+}
+
+/// A heading draft's level: its text draft's prefix is a heading marker.
+pub(crate) fn draft_heading_level(draft: &Draft) -> Option<usize> {
+    draft.prefix.as_deref().filter(|_| draft.kind == "text").and_then(heading_level)
+}
+
+/// A text draft that starts with a heading marker and a space keeps the marker as its `prefix`, as a todo draft keeps `[] `, so its field holds only the title, as a heading's editor does, and the marker draws in the glyph slot (ORI-218). Answers the UTF-16 units taken out of the text.
+pub(crate) fn shape(draft: &mut Draft) -> usize {
+    if draft.kind != "text" || draft.prefix.is_some() || draft.rest.contains_key("pasteLines") {
+        return 0;
+    }
+    let Some(marker) = heading_marker(&draft.text).map(str::to_owned) else { return 0 };
+    draft.text = draft.text[marker.len()..].to_string();
+    let units = len16(&marker);
+    draft.prefix = Some(marker);
+    units
+}
+
+/// The draft with its heading marker back in its text, and the UTF-16 units that put back.
+fn literal(mut draft: Draft) -> (Draft, usize) {
+    if draft_heading_level(&draft).is_none() {
+        return (draft, 0);
+    }
+    let prefix = draft.prefix.take().unwrap_or_default();
+    draft.text = format!("{prefix}{}", draft.text);
+    (draft, len16(&prefix))
+}
+
+/// A draft's text as the entry it makes holds it: with a heading draft's marker.
+pub(crate) fn literal_text(draft: &Draft) -> String {
+    if draft_heading_level(draft).is_some() {
+        format!("{}{}", draft.prefix.as_deref().unwrap_or_default(), draft.text)
+    } else {
+        draft.text.clone()
+    }
+}
+
+/// Typing into a text draft: `[] ` and `> ` turn it into a todo or folder draft, and a heading marker and a space take their place in the draft's prefix. Typing a heading marker or a bullet at the start of a todo, folder or query draft, such as a todo query's default, makes it a text draft, so what the draft shows is what it creates.
 pub fn type_draft(mut draft: Draft, text: &str) -> Draft {
     if matches!(draft.kind.as_str(), "todo" | "folder" | "query") && draft.prefix.is_none() && block_markup(text) {
         draft.kind = "text".into();
         draft.text = text.to_string();
-        return draft;
-    }
-    match shortcut(text).filter(|_| draft.kind == "text" && shortcut(&draft.text).is_none()) {
-        Some((kind, length)) => {
-            draft.kind = kind.into();
-            draft.prefix = Some(text[..length].to_string());
-            draft.text = text[length..].to_string();
+    } else {
+        match shortcut(text).filter(|_| draft.kind == "text" && draft.prefix.is_none() && shortcut(&draft.text).is_none()) {
+            Some((kind, length)) => {
+                draft.kind = kind.into();
+                draft.prefix = Some(text[..length].to_string());
+                draft.text = text[length..].to_string();
+            }
+            None => draft.text = text.to_string(),
         }
-        None => draft.text = text.to_string(),
     }
+    shape(&mut draft);
     draft
 }
 
-/// Choosing a type from the type menu or Change draft type keeps the insertion point (NEW-05).
-pub fn retype_draft(mut draft: Draft, kind: &str, text: &str) -> Draft {
+/// Where the caret is once `new` replaces `old` by an insertion: before what the two end alike, in UTF-16 units.
+pub(crate) fn caret_after_typing(old: &str, new: &str) -> usize {
+    let kept: usize = old.chars().rev().zip(new.chars().rev()).take_while(|(a, b)| a == b).map(|(c, _)| c.len_utf16()).sum();
+    len16(new).saturating_sub(kept.min(len16(old)))
+}
+
+/// The draft as `kind` holding `text`, with no typed prefix.
+fn plain(mut draft: Draft, kind: &str, text: &str) -> Draft {
     draft.kind = kind.into();
     draft.text = text.into();
     draft.prefix = None;
     draft.replacement_choice = None;
+    draft
+}
+
+/// Choosing a type from the type menu or Change draft type keeps the insertion point (NEW-05); a heading is a text that starts with its marker.
+pub fn retype_draft(draft: Draft, kind: &str, text: &str) -> Draft {
+    let mut draft = plain(draft, kind, text);
+    shape(&mut draft);
     draft
 }
 
@@ -244,8 +302,27 @@ fn edit(draft: &Draft, caret: usize) -> Value {
     json!({ "kind": "edit", "draft": draft, "caret": caret })
 }
 
+/// The drafts a step leaves open, shaped (ORI-218): a heading's marker goes to the prefix and the caret moves with the text. The draft a step submits keeps its marker in its text, as the entry it makes holds it.
+fn shaped_step(mut step: Value) -> Value {
+    let open = match step["kind"].as_str() {
+        Some("edit") => "draft",
+        Some("submit") if !step["next"].is_null() => "next",
+        _ => return step,
+    };
+    let Ok(mut draft) = serde_json::from_value::<Draft>(step[open].clone()) else { return step };
+    let units = shape(&mut draft);
+    step[open] = json!(draft);
+    step["caret"] = json!(step["caret"].as_u64().unwrap_or(0).saturating_sub(units as u64));
+    step
+}
+
 /// Enter in a creation draft (BLK-03, NEW-04, EDT-06); `next_id` names a continuation.
 pub fn enter_draft(draft: Draft, caret: usize, next_id: &str) -> Value {
+    let (draft, units) = literal(draft);
+    shaped_step(enter_literal(draft, caret + units, next_id))
+}
+
+fn enter_literal(draft: Draft, caret: usize, next_id: &str) -> Value {
     if draft.kind == "text" && is_list_prefix_only(&draft.text) {
         let mut cleared = draft;
         cleared.text.clear();
@@ -291,6 +368,7 @@ pub fn enter_draft(draft: Draft, caret: usize, next_id: &str) -> Value {
 
 /// Leaving the draft by any route, Escape or another, commits it (EDT-04) with the empty-line rules of EDT-06: an empty one keeps a blank text.
 pub fn exit_draft(draft: Draft) -> Value {
+    let draft = literal(draft).0;
     if missing_target(&draft) {
         let caret = len16(&draft.text);
         return edit(&draft, caret);
@@ -308,8 +386,12 @@ pub fn exit_draft(draft: Draft) -> Value {
     json!({ "kind": "submit", "submit": draft, "next": null, "caret": 0 })
 }
 
-/// Backspace in an empty draft (BLK-05): another type returns to text with its typed prefix, and a text draft deletes its line. A staged replacement goes back to editing the blank text item it would have replaced (NEW-05).
+/// Backspace in an empty draft (BLK-05): another type returns to text with its typed prefix, a heading draft returns its marker to the text, and a text draft deletes its line. A heading draft also takes it at the start of its title. A staged replacement goes back to editing the blank text item it would have replaced (NEW-05).
 pub fn backspace_draft(draft: Draft) -> Value {
+    if draft_heading_level(&draft).is_some() {
+        let (draft, units) = literal(draft);
+        return edit(&draft, units);
+    }
     if draft.replaces_text_item.is_some() && draft.kind != "text" {
         return json!({ "kind": "close", "restore": true });
     }
@@ -748,5 +830,31 @@ mod tests {
         assert_eq!(type_draft(draft("todo"), "## test").kind, "text");
         let back = backspace_draft(type_draft(draft("text"), "[] "));
         assert_eq!((back["draft"]["type"].as_str(), back["draft"]["text"].as_str()), (Some("text"), Some("[] ")));
+    }
+
+    #[test]
+    fn a_heading_marker_and_its_space_leave_the_field_and_come_back_with_backspace_or_a_save() {
+        let heading = type_draft(draft("text"), "## side");
+        assert_eq!((heading.kind.as_str(), heading.text.as_str(), heading.prefix.as_deref(), draft_heading_level(&heading)), ("text", "side", Some("## "), Some(2)));
+        assert_eq!(type_draft(draft("text"), "##").prefix, None);
+        assert_eq!(type_draft(draft("todo"), "# test").prefix.as_deref(), Some("# "));
+        assert_eq!(type_draft(draft("text"), "[] x").kind, "todo");
+        assert_eq!(type_draft(heading.clone(), "[] side").kind, "text");
+        assert_eq!(retype_draft(draft("text"), "text", "# ").prefix.as_deref(), Some("# "));
+        assert_eq!(caret_after_typing("side", "## side"), 3);
+        assert_eq!(caret_after_typing("", "## "), 3);
+
+        let back = backspace_draft(type_draft(draft("text"), "## "));
+        assert_eq!((back["draft"]["text"].as_str(), back["draft"]["prefix"].as_str(), back["caret"].as_u64()), (Some("## "), None, Some(3)));
+        let back = backspace_draft(heading.clone());
+        assert_eq!((back["draft"]["text"].as_str(), back["caret"].as_u64()), (Some("## side"), Some(3)));
+
+        let left = exit_draft(heading.clone());
+        assert_eq!((left["kind"].as_str(), left["submit"]["text"].as_str(), left["submit"]["prefix"].as_str()), (Some("submit"), Some("## side"), None));
+        assert_eq!(exit_draft(type_draft(draft("text"), "## "))["submit"]["text"].as_str(), Some(""));
+        let empty = enter_draft(type_draft(draft("text"), "## "), 0, "d2");
+        assert_eq!((empty["kind"].as_str(), empty["draft"]["prefix"].as_str(), empty["caret"].as_u64()), (Some("edit"), Some("## "), Some(0)));
+        let split = enter_draft(heading, 2, "d2");
+        assert_eq!((split["submit"]["text"].as_str(), split["next"]["prefix"].as_str(), split["next"]["text"].as_str(), split["caret"].as_u64()), (Some("## si"), Some("## "), Some("de"), Some(0)));
     }
 }

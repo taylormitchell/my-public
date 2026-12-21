@@ -240,7 +240,8 @@ impl Compose {
         let id = id.unwrap_or_else(|| self.mint());
         let caret = insertion.caret.unwrap_or_else(|| insertion.text.encode_utf16().count());
         let anchor = Anchor { directory_path: insertion.directory_path, relative_to: insertion.relative_to, pending: None, position: insertion.position };
-        let draft = Draft { id: id.clone(), anchor, depth: insertion.depth, kind: insertion.kind, text: insertion.text, prefix: None, replaces_text_item: replaces, replacement_choice: None, rest };
+        let mut draft = Draft { id: id.clone(), anchor, depth: insertion.depth, kind: insertion.kind, text: insertion.text, prefix: None, replaces_text_item: replaces, replacement_choice: None, rest };
+        let caret = caret.saturating_sub(creation::shape(&mut draft));
         self.entries.push(Entry { page, draft: draft.clone(), status: Status::Open, created: None });
         json!({ "id": id, "draft": draft, "caret": caret, "left": left })
     }
@@ -306,12 +307,13 @@ impl Compose {
             Event::Start { page, insertion, id, replaces_text_item, rest } => self.start(page, insertion, id, replaces_text_item, rest),
             Event::Type { text } => {
                 let Some(index) = self.open() else { return Value::Null };
-                let before = self.entries[index].draft.kind.clone();
-                let draft = creation::type_draft(self.entries[index].draft.clone(), &text);
-                let retyped = draft.kind != before;
+                let before = self.entries[index].draft.clone();
+                let draft = creation::type_draft(before.clone(), &text);
+                let retyped = draft.kind != before.kind || draft.prefix != before.prefix;
+                let shaped = creation::draft_heading_level(&draft).is_some() && creation::draft_heading_level(&before).is_none();
+                let caret = if shaped { creation::caret_after_typing(&before.text, &text).saturating_sub(draft.prefix.as_deref().map_or(0, |prefix| prefix.encode_utf16().count())) } else { draft.text.encode_utf16().count() };
                 self.entries[index].draft = draft;
-                let draft = &self.entries[index].draft;
-                json!({ "draft": draft, "retyped": retyped, "caret": draft.text.encode_utf16().count() })
+                json!({ "draft": self.entries[index].draft, "retyped": retyped, "caret": caret })
             }
             Event::Retype { kind, text } => {
                 let Some(index) = self.open() else { return Value::Null };
@@ -330,7 +332,11 @@ impl Compose {
                 let Some(index) = self.open() else { return Value::Null };
                 let draft = &mut self.entries[index].draft;
                 draft.kind = "text".into();
-                draft.text = text;
+                let marker = creation::literal_text(&Draft { text: String::new(), ..draft.clone() });
+                if !marker.is_empty() {
+                    draft.prefix = None;
+                }
+                draft.text = format!("{marker}{text}");
                 draft.rest.insert("pasteLines".into(), Value::Bool(true));
                 json!({ "draft": draft })
             }
@@ -600,8 +606,8 @@ fn draft_row(entry: &Entry) -> Row {
         directory_path: draft.anchor.directory_path.clone(),
         depth: draft.depth,
         draft_type: draft.kind.clone(),
-        text: draft.text.clone(),
-        heading_level: (draft.kind == "text").then(|| heading_level(&draft.text)).flatten(),
+        text: creation::literal_text(draft),
+        heading_level: creation::draft_heading_level(draft).or_else(|| (draft.kind == "text" && entry.status != Status::Open).then(|| heading_level(&draft.text)).flatten()),
         state: entry.shown_status(),
         error,
         replaces: draft.replaces_text_item.as_ref().and_then(|replaced| replaced.get("path")).and_then(Value::as_str).map(str::to_owned),
@@ -673,6 +679,35 @@ mod tests {
         event(&view, json!({ "event": "type", "text": "Pay" }));
         event(&view, json!({ "event": "exit" }));
         assert_eq!(event(&view, json!({ "event": "next" }))["placement"], json!({ "directoryPath": "home", "relativeTo": "home/buy", "position": "below" }));
+    }
+
+    /// The first contents row's label: its text and heading level, and whether the row has a glyph.
+    fn label(view: &View) -> (Value, Value, bool) {
+        let options = json!({ "mode": "page", "path": "home", "today": "2026-12-14", "layout": "document", "scoped": true });
+        let answer: Value = serde_json::from_str(&view.screen(&options.to_string(), &json!({ "client": { "input": "pointer" } }).to_string()).unwrap()).unwrap();
+        let contents = answer["screen"]["children"].as_array().unwrap().iter().find(|part| part["component"] == "contents").unwrap().clone();
+        let parts = contents["children"][0]["children"].as_array().unwrap().clone();
+        let label = parts.iter().find(|part| part["component"] == "label").unwrap();
+        (label["text"].clone(), label["level"].clone(), parts.iter().any(|part| part["component"] == "glyph"))
+    }
+
+    #[test]
+    fn a_heading_draft_draws_its_marker_with_its_level_and_keeps_it_out_of_its_field_until_saved() {
+        let mut view = View::new();
+        put(&mut view, vec![]);
+        let started = event(&view, json!({ "event": "start", "page": "home", "insertion": { "directoryPath": "home", "position": "top", "depth": 0, "type": "text", "text": "# ", "caret": 2 } }));
+        assert_eq!((started["draft"]["text"].as_str(), started["draft"]["prefix"].as_str(), started["caret"].as_u64()), (Some(""), Some("# "), Some(0)));
+        assert_eq!(label(&view), (json!(""), json!(1), false));
+        let typed = event(&view, json!({ "event": "type", "text": "side" }));
+        assert_eq!((typed["retyped"].as_bool(), typed["draft"]["text"].as_str()), (Some(false), Some("side")));
+        assert_eq!(label(&view), (json!("side"), json!(1), false));
+        let retyped = event(&view, json!({ "event": "type", "text": "x" }));
+        assert_eq!(retyped["draft"]["prefix"].as_str(), Some("# "));
+        event(&view, json!({ "event": "type", "text": "side" }));
+        event(&view, json!({ "event": "exit" }));
+        assert_eq!(label(&view), (json!("side"), json!(1), false));
+        let job = event(&view, json!({ "event": "next" }));
+        assert_eq!((job["type"].as_str(), job["text"].as_str()), (Some("text"), Some("# side")));
     }
 
     #[test]

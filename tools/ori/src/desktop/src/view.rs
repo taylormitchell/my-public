@@ -1410,14 +1410,13 @@ fn entry_row(tab: &Tab, i: usize, line: &Line, node: &Part, shown: &Shown, hover
     } else if comment {
         item = item.child(rune::row().w(GLYPH_W).h(ROW_H).center().child(icon(&look::COMMENT, 16.0).color(t.text_secondary))).child(el().w(GLYPH_GAP));
     }
-    if let Some(level) = heading.filter(|_| !open) {
+    if let Some(level) = heading {
         let marker = rune::TextStyle::new(font.size * 0.8, 600.0).mono().tracking(-0.12 * font.size * 0.8);
-        // The marker zooms into the heading's section, as web's `heading-marker` button.
-        item = item.child(row().key(format!("marker:{uid}")).w(GLYPH_W).center().radius(4.0).hover_fill(t.hover)
-            .child(text("#".repeat(level)).font(marker).color(if folded { t.accent } else { t.faint }))
-            .child(action_marker("zoom", None)).on_press(on(id, move |tab| if let Some(i) = tab.index_of_uid(uid) { tab.zoom_into(i) }))).child(el().w(GLYPH_GAP));
-    } else if heading.is_some() {
-        item = item.child(el().w(GLYPH_W)).child(el().w(GLYPH_GAP));
+        let shown = row().key(format!("marker:{uid}")).w(GLYPH_W).center().radius(4.0).child(text("#".repeat(level)).font(marker).color(if folded { t.accent } else { t.faint }));
+        // The marker zooms into the heading's section, as web's `heading-marker` button; a draft has no section yet.
+        item = item.child(if line.row.is_draft() { shown } else {
+            shown.hover_fill(t.hover).child(action_marker("zoom", None)).on_press(on(id, move |tab| if let Some(i) = tab.index_of_uid(uid) { tab.zoom_into(i) }))
+        }).child(el().w(GLYPH_GAP));
     }
     item = item.child(body);
     if let Some(action) = label.and_then(|label| label.action.as_ref().filter(|_| press(label, &at).is_some())) { item = item.child(action_marker(action.verb(), Some(&field))); }

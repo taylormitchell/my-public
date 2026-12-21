@@ -188,14 +188,14 @@ fn outliner_editing() {
     let folder = std::fs::metadata(format!("/tmp/ori-rune-spike-{}/my/{PAGE}/boxes", run.port)).is_ok_and(|meta| meta.is_dir());
     run.check("the folder draft is created as a folder", folder, format!("rows {:?}", run.texts()));
 
-    // A draft beside a todo is a todo draft with its glyph before any typing, and a typed heading marker gives a heading draft its marker.
+    // A draft beside a todo is a todo draft with its glyph before any typing, and a typed heading marker puts the marker in the draft's glyph slot.
     run.tap(&format!("add:{}", run.uid("Buy milk")));
     run.settle();
     run.check("Add beside a todo opens a todo draft with its glyph", kind(&run).as_deref() == Some("todo") && glyph(&run, "check"), format!("{:?} rows {:?}", kind(&run), run.texts()));
     run.press("Backspace (back to text)", Key::Backspace, NONE);
     run.typed("## ");
-    let styled = run.focused().is_some_and(|(text, _)| ori_desktop::creation::heading_level(&text) == Some(2));
-    run.check("a heading draft shows the heading's style and no glyph", styled && !glyph(&run, "marker") && !glyph(&run, "glyph") && !glyph(&run, "check"), format!("{:?} rows {:?}", kind(&run), run.texts()));
+    let marked = run.focused().is_some_and(|(text, _)| text.is_empty()) && glyph(&run, "marker");
+    run.check("a heading draft shows the heading's marker in its glyph slot, no other glyph, and a field without the marker", marked && !glyph(&run, "glyph") && !glyph(&run, "check"), format!("{:?} rows {:?}", kind(&run), run.texts()));
     run.press("Escape", Key::Escape, NONE);
 
     // An existing blank text, even one holding only spaces, opens the type menu too; another type replaces the text.
