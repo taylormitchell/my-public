@@ -28,4 +28,4 @@ A page's address is an item path plus, for a section page, the heading's path. A
 
 **NAV-15 Loading and failure.** A navigation keeps showing the current page until the destination can display, and a failed load leaves the user where they were with a message.
 
-**NAV-16 Open from elsewhere.** An agent, script, or the CLI can ask a running client to open a page. It changes nothing in the workspace, is not an undo step, and never affects another client. Why: ORI-154.
+**NAV-16 Open from elsewhere.** An agent, script, or the CLI can ask a running client to open a page. It changes nothing in the workspace, is not an undo step, and never affects another client. A link handed to a client from outside it opens in a new tab where the client has tabs, focused, and leaves the tab the user was on as it was. Why: ORI-154, ORI-239.
