@@ -89,9 +89,18 @@ impl State {
     }
 }
 
-/// Rune's `on_open_url` hook: opens the link and brings the app forward.
+impl State {
+    /// Opens a link handed in from outside in a new tab after the active one, even when that tab already shows the page.
+    pub fn open_link_in_new_tab(&mut self, url: &str) {
+        if parse(url).is_none() { return }
+        if let Some(id) = self.active_id() { self.open_from(id, "", crate::tab::Open::NewTab); }
+        self.open_link(url);
+    }
+}
+
+/// Rune's `on_open_url` hook: opens the link in a new tab and brings the app forward.
 pub fn on_open_url(s: &mut State, url: &str, _: &mut rune::Tx) {
-    s.open_link(url);
+    s.open_link_in_new_tab(url);
     #[cfg(target_os = "macos")]
     if let Some(mtm) = objc2::MainThreadMarker::new() {
         #[allow(deprecated)]

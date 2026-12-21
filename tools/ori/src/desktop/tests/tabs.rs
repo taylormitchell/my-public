@@ -165,6 +165,15 @@ fn tabs_and_splits() {
     run.settle();
     run.check("an ori://new link starts a draft on the open page, or on the page it opens over Today", here && run.rt.state.tab().spec.path == "drawer" && run.rt.state.tab().lines.iter().any(|line| line.row.is_draft()) && run.rt.state.tab().back.last().map(String::as_str) == Some("views/today"), format!("{here} {:?}", run.rt.state.tab().back));
 
+    let (before, was) = (run.rt.state.root.tabs(), run.rt.state.active_id().unwrap());
+    let was_path = run.rt.state.tab().spec.path.clone();
+    run.rt.update(|s, _| s.open_link_in_new_tab("ori://open/drawer/rune-spike/short-note.md"));
+    run.settle();
+    let after = run.rt.state.root.tabs();
+    let now = run.rt.state.active_id().unwrap();
+    run.check("a link handed in from outside opens in a new focused tab and leaves the old tab alone", after.len() == before.len() + 1 && now != was && !before.contains(&now) && run.rt.state.tabs[&now].spec.path == format!("{PAGE}/short-note.md") && run.rt.state.tabs[&was].spec.path == was_path, format!("{before:?} -> {after:?}, active {now}, {was_path}"));
+    run.rt.update(|s, _| s.focus_tab(was));
+
     run.press("Cmd-P", Key::Command('p'), CMD);
     run.typed("milk");
     let hits: Vec<String> = run.rt.state.palette.as_ref().map(|palette| palette.search.hits.iter().map(|hit| hit.path.clone()).collect()).unwrap_or_default();
