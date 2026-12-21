@@ -76,11 +76,12 @@ test("shared settings and disclosure preserve independent edits and follow a ren
       expect.objectContaining({ hostPath: "archive/journal", path: "archive/journal/heading.md", folded: true }),
     ]));
     expect((await readViewState(root)).collapsedMetadata).toEqual(["archive/journal/assets"]);
+    expect((await readViewState(root)).expandedMetadata).toEqual(["todo/a"]);
     await remapViewState(root, "archive/journal/assets", null);
     expect((await readViewState(root)).entries).toHaveLength(1);
     expect((await readViewState(root)).collapsedMetadata).toEqual([]);
     await writeFile(join(root, ".ori/view-state.json"), "not JSON");
-    expect(await readViewState(root)).toEqual({ version: 1, entries: [], collapsedMetadata: [] });
+    expect(await readViewState(root)).toEqual({ version: 1, entries: [], collapsedMetadata: [], expandedMetadata: [] });
   } finally {
     await rm(root, { recursive: true, force: true });
   }

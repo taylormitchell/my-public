@@ -16,9 +16,17 @@ export type DisclosurePlacement = {
 export type DisclosureState = {
   expandedRows: Record<string, string>;
   collapsedHeadings: Record<string, boolean>;
-  /** Items whose metadata section is closed; every other item's is open. */
+  /** Items whose metadata the user closed. */
   collapsedMetadata: Record<string, true>;
+  /** Items whose metadata the user opened. An item in neither has made no choice (DIS-09, DIS-13). */
+  expandedMetadata: Record<string, true>;
 };
+
+/** Whether a todo's metadata shows in its page's drawer or `inline` under its expanded row, as `Options::metadata_open` in `ori-view` decides it for every screen. */
+export function metadataOpen(state: Pick<DisclosureState, "collapsedMetadata" | "expandedMetadata">, path: string, inline: boolean): boolean {
+  if (state.collapsedMetadata[path]) return false;
+  return !inline || Boolean(state.expandedMetadata[path]);
+}
 
 export function disclosureRowKey(entry: DisclosurePlacement): string {
   return entry.hostKind === "directory"
@@ -45,7 +53,9 @@ export function disclosureFromService(value: OriViewStateGetResponse): Disclosur
   }
   const collapsedMetadata: Record<string, true> = {};
   for (const path of value.collapsedMetadata ?? []) collapsedMetadata[path] = true;
-  return { expandedRows, collapsedHeadings, collapsedMetadata };
+  const expandedMetadata: Record<string, true> = {};
+  for (const path of value.expandedMetadata ?? []) expandedMetadata[path] = true;
+  return { expandedRows, collapsedHeadings, collapsedMetadata, expandedMetadata };
 }
 
 export function disclosurePatch(previous: DisclosureState, next: DisclosureState): OriViewStateUpdateData["body"] {
@@ -67,9 +77,10 @@ export function disclosurePatch(previous: DisclosureState, next: DisclosureState
       ...(changedFolded ? { folded } : {}),
     });
   }
-  const metadata = [...new Set([...Object.keys(previous.collapsedMetadata), ...Object.keys(next.collapsedMetadata)])]
-    .filter((path) => Boolean(previous.collapsedMetadata[path]) !== Boolean(next.collapsedMetadata[path]))
-    .map((path) => ({ path, expanded: !next.collapsedMetadata[path] }));
+  const choice = (state: DisclosureState, path: string) => state.collapsedMetadata[path] ? "closed" : state.expandedMetadata[path] ? "open" : "none";
+  const metadata = [...new Set([...Object.keys(previous.collapsedMetadata), ...Object.keys(previous.expandedMetadata), ...Object.keys(next.collapsedMetadata), ...Object.keys(next.expandedMetadata)])]
+    .filter((path) => choice(previous, path) !== choice(next, path) && choice(next, path) !== "none")
+    .map((path) => ({ path, expanded: choice(next, path) === "open" }));
   return {
     ...(entries.length ? { entries } : {}),
     ...(metadata.length ? { metadata } : {}),

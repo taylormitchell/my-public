@@ -1628,6 +1628,13 @@
                         "type": "string"
                       },
                       "default": []
+                    },
+                    "expandedMetadata": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": []
                     }
                   }
                 }
@@ -1693,6 +1700,13 @@
                       "default": []
                     },
                     "collapsedMetadata": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": []
+                    },
+                    "expandedMetadata": {
                       "type": "array",
                       "items": {
                         "type": "string"

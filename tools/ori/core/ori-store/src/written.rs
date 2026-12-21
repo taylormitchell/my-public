@@ -48,10 +48,11 @@ impl Written {
         self.paths.iter().map(String::as_str).chain(self.replaces.iter().flat_map(|(old, new)| [old.as_str(), new.as_str()]))
     }
 
-    /// The entries of `held` (a listing's or query's own entries) that link to a written path, whose rows show what was written.
+    /// The entries of `held` (a listing's or query's own entries) that link to a written path, or wait on a todo at one (its `blocker`), whose rows show what was written.
     fn links(&self, held: &Value) -> Vec<String> {
         let held = held.as_array().into_iter().flatten();
-        held.filter(|entry| entry["target"]["path"].as_str().is_some_and(|target| self.touched().any(|touched| touched == target))).filter_map(|entry| Some(entry["path"].as_str()?.to_owned())).collect()
+        let wrote = |path: &Value| path.as_str().is_some_and(|path| self.touched().any(|touched| touched == path));
+        held.filter(|entry| wrote(&entry["target"]["path"]) || wrote(&entry["blocker"]["path"])).filter_map(|entry| Some(entry["path"].as_str()?.to_owned())).collect()
     }
 
     /// What this write did to `held`, an answer held for `resource`. An item is stale when it or a child was written (its
@@ -61,7 +62,7 @@ impl Written {
     pub(crate) fn effect(&self, resource: &Resource, held: &Value) -> Effect {
         let wrote = |path: &str| self.touched().any(|touched| touched == path);
         match resource {
-            Resource::Item(path) => if self.touched().any(|touched| touched == path || parent(touched) == path) { Effect::Whole } else { Effect::None },
+            Resource::Item(path) => if self.touched().any(|touched| touched == path || parent(touched) == path || held["blocker"]["path"] == touched) { Effect::Whole } else { Effect::None },
             Resource::Content(path) => if wrote(path) { Effect::Whole } else { Effect::None },
             Resource::Listing(path) => {
                 if wrote(path) {
@@ -194,4 +195,29 @@ pub(crate) fn merge_query(held: &Value, answer: &Value, named: &[String]) -> Opt
     merged["hiddenPaths"] = paths_merged(&held["hiddenPaths"], &answer["hiddenPaths"], &named_set);
     merged["filteredPaths"] = paths_merged(&held["filteredPaths"], &answer["filteredPaths"], &named_set);
     Some(merged)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn entries(effect: Effect) -> Vec<String> {
+        match effect {
+            Effect::Entries(paths) => paths,
+            Effect::Whole => vec!["whole".into()],
+            Effect::None => vec![],
+        }
+    }
+
+    #[test]
+    fn a_write_to_a_blocker_reads_the_entries_waiting_on_it() {
+        let waiting = json!({ "path": "a/one", "frontmatter": { "blocked": { "by": "id-two" } }, "blocker": { "id": "id-two", "path": "a/two", "title": "Two", "terminal": false } });
+        let other = json!({ "path": "a/three", "frontmatter": {} });
+        let written = Written::from_json(&json!({ "paths": ["a/two"] }));
+        let mut named = entries(written.effect(&Resource::Listing("a".into()), &json!({ "entries": [waiting.clone(), other, json!({ "path": "a/two" })] })));
+        named.sort();
+        assert_eq!(named, ["a/one", "a/two"]);
+        assert_eq!(entries(written.effect(&Resource::Item("a/one".into()), &waiting)), ["whole"]);
+    }
 }

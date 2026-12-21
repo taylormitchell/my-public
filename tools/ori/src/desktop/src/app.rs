@@ -1107,15 +1107,15 @@ fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
 
 const WINDOW: &str = "ori-desktop";
 
-fn expanded_todo(s: &mut State, title: &str, close_metadata: bool) {
+fn expanded_todo(s: &mut State, title: &str, open_metadata: bool) {
     s.settle_blocking();
     let tab = s.tab_mut();
     // The pointer that pressed the disclosure rests on the row, so its quiet chips show.
     if let Some(i) = tab.lines.iter().position(|line| line.edit.text == title) { tab.toggle_expanded(i); tab.hovered = Some(tab.lines[i].uid); }
     s.settle_blocking();
-    if close_metadata {
+    if open_metadata {
         let tab = s.tab_mut();
-        if let Some(path) = tab.lines.iter().find_map(|line| if let crate::page::Kind::Properties { path } = &line.row.kind { Some(path.clone()) } else { None }) { if !tab.collapsed_metadata.contains(&path) { tab.toggle_item_metadata(&path); } }
+        if let Some(path) = tab.lines.iter().find_map(|line| if let crate::page::Kind::Properties { path } = &line.row.kind { Some(path.clone()) } else { None }) { if !tab.item_metadata_open(&path, true) { tab.toggle_item_metadata(&path, true); } }
         s.settle_blocking();
     }
 }
@@ -1156,9 +1156,9 @@ pub fn spec() -> AppSpec<State> {
                 if let Some(i) = tab.lines.iter().position(|line| line.row.expandable && line.row.todo().is_none()) { tab.toggle_expanded(i); }
                 s.settle_blocking()
             }),
-            ("expanded-todo", |s| expanded_todo(s, "Plan the trip", false)),
-            ("expanded-todo-closed", |s| expanded_todo(s, "Plan the trip", true)),
-            ("expanded-empty-todo", |s| expanded_todo(s, "Call the plumber", false)),
+            ("expanded-todo", |s| expanded_todo(s, "Plan the trip", true)),
+            ("expanded-todo-closed", |s| expanded_todo(s, "Plan the trip", false)),
+            ("expanded-empty-todo", |s| expanded_todo(s, "Call the plumber", true)),
             ("offline-launch", offline_launch),
             ("toast", |s| { s.settle_blocking(); s.tab_mut().status = Status::error("Undid Complete “Call the plumber”, except 1 part changed since"); }),
             ("drawer", |s| { s.settle_blocking(); s.tab_mut().toggle_metadata(); }),

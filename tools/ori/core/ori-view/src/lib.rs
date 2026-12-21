@@ -30,7 +30,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub use chips::{Chip, ChipAction, ChipKind, DisplaySettings, Unread};
-pub use rows::{ItemRef, Mode, Options, Row};
+pub use rows::{metadata_open, ItemRef, Mode, Options, Row};
 pub use screen::{Action, Component, Node, Place};
 pub use store::Store;
 pub use files::{file_kind, parse_delimited, FileKind, Viewer};

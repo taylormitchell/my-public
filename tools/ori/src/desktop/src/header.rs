@@ -176,7 +176,12 @@ impl Tab {
 
     /// The drawer of a todo, or of a page reached through a symlink, is the shared choice of its item (default open); any other folder's is this page's own (default closed), as web's.
     pub fn metadata_open(&self) -> bool {
-        if self.drawer_is_items() { !self.collapsed_metadata.contains(&self.spec.path) } else { self.spec.metadata_flipped }
+        if self.drawer_is_items() { self.item_metadata_open(&self.spec.path, false) } else { self.spec.metadata_flipped }
+    }
+
+    /// Whether the todo at `path` shows its metadata in its page's drawer or `inline` under its expanded row, as `ori-view` decides it for the screen.
+    pub fn item_metadata_open(&self, path: &str, inline: bool) -> bool {
+        ori_view::metadata_open(self.collapsed_metadata.contains(path), self.expanded_metadata.contains(path), inline)
     }
 
     fn drawer_is_items(&self) -> bool {
@@ -185,7 +190,7 @@ impl Tab {
     }
 
     pub fn toggle_metadata(&mut self) {
-        if self.drawer_is_items() { let path = self.spec.path.clone(); self.toggle_item_metadata(&path) } else { self.spec.metadata_flipped = !self.spec.metadata_flipped; }
+        if self.drawer_is_items() { let path = self.spec.path.clone(); self.toggle_item_metadata(&path, false) } else { self.spec.metadata_flipped = !self.spec.metadata_flipped; }
     }
 
     /// Opens or closes a collapsible field: full text for a value, one row per link for Links.
@@ -194,10 +199,12 @@ impl Tab {
         self.reload();
     }
 
-    /// Opens or closes one todo's metadata, which every client and every place that todo shows follows.
-    pub fn toggle_item_metadata(&mut self, path: &str) {
-        let expanded = self.collapsed_metadata.remove(path);
-        if !expanded { self.collapsed_metadata.insert(path.to_owned()); }
+    /// Opens or closes one todo's metadata, from its page's drawer or `inline` under its expanded row, which every client and every place that todo shows follows.
+    pub fn toggle_item_metadata(&mut self, path: &str, inline: bool) {
+        let expanded = !self.item_metadata_open(path, inline);
+        let (leaving, entering) = if expanded { (&mut self.collapsed_metadata, &mut self.expanded_metadata) } else { (&mut self.expanded_metadata, &mut self.collapsed_metadata) };
+        leaving.remove(path);
+        entering.insert(path.to_owned());
         let path = path.to_owned();
         self.run("disclose", move |worker| {
             let answer = worker.client.call("/view-state/update", json!({ "metadata": [{ "path": path, "expanded": expanded }] })).map(drop);

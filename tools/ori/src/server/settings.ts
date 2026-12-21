@@ -208,17 +208,19 @@ export async function remapWorkspacePathStates(
         ? [entry]
         : [{ ...entry, hostPath, path }];
     });
-    const collapsedMetadata = state.collapsedMetadata.flatMap((path) => {
+    const remapMetadata = (paths: string[]) => paths.flatMap((path) => {
       const mapping = mappingFor(path);
       if (!mapping) return [path];
       if (mapping.to === null) return [];
       const suffix = path.slice(mapping.from.length);
       return [mapping.to ? mapping.to + suffix : suffix.replace(/^\//, "")];
     });
+    const collapsedMetadata = remapMetadata(state.collapsedMetadata);
+    const expandedMetadata = remapMetadata(state.expandedMetadata);
+    const sameList = (next: string[], before: string[]) => next.length === before.length && next.every((path, index) => path === before[index]);
     const stateChanged = !viewState.success || entries.length !== state.entries.length ||
       entries.some((entry, index) => entry !== state.entries[index]) ||
-      collapsedMetadata.some((path, index) => path !== state.collapsedMetadata[index]) ||
-      collapsedMetadata.length !== state.collapsedMetadata.length;
+      !sameList(collapsedMetadata, state.collapsedMetadata) || !sameList(expandedMetadata, state.expandedMetadata);
     if (!settingsChanged && !stateChanged) return;
     let wroteSettings = false;
     try {
@@ -226,7 +228,7 @@ export async function remapWorkspacePathStates(
         await writeWorkspaceJson(root, ORI_SETTINGS_PATH, settings);
         wroteSettings = true;
       }
-      if (stateChanged) await writeWorkspaceJson(root, ORI_VIEW_STATE_PATH, { ...state, entries, collapsedMetadata });
+      if (stateChanged) await writeWorkspaceJson(root, ORI_VIEW_STATE_PATH, { ...state, entries, collapsedMetadata, expandedMetadata });
       if (settingsChanged) onSettingsCommit?.(settingsBeforeRecord, z.record(z.unknown()).parse(settings));
     } catch (error) {
       if (wroteSettings) {

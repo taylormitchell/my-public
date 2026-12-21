@@ -483,18 +483,19 @@ fn vertical(s: &mut Tab, i: usize, ev: &KeyEvent, tx: &mut Tx, nav: &Nav) -> boo
     true
 }
 
-const HALF_PAGE: usize = 10;
+const HALF_PAGE: i32 = 10;
 
-/// Where a focus-moving command (`selection.next`, `selection.first`, ...) puts the row cursor, given where it is and how many rows there are.
-fn move_target(id: &str, cursor: usize, rows: usize) -> Option<usize> {
-    let last = rows - 1;
+/// Where a focus-moving command (`selection.next`, `selection.first`, ...) puts the row cursor.
+enum Move { Step(i32), First, Last }
+
+fn move_target(id: &str) -> Option<Move> {
     Some(match id {
-        "selection.next" => (cursor + 1).min(last),
-        "selection.previous" => cursor.saturating_sub(1),
-        "selection.first" => 0,
-        "selection.last" => last,
-        "selection.half-page-down" => (cursor + HALF_PAGE).min(last),
-        "selection.half-page-up" => cursor.saturating_sub(HALF_PAGE),
+        "selection.next" => Move::Step(1),
+        "selection.previous" => Move::Step(-1),
+        "selection.first" => Move::First,
+        "selection.last" => Move::Last,
+        "selection.half-page-down" => Move::Step(HALF_PAGE),
+        "selection.half-page-up" => Move::Step(-HALF_PAGE),
         _ => return None,
     })
 }
@@ -520,14 +521,18 @@ pub fn tab_keys(s: &mut Tab, ev: &KeyEvent, tx: &mut Tx, elsewhere: bool) -> boo
         let id = s.sid(to);
         scroll_to(tx, s.select(Event::Move { id }));
     }
+    fn step(s: &mut Tab, tx: &mut Tx, cursor: usize, by: i32) {
+        s.cursor = Some(cursor);
+        scroll_to(tx, s.select(Event::Step { step: by }));
+    }
     fn scroll_to(tx: &mut Tx, answer: Answer) {
         if let Some(uid) = answer.focus { tx.scroll_into_view(format!("row:{uid}")); }
     }
     match ev.key {
         Key::Down if m.cmd && !m.shift && !m.alt => s.activate(cursor),
         Key::Enter if m.cmd && !m.shift && !m.alt => s.activate_with(cursor, Open::Side),
-        Key::Down if !m.alt && !m.shift => { reveal(s, tx, (cursor + 1).min(s.lines.len() - 1)) }
-        Key::Up if !m.alt && !m.shift => { reveal(s, tx, cursor.saturating_sub(1)) }
+        Key::Down if !m.alt && !m.shift => step(s, tx, cursor, 1),
+        Key::Up if !m.alt && !m.shift => step(s, tx, cursor, -1),
         Key::Down | Key::Up if m.shift && !m.alt && !m.cmd => {
             let answer = s.extend_selection(if ev.key == Key::Down { 1 } else { -1 });
             scroll_to(tx, answer);
@@ -539,8 +544,10 @@ pub fn tab_keys(s: &mut Tab, ev: &KeyEvent, tx: &mut Tx, elsewhere: bool) -> boo
             if s.cursor.is_none() { s.cursor = Some(cursor); }
             let pending = s.pending_key.take();
             match crate::keys::pressed(ev, pending.as_deref(), tx) {
-                crate::keys::Pressed::Command(id) => match move_target(id, cursor, s.lines.len()) {
-                    Some(to) => reveal(s, tx, to),
+                crate::keys::Pressed::Command(id) => match move_target(id) {
+                    Some(Move::Step(by)) => step(s, tx, cursor, by),
+                    Some(Move::First) => reveal(s, tx, 0),
+                    Some(Move::Last) => reveal(s, tx, s.lines.len() - 1),
                     None => s.run_key(id),
                 },
                 crate::keys::Pressed::Pending(first) => s.pending_key = Some(first),

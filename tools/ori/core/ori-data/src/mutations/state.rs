@@ -215,13 +215,14 @@ impl Engine {
             .map(|entry| json!({ "hostKind": entry["hostKind"], "hostPath": entry["hostPath"], "path": entry["path"], "expanded": entry["expanded"] == true, "folded": entry["folded"] == true }))
             .collect();
         if entries.iter().any(|entry| entry["expanded"] == true && entry["folded"] == true) {
-            return json!({ "version": 1, "entries": [], "collapsedMetadata": [] });
+            return json!({ "version": 1, "entries": [], "collapsedMetadata": [], "expandedMetadata": [] });
         }
         let collapsed = state.get("collapsedMetadata").map(|value| string_array(Some(value))).unwrap_or_default();
-        json!({ "version": 1, "entries": entries, "collapsedMetadata": collapsed })
+        let opened = state.get("expandedMetadata").map(|value| string_array(Some(value))).unwrap_or_default();
+        json!({ "version": 1, "entries": entries, "collapsedMetadata": collapsed, "expandedMetadata": opened })
     }
 
-    /// `updateViewState`: sets or clears disclosures (`entries`) and collapsed metadata blocks (`metadata`). Not an undoable step.
+    /// `updateViewState`: sets or clears disclosures (`entries`) and records each metadata block (`metadata`) as opened or closed. Not an undoable step.
     pub fn update_view_state(&self, patch: &Value) -> Result<Value> {
         let flag = |entry: &Value, key: &str| match entry.get(key) {
             None | Some(Value::Null) => Ok(None),
@@ -263,18 +264,19 @@ impl Engine {
             }
         }
         let mut collapsed = string_array(state.get("collapsedMetadata"));
+        let mut opened = string_array(state.get("expandedMetadata"));
         for (path, expanded) in metadata {
             collapsed.retain(|candidate| *candidate != path);
-            if !expanded {
-                collapsed.push(path);
-            }
+            opened.retain(|candidate| *candidate != path);
+            if expanded { opened.push(path) } else { collapsed.push(path) }
         }
         state["collapsedMetadata"] = strings(collapsed);
+        state["expandedMetadata"] = strings(opened);
         self.write_atomic(&self.absolute(VIEW_STATE), pretty(state.as_object().unwrap()).as_bytes())?;
         Ok(state)
     }
 
-    /// A moved or renamed path keeps its disclosure state (`remapWorkspacePathStates`): entries, hosts and collapsed metadata follow it.
+    /// A moved or renamed path keeps its disclosure state (`remapWorkspacePathStates`): entries, hosts and opened and closed metadata follow it.
     pub(crate) fn remap_view_state(&self, mappings: &[super::PathMapping]) -> Result<()> {
         if !self.absolute(VIEW_STATE).is_file() {
             return Ok(());
@@ -300,10 +302,15 @@ impl Engine {
             next["hostPath"] = json!(host);
             entries.push(next);
         }
-        let collapsed: Vec<String> = string_array(state.get("collapsedMetadata")).iter().map(|path| remap(path, mapping_for(path))).collect();
-        changed |= collapsed != string_array(state.get("collapsedMetadata"));
+        let moved = |key: &str| -> (Vec<String>, bool) {
+            let paths: Vec<String> = string_array(state.get(key)).iter().map(|path| remap(path, mapping_for(path))).collect();
+            let differs = paths != string_array(state.get(key));
+            (paths, differs)
+        };
+        let ((collapsed, collapsed_changed), (opened, opened_changed)) = (moved("collapsedMetadata"), moved("expandedMetadata"));
+        changed |= collapsed_changed || opened_changed;
         if changed {
-            let next = json!({ "version": 1, "entries": entries, "collapsedMetadata": collapsed });
+            let next = json!({ "version": 1, "entries": entries, "collapsedMetadata": collapsed, "expandedMetadata": opened });
             self.write_atomic(&self.absolute(VIEW_STATE), pretty(next.as_object().unwrap()).as_bytes())?;
         }
         Ok(())

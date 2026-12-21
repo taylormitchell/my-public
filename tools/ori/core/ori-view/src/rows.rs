@@ -68,7 +68,9 @@ pub struct Options {
     pub collapsed_headings: HashSet<String>,
     pub revealed_collections: HashSet<String>,
     pub revealed_file_rows: HashSet<String>,
+    /// The todos whose metadata the user closed, and those whose metadata the user opened; a todo in neither has made no choice (DIS-09, DIS-13).
     pub collapsed_metadata: HashSet<String>,
+    pub expanded_metadata: HashSet<String>,
     pub expanded_metadata_fields: HashSet<String>,
     pub adding_field: Option<AddingField>,
     pub editing_link: Option<EditingLink>,
@@ -83,6 +85,17 @@ pub struct Options {
     pub crossed_symlink: bool,
     pub selection_active: bool,
     pub selection_row_keys: Vec<String>,
+}
+
+/// Whether a todo shows its metadata, in its opened page's drawer or `inline` under its expanded row, given whether the user closed it and whether the user opened it: the choice holds in both places, and without one the page's drawer is open and an expanded row's section is closed (DIS-09, DIS-13).
+pub fn metadata_open(closed: bool, opened: bool, inline: bool) -> bool {
+    !closed && (!inline || opened)
+}
+
+impl Options {
+    pub fn metadata_open(&self, path: &str, inline: bool) -> bool {
+        metadata_open(self.collapsed_metadata.contains(path), self.expanded_metadata.contains(path), inline)
+    }
 }
 
 /// Where a row's item lives in the client's own data, so the client resolves it to the object it already holds.
@@ -681,7 +694,7 @@ fn expansion_body_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref: &I
 
 fn properties_rows(ctx: &Ctx, row_key: &str, item: &Arc<Value>, item_ref: &ItemRef, depth: usize, away: bool) -> Vec<Row> {
     let base = format!("field:{row_key}");
-    let open = !ctx.options.collapsed_metadata.contains(json::path(item));
+    let open = ctx.options.metadata_open(json::path(item), true);
     let mut rows = if open { fields::field_block(&field_ctx(ctx), item, item_ref, &base, depth + 1, away).rows } else { vec![] };
     rows.push(Row::Properties { key: format!("properties:{row_key}"), item: item_ref.clone(), depth: depth + 1 });
     rows

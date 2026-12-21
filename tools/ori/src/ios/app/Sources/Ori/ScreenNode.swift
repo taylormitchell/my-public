@@ -107,6 +107,14 @@ struct ScreenNode: Decodable {
 
     func part(_ component: Component) -> ScreenNode? { children.first { $0.component == component } }
 
+    /// What a todo's glyph node says to draw (TDO-02): its display state, or the agent state that shows in its place, and the provider's mark.
+    var todoGlyph: (state: TodoState, agent: AgentState?, mark: LinkMark?)? {
+        guard component == .glyph, variants["type"] == "todo" else { return nil }
+        let named = variants["state"] ?? ""
+        let agent = named.hasPrefix("agent-") ? AgentState(rawValue: String(named.dropFirst("agent-".count))) : nil
+        return (agent == nil ? TodoState(rawValue: named) ?? .ready : .ready, agent, variants["mark"].flatMap(LinkMark.init(rawValue:)))
+    }
+
     /// The text a row's label draws: `settled`, or the committed text while an edit of it saves or failed (ORI-217).
     func label(or settled: String) -> String {
         ["saving", "failed"].contains(variants["state"]) ? part(.label)?.text ?? settled : settled

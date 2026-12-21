@@ -290,7 +290,7 @@ struct CardTile: View {
         Button { if let item { nav.open(item, query: row.query) } } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    if let item { TileGlyph(item: item, todo: row.todo, size: 22) }
+                    if let item { TileGlyph(item: item, glyph: row.node?.part(.glyph), todo: row.todo, size: 22) }
                     Text(title).font(.headline).lineLimit(board ? 3 : 1).foregroundStyle(.primary)
                 }
                 if let summary { Text(summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(board ? 2 : 4).multilineTextAlignment(.leading) }
@@ -327,7 +327,7 @@ private struct IconTile: View {
         Button { if let item { nav.open(item, query: row.query) } } label: {
             VStack(spacing: 6) {
                 Group {
-                    if let item { TileGlyph(item: item, todo: row.todo, size: 56) } else { Image(systemName: "text.alignleft").font(.system(size: 40)).foregroundStyle(.secondary) }
+                    if let item { TileGlyph(item: item, glyph: row.node?.part(.glyph), todo: row.todo, size: 56) } else { Image(systemName: "text.alignleft").font(.system(size: 40)).foregroundStyle(.secondary) }
                 }
                 .frame(height: 72)
                 Text(title).font(.footnote).multilineTextAlignment(.center).lineLimit(2).foregroundStyle(.primary)
@@ -352,6 +352,8 @@ private struct IconTile: View {
 /// An entry's glyph at tile size: a todo keeps its state shape and completes on a tap, Markdown is a document, folders are the Files folder.
 struct TileGlyph: View {
     let item: OriItem
+    /// The row's glyph node, which a todo's shape is drawn from; outside a page's rows there is none and `ori-view`'s state of the item stands in.
+    var glyph: ScreenNode?
     var todo: TodoRowState?
     let size: CGFloat
     @EnvironmentObject private var store: OriStore
@@ -359,7 +361,11 @@ struct TileGlyph: View {
     var body: some View {
         if item.isTodo {
             let live = store.predicted[item.path] == nil ? todo ?? item.todoRow : nil
-            TodoGlyph(state: store.state(of: item, todo: todo), agent: live?.agentState, mark: live?.linkMark, size: size)
+            if let drawn = glyph?.todoGlyph, store.predicted[item.path] == nil {
+                TodoGlyph(state: drawn.state, agent: drawn.agent, mark: drawn.mark, size: size)
+            } else {
+                TodoGlyph(state: store.state(of: item, todo: todo), agent: live?.agentState, mark: live?.linkMark, size: size)
+            }
         } else if let emoji = item.emoji {
             Text(emoji).font(.system(size: size))
         } else if item.type == "decision" {

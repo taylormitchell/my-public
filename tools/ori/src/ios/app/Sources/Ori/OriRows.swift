@@ -27,7 +27,7 @@ extension OriItem {
             path: target.path, name: target.type == "todo" ? target.name : name, type: target.type, entryKind: target.entryKind,
             targetPath: nil, title: target.type == "todo" ? target.title : nil, frontmatter: target.frontmatter, assignee: assignee,
             hasChildren: hasChildren, editableSource: editableSource, activityAt: activityAt, link: link, isResult: isResult,
-            presentationKind: presentationKind, renderedText: renderedText, rawText: rawText, target: nil
+            presentationKind: presentationKind, renderedText: renderedText, rawText: rawText, target: nil, blocker: target.blocker
         )
     }
 
@@ -39,7 +39,7 @@ extension OriItem {
 
     /// A symlink shown under its own name, with no title.
     func renamed(_ name: String) -> OriItem {
-        OriItem(path: path, name: name, type: type, entryKind: entryKind, targetPath: targetPath, title: nil, frontmatter: frontmatter, assignee: assignee, hasChildren: hasChildren, editableSource: editableSource, activityAt: activityAt, link: link, isResult: isResult, presentationKind: presentationKind, renderedText: renderedText, rawText: rawText, target: target)
+        OriItem(path: path, name: name, type: type, entryKind: entryKind, targetPath: targetPath, title: nil, frontmatter: frontmatter, assignee: assignee, hasChildren: hasChildren, editableSource: editableSource, activityAt: activityAt, link: link, isResult: isResult, presentationKind: presentationKind, renderedText: renderedText, rawText: rawText, target: target, blocker: blocker)
     }
 
     /// A heading's text without its `#` marker, which only the type scale shows.

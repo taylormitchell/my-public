@@ -18,7 +18,7 @@ enum PatchValue: Encodable {
 
 typealias TodoPatch = [String: PatchValue]
 
-struct OriBlocker: Decodable, Hashable {
+struct OriBlocker: Codable, Hashable {
     let id: String
     let path: String
     let title: String?

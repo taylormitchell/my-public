@@ -116,7 +116,7 @@ fn press(part: &Part, at: &At) -> Option<Press> {
         Action::Rename { .. } => Press::Editor,
         Action::Expand { .. } => Press::Do(Rc::new(move |tab: &mut Tab| if let Some(i) = tab.index_of_uid(uid) { tab.toggle_expanded(i) })),
         Action::FoldSection { .. } | Action::CollapseGroup { .. } | Action::RevealFiltered { .. } | Action::ToggleComments { .. } | Action::AddInside { .. } => activate(),
-        Action::ToggleMetadata { path, place: Place::Inline } => { let path = path.clone(); Press::Do(Rc::new(move |tab: &mut Tab| tab.toggle_item_metadata(&path))) }
+        Action::ToggleMetadata { path, place: Place::Inline } => { let path = path.clone(); Press::Do(Rc::new(move |tab: &mut Tab| tab.toggle_item_metadata(&path, true))) }
         Action::ToggleMetadata { place: Place::Page, .. } => Press::Do(Rc::new(|tab: &mut Tab| tab.toggle_metadata())),
         Action::InsertBelow { .. } => Press::Add(None),
         Action::AddFieldBeside { key } => Press::Add(Some(key.clone())),

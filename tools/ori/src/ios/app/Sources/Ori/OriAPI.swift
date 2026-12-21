@@ -108,6 +108,7 @@ struct OriTarget: Codable, Hashable {
     let entryKind: String
     let title: String?
     let frontmatter: [String: JSONValue]
+    var blocker: OriBlocker? = nil
 }
 
 /// An item as /list and /get return it; only the fields the screens read.
@@ -129,6 +130,8 @@ struct OriItem: Codable, Identifiable, Hashable {
     let renderedText: String?
     let rawText: String?
     let target: OriTarget?
+    /// The todo this one waits on, as the service or the engine sends it; `ori-view` reads it to say whether the todo is blocked.
+    var blocker: OriBlocker? = nil
 
     var id: String { path }
 }

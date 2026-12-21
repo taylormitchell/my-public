@@ -277,8 +277,9 @@ pub struct Built {
     pub unset: Vec<String>,
     /// A file page's text, its hash for the stale-write guard, and whether it is editable text.
     pub content: Option<(String, Option<String>, bool)>,
-    /// The items whose metadata is closed, as the workspace's shared view state has it (DIS-09).
+    /// The items whose metadata the user closed and those whose metadata the user opened, as the workspace's shared view state has them (DIS-09, DIS-13).
     pub collapsed_metadata: BTreeSet<String>,
+    pub expanded_metadata: BTreeSet<String>,
     /// The tree of the page's regions from `ori-view`, which the page's header and rows draw from.
     pub screen: Option<ori_view::Node>,
 }
@@ -423,8 +424,9 @@ fn build(worker: &mut Worker, spec: &Spec) -> Result<Built> {
         let editable = built.item["editableSource"] == true && read["truncated"] != true;
         Some((text, read["contentHash"].as_str().map(str::to_owned), editable))
     });
-    let collapsed_metadata = built.view_state["collapsedMetadata"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
-    Ok(Built { spec_path: spec.path.clone(), spec_zoom: spec.zoom.clone(), item: built.item, rows, fields, unset, content, collapsed_metadata, screen: built.screen })
+    let metadata = |key: &str| built.view_state[key].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
+    let (collapsed_metadata, expanded_metadata) = (metadata("collapsedMetadata"), metadata("expandedMetadata"));
+    Ok(Built { spec_path: spec.path.clone(), spec_zoom: spec.zoom.clone(), item: built.item, rows, fields, unset, content, collapsed_metadata, expanded_metadata, screen: built.screen })
 }
 
 /// Shows tab `tab` what `ori-view` predicts `request` makes of the page it last built (ASY-01), at once and without fetching,

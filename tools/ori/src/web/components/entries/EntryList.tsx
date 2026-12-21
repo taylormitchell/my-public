@@ -54,6 +54,7 @@ export function useRowState() {
       editingLink: state.editingLink,
       collapsedHeadings: state.collapsedHeadings,
       collapsedMetadata: state.collapsedMetadata,
+      expandedMetadata: state.expandedMetadata,
       commentsByPath: state.commentsByPath,
       config: state.config,
       contentByPath: state.contentByPath,

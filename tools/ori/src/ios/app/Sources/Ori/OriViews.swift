@@ -385,7 +385,7 @@ private struct ItemRowView: View {
     @ViewBuilder private func glyph(_ part: ScreenNode) -> some View {
         let item = row.item
         if part.variants["type"] == "todo" {
-            GlyphControl(item: item, todo: row.todo, identifier: part.identifier(label: item.label)) { press.run(part.action, item: item, key: row.key) }
+            GlyphControl(item: item, glyph: part, todo: row.todo, identifier: part.identifier(label: item.label)) { press.run(part.action, item: item, key: row.key) }
         } else if part.action != nil {
             Button { press.run(part.action, item: item, key: row.key) } label: { icon(item, part).frame(height: 32).contentShape(Rectangle()) }.buttonStyle(.plain)
         } else {
@@ -428,9 +428,10 @@ private struct PhoneChip: View {
     }
 }
 
-/// A todo's glyph: a tap completes or reopens it, press and hold opens the status chooser (TDO-03, PA-05).
+/// A todo's glyph: a tap completes or reopens it, press and hold opens the status chooser (TDO-03, PA-05). What it draws is the screen tree's glyph node (TDO-02): its state, or the agent's in place of it, its mark and its tooltip; only a status the user just chose and the service has not confirmed (`predicted`) draws in its place.
 struct GlyphControl: View {
     let item: OriItem
+    let glyph: ScreenNode
     var todo: TodoRowState?
     let identifier: String?
     let press: () -> Void
@@ -438,11 +439,14 @@ struct GlyphControl: View {
 
     var body: some View {
         let todo = todo ?? item.todoRow
-        let state = store.state(of: item, todo: todo)
-        let agent = store.predicted[item.path] == nil ? todo?.agentState : nil
+        let drawn = glyph.todoGlyph
+        let predicted = store.predicted[item.path]
+        let agent = predicted == nil ? drawn?.agent : nil
+        let state = predicted ?? drawn?.state ?? .ready
+        let status = predicted ?? todo?.state ?? .ready
         Menu {
             Picker("Status", selection: Binding(
-                get: { TodoState.settable.contains(state) ? state : .ready },
+                get: { TodoState.settable.contains(status) ? status : .ready },
                 set: { status in Task { await store.choose(status, for: item) } }
             )) {
                 ForEach(TodoState.settable, id: \.self) { option in
@@ -451,7 +455,7 @@ struct GlyphControl: View {
             }
             .pickerStyle(.inline)
         } label: {
-            TodoGlyph(state: state, agent: agent, mark: todo?.linkMark)
+            TodoGlyph(state: state, agent: agent, mark: drawn?.mark)
                 .foregroundStyle(agent == nil && store.predicted[item.path] == nil && todo?.deferred == true ? .secondary : .primary)
                 .opacity(store.pending.contains(item.path) ? 0.5 : 1)
                 .frame(width: 28, height: 32)
@@ -460,8 +464,8 @@ struct GlyphControl: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .disabled(store.pending.contains(item.path))
-        .accessibilityLabel(agent == nil ? state.label : todo?.agentLabel ?? state.label)
-        .accessibilityValue(state.isFinished ? "Checked" : "Unchecked")
+        .accessibilityLabel(agent == nil ? state.label : glyph.text ?? state.label)
+        .accessibilityValue(status.isFinished ? "Checked" : "Unchecked")
         .accessibilityIdentifier(identifier ?? "")
     }
 }

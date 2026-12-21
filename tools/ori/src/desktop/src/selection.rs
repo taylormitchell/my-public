@@ -42,6 +42,7 @@ impl Tab {
             id: line.uid.to_string(),
             depth: line.row.depth,
             selectable: match &line.row.kind { Kind::Text { .. } => true, Kind::Item { comment, .. } => !comment, _ => false },
+            stop: !matches!(line.row.kind, Kind::Properties { .. }),
             heading: match line.row.kind { Kind::Text { heading, .. } => heading, _ => None },
             blank: matches!(line.row.kind, Kind::Text { .. }) && line.row.text.trim().is_empty(),
             directory: line.row.directory.clone(),

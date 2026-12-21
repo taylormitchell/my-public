@@ -132,6 +132,16 @@ final class TodoFlows: XCTestCase {
         tap("Done")
     }
 
+    /// A todo waiting on another todo is drawn blocked until that one is done (TDO-02, ORI-243). It leaves the gate done, so the other flows use their own todos.
+    func testBlockedGlyphFollowsItsBlocker() throws {
+        launch("ios-test/step3")
+        let glyph = any("glyph-Step3 waiting")
+        XCTAssertTrue(glyph.waitForExistence(timeout: 30), "no glyph for the waiting todo")
+        XCTAssertEqual(glyph.label, "Blocked")
+        tapAny("glyph-Step3 gate")
+        wait(for: [expectation(for: NSPredicate(format: "label == %@", "Ready"), evaluatedWith: glyph)], timeout: 30)
+    }
+
     /// Step 2's row menu opens Schedule on its own and Details at a field's editor.
     func testRowMenuSheets() throws {
         launch("ios-test/step3")

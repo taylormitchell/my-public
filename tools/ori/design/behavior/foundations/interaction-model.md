@@ -18,6 +18,8 @@ Owns what a command acts on: rows, focus, selection, and the target a command ca
 
 **INT-15 Each part of a row does one thing.** On an entry's row the words of its title edit it, and the rest of the row opens it, so a person never has to aim at a small target to open something. Controls on the row keep their own actions, a todo's icon is its completion checkbox and does not open it, and no type has a private way to open. Where touch edits in place, the words edit and Open is a swipe action instead. Why: ORI-58, ORI-145, ORI-233.
 
+**INT-16 The cursor rests only on what is drawn.** Up and Down move the row cursor between rows that draw something, so a section that is closed or hidden, such as a todo's closed metadata, costs no key press. Why: ORI-244.
+
 ## Lifecycle and failure
 
 A background refresh keeps focus on the same represented thing, or the nearest surviving row. When a command cannot apply, nothing changes and the message names the target and the reason; a command never falls back to a different row.

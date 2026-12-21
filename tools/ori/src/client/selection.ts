@@ -9,6 +9,7 @@ export type SelectionEvent =
   | { kind: "click"; id: string; shift: boolean; cmd: boolean }
   | { kind: "handle-click" | "move" | "edit" | "toggle" | "section" | "extend-to" | "through"; id: string }
   | { kind: "extend"; step: -1 | 1 }
+  | { kind: "step"; step: number }
   | { kind: "band"; ids: string[] }
   | { kind: "escape" | "select-all" | "stop-editing" | "clear" };
 

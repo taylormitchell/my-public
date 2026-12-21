@@ -5,6 +5,7 @@
 mod harness;
 
 use harness::{CMD, NONE, PAGE, Run, SHIFT};
+use ori_desktop::page::Kind;
 use rune::Key;
 
 fn selected(run: &Run) -> Vec<String> {
@@ -15,6 +16,26 @@ fn selected(run: &Run) -> Vec<String> {
 #[test]
 fn selection() {
     let mut run = Run::start(4789);
+
+    // Up from the first child of an expanded todo lands on the todo while its metadata is hidden, which it is until the user opens or closes it, and on the metadata's last field once it is open; never on the drawer's seam.
+    let uid = run.uid("Buy groceries");
+    run.tap(&format!("disclose:{uid}"));
+    let groceries = format!("{PAGE}/buy-groceries");
+    let hidden = !run.rt.state.tab().item_metadata_open(&groceries, true);
+    run.check("an expanded todo's metadata is hidden until the user opens or closes it", hidden && !run.rt.state.tab().lines.iter().any(|line| matches!(line.row.kind, Kind::Field { .. })), format!("{:?}", run.texts()));
+    for open in [false, true, false] {
+        run.rt.update(|s, _| { let tab = s.tab_mut(); if tab.item_metadata_open(&groceries, true) != open { tab.toggle_item_metadata(&groceries, true); } });
+        run.settle();
+        let milk = run.index("Milk");
+        run.rt.update(move |s, _| { let tab = s.tab_mut(); tab.blur(); tab.cursor = Some(milk); });
+        run.press("Up", Key::Up, NONE);
+        let tab = run.rt.state.tab();
+        let at = tab.cursor.map(|i| (tab.lines[i].edit.text.clone(), matches!(tab.lines[i].row.kind, Kind::Field { .. })));
+        let landed = if open { at.as_ref().is_some_and(|(_, field)| *field) } else { at.as_ref().is_some_and(|(text, _)| text == "Buy groceries") };
+        run.check(&format!("Up from a child lands on the todo's last field when its metadata is open and on the todo when it is closed (open: {open})"), landed, format!("cursor on {at:?}"));
+    }
+    let uid = run.uid("Buy groceries");
+    run.tap(&format!("disclose:{uid}"));
 
     let below = run.texts()[run.index("Short note") + 1].clone();
     run.click("Short note", 2);

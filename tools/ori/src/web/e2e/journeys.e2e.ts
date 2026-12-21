@@ -1129,6 +1129,7 @@ test.describe("navigation", () => {
       await linked.hover();
       await expect(linked.locator(".chip")).toHaveCount(0);
       await page.getByRole("button", { name: "Expand Linked todo" }).click();
+      await page.locator(".todo-properties > .drawer-seam").click();
       const property = page.locator(".todo-properties .property").filter({ hasText: "Location" });
       const chip = property.getByRole("button", { name: `Open in ${home.name}` });
       await expect(chip).toContainText(home.name);
@@ -1200,7 +1201,7 @@ test.describe("navigation", () => {
       await expect(page.locator(".topbar")).toContainText(view.name);
     });
 
-    test("closing one todo's metadata leaves other todos' metadata open", async ({ page }) => {
+    test("an expanded todo's metadata starts hidden, and opening or closing one todo's leaves other todos' as they were", async ({ page }) => {
       const dir = await newFolder("metadata-per-todo");
       const first = await api.todo.create({ parentPath: dir.path, title: "First todo", position: "end" }, options);
       const second = await api.todo.create({ parentPath: dir.path, title: "Second todo", position: "end" }, options);
@@ -1210,6 +1211,9 @@ test.describe("navigation", () => {
       const seams = page.locator(".todo-properties > .drawer-seam");
       const statuses = page.locator(".todo-field-row .property").filter({ hasText: "Status" });
       await expect(seams).toHaveCount(2);
+      await expect(statuses).toHaveCount(0);
+      await seams.nth(0).click();
+      await seams.nth(1).click();
       await expect(statuses).toHaveCount(2);
       await seams.nth(0).click();
       await expect(statuses).toHaveCount(1);
@@ -1640,6 +1644,7 @@ test.describe("row cursor keys", () => {
     await api.todo.update({ path: inline.path, patch: { description: "word ".repeat(80).trim(), next: "Short" } }, options);
     await page.goto(addressUrl(host.path));
     await page.getByRole("button", { name: "Expand Inline todo" }).click();
+    await page.locator(".todo-properties > .drawer-seam:not(.open)").click();
     const inlineRow = page.locator(`[data-row-key="directory:${host.path}:entry:${inline.path}"]`);
     const inlineField = (name: string) => page.locator(`[data-row-key="field:directory:${host.path}:entry:${inline.path}:${name}"]`);
     await expect(inlineField("status")).toBeVisible();
@@ -1725,6 +1730,7 @@ test.describe("row cursor keys", () => {
     const orderedRow = page.locator(`[data-row-key="directory:${host.path}:entry:${ordered.path}"]`);
     await page.goto(addressUrl(host.path));
     await page.getByRole("button", { name: "Expand Ordered todo" }).click();
+    await page.locator(".todo-properties > .drawer-seam:not(.open)").click();
     const orderedInline = (name: string) => page.locator(`[data-row-key="field:directory:${host.path}:entry:${ordered.path}:${name}"]`);
     await expect(orderedInline("description")).toBeVisible();
     await orderedRow.focus();
@@ -1798,6 +1804,7 @@ test.describe("row cursor keys", () => {
 
     await page.goto(addressUrl(host.path));
     await page.getByRole("button", { name: "Expand Listed todo" }).click();
+    await page.locator(".todo-properties > .drawer-seam:not(.open)").click();
     const listedInline = (name: string) => page.locator(`[data-row-key="field:directory:${host.path}:entry:${listed.path}:${name}"]`);
     await expect(listedInline("description")).toBeVisible();
     await dragHandle(listedInline("description"), listedInline("status"), "above");
@@ -1847,6 +1854,7 @@ test.describe("row cursor keys", () => {
     await api.symlink.create({ parentPath: shortcuts.path, targetPath: away.path, name: "away", position: "end" }, options);
     await page.goto(addressUrl(shortcuts.path));
     await page.getByRole("button", { name: "Expand Away todo" }).click();
+    await page.locator(".todo-properties > .drawer-seam:not(.open)").click();
     const awayLocation = page.locator('[data-row-key$=":location"]');
     const awayRow = page.locator(`[data-row-key="directory:${shortcuts.path}:entry:${shortcuts.path}/away"]`);
     await awayRow.focus();
@@ -1869,6 +1877,7 @@ test.describe("row cursor keys", () => {
     const bare = await api.todo.create({ parentPath: host.path, title: "Bare todo", position: "end" }, options);
     await page.goto(addressUrl(host.path));
     await page.getByRole("button", { name: "Expand Bare todo" }).click();
+    await page.locator(".todo-properties > .drawer-seam:not(.open)").click();
     await expect(page.locator(`[data-row-key="field:directory:${host.path}:entry:${bare.path}:status"]`)).toBeVisible();
     const bareRow = page.locator(`[data-row-key="directory:${host.path}:entry:${bare.path}"]`);
     await bareRow.focus();

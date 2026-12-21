@@ -43,9 +43,9 @@ const scenes: Scene[] = [
     if (!(await disclosure.getAttribute("class"))?.includes("open")) await disclosure.click();
     await page.waitForTimeout(400);
   } },
-  { name: "todo-inline-drawer-open", page: "home", native: { scene: "expanded-todo" }, web: async (page) => { await expandTitle(page, "Plan the trip"); } },
-  { name: "todo-inline-drawer-closed", page: "home", native: { scene: "expanded-todo-closed" }, web: async (page) => { await expandTitle(page, "Plan the trip"); const seam = page.locator(".todo-properties > .drawer-seam.open").first(); if (await seam.count()) await seam.click(); await page.waitForTimeout(300); } },
-  { name: "empty-todo-inline", page: "home", native: { scene: "expanded-empty-todo" }, web: async (page) => { await expandTitle(page, "Call the plumber"); } },
+  { name: "todo-inline-drawer-open", page: "home", native: { scene: "expanded-todo" }, web: async (page) => { await expandTitle(page, "Plan the trip"); const seam = page.locator(".todo-properties > .drawer-seam:not(.open)").first(); if (await seam.count()) await seam.click(); await page.waitForTimeout(300); } },
+  { name: "todo-inline-drawer-closed", page: "home", native: { scene: "expanded-todo-closed" }, web: async (page) => { await expandTitle(page, "Plan the trip"); } },
+  { name: "empty-todo-inline", page: "home", native: { scene: "expanded-empty-todo" }, web: async (page) => { await expandTitle(page, "Call the plumber"); const seam = page.locator(".todo-properties > .drawer-seam:not(.open)").first(); if (await seam.count()) await seam.click(); await page.waitForTimeout(300); } },
   { name: "empty-todo-page", page: "home/call-the-plumber", native: { scene: "settled" }, web: async () => {} },
   { name: "todo", page: "home/plan-the-trip", native: { scene: "settled" }, web: async () => {} },
   { name: "todo-drawer-closed", page: "home/plan-the-trip", native: { scene: "drawer" }, web: async (page) => { await page.locator(".page-header > .drawer-seam").click(); await page.waitForTimeout(300); } },

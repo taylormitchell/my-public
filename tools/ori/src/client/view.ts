@@ -119,6 +119,7 @@ function optionsObject(state: ViewState & { todoProperties?: boolean }, path: st
     revealedCollections: keys(state.revealedCollections),
     revealedFileRows: keys(state.revealedFileRows),
     collapsedMetadata: keys(state.collapsedMetadata),
+    expandedMetadata: keys(state.expandedMetadata),
     expandedMetadataFields: keys(state.expandedMetadataFields),
     addingField: state.addingField,
     editingLink: state.editingLink ?? undefined,

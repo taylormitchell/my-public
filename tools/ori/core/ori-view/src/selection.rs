@@ -13,6 +13,9 @@ pub struct Line {
     pub depth: usize,
     #[serde(default)]
     pub selectable: bool,
+    /// Whether the row cursor can rest on the row with Up and Down: a row that draws something. The drawer's seam under an item's fields and any row a collapsed section hides draw nothing and are not stops.
+    #[serde(default)]
+    pub stop: bool,
     #[serde(default)]
     pub heading: Option<usize>,
     #[serde(default)]
@@ -54,6 +57,8 @@ pub enum Event {
     SelectAll,
     /// A plain cursor move to `id`.
     Move { id: String },
+    /// Up (`-1`) or Down (`1`) on the row cursor, or a half page of them: the cursor moves over `step` stops, never resting on a line that is not one; with no row cursor nothing happens.
+    Step { step: i32 },
     /// The row `id` starts being edited.
     Edit { id: String },
     StopEditing,
@@ -192,6 +197,22 @@ impl Machine<'_> {
         self.answer.focus = self.state.cursor.clone();
     }
 
+    fn step(&mut self, step: i32) {
+        let Some(cursor) = self.state.cursor.as_deref().and_then(|id| self.index(id)) else { return };
+        let direction = step.signum() as isize;
+        let (mut at, mut left, mut j) = (cursor, step.unsigned_abs(), cursor as isize + direction);
+        while left > 0 && j >= 0 && (j as usize) < self.lines.len() {
+            if self.lines[j as usize].stop {
+                at = j as usize;
+                left -= 1;
+            }
+            j += direction;
+        }
+        self.end_selection();
+        self.state.cursor = Some(self.id_of(at));
+        self.answer.focus = self.state.cursor.clone();
+    }
+
     fn toggle(&mut self, i: usize) {
         if !self.selectable(i) { return; }
         let id = self.id_of(i);
@@ -270,6 +291,7 @@ impl Machine<'_> {
                 self.answer.focus = Some(id.clone());
                 self.state.cursor = Some(id);
             }
+            Event::Step { step } => self.step(step),
             Event::Edit { id } => {
                 self.state.editing = Some(id);
                 self.state.cursor = None;
@@ -377,6 +399,24 @@ mod tests {
         let moved = ask(json!({ "cursor": "a", "selected": ["a", "b"], "anchor": "a" }), json!({ "kind": "move", "id": "g" }));
         assert_eq!(moved["state"], json!({ "cursor": "g", "selected": [], "anchor": null, "editing": null }));
         assert_eq!(moved["focus"], "g");
+        // An expanded todo `p` with its metadata closed has only the drawer's seam between it and its first child `c`, and the seam is no stop.
+        let page = json!([
+            { "id": "p", "depth": 0, "selectable": true, "stop": true },
+            { "id": "seam", "depth": 1 },
+            { "id": "c", "depth": 1, "selectable": true, "stop": true },
+            { "id": "d", "depth": 1, "selectable": true, "stop": true },
+            { "id": "q", "depth": 0, "selectable": true, "stop": true }
+        ]);
+        let step = |from: &str, step: i32| -> Value {
+            let request = json!({ "lines": page, "state": { "cursor": from, "selected": ["d"], "anchor": "d" }, "event": { "kind": "step", "step": step } });
+            serde_json::from_str(&run(&request.to_string()).unwrap()).unwrap()
+        };
+        let up = step("c", -1);
+        assert_eq!(up["state"], json!({ "cursor": "p", "selected": [], "anchor": null, "editing": null }));
+        assert_eq!(up["focus"], "p");
+        assert_eq!(step("p", 1)["state"]["cursor"], "c");
+        assert_eq!(step("c", -10)["state"]["cursor"], "p");
+        assert_eq!(step("d", 10)["state"]["cursor"], "q");
     }
 
     #[test]

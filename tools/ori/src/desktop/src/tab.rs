@@ -191,8 +191,9 @@ pub struct Tab {
     /// The nodes of the page's rows, which its lines index, and how many of them are the contents' rows (the rest are the comments section's).
     pub nodes: Vec<ori_view::Node>,
     contents_rows: usize,
-    /// The items whose metadata is closed, shared with every client through the workspace's view state (DIS-09).
+    /// The items whose metadata the user closed and those whose metadata the user opened, shared with every client through the workspace's view state (DIS-09, DIS-13).
     pub collapsed_metadata: std::collections::BTreeSet<String>,
+    pub expanded_metadata: std::collections::BTreeSet<String>,
     /// Whether a new tab's first page has not been built yet.
     pub loading: bool,
     /// A tab restored from the last run that has not been shown yet: it builds when it first is (`show`).
@@ -301,7 +302,7 @@ impl Tab {
 
     fn with(id: TabId, conn: Rc<Conn>, path: &str, route: Vec<page::Level>, unshown: bool) -> Tab {
         let mut tab = Tab {
-            id, conn, pinned: false, spec: Spec::default(), pending: None, shared_spec: Arc::default(), specs: HashMap::new(), header: Header::default(), screen: None, nodes: Vec::new(), contents_rows: 0, collapsed_metadata: Default::default(), loading: false, unshown, draft_on_load: false,
+            id, conn, pinned: false, spec: Spec::default(), pending: None, shared_spec: Arc::default(), specs: HashMap::new(), header: Header::default(), screen: None, nodes: Vec::new(), contents_rows: 0, collapsed_metadata: Default::default(), expanded_metadata: Default::default(), loading: false, unshown, draft_on_load: false,
             lines: Vec::new(), cursor: None, status: Status::default(), back: Vec::new(), forward: Vec::new(),
             redo: Vec::new(), log: Vec::new(), in_flight: 0, busy_since: None, slow: false, hovered: None, removing: HashSet::new(), queued_build: None,
             scroll: Rc::default(), scrolls: HashMap::new(), restore_scroll: None, restore_cursor: None,
@@ -495,6 +496,7 @@ impl Tab {
             (_, None) => content = None,
         }
         self.collapsed_metadata = built.collapsed_metadata;
+        self.expanded_metadata = built.expanded_metadata;
         let mut screen = built.screen;
         let (nodes, contents_rows) = take_row_nodes(screen.as_mut());
         self.screen = screen;

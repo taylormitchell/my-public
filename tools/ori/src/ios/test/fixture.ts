@@ -103,6 +103,8 @@ export async function buildFixture(root: string) {
       description: "A todo to edit from Details. It has a description long enough to need two lines on the page, so the header excerpt can be checked against the mockup.",
     });
     await todo(step3, "Step3 blocker");
+    const step3Gate = await ori.todo.create({ parentPath: step3, title: "Step3 gate" }, options);
+    await todo(step3, "Step3 waiting", { blocked: { by: step3Gate.id } });
     await todo(step3Todo, "Step3 child");
     for (let n = 1; n <= 5; n++) {
       await ori.comments.add({ path: step3Todo, body: `Comment ${n} on the step 3 todo. It says something worth reading in a row.`, tag: "decision" }, options);

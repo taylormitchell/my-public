@@ -528,6 +528,7 @@ export type OriViewStateGetResponses = {
             folded?: boolean;
         }>;
         collapsedMetadata?: Array<string>;
+        expandedMetadata?: Array<string>;
     };
 };
 
@@ -586,6 +587,7 @@ export type OriViewStateUpdateResponses = {
             folded?: boolean;
         }>;
         collapsedMetadata?: Array<string>;
+        expandedMetadata?: Array<string>;
     };
 };
 

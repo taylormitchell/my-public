@@ -17,6 +17,7 @@ export const OriViewStateSchema = z.object({
   version: z.literal(1).default(1),
   entries: z.array(OriDisclosureEntrySchema).default([]),
   collapsedMetadata: z.array(WorkspaceItemPathSchema).default([]),
+  expandedMetadata: z.array(WorkspaceItemPathSchema).default([]),
 }).refine((state) => state.entries.every((entry) => !(entry.expanded && entry.folded)), "A disclosure cannot be expanded and folded at once");
 
 export const OriMetadataDisclosureSchema = z.object({
@@ -58,7 +59,8 @@ export async function updateViewState(root: string, patch: OriViewStateUpdate): 
     }
     for (const { path, expanded } of validated.metadata ?? []) {
       state.collapsedMetadata = state.collapsedMetadata.filter((candidate) => candidate !== path);
-      if (!expanded) state.collapsedMetadata.push(path);
+      state.expandedMetadata = state.expandedMetadata.filter((candidate) => candidate !== path);
+      (expanded ? state.expandedMetadata : state.collapsedMetadata).push(path);
     }
     await writeWorkspaceJson(root, ORI_VIEW_STATE_PATH, state);
     return state;
@@ -74,8 +76,10 @@ export async function remapViewState(root: string, from: string, to: string | nu
       const remap = (path: string) => to !== null && within(path) ? to + path.slice(from.length) : path;
       return [{ ...entry, path: remap(entry.path), hostPath: remap(entry.hostPath) }];
     });
-    state.collapsedMetadata = state.collapsedMetadata.flatMap((path) =>
+    const remapMetadata = (paths: string[]) => paths.flatMap((path) =>
       !within(path) ? [path] : to === null ? [] : [to + path.slice(from.length)]);
+    state.collapsedMetadata = remapMetadata(state.collapsedMetadata);
+    state.expandedMetadata = remapMetadata(state.expandedMetadata);
     await writeWorkspaceJson(root, ORI_VIEW_STATE_PATH, state);
   });
 }

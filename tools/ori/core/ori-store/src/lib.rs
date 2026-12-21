@@ -641,7 +641,7 @@ impl Store {
     }
 
     /// Builds `page` from what is held, with the client's row options (`ori-view`'s `Options`), to which the store adds each
-    /// expanded row's load error (`expansionErrors`) and, unless given, the shared closed metadata (`collapsedMetadata`).
+    /// expanded row's load error (`expansionErrors`) and, unless given, the shared closed and opened metadata (`collapsedMetadata`, `expandedMetadata`).
     /// `screen` in the options is the request of `ori-view`'s `screen` (`client`, `ui`): it makes the build answer the tree in `Built::screen`.
     pub fn build(&mut self, page: &Page, mut options: Value) -> Result<Built> {
         let request = options.as_object_mut().and_then(|options| options.remove("screen"));
@@ -706,8 +706,10 @@ impl Store {
         }
         options["expansionErrors"] = Value::Object(errors);
         let view_state = self.answer(&Resource::ViewState).cloned().unwrap_or_default();
-        if options["collapsedMetadata"].is_null() {
-            options["collapsedMetadata"] = view_state["collapsedMetadata"].as_array().cloned().map(Value::Array).unwrap_or(json!([]));
+        for key in ["collapsedMetadata", "expandedMetadata"] {
+            if options[key].is_null() {
+                options[key] = view_state[key].as_array().cloned().map(Value::Array).unwrap_or(json!([]));
+            }
         }
         Ok((item, options.to_string(), wanted))
     }

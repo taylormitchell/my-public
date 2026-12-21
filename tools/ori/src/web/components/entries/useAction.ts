@@ -45,7 +45,7 @@ export function useAction(row: Row): Press {
       case "toggle-comments":
         return store.getState().toggleComments(action.path);
       case "toggle-metadata":
-        return store.getState().toggleMetadata(action.path);
+        return store.getState().toggleMetadata(action.path, action.place);
       case "insert-below":
         return reorderable ? gutterDraft(reorderable, event?.altKey ?? false) : undefined;
       case "add-inside": {

@@ -400,7 +400,7 @@ impl Screen<'_> {
             }
             let away = self.options.crossed_symlink && !decision && item_type(item) != "error";
             if !path.is_empty() && (directory || away) {
-                let open = if todo || away { !self.options.collapsed_metadata.contains(path) } else { self.ui.metadata_flipped };
+                let open = if todo || away { self.options.metadata_open(path, false) } else { self.ui.metadata_flipped };
                 if open {
                     let base = format!("field:{path}");
                     let block: FieldBlock = fields::detached_block(item, self.options, &base, 0, away);
@@ -440,7 +440,7 @@ impl Screen<'_> {
             Row::ExpansionError { key, .. } => Node::new(Component::Contents).with("state", "error").at(key),
             Row::CommentsHeading { key, directory_path, count, collapsed, .. } => Node { count: Some(*count), collapsed: *collapsed, ..Node::new(Component::Comments).does(Action::ToggleComments { path: directory_path.clone() }).at(key) },
             Row::CommentsOlder { key, count, .. } => Node { count: Some(*count), ..Node::new(Component::Comments).at(key) },
-            Row::Properties { key, item, .. } => Node::new(Component::MetadataDrawer).with("place", "inline").with("state", if self.options.collapsed_metadata.contains(&item.path) { "closed" } else { "open" }).does(Action::ToggleMetadata { path: item.path.clone(), place: Place::Inline }).at(key),
+            Row::Properties { key, item, .. } => Node::new(Component::MetadataDrawer).with("place", "inline").with("state", if self.options.metadata_open(&item.path, true) { "open" } else { "closed" }).does(Action::ToggleMetadata { path: item.path.clone(), place: Place::Inline }).at(key),
             Row::Field { key, name, item, away, .. } => {
                 let held = commands::item_of(self.store, item);
                 self.field(key, name, held.as_ref(), &key[..key.len() - name.len() - 1], *away)
@@ -811,15 +811,7 @@ mod tests {
       - chip [format:relative kind:schedule presence:quiet]
       - open-control (item.open)
       - disclosure (toggle)
-    - field [name:status] (menu)
-      - gutter
-        - add-control (create)
-        - drag-handle (menu)
-    - field [format:relative name:schedule] (edit)
-      - gutter
-        - add-control (create)
-        - drag-handle (menu)
-    - metadata-drawer [place:inline state:open] (toggle)
+    - metadata-drawer [place:inline state:closed] (toggle)
     - ghost-row [path:home/call-the-plumber] (create)
     - item [path:home/receipts placement:placed type:folder] (item.open)
       - gutter
@@ -840,6 +832,20 @@ mod tests {
       - disclosure (toggle)
   - comments (toggle)
 "#.trim_start());
+        // An expanded todo's metadata is hidden until the user opens or closes it, and the choice holds on every render (DIS-13).
+        let inline = |choice: Value| {
+            let mut chosen = options.clone();
+            chosen.as_object_mut().unwrap().extend(choice.as_object().unwrap().clone());
+            let answer: Value = serde_json::from_str(&view.screen(&chosen.to_string(), &json!({ "client": { "input": "pointer" } }).to_string()).unwrap()).unwrap();
+            let mut printed = String::new();
+            print(&serde_json::from_value(answer["screen"].clone()).unwrap(), 0, &mut printed);
+            let drawer = printed.lines().find(|line| line.contains("metadata-drawer [place:inline")).unwrap().trim().to_string();
+            (printed.matches("- field [").count(), drawer)
+        };
+        assert_eq!(inline(json!({})), (0, "- metadata-drawer [place:inline state:closed] (toggle)".into()));
+        let opened = json!({ "expandedMetadata": ["home/call-the-plumber"] });
+        assert_eq!(inline(opened), (2, "- metadata-drawer [place:inline state:open] (toggle)".into()));
+        assert_eq!(inline(json!({ "collapsedMetadata": ["home/call-the-plumber"] })), (0, "- metadata-drawer [place:inline state:closed] (toggle)".into()));
         let drawer_chips = |view: &View| {
             let rows: Value = serde_json::from_str(&view.rows(&options.to_string()).unwrap()).unwrap();
             rows["rows"].as_array().unwrap().iter().find(|row| row["item"]["path"] == "chores/fix-the-drawer").unwrap()["chips"].clone()

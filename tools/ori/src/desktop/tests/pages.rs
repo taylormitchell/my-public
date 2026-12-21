@@ -471,6 +471,9 @@ fn fields(run: &mut Run) {
     run.tap(&format!("crumb:{PAGE}"));
     run.rt.update(|s, _| s.tab_mut().set_grouping("none"));
     run.settle();
+    let opened = groceries.clone();
+    run.rt.update(move |s, _| { let tab = s.tab_mut(); if !tab.item_metadata_open(&opened, true) { tab.toggle_item_metadata(&opened, true); } });
+    run.settle();
     let status_row = run.rt.state.tab().lines.iter().find(|line| matches!(&line.row.kind, Kind::Field { name, item, .. } if name == "status" && item["path"] == groceries.as_str())).map(|line| line.row.key.clone());
     run.check("an expanded todo shows its fields as rows", status_row.is_some(), format!("{:?}", run.rt.state.tab().lines.iter().map(|line| line.row.key.clone()).collect::<Vec<_>>()));
     if let Some(key) = status_row {

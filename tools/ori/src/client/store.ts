@@ -65,7 +65,7 @@ import {
   type CapturedTarget, type SelectionHost, type SelectionRow,
 } from "./interaction";
 import {
-  disclosureFromService, disclosurePatch, disclosurePlacement, disclosureRowKey,
+  disclosureFromService, disclosurePatch, disclosurePlacement, disclosureRowKey, metadataOpen,
   type DisclosureState,
 } from "./disclosure";
 import { awaitsLiveLink, hasLiveLink, todoReminderAtFromItem, todoSchedule, type LinkWithDetails } from "./types";
@@ -168,8 +168,9 @@ export interface OriStoreState {
   collapsedHeadings: Record<string, boolean>;
   zoomStack: DirectoryZoom[];
   revealedCollections: Record<string, boolean>;
-  /** Items whose metadata section is closed, shared disclosure (DIS-09). */
+  /** Items whose metadata the user closed and those whose metadata the user opened, shared disclosure (DIS-09, DIS-13). */
   collapsedMetadata: Record<string, true>;
+  expandedMetadata: Record<string, true>;
   showHidden: boolean;
   /** The device's current layout; each client restores and saves its own. */
   layout: Layout;
@@ -224,7 +225,7 @@ export interface OriStoreState {
   zoomOut(): void;
   toggleDisclosure(collectionPath: string): void;
   /** Opens or closes one item's metadata section, the opened item's by default. */
-  toggleMetadata(path?: string): void;
+  toggleMetadata(path?: string, place?: "page" | "inline"): void;
   toggleMetadataField(rowKey: string): void;
   setMetadataFieldOpen(rowKey: string, open: boolean): void;
   setAddingField(field: { base: string; name: FieldName } | null): void;
@@ -1350,18 +1351,21 @@ export function createOriStore(
       }
       const protectDrawer = protectedKeys.some((key) => key.startsWith("todo-meta:") || key.startsWith("detail:") || key.startsWith("metadata:") || key.startsWith("title:"));
       const collapsedMetadata = { ...incoming.collapsedMetadata };
+      const expandedMetadata = { ...incoming.expandedMetadata };
       if (protectDrawer) {
-        for (const path of Object.keys(collapsedMetadata)) {
-          if (!state.collapsedMetadata[path]) {
-            delete collapsedMetadata[path];
-            deferred = true;
+        for (const [chosen, held] of [[collapsedMetadata, state.collapsedMetadata], [expandedMetadata, state.expandedMetadata]] as const) {
+          for (const path of Object.keys(chosen)) {
+            if (!held[path]) {
+              delete chosen[path];
+              deferred = true;
+            }
           }
         }
       }
       deferredDisclosure = deferred ? incoming : null;
       applyingDisclosure = true;
       try {
-        set({ expandedRows, collapsedHeadings, collapsedMetadata });
+        set({ expandedRows, collapsedHeadings, collapsedMetadata, expandedMetadata });
       } finally {
         applyingDisclosure = false;
       }
@@ -1542,6 +1546,7 @@ export function createOriStore(
       zoomStack: [],
       revealedCollections: {},
       collapsedMetadata: {},
+      expandedMetadata: {},
       showHidden: false,
       layout: "document",
       groupings: {},
@@ -1790,12 +1795,14 @@ export function createOriStore(
             revealedFileRows: Object.fromEntries(Object.entries(state.revealedFileRows).map(([key, value]) => [remapKey(key), value])),
             revealedCollections: Object.fromEntries(Object.entries(state.revealedCollections).map(([path, value]) => [remap(path), value])),
             collapsedMetadata: Object.fromEntries(Object.keys(state.collapsedMetadata).map((path) => [remap(path), true as const])),
+            expandedMetadata: Object.fromEntries(Object.keys(state.expandedMetadata).map((path) => [remap(path), true as const])),
           }));
           if (deferredDisclosure) deferredDisclosure = {
             ...deferredDisclosure,
             expandedRows: Object.fromEntries(Object.entries(deferredDisclosure.expandedRows).map(([key, path]) => [remapEntryKey(key), remap(path)])),
             collapsedHeadings: Object.fromEntries(Object.entries(deferredDisclosure.collapsedHeadings).map(([key, value]) => [remapEntryKey(key), value])),
             collapsedMetadata: Object.fromEntries(Object.keys(deferredDisclosure.collapsedMetadata).map((path) => [remap(path), true as const])),
+            expandedMetadata: Object.fromEntries(Object.keys(deferredDisclosure.expandedMetadata).map((path) => [remap(path), true as const])),
           };
         } finally {
           applyingDisclosure = false;
@@ -2379,12 +2386,13 @@ export function createOriStore(
         });
       },
 
-      toggleMetadata: (path) => {
+      toggleMetadata: (path, place = "page") => {
         set((state) => {
           const target = path ?? state.currentPath;
-          const open = !state.collapsedMetadata[target];
+          const open = metadataOpen(state, target, place === "inline");
           return {
             collapsedMetadata: open ? { ...state.collapsedMetadata, [target]: true } : omitKey(state.collapsedMetadata, target),
+            expandedMetadata: open ? omitKey(state.expandedMetadata, target) : { ...state.expandedMetadata, [target]: true },
             status: `${open ? "Collapsed" : "Expanded"} metadata`,
           };
         });
@@ -4155,11 +4163,13 @@ export function createOriStore(
         expandedRows: previous.expandedRows,
         collapsedHeadings: previous.collapsedHeadings,
         collapsedMetadata: previous.collapsedMetadata,
+        expandedMetadata: previous.expandedMetadata,
       },
       {
         expandedRows: state.expandedRows,
         collapsedHeadings: state.collapsedHeadings,
         collapsedMetadata: state.collapsedMetadata,
+        expandedMetadata: state.expandedMetadata,
       },
     );
     if (!patch.entries?.length && !patch.metadata?.length) return;
@@ -4178,11 +4188,13 @@ export function createOriStore(
         }
       }
       const collapsedMetadata = { ...deferredDisclosure.collapsedMetadata };
+      const expandedMetadata = { ...deferredDisclosure.expandedMetadata };
       for (const { path, expanded } of patch.metadata ?? []) {
-        if (expanded) delete collapsedMetadata[path];
-        else collapsedMetadata[path] = true;
+        delete collapsedMetadata[path];
+        delete expandedMetadata[path];
+        (expanded ? expandedMetadata : collapsedMetadata)[path] = true;
       }
-      deferredDisclosure = { ...deferredDisclosure, expandedRows, collapsedHeadings, collapsedMetadata };
+      deferredDisclosure = { ...deferredDisclosure, expandedRows, collapsedHeadings, collapsedMetadata, expandedMetadata };
     }
     disclosureWrites = disclosureWrites
       .then(() => client.ori.viewState.update(patch, requestOptions).then(() => undefined))
