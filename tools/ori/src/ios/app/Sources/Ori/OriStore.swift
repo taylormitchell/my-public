@@ -12,6 +12,8 @@ final class OriStore: ObservableObject {
     @Published private(set) var queries: [String: OriQuery] = [:]
     @Published private(set) var commentPages: [String: OriCommentPage] = [:]
     @Published private(set) var failures: [String: OriFailure] = [:]
+    /// Why a page is not drawn when no read failed, by `kind:path`: an answer that did not decode, or a page still not loaded after a while.
+    @Published private(set) var faults: [String: String] = [:]
     @Published private(set) var disclosure: [DisclosureKey: DisclosureState] = [:]
     @Published private(set) var config: OriConfig?
     @Published private(set) var favourites: [Favourite] = []
@@ -34,6 +36,8 @@ final class OriStore: ObservableObject {
     /// Rows a page shows the contents of without being expanded (a file shown as its content), by page.
     private var contents: [String: Set<String>] = [:]
     private var inFlight = 0
+    /// The reads in flight, named for a page that waits too long.
+    private var waitingOn: [UInt32: String] = [:]
     /// Counts the beginnings and ends of favourites writes, so a read that spans one is known to be older than it.
     private var favouritesWrites = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
@@ -109,6 +113,15 @@ final class OriStore: ObservableObject {
 
     /// Reads the page again when a page's Retry asks.
     func retry(_ path: String) async {
+        // An answer that did not decode keeps its stamp, so only a new read of it is decoded again.
+        if fault(of: path) != nil {
+            for kind in ["item", "listing", "query"] {
+                try? core.forget(kind: kind, path: path)
+                stamps["\(kind):\(path)"] = nil
+                faults["\(kind):\(path)"] = nil
+            }
+            faults["stalled:\(path)"] = nil
+        }
         await loadExpansion(path)
         await read(path)
     }
@@ -129,7 +142,13 @@ final class OriStore: ObservableObject {
     private func readLoop(_ path: String) async {
         while true {
             let page = source.storePage(path, data: rowData())
-            guard let text = try? core.reads(page: page), let reads = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]] else { return }
+            let reads: [[String: Any]]
+            do {
+                reads = try JSONSerialization.jsonObject(with: Data(core.reads(page: page).utf8)) as? [[String: Any]] ?? []
+            } catch {
+                fault("listing:\(path)", "Couldn't work out what \(path) needs: \(error)", path: path)
+                return
+            }
             if reads.isEmpty {
                 if inFlight == 0 || (try? core.ready(page: page)) == true { return }
                 await withCheckedContinuation { waiting.append($0) }
@@ -140,12 +159,14 @@ final class OriStore: ObservableObject {
             await withTaskGroup(of: (UInt32, Data?, Error?).self) { group in
                 for read in reads {
                     guard let id = read["id"] as? Int, let route = read["route"] as? String, let body = try? JSONSerialization.data(withJSONObject: read["body"] ?? [:]) else { continue }
+                    waitingOn[UInt32(id)] = "\(route) \(read["path"] as? String ?? "")"
                     group.addTask {
                         do { return (UInt32(id), try await api.read(route, body: body), nil) } catch { return (UInt32(id), nil, error) }
                     }
                 }
                 for await (id, data, error) in group {
                     inFlight -= 1
+                    waitingOn[id] = nil
                     receive(id, data, error)
                     let woken = waiting
                     waiting = []
@@ -186,7 +207,20 @@ final class OriStore: ObservableObject {
         guard stamp != stamps[id] else { return }
         stamps[id] = stamp
         let data = ((try? core.heldJson(kind: kind, path: path)) ?? nil).map { Data($0.utf8) }
-        func decoded<T: Decodable>(_: T.Type) -> T? { data.flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
+        func decoded<T: Decodable>(_: T.Type) -> T? {
+            guard let data else { return nil }
+            do {
+                let value = try JSONDecoder().decode(T.self, from: data)
+                if faults[id] != nil { faults[id] = nil }
+                if kind == "listing", faults["stalled:\(path)"] != nil { faults["stalled:\(path)"] = nil }
+                return value
+            } catch {
+                let message = "Couldn't read the \(kind) of \(path): \((error as? DecodingError)?.brief ?? "\(error)")"
+                fault(id, message, path: path)
+                banner = message
+                return nil
+            }
+        }
         switch kind {
         case "listing": listings[path] = decoded(OriListing.self)
         case "query": queries[path] = decoded(OriQuery.self)
@@ -194,6 +228,23 @@ final class OriStore: ObservableObject {
         default: break
         }
         if stamp == nil { stamps[id] = nil }
+    }
+
+    private func fault(_ id: String, _ message: String, path: String) {
+        faults[id] = message
+        Telemetry.shared.log("page not loaded", level: "warn", context: ["path": path, "reason": message, "shown": shownPages])
+    }
+
+    func fault(of path: String) -> String? {
+        ["listing", "query", "stalled"].lazy.compactMap { self.faults["\($0):\(path)"] }.first ?? source.problems[path]
+    }
+
+    /// A page that has shown only its spinner for a while says what it waits on.
+    func stalled(_ path: String) {
+        guard listings[path] == nil, failures[path] == nil, fault(of: path) == nil else { return }
+        let reads = waitingOn.values.sorted()
+        let waiting = reads.isEmpty ? "nothing is being read" : "waiting on \(reads.joined(separator: ", "))"
+        fault("stalled:\(path)", "\(path) hasn't loaded: \(waiting)", path: path)
     }
 
     /// Decodes again each typed copy whose answer a prediction, a failed write or a settle changed.
@@ -477,6 +528,18 @@ struct Favourite: Identifiable {
 
     var id: String { path }
     var label: String { item?.label ?? (path as NSString).lastPathComponent }
+}
+
+private extension DecodingError {
+    /// The field that did not decode and why, without Swift's wrapping.
+    var brief: String {
+        let (keys, why): ([CodingKey], String) = switch self {
+        case .keyNotFound(let key, let context): (context.codingPath + [key], "missing")
+        case .typeMismatch(_, let context), .valueNotFound(_, let context), .dataCorrupted(let context): (context.codingPath, context.debugDescription)
+        @unknown default: ([], "\(self)")
+        }
+        return "\(keys.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".")): \(why)"
+    }
 }
 
 extension Error {

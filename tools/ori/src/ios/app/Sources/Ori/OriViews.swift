@@ -65,9 +65,13 @@ struct OriPageView: View {
         .environmentObject(selection)
         .syncRefreshable { await store.refresh() }
         .task { await store.open(path) }
+        .task(id: rows == nil ? path : nil) {
+            guard rows == nil, (try? await Task.sleep(for: .seconds(10))) != nil else { return }
+            store.stalled(path)
+        }
         .onAppear { store.show(path); OriRecents.note(path) }
         .onDisappear { store.hide(path) }
-        .overlay { unavailable(rows == nil) }
+        .overlay { unavailable(rows) }
         .overlay {
             if rows != nil, options.layout == .kanban { OriKanbanView(path: path).environmentObject(selection) }
             else if options.layout.isGrid, rows != nil { OriGridView(path: path).environmentObject(selection) }
@@ -88,9 +92,9 @@ struct OriPageView: View {
         path.isEmpty ? store.workspaceName : directory?.label ?? (path as NSString).lastPathComponent
     }
 
-    @ViewBuilder private func unavailable(_ empty: Bool) -> some View {
-        if empty {
-            if let failure = store.failures[path] {
+    @ViewBuilder private func unavailable(_ rows: [OriRow]?) -> some View {
+        if rows?.isEmpty ?? true {
+            if let failure = store.failures[path], rows == nil {
                 ContentUnavailableView {
                     Label(failure.refused ? "Query Couldn’t Run" : "Could Not Load", systemImage: "exclamationmark.triangle")
                 } description: {
@@ -98,7 +102,15 @@ struct OriPageView: View {
                 } actions: {
                     Button("Retry") { Task { await store.retry(path) } }.buttonStyle(.borderedProminent)
                 }
-            } else {
+            } else if let fault = store.fault(of: path) {
+                ContentUnavailableView {
+                    Label("Could Not Load", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(fault)
+                } actions: {
+                    Button("Retry") { Task { await store.retry(path) } }.buttonStyle(.borderedProminent)
+                }
+            } else if rows == nil {
                 ProgressView()
             }
         }

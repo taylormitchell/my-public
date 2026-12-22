@@ -187,6 +187,20 @@ final class OriFlows: XCTestCase {
         try shot("32-text-edited")
     }
 
+    /// A link that replaces the stack (the Today widget's, a reminder's, `ori://open`) puts its page where another was; the page there loads its own contents.
+    func testLinkOverAnOpenPageLoads() throws {
+        launch(open: "ios-test")
+        XCTAssertTrue(app.buttons["Native parent todo"].waitForExistence(timeout: 90))
+        // `app.open` would relaunch the app; the system delivers the link to the running one, after asking.
+        XCUIDevice.shared.system.open(URL(string: "ori://show/views/today")!)
+        let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if confirm.waitForExistence(timeout: 10) { confirm.tap() }
+        XCTAssertTrue(app.navigationBars.staticTexts["today"].waitForExistence(timeout: 20))
+        let loaded = app.buttons["Water the plants"].waitForExistence(timeout: 20)
+        try shot("39-linked-over")
+        XCTAssertTrue(loaded)
+    }
+
     /// Another client's change shows up without a manual refresh, and so does its removal. The change is made on the test host; the app's own copy of the workspace pulls it from the store, which takes up to a minute.
     func testLiveRefresh() throws {
         launch(open: "ios-test")

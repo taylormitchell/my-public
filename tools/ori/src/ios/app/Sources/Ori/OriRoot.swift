@@ -75,16 +75,20 @@ struct OriRoot: View {
         NavigationStack(path: $nav.path) {
             HomeView()
                 .navigationDestination(for: OriRoute.self) { route in
-                    switch route {
-                    case .page(let path): OriPageView(path: path)
-                    case .through(let path, let via, let file):
-                        if !file { OriPageView(path: path, via: via) } else if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path, via: via) }
-                    case .file(let path): if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path) }
-                    case .note(let path): OriFileView(path: path, quickNote: true)
-                    case .section(let page, let heading): OriSectionView(page: page, heading: heading)
-                    case .comment(let path): CommentPage(path: path)
-                    case .trash: OriTrashView()
+                    Group {
+                        switch route {
+                        case .page(let path): OriPageView(path: path)
+                        case .through(let path, let via, let file):
+                            if !file { OriPageView(path: path, via: via) } else if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path, via: via) }
+                        case .file(let path): if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path) }
+                        case .note(let path): OriFileView(path: path, quickNote: true)
+                        case .section(let page, let heading): OriSectionView(page: page, heading: heading)
+                        case .comment(let path): CommentPage(path: path)
+                        case .trash: OriTrashView()
+                        }
                     }
+                    // A link, a reminder or a jump replaces the whole stack, and without this SwiftUI keeps the view at each depth for its new route: no `onAppear`, no `.task`, so nothing reads the new page.
+                    .id(route)
                 }
                 .navigationDestination(for: URL.self) { url in
                     if url.hasDirectoryPath { FolderView(url: url) } else { FileView(url: url) }

@@ -214,6 +214,8 @@ struct RowData {
 /// A page's rows from `ori-store` (`PageStore`), which reads what the page needs, holds it in its `ori-view` and builds every layout's rows, folds, filtered rows, groups, comments section and todo state. One build per page draw.
 final class RowSource {
     let core = PageStore()
+    /// Why the last build of a page gave no rows, by page.
+    private(set) var problems: [String: String] = [:]
     private var answers: [String: Data] = [:]
     private var items: [String: (stamp: UInt64, item: OriItem?)] = [:]
 
@@ -254,10 +256,21 @@ final class RowSource {
         var options = pageOptions(RowPage(path: path, zoom: zoom), data: data)
         options["mode"] = "page"
         options["screen"] = ["client": ["platform": "ios", "input": "touch"], "ui": ["metadataFlipped": false]] as [String: Any]
-        guard let body = try? JSONSerialization.data(withJSONObject: options), let text = try? core.rows(page: storePage(path, data: data), options: String(decoding: body, as: UTF8.self)),
-              let json = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], let raw = json["rows"] as? [[String: Any]],
-              let tree = try? JSONDecoder().decode(Built.self, from: Data(text.utf8)) else { return ([], ScreenTree()) }
-        return (raw, ScreenTree(tree.screen))
+        do {
+            let body = try JSONSerialization.data(withJSONObject: options)
+            let text = try core.rows(page: storePage(path, data: data), options: String(decoding: body, as: UTF8.self))
+            let tree = try JSONDecoder().decode(Built.self, from: Data(text.utf8))
+            let json = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+            problems[path] = nil
+            return (json?["rows"] as? [[String: Any]] ?? [], ScreenTree(tree.screen))
+        } catch {
+            let message = "Couldn't draw \(path): \(error)"
+            if problems[path] != message {
+                problems[path] = message
+                Telemetry.shared.log("page not loaded", level: "warn", context: ["path": path, "reason": message])
+            }
+            return ([], ScreenTree())
+        }
     }
 
     private struct Built: Decodable { let screen: ScreenNode }
