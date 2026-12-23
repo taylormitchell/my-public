@@ -51,16 +51,22 @@ final class RustEngine: OriTransport, @unchecked Sendable {
         let client = client ?? self.client
         let started = DispatchTime.now()
         let reply: RouteReply?
-        let call = ReadTrace.shared.queued(operation)
+        // A page's read has work of its own (`OriStore.readLoop`), which these steps belong to; any other call gets its own.
+        let reading = Trace.reading.flatMap { Trace.shared.isOpen($0) ? $0 : nil }
+        let work = reading ?? Trace.shared.begin("call", Trace.subject(operation, body))
+        Trace.shared.step(work, "waiting for a thread")
         do {
             reply = try await Task.detached(priority: .userInitiated) {
-                ReadTrace.shared.started(call)
-                defer { ReadTrace.shared.returned(call) }
+                Trace.shared.step(work, "in the engine")
+                defer { Trace.shared.step(work, "engine returned") }
                 return try engine.route(path: operation, body: String(decoding: body, as: UTF8.self), client: client)
             }.value
-        } catch let error as EngineError {
-            throw error.refusal
+        } catch {
+            let refused = (error as? EngineError)?.refusal ?? error
+            if reading == nil { Trace.shared.end(work, failure: refused.localizedDescription) }
+            throw refused
         }
+        if reading == nil { Trace.shared.end(work, reply.map { "\(Trace.size($0.body.utf8.count))\($0.changedPaths.isEmpty ? "" : ", wrote \($0.changedPaths.count) paths")" } ?? "not served by the engine") }
         guard let reply else { return nil }
         noteReply()
         Timings.shared.record("rust \(operation)", since: started)
@@ -91,6 +97,7 @@ final class RustEngine: OriTransport, @unchecked Sendable {
         let started = Date()
         Task { @MainActor in LocalIndexState.shared.started(started) }
         let engine = engine
+        let work = Trace.shared.begin("index", "index catch-up", step: "waiting for a thread")
         Task.detached(priority: .utility) { [self] in
             var failure: String?
             var again = true
@@ -98,7 +105,9 @@ final class RustEngine: OriTransport, @unchecked Sendable {
             while again {
                 let checkpoint = (try? JSONSerialization.jsonObject(with: Data(engine.indexCheckpointJson().utf8))) as? [String: Any]
                 let cursor = checkpoint?["feedCursor"] as? Int ?? 0
+                Trace.shared.step(work, "reading Tide's feed")
                 let text = feed(cursor)
+                Trace.shared.step(work, "updating the index")
                 Fresh.mark("catch-up feed read \(text.count) bytes")
                 var changed: Any = NSNull()
                 do {
@@ -113,6 +122,7 @@ final class RustEngine: OriTransport, @unchecked Sendable {
                 if !again { catchingUp = false }
                 lock.unlock()
             }
+            Trace.shared.end(work, "\(rounds.count) rounds", failure: failure)
             let seconds = Date().timeIntervalSince(started)
             Timings.shared.recordBuild(mode: "rust", seconds: seconds, error: failure)
             var context: [String: Any] = ["ms": Int(seconds * 1000), "rounds": rounds]

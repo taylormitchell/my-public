@@ -50,6 +50,8 @@ final class SyncActivity: ObservableObject {
     private var slowSent = 0
     private var trace: [(at: Date, state: State, detail: String?)] = []
     private var step = ""
+    /// The sync's work in `Trace`.
+    var work = 0
     private var window = Window()
     private var offlineSince: Date?
     private let monitor = NWPathMonitor()
@@ -112,6 +114,7 @@ final class SyncActivity: ObservableObject {
             let text: String? = step == "scan.full" ? "full scan" : step == "scan.paths" ? "targeted scan" : label
             if step != self.step || kind != state {
                 self.step = step
+                Trace.shared.step(work, text ?? step)
                 set(kind, detail: text, at: max(since, syncStarted))
             } else if detail != text {
                 detail = text

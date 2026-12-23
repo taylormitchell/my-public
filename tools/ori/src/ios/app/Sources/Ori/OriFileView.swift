@@ -58,7 +58,20 @@ struct OriFileView: View {
             .task { await load() }
             .syncRefreshable { await load() }
             .onAppear { OriRecents.note(path) }
+            .traced(path, seen)
             .banner()
+    }
+
+    /// What the file's page shows, for `Trace`.
+    private var seen: PageSeen {
+        if editing { return PageSeen(blank: false, text: "shows the editor") }
+        if item?.kind == .database { return PageSeen(blank: false, text: "shows a database") }
+        if kind.viewer == "html" { return PageSeen(blank: false, text: "shows a web page") }
+        return switch file {
+        case nil: .blank
+        case .failure(let error): .error(error.message)
+        case .success(let file): PageSeen(blank: false, text: "shows \(file.content == nil ? "a \(kind.mediaType) file, \(inReplica ? "from this phone" : "asked of my-server")" : "\(kind.viewer) text"), \(Trace.size(file.size))\(file.truncated ? ", cut short" : "")")
+        }
     }
 
     private var stops: [String] {

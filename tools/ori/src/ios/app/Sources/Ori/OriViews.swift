@@ -16,8 +16,7 @@ struct OriPageView: View {
     var body: some View {
         let rows = store.listings[path] == nil ? nil : store.rows(path, logged: true)
         let directory = store.listings[path]?.directory
-        // Nothing to draw, though the folder is unread or has entries (`ReadTrace`).
-        let blank = store.failures[path] == nil && (rows?.isEmpty ?? true) && store.listings[path]?.entries.isEmpty != true
+        let seen = seen(rows)
         List(selection: selection.binding(rows ?? [])) {
             if let rows {
                 ForEach(rows, id: \.drawn) { row in
@@ -67,9 +66,9 @@ struct OriPageView: View {
         .environmentObject(selection)
         .syncRefreshable { await store.refresh() }
         .task { await store.open(path) }
-        .onAppear { ReadTrace.shared.note("page \(path) appeared"); ReadTrace.shared.page(path, blank: blank); store.show(path); OriRecents.note(path) }
-        .onChange(of: blank) { _, now in ReadTrace.shared.page(path, blank: now) }
-        .onDisappear { store.hide(path); ReadTrace.shared.left(path) }
+        .onAppear { store.show(path); OriRecents.note(path) }
+        .onDisappear { store.hide(path) }
+        .traced(path, seen)
         .overlay { unavailable(rows) }
         .overlay {
             if rows != nil, options.layout == .kanban { OriKanbanView(path: path).environmentObject(selection) }
@@ -78,6 +77,13 @@ struct OriPageView: View {
         .searchBar(page: path, plus: true, hidden: selection.active || composer.page == path)
         .banner()
         .environment(\.pagePath, path)
+    }
+
+    /// What the page shows, for `Trace`. Rows that are none, though the folder is unread or has entries, are a blank page.
+    private func seen(_ rows: [OriRow]?) -> PageSeen {
+        if rows?.isEmpty ?? true, let problem = (rows == nil ? store.failures[path]?.message : nil) ?? (store.faults["stalled:\(path)"] == nil ? store.fault(of: path) : nil) { return .error(problem) }
+        guard let rows, !rows.isEmpty || store.listings[path]?.entries.isEmpty == true else { return .blank }
+        return .rows(rows.map(\.id))
     }
 
     /// The ancestors Up can go to, outermost first (NAV-04).
@@ -136,6 +142,13 @@ struct GroupHeader: View {
 }
 
 extension View {
+    /// Records what a page has on screen, from when it opens to when it is left.
+    func traced(_ path: String, _ seen: PageSeen) -> some View {
+        onAppear { Trace.shared.page(path, seen) }
+            .onChange(of: seen) { _, now in Trace.shared.page(path, now) }
+            .onDisappear { Trace.shared.left(path) }
+    }
+
     func pageRow() -> some View {
         listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 16))
     }
@@ -264,6 +277,7 @@ struct OriRowView: View {
     let nav: OriNav
 
     func run(_ action: ScreenNode.Action?, item: OriItem? = nil, key: DisclosureKey? = nil, page: String = "", edit: () -> Void = {}) {
+        if let action { Trace.shared.note("do", "\(action.name)\(item.map { " \($0.path)" } ?? "")") }
         switch action {
         case .completeTodo: if let item { Task { await store.toggle(item) } }
         case .openItem, .openChip: if let item { nav.open(item, query: key?.query) }

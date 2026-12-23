@@ -41,6 +41,8 @@ private struct PageWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(scheme, forURLScheme: PageScheme.scheme)
+        configuration.userContentController.add(PageErrors(page: url.lastPathComponent), name: "oriTrace")
+        configuration.userContentController.addUserScript(WKUserScript(source: PageErrors.script, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.isInspectable = true
         view.navigationDelegate = context.coordinator
@@ -50,6 +52,25 @@ private struct PageWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+/// Records the script errors of a page, which nothing shows on the phone.
+private final class PageErrors: NSObject, WKScriptMessageHandler {
+    static let script = """
+    (() => { const send = (text) => window.webkit?.messageHandlers?.oriTrace?.postMessage(String(text).slice(0, 300))
+    addEventListener("error", (event) => send(event.message ? `${event.message} at ${(event.filename || "").split("/").pop()}:${event.lineno}` : `could not load ${event.target?.src || event.target?.href || "a part"}`), true)
+    addEventListener("unhandledrejection", (event) => send(`unhandled: ${event.reason?.message ?? event.reason}`)) })()
+    """
+    private let page: String
+    private var sent = 0
+
+    init(page: String) { self.page = page }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        sent += 1
+        guard sent <= 20 else { return }
+        Trace.shared.note("error", "web page \(page): \(message.body)")
+    }
 }
 
 /// Decides where a page's navigations go (FIL-12): another workspace path opens as an Ori page, a change within the same file and anything in a frame inside the page stay in the page, and any other web or mail address opens outside Ori. A link that asks for a new window opens as any other, since the phone has no tabs.
@@ -63,6 +84,11 @@ final class PageLinks: NSObject, WKNavigationDelegate, WKUIDelegate {
         self.page = page
         self.open = open
     }
+
+    @MainActor func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { Trace.shared.note("page", "web page \(page.lastPathComponent) loaded") }
+    @MainActor func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) { Trace.shared.note("error", "web page \(page.lastPathComponent): \(error.localizedDescription)") }
+    @MainActor func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) { Trace.shared.note("error", "web page \(page.lastPathComponent) did not start: \(error.localizedDescription)") }
+    @MainActor func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { Trace.shared.note("error", "web page \(page.lastPathComponent): iOS ended its process, so it is blank") }
 
     @MainActor func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard action.targetFrame?.isMainFrame != false, let url = action.request.url else { return .allow }
@@ -123,6 +149,7 @@ final class PageScheme: NSObject, WKURLSchemeHandler {
         running[id] = Task { @MainActor in
             let served = await serve(request)
             guard running.removeValue(forKey: id) != nil, let url = request.url else { return }
+            if served.status >= 400 { Trace.shared.note("error", "web page asked for \(url.path) and got \(served.status)") }
             let headers = ["Content-Type": served.type, "Cache-Control": "no-cache"]
             task.didReceive(HTTPURLResponse(url: url, statusCode: served.status, httpVersion: "HTTP/1.1", headerFields: headers)!)
             task.didReceive(served.body)

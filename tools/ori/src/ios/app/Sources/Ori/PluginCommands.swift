@@ -82,8 +82,9 @@ extension OriStore {
     /// Loads the plugin commands once my-pc answers, and gives them to `ori-view`, which offers them where their `when` applies.
     func loadPlugins() async {
         guard pluginCommands.isEmpty else { return }
-        let work = ReadTrace.shared.began("load plugins")
-        defer { ReadTrace.shared.ended(work) }
+        let work = Trace.shared.begin("work", "load plugins")
+        // Asked every 5 seconds until my-pc answers.
+        defer { Trace.shared.end(work, routine: true) }
         guard let data = try? await api.pluginsAnswer(), let answer = try? JSONDecoder().decode(PluginsAnswer.self, from: data) else { return }
         let json = String(decoding: data, as: UTF8.self)
         try? source.core.setPlugins(answer: json)

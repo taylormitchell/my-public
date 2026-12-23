@@ -311,7 +311,9 @@ struct CommandRunner {
     /// Runs a command that needs no further input; Select and Rename are the row's own (`RowActions`).
     func run(_ id: String, _ targets: [CommandTarget], then finish: @escaping () -> Void = {}) {
         guard !targets.isEmpty else { return }
-        if let handler = handlers[id] {
+        let handler = handlers[id]
+        Trace.shared.note("do", "\(id) \(targets[0].item.path)\(targets.count > 1 ? " and \(targets.count - 1) more" : "")\(handler == nil && store.pluginCommands[id] == nil ? ", which nothing handles" : "")")
+        if let handler {
             handler(targets, finish)
         } else if let command = store.pluginCommands[id] {
             runPlugin(command, targets.map(\.item.path), finish)
@@ -413,6 +415,7 @@ final class Notices: ObservableObject {
     func show(_ message: String, action: String? = nil, perform: (() async -> Void)? = nil) {
         let notice = Notice(message: message, action: perform == nil ? nil : action, perform: perform)
         current = notice
+        Trace.shared.said(message)
         Task {
             try? await Task.sleep(for: .seconds(perform == nil ? 3 : 8))
             if current?.id == notice.id { current = nil }

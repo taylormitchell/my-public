@@ -187,14 +187,19 @@ final class Workspace: ObservableObject {
             activity.begin(triggers: cause, scan: scanning)
             let paths = Array(status.unsent.keys)
             Fresh.mark("sync start scan=\(scanning)")
+            let work = Trace.shared.begin("sync", "sync (\(cause.joined(separator: ", ")))\(scanning ? " with a full scan" : "")", step: "waiting for a thread")
+            activity.work = work
             let stall = Self.stall(for: cause)
             let call = Task.detached(priority: .userInitiated) { () -> SyncCall in
+                Trace.shared.step(work, "Tide is syncing")
                 let before = Self.latestCursor()
                 let reply = Self.request(scan: scanning, paths: paths, stall: stall).map(Self.call) ?? ["error": Self.notSetUp]
                 return SyncCall(reply: reply, before: before, after: Self.latestCursor())
             }
             let (done, stuck) = await watch(call, triggers: cause)
             let (reply, before, after) = (done.reply, done.before, done.after)
+            // The whole account of a sync that moved something, failed or was slow is its own event (`report`).
+            Trace.shared.end(work, "changeset \(reply["head"] as? Int ?? -1)", failure: reply["error"] as? String, routine: cause == ["timer"])
             if stuck, !retried {
                 retried = true
                 syncAgain = true
@@ -325,7 +330,8 @@ final class Workspace: ObservableObject {
             "published": published,
             "failed": (sync["failed"] as? [Any])?.count ?? 0,
             "problems": problems.count,
-            "problemPaths": Array(problems.prefix(20)),
+            // The same long list each time says nothing new.
+            "problemPaths": problems == lastProblems ? [] : Array(problems.prefix(20)),
             "feedCursorBefore": cursors.before,
             "feedCursorAfter": cursors.after,
             "moved": cursors.after != cursors.before,

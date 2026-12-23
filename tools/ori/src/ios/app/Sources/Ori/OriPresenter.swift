@@ -22,9 +22,9 @@ enum OriSheet: Identifiable {
 
 @MainActor
 final class OriPresenter: ObservableObject {
-    @Published var sheet: OriSheet?
+    @Published var sheet: OriSheet? { didSet { if sheet?.id != oldValue?.id { Trace.shared.note("show", sheet.map { "sheet \($0.id.prefix { $0 != "(" })" } ?? "sheet closed") } } }
     /// The palette the search pill opened, over the page it was opened on (nil on Home).
-    @Published var palette: PaletteOpening?
+    @Published var palette: PaletteOpening? { didSet { if (palette == nil) != (oldValue == nil) { Trace.shared.note("show", palette == nil ? "search closed" : "search") } } }
     /// The opened page whose item the Move sheet is moving, which the stack then follows to its new path.
     var followMove: (path: String, file: Bool)?
 }

@@ -23,6 +23,9 @@ struct ScreenNode: Decodable {
         case editText(key: String), editField(key: String, name: String), rename(key: String), openChip(key: String, index: Int), openLocation(path: String)
         case retryCreate(id: String)
 
+        /// The action without its target, whose key can hold a heading's words.
+        var name: String { String(describing: self).prefix { $0 != "(" }.description }
+
         private enum Keys: String, CodingKey { case kind, path, key, collection, place, name, index, id }
 
         init(from decoder: Decoder) throws {

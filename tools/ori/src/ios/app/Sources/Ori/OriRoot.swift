@@ -20,6 +20,19 @@ enum OriRoute: Hashable {
             self = item.isContainer ? .page(item.path) : .file(item.path)
         }
     }
+
+    /// The route for `Trace`, without a heading's words.
+    var name: String {
+        switch self {
+        case .page(let path): "page \(Trace.name(path))"
+        case .file(let path): "file \(path)"
+        case .note(let path): "new note \(path)"
+        case .section(let page, _): "a heading of \(Trace.name(page))"
+        case .comment(let path): "comment \(path)"
+        case .trash: "trash"
+        case .through(let path, let via, _): "\(path) through \(via)"
+        }
+    }
 }
 
 /// The navigation stack's path. Back is the stack's own button and swipe; Up pushes an ancestor (NAV-04, NAV-05).
@@ -87,7 +100,7 @@ struct OriRoot: View {
                         case .trash: OriTrashView()
                         }
                     }
-                    .onAppear { ReadTrace.shared.note("show \(route)") }
+                    .onAppear { Trace.shared.note("show", route.name) }
                     // A link, a reminder or a jump replaces the whole stack, and without this SwiftUI keeps the view at each depth for its new route: no `onAppear`, no `.task`, so nothing reads the new page.
                     .id(route)
                 }
@@ -147,6 +160,7 @@ struct OriRoot: View {
         .onOpenURL(perform: open)
         .onReceive(ReminderNotifications.shared.$opening.compactMap { $0 }) { path in
             ReminderNotifications.shared.opening = nil
+            Trace.shared.note("do", "opened from a reminder: \(path)")
             show(path)
         }
         .task(id: scenePhase) {
@@ -199,6 +213,7 @@ struct OriRoot: View {
 
     // ori://open/areas/home/note.md opens each folder as an Ori page, then the file; ori://sync-token sets this phone's R2 token; ori://share applies what was shared; ori://show and ori://new are the Today widget's.
     private func open(_ link: URL) {
+        Trace.shared.note("do", "opened from a link: \(link.host() ?? "")\(link.host() == "sync-token" ? "" : " \(link.path)")")
         if link.host() == "share" {
             let opening = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "open" }?.value
             Task { await applyShared(opening: opening) }

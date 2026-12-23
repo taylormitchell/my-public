@@ -50,9 +50,16 @@ final class Backends: ObservableObject {
 
     /// The Rust engine, opened with its index building in the background on first use.
     private(set) lazy var rustEngine: Lazy<RustEngine?> = Lazy { [weak self] in
-        guard let engine = try? RustEngine(root: Workspace.replicaRoot, onWrite: { paths in Task { @MainActor in self?.rustWrote(paths) } }) else { return nil }
-        engine.indexChanged(feed: { Workspace.changes(since: $0) })
-        return engine
+        let work = Trace.shared.begin("call", "open the engine")
+        do {
+            let engine = try RustEngine(root: Workspace.replicaRoot, onWrite: { paths in Task { @MainActor in self?.rustWrote(paths) } })
+            Trace.shared.end(work)
+            engine.indexChanged(feed: { Workspace.changes(since: $0) })
+            return engine
+        } catch {
+            Trace.shared.end(work, failure: "\(error)")
+            return nil
+        }
     }
 
     var rust: RustEngine? { rustEngine.value }

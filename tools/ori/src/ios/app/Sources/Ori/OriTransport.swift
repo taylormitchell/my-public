@@ -43,8 +43,15 @@ struct HTTPTransport: OriTransport {
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.setValue(clientId, forHTTPHeaderField: "x-ori-client")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let work = Trace.shared.begin("net", Trace.subject(operation, body ?? Data()), step: "asking \(host)")
+        let (data, response): (Data, URLResponse)
+        do { (data, response) = try await URLSession.shared.data(for: request) } catch {
+            // A page that closed asks for nothing more; that is no failure.
+            Trace.shared.end(work, error.isCancellation ? "cancelled" : "", failure: error.isCancellation ? nil : "\(host): \(error.localizedDescription)")
+            throw error
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        Trace.shared.end(work, "\(Trace.size(data.count)) from \(host)", failure: (200..<300).contains(status) ? nil : "\(host) answered \(status)")
         guard (200..<300).contains(status) else {
             let reason = (try? JSONDecoder().decode([String: String].self, from: data))?["error"]
             throw OriError(message: reason ?? "\(operation) failed (\(status))", status: status)

@@ -145,6 +145,7 @@ struct PageViewActions {
     let presenter: OriPresenter
 
     func run(_ id: String) {
+        Trace.shared.note("do", "\(id) \(Trace.name(page))")
         switch id {
         case "view.filter": presenter.sheet = .filter(path: page)
         case "view.filter-clear": Task { try? await store.api.updateFilter(""); await store.refresh() }

@@ -111,6 +111,7 @@ enum SearchCommand: String, CaseIterable {
 
 @MainActor
 func run(_ command: SearchCommand, store: OriStore, nav: OriNav, presenter: OriPresenter) async {
+    Trace.shared.note("do", "\(command.rawValue) from search")
     switch command {
     case .quickNote: await nav.openQuickNote(store: store)
     case .newQuery: presenter.sheet = .newQuery(parent: (try? await store.api.settings())?.viewParent ?? "views")

@@ -13,7 +13,7 @@ struct OriApp: App {
         Fresh.mark("launch")
         OriBackend.migrateStoredChoice()
         Telemetry.shared.log("launch", context: ["backend": OriBackend.chosen.rawValue])
-        ReadTrace.shared.start()
+        Trace.shared.start()
         UNUserNotificationCenter.current().delegate = ReminderNotifications.shared
     }
 
@@ -31,9 +31,9 @@ struct OriApp: App {
                 Fresh.mark("foreground")
                 Telemetry.shared.log("foreground", context: workspace.status.telemetry.merging(["status": workspace.status.text]) { _, new in new })
                 Task {
-                    let work = ReadTrace.shared.began("foreground sync")
+                    let work = Trace.shared.begin("work", "foreground sync")
                     await workspace.syncOnForeground()
-                    ReadTrace.shared.ended(work)
+                    Trace.shared.end(work)
                 }
                 ReminderNotifications.shared.reschedule()
                 TodayWidgetFeed.shared.refreshSoon()
