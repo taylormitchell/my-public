@@ -47,6 +47,8 @@ final class Telemetry: @unchecked Sendable {
     private var retryAt = Date.distantPast
     private var failures = 0
     private var sealed = 0
+    /// The outbox's files, oldest first, so the folder is read only at launch.
+    private var batches: [(file: URL, bytes: Int)] = []
     private var whenSent: [() -> Void] = []
     private(set) var sentBytes = 0
 
@@ -60,6 +62,7 @@ final class Telemetry: @unchecked Sendable {
         guard Self.enabled else { return }
         queue.async { [self] in
             try? FileManager.default.createDirectory(at: Self.outbox, withIntermediateDirectories: true)
+            batches = Self.stored()
             recover()
             openJournal()
             send()
@@ -174,33 +177,38 @@ final class Telemetry: @unchecked Sendable {
 
     private func store(_ data: Data) {
         sealed += 1
-        try? data.write(to: Self.outbox.appendingPathComponent(String(format: "%013ld-%06ld.json", Int(Date().timeIntervalSince1970 * 1000), sealed)), options: .atomic)
-        var files = batches()
-        var bytes = files.reduce(0) { $0 + size($1) }
+        let file = Self.outbox.appendingPathComponent(String(format: "%013ld-%06ld.json", Int(Date().timeIntervalSince1970 * 1000), sealed))
+        guard (try? data.write(to: file, options: .atomic)) != nil else { return }
+        batches.append((file, data.count))
+        var bytes = batches.reduce(0) { $0 + $1.bytes }
         var dropped = 0
-        while files.count > 1, files.count > Self.keepFiles || bytes > Self.keepBytes {
-            let oldest = files.removeFirst()
-            bytes -= size(oldest)
-            try? FileManager.default.removeItem(at: oldest)
+        while batches.count > 1, batches.count > Self.keepFiles || bytes > Self.keepBytes {
+            let oldest = batches.removeFirst()
+            bytes -= oldest.bytes
+            try? FileManager.default.removeItem(at: oldest.file)
             dropped += 1
         }
         if dropped > 0 { Trace.shared.note("error", "\(dropped) telemetry batches dropped, the server has been out of reach too long") }
     }
 
-    private func batches() -> [URL] {
-        ((try? FileManager.default.contentsOfDirectory(at: Self.outbox, includingPropertiesForKeys: [.fileSizeKey])) ?? []).sorted { $0.lastPathComponent < $1.lastPathComponent }
+    private static func stored() -> [(file: URL, bytes: Int)] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: outbox, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        return files.sorted { $0.lastPathComponent < $1.lastPathComponent }.map { ($0, (try? $0.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
     }
 
-    private func size(_ file: URL) -> Int { (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0 }
-
     private func count() {
-        let total = events.count + (steps.isEmpty ? 0 : 1) + batches().count
+        let total = events.count + (steps.isEmpty ? 0 : 1) + batches.count
         lock.withLock { waiting = total }
     }
 
     private func send() {
         guard !sending else { return }
-        guard Date() >= retryAt, let file = batches().first, let data = try? Data(contentsOf: file) else { return finish() }
+        guard Date() >= retryAt, let file = batches.first?.file else { return finish() }
+        guard let data = try? Data(contentsOf: file) else {
+            // A file that is gone would hold up every one behind it.
+            if !FileManager.default.fileExists(atPath: file.path) { batches.removeFirst() }
+            return finish()
+        }
         sending = true
         var request = URLRequest(url: Self.url)
         request.httpMethod = "POST"
@@ -219,6 +227,7 @@ final class Telemetry: @unchecked Sendable {
                 if status >= 400 { Trace.shared.note("error", "the server refused a telemetry batch of \(data.count) bytes (\(status))") }
                 failures = 0
                 sentBytes += data.count
+                batches.removeAll { $0.file == file }
                 try? FileManager.default.removeItem(at: file)
                 count()
                 send()
