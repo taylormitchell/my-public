@@ -7,7 +7,7 @@ import { isLinkFilePath, remoteLinkOfFile } from "./link";
 import { rawMediaType } from "./media-types";
 import { readRemoteFile, remoteImageUrl } from "./remote-file";
 
-/** Answers with all of `bytes`, or with the part a Range header asks for, which audio and video players need to seek. */
+/** Answers with all of `bytes`, or with the part a Range header asks for, which audio and video players need to seek, and Safari to play a video at all. */
 function bytesResponse(bytes: Buffer<ArrayBuffer>, range: string | undefined, headers: Record<string, string>): Response {
   const match = /^bytes=(\d*)-(\d*)$/.exec(range ?? "");
   if (!match || (!match[1] && !match[2])) return new Response(bytes, { headers: { ...headers, "Accept-Ranges": "bytes" } });
@@ -63,12 +63,10 @@ export function createOriServer(options: OriServerOptions): Hono {
           ETag: etag,
         });
       }
-      return new Response(await readFile(target.absolutePath), {
-        headers: {
-          "Content-Type": rawMediaType(target.item.name),
-          "X-Content-Type-Options": "nosniff",
-          "Cache-Control": "no-cache",
-        },
+      return bytesResponse(await readFile(target.absolutePath), c.req.header("Range"), {
+        "Content-Type": rawMediaType(target.item.name),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-cache",
       });
     }),
   );
