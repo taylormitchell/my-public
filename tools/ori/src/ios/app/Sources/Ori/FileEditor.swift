@@ -99,7 +99,9 @@ struct FileEditor: View {
             if dirty { QuickNoteDraft(path: path, text: source, hash: written.hash).keep() } else { QuickNoteDraft.drop(path) }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background, quickNote, loaded, dirty { saveInBackground() }
+            guard phase == .background, loaded, dirty else { return }
+            Trace.shared.note("page", "\(path) went to the background with unsaved changes: \(source.count) characters in the editor, \(written.text.count) saved")
+            if quickNote { saveInBackground() }
         }
         .onDisappear {
             guard quickNote, loaded, dirty else { return }
@@ -159,10 +161,10 @@ struct FileEditor: View {
             onSaved()
             if !quickNote { editing = false }
         } catch let failure as OriError where failure.status == 409 || failure.message.localizedCaseInsensitiveContains("changed") {
-            Trace.shared.note("save", "refused: \(failure.message)")
+            Trace.shared.note("error", "saving \(path) refused: \(failure.message)")
             conflict = true
         } catch where !error.isCancellation {
-            Trace.shared.note("save", "failed: \(error.localizedDescription)")
+            Trace.shared.note("error", "saving \(path) failed: \(error.localizedDescription)")
             self.error = error.localizedDescription
         } catch {}
     }
@@ -189,7 +191,7 @@ struct FileEditor: View {
             do {
                 try await written.write(text, to: path, overwrite: false, quickNote: true, api: api)
             } catch {
-                Trace.shared.note("save", "failed on leaving: \(error.localizedDescription)")
+                Trace.shared.note("error", "saving \(path) on leaving failed: \(error.localizedDescription)")
                 do {
                     try await QuickNoteDraft.read(path)?.restore(api: api)
                 } catch {

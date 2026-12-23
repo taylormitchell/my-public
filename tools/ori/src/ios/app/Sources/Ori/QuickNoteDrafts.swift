@@ -53,7 +53,7 @@ struct QuickNoteDraft: Codable {
             try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
             try JSONEncoder().encode(self).write(to: Self.file(path), options: .atomic)
         } catch {
-            Trace.shared.note("save", "could not keep a quick note's draft: \(error.localizedDescription)")
+            Trace.shared.note("error", "keeping a draft of \(path) failed: \(error.localizedDescription)")
         }
     }
 
@@ -83,7 +83,7 @@ struct QuickNoteDraft: Codable {
             do {
                 try await draft.restore(api: api)
             } catch {
-                Trace.shared.note("save", "could not restore a quick note: \(error.localizedDescription)")
+                Trace.shared.note("error", "restoring the draft of \(draft.path) failed: \(error.localizedDescription)")
                 if (error as? OriError)?.status != 404 { Notices.shared.show("Could not save \((draft.path as NSString).lastPathComponent): \(error.localizedDescription)") }
             }
         }
