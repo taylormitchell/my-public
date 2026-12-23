@@ -280,10 +280,12 @@ final class Trace: @unchecked Sendable {
             return true
         }
         if isActive { probe() }
-        if !blank.isEmpty { DispatchQueue.main.async { for path in blank { if let held = self.holds?(path) { self.note("page", "\(Self.name(path)) is blank while \(held)") } } } }
+        if !blank.isEmpty { DispatchQueue.main.async { for path in blank where self.isBlank(path) { if let held = self.holds?(path) { self.note("page", "\(Self.name(path)) is blank while \(held)") } } } }
         if !messages.isEmpty { DispatchQueue.main.async { for (path, text) in messages { self.show?(path, text) } } }
         Telemetry.shared.tick()
     }
+
+    private func isBlank(_ path: String) -> Bool { lock.withLock { pages[path]?.seen.blank == true } }
 
     /// What a blank page waits on. Called under `lock`.
     private func waiting(_ path: String) -> String {

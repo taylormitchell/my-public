@@ -200,6 +200,7 @@ final class Workspace: ObservableObject {
             let (reply, before, after) = (done.reply, done.before, done.after)
             // The whole account of a sync that moved something, failed or was slow is its own event (`report`).
             Trace.shared.end(work, "changeset \(reply["head"] as? Int ?? -1)", failure: reply["error"] as? String, routine: cause == ["timer"])
+            Self.note(arrived: reply["arrived"] as? [String: Any] ?? [:])
             if stuck, !retried {
                 retried = true
                 syncAgain = true
@@ -300,6 +301,24 @@ final class Workspace: ObservableObject {
         backgroundTask = .invalid
     }
 
+    /// Notes what a sync brought from other devices, and each file it left behind for its size, which the sync itself counts as a success.
+    private static func note(arrived: [String: Any]) {
+        let changesets = arrived["last"] as? [[String: Any]] ?? []
+        for changeset in changesets {
+            for file in changeset["large"] as? [[String: Any]] ?? [] {
+                Trace.shared.note("error", "sync left \(file["path"] as? String ?? "a file") on the server: at \(Trace.size(file["bytes"] as? Int ?? 0)) it is over this device's \(Trace.size(maxFileBytes)) download limit")
+            }
+        }
+        let named = changesets.filter { ($0["paths"] as? [String] ?? []).contains { !$0.hasPrefix(".ori/") } }
+        for changeset in named.suffix(10) {
+            let paths = changeset["paths"] as? [String] ?? []
+            let left = Set((changeset["large"] as? [[String: Any]] ?? []).compactMap { $0["path"] as? String })
+            let named = paths.map { left.contains($0) ? "\($0) (left on the server)" : $0 }
+            let more = (changeset["count"] as? Int ?? 0) - paths.count
+            Trace.shared.note("sync", "took in changeset \(changeset["seq"] as? Int ?? 0), published by \(changeset["device"] as? String ?? "?") at \(changeset["time"] as? String ?? "?"): \(named.joined(separator: ", "))\(more > 0 ? " and \(more) more" : "")")
+        }
+    }
+
     /// Sends one sync to telemetry. The 15-second timer's syncs only when they moved something, failed or were slow, so an idle app in front stays quiet.
     /// Returns whether it sent the sync's event.
     @discardableResult
@@ -346,7 +365,7 @@ final class Workspace: ObservableObject {
         context.merge(status.telemetry) { mine, _ in mine }
         if let error { context["error"] = error }
         let summary = error.map { "sync failed: \($0)" } ?? "sync \(triggers.joined(separator: "+")) to changeset \(head ?? 0), \(written) written, \(deleted) deleted, \(published) published"
-        Telemetry.shared.log(summary, level: error == nil && cursors.before >= 0 && cursors.after >= 0 ? "info" : "warn", context: context)
+        Telemetry.shared.log(summary, level: error == nil && (cursors.before >= 0 || reply["fresh"] as? Bool == true) && cursors.after >= 0 ? "info" : "warn", context: context)
         return true
     }
 
@@ -375,6 +394,8 @@ final class Workspace: ObservableObject {
         #endif
     }
 
+    nonisolated private static let maxFileBytes = 5 * 1024 * 1024
+
     nonisolated private static func tideConfig() -> [String: Any] {
         let store: [String: Any] = TestMode.directory.map { ["kind": "fs", "dir": $0.appendingPathComponent("store").path] } ?? ["kind": "r2", "bucket": "taylors-assets", "prefix": "tide/"]
         precondition(!TestMode.enabled || store["kind"] as? String == "fs", "UI-test mode must not open the R2 store")
@@ -391,7 +412,7 @@ final class Workspace: ObservableObject {
             // What the hosts leave out too (tools/tide/config): the camera uploads and album imports are tens of gigabytes, and the phone has no use for the photos database.
             "only": ["/*", "!/sources/", "/sources/*", "!/sources/camera-uploads/", "!/sources/shared-albums/", "!/sources/familyalbum/", "!/sources/instagram-emily/", "!/tools/photos/data/"],
             // Larger new files stay in the bucket (tools/tide/config); the phone has no fetch yet.
-            "maxFileBytes": 5 * 1024 * 1024,
+            "maxFileBytes": maxFileBytes,
         ]
     }
 

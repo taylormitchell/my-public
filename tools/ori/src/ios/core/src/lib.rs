@@ -9,6 +9,7 @@ use tide::commands::result_json;
 use tide::config::*;
 use tide::daemonfiles::acquire_lock;
 use tide::device::*;
+use tide::fmt::{file_info, Changeset};
 use tide::state::State;
 
 // Takes {"config": <tide config>, "env": {"TIDE_R2_...": "..."}, "scan": <bool>, "paths": [...]} and returns the sync summary or {"error": "..."}. Free the result with ori_free.
@@ -140,13 +141,32 @@ fn sync(request: &str) -> Result<Value> {
         }
     }
     let scanned = started.elapsed();
-    let result = device.sync(&mut |_| {})?;
+    let mut folded: Vec<Changeset> = vec![];
+    let result = device.sync(&mut |changeset| folded.push(changeset.clone()))?;
     let synced = started.elapsed();
     tide::progress::set_step("idle");
     let problems: Vec<Value> = device.state.problems()?.into_iter().map(|problem| json!({"path": problem.path, "reason": problem.reason})).collect();
-    let reply = json!({"fresh": fresh, "head": device.state.head()?, "sync": result_json(&result), "problems": problems, "store": device.store.stats().json(), "timings": {"open": ms(opened), "scan": ms(scanned - opened), "sync": ms(synced - scanned)}, "scan": scan, "phases": tide::progress::json()["totals"], "requests": device.store.objects.take_trace()});
+    let reply = json!({"fresh": fresh, "head": device.state.head()?, "sync": result_json(&result), "problems": problems, "store": device.store.stats().json(), "timings": {"open": ms(opened), "scan": ms(scanned - opened), "sync": ms(synced - scanned)}, "scan": scan, "phases": tide::progress::json()["totals"], "arrived": arrived(&device, &folded)?, "requests": device.store.objects.take_trace()});
     drop(lock);
     Ok(reply)
+}
+
+// What other devices published that this sync took in, newest last: who, when and which files, and the ones left in the bucket for being over the download limit, which nothing else reports. A first sync takes a snapshot, which names no files.
+fn arrived(device: &Device, folded: &[Changeset]) -> Result<Value> {
+    let mut told = vec![];
+    for changeset in folded.iter().skip(folded.len().saturating_sub(20)) {
+        let mut large = vec![];
+        for change in &changeset.changes {
+            let Some(entry) = &change.entry else { continue };
+            let entry = entry.encode();
+            if device.availability(&change.path, &entry)? == "deferred" {
+                large.push(json!({"path": change.path, "bytes": file_info(&entry).map(|info| info.size)}));
+            }
+        }
+        let paths: Vec<&String> = changeset.changes.iter().map(|change| &change.path).take(6).collect();
+        told.push(json!({"seq": changeset.seq, "device": changeset.device, "time": changeset.time, "count": changeset.changes.len(), "paths": paths, "large": large}));
+    }
+    Ok(json!({"changesets": folded.len(), "last": told}))
 }
 
 fn changes(request: &str) -> Result<Value> {

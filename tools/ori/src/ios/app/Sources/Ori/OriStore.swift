@@ -72,7 +72,11 @@ final class OriStore: ObservableObject {
 
     /// The rows `ori-view` builds for a page (or the section under a heading), from what the store loaded, compose's drafts and edits, and the device's layout and grouping; `logged` notes what a page draws in test mode's frame log.
     func rows(_ path: String, zoom: (heading: String, level: Int)? = nil, logged: Bool = false) -> [OriRow] {
+        let started = DispatchTime.now().uptimeNanoseconds
         let rows = source.page(path, data: rowData(), zoom: zoom)
+        let ms = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
+        // It runs on the main thread each time the page draws, so the screen is frozen meanwhile.
+        if ms >= 100 { Trace.shared.note("page", "\(Trace.name(path)): building its \(rows.count) rows took \(Trace.span(ms)) of the main thread") }
         if logged { FrameLog.shared?.note(page: path, rows: rows) }
         return rows
     }
