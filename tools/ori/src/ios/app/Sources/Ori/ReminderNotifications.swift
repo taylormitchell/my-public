@@ -72,6 +72,8 @@ final class ReminderNotifications: NSObject, ObservableObject, UNUserNotificatio
 
     func refresh() async {
         guard let api else { return }
+        let work = ReadTrace.shared.began("reminders")
+        defer { ReadTrace.shared.ended(work) }
         var index = 0
         while LocalIndexState.shared.building != nil, index < 20 {
             try? await Task.sleep(for: .milliseconds(500))

@@ -51,8 +51,13 @@ final class RustEngine: OriTransport, @unchecked Sendable {
         let client = client ?? self.client
         let started = DispatchTime.now()
         let reply: RouteReply?
+        let call = ReadTrace.shared.queued(operation)
         do {
-            reply = try await Task.detached(priority: .userInitiated) { try engine.route(path: operation, body: String(decoding: body, as: UTF8.self), client: client) }.value
+            reply = try await Task.detached(priority: .userInitiated) {
+                ReadTrace.shared.started(call)
+                defer { ReadTrace.shared.returned(call) }
+                return try engine.route(path: operation, body: String(decoding: body, as: UTF8.self), client: client)
+            }.value
         } catch let error as EngineError {
             throw error.refusal
         }

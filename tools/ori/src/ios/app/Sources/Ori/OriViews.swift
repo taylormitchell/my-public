@@ -16,6 +16,8 @@ struct OriPageView: View {
     var body: some View {
         let rows = store.listings[path] == nil ? nil : store.rows(path, logged: true)
         let directory = store.listings[path]?.directory
+        // Nothing to draw, though the folder is unread or has entries (`ReadTrace`).
+        let blank = store.failures[path] == nil && (rows?.isEmpty ?? true) && store.listings[path]?.entries.isEmpty != true
         List(selection: selection.binding(rows ?? [])) {
             if let rows {
                 ForEach(rows, id: \.drawn) { row in
@@ -65,12 +67,9 @@ struct OriPageView: View {
         .environmentObject(selection)
         .syncRefreshable { await store.refresh() }
         .task { await store.open(path) }
-        .task(id: rows == nil ? path : nil) {
-            guard rows == nil, (try? await Task.sleep(for: .seconds(10))) != nil else { return }
-            store.stalled(path)
-        }
-        .onAppear { store.show(path); OriRecents.note(path) }
-        .onDisappear { store.hide(path) }
+        .onAppear { ReadTrace.shared.note("page \(path) appeared"); ReadTrace.shared.page(path, blank: blank); store.show(path); OriRecents.note(path) }
+        .onChange(of: blank) { _, now in ReadTrace.shared.page(path, blank: now) }
+        .onDisappear { store.hide(path); ReadTrace.shared.left(path) }
         .overlay { unavailable(rows) }
         .overlay {
             if rows != nil, options.layout == .kanban { OriKanbanView(path: path).environmentObject(selection) }
@@ -104,7 +103,7 @@ struct OriPageView: View {
                 }
             } else if let fault = store.fault(of: path) {
                 ContentUnavailableView {
-                    Label("Could Not Load", systemImage: "exclamationmark.triangle")
+                    Label(store.faults["stalled:\(path)"] == fault ? "Still Loading" : "Could Not Load", systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(fault)
                 } actions: {

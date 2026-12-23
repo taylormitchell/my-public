@@ -36,8 +36,9 @@ final class OriStore: ObservableObject {
     /// Rows a page shows the contents of without being expanded (a file shown as its content), by page.
     private var contents: [String: Set<String>] = [:]
     private var inFlight = 0
-    /// The reads in flight, named for a page that waits too long.
-    private var waitingOn: [UInt32: String] = [:]
+    /// Which store a trace line is about, should there ever be two (`ReadTrace`).
+    private let traceStore = String(UUID().uuidString.prefix(4))
+    private var refreshes = 0
     /// Counts the beginnings and ends of favourites writes, so a read that spans one is known to be older than it.
     private var favouritesWrites = 0
     private var waiting: [CheckedContinuation<Void, Never>] = []
@@ -51,6 +52,7 @@ final class OriStore: ObservableObject {
         self.history = history
         self.api = OriAPI(transport: HistoryTransport(inner: api.transport, history: history))
         self.host = host
+        ReadTrace.shared.show = { [weak self] path, message in MainActor.assumeIsolated { self?.stalled(path, message) } }
         history.reload = { [weak self] in
             await self?.refresh()
             try? await self?.loadFavourites()
@@ -91,6 +93,7 @@ final class OriStore: ObservableObject {
 
     /// Shows `path`'s page from what the store holds, reading only what is missing or stale.
     func open(_ path: String) async {
+        ReadTrace.shared.note("open task ran for \(path)")
         if let entry = listings[(path as NSString).deletingLastPathComponent]?.byPath[path]?.resolved { core.hint(path: path, kind: entry.storeKind) }
         await read(path)
     }
@@ -113,6 +116,7 @@ final class OriStore: ObservableObject {
 
     /// Reads the page again when a page's Retry asks.
     func retry(_ path: String) async {
+        let tag = ReadTrace.shared.retry(path)
         // An answer that did not decode keeps its stamp, so only a new read of it is decoded again.
         if fault(of: path) != nil {
             for kind in ["item", "listing", "query"] {
@@ -122,8 +126,8 @@ final class OriStore: ObservableObject {
             }
             faults["stalled:\(path)"] = nil
         }
+        await read(path, tag: tag)
         await loadExpansion(path)
-        await read(path)
     }
 
     /// Comments were added, edited or removed on `path`.
@@ -133,13 +137,15 @@ final class OriStore: ObservableObject {
     }
 
     /// Runs the read loop in a task of its own, so a view that goes away does not cancel reads the store has marked in flight.
-    private func read(_ path: String) async {
-        await Task { await self.readLoop(path) }.value
+    private func read(_ path: String, tag: String? = nil) async {
+        await Task { await self.readLoop(path, tag: tag) }.value
     }
 
     /// `ori-store`'s loop: ask what the page waits on, send it all at once, hand each answer back, until nothing is missing. What
     /// another loop has in flight is waited for.
-    private func readLoop(_ path: String) async {
+    private func readLoop(_ path: String, tag: String?) async {
+        var asking = tag
+        ReadTrace.shared.note("store \(traceStore) loop for \(path) began, \(inFlight) in flight, listing \(listings[path] != nil ? "set" : "unset")")
         while true {
             let page = source.storePage(path, data: rowData())
             let reads: [[String: Any]]
@@ -149,25 +155,42 @@ final class OriStore: ObservableObject {
                 fault("listing:\(path)", "Couldn't work out what \(path) needs: \(error)", path: path)
                 return
             }
+            if let tag = asking {
+                ReadTrace.shared.note("\(tag) asks \(reads.count) reads for \(path), \(inFlight) already in flight")
+                asking = nil
+            }
             if reads.isEmpty {
-                if inFlight == 0 || (try? core.ready(page: page)) == true { return }
+                if inFlight == 0 || (try? core.ready(page: page)) == true {
+                    ReadTrace.shared.loopEnded(path, ready: try? core.ready(page: page), inFlight: inFlight, listed: listings[path] != nil)
+                    return
+                }
+                ReadTrace.shared.note("loop for \(path) waits on \(inFlight) reads in flight")
                 await withCheckedContinuation { waiting.append($0) }
                 continue
             }
             inFlight += reads.count
             let api = api
-            await withTaskGroup(of: (UInt32, Data?, Error?).self) { group in
+            await withTaskGroup(of: (UInt32, Int, Data?, Error?).self) { group in
                 for read in reads {
                     guard let id = read["id"] as? Int, let route = read["route"] as? String, let body = try? JSONSerialization.data(withJSONObject: read["body"] ?? [:]) else { continue }
-                    waitingOn[UInt32(id)] = "\(route) \(read["path"] as? String ?? "")"
+                    let traced = ReadTrace.shared.asked(page: path, route: route, path: read["path"] as? String ?? "", tag: tag)
                     group.addTask {
-                        do { return (UInt32(id), try await api.read(route, body: body), nil) } catch { return (UInt32(id), nil, error) }
+                        ReadTrace.shared.step(traced, "task running")
+                        do {
+                            let data = try await ReadTrace.$current.withValue(traced) { try await api.read(route, body: body) }
+                            ReadTrace.shared.step(traced, "transport returned")
+                            return (UInt32(id), traced, data, nil)
+                        } catch {
+                            ReadTrace.shared.step(traced, "transport failed: \(error.localizedDescription)")
+                            return (UInt32(id), traced, nil, error)
+                        }
                     }
                 }
-                for await (id, data, error) in group {
+                for await (id, traced, data, error) in group {
+                    ReadTrace.shared.received(traced)
                     inFlight -= 1
-                    waitingOn[id] = nil
-                    receive(id, data, error)
+                    let took = receive(id, data, error)
+                    ReadTrace.shared.note("r\(traced) receive took \(took)")
                     let woken = waiting
                     waiting = []
                     woken.forEach { $0.resume() }
@@ -176,9 +199,10 @@ final class OriStore: ObservableObject {
         }
     }
 
-    private func receive(_ id: UInt32, _ data: Data?, _ error: Error?) {
+    /// Returns what the store took from the answer, and whether each path then has a listing (`ReadTrace`).
+    private func receive(_ id: UInt32, _ data: Data?, _ error: Error?) -> String {
         let text = core.receive(id: id, answer: data.map { String(decoding: $0, as: UTF8.self) }, failure: error?.localizedDescription)
-        guard let taken = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]], !taken.isEmpty else { return }
+        guard let taken = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]], !taken.isEmpty else { return "nothing" }
         for resource in taken {
             let (kind, path) = (resource["kind"] as? String ?? "", resource["path"] as? String ?? "")
             switch kind {
@@ -198,6 +222,10 @@ final class OriStore: ObservableObject {
             }
         }
         changedHeld()
+        return taken.map { resource in
+            let path = resource["path"] as? String ?? ""
+            return "\(resource["kind"] as? String ?? "?") \(path) (listing \(listings[path] == nil ? "unset" : "set"))"
+        }.joined(separator: ", ")
     }
 
     /// Decodes the typed copy of what the store holds for `kind` at `path` when its answer changed since.
@@ -239,12 +267,10 @@ final class OriStore: ObservableObject {
         ["listing", "query", "stalled"].lazy.compactMap { self.faults["\($0):\(path)"] }.first ?? source.problems[path]
     }
 
-    /// A page that has shown only its spinner for a while says what it waits on.
-    func stalled(_ path: String) {
-        guard listings[path] == nil, failures[path] == nil, fault(of: path) == nil else { return }
-        let reads = waitingOn.values.sorted()
-        let waiting = reads.isEmpty ? "nothing is being read" : "waiting on \(reads.joined(separator: ", "))"
-        fault("stalled:\(path)", "\(path) hasn't loaded: \(waiting)", path: path)
+    /// What a page still blank says (`ReadTrace`), replaced as it changes; nil once it draws.
+    func stalled(_ path: String, _ message: String?) {
+        guard failures[path] == nil, faults["stalled:\(path)"] != message else { return }
+        faults["stalled:\(path)"] = message
     }
 
     /// Decodes again each typed copy whose answer a prediction, a failed write or a settle changed.
@@ -262,6 +288,8 @@ final class OriStore: ObservableObject {
     }
 
     func loadHome() async {
+        let work = ReadTrace.shared.began("load favourites")
+        defer { ReadTrace.shared.ended(work) }
         do {
             try await loadFavourites()
             banner = nil
@@ -315,7 +343,10 @@ final class OriStore: ObservableObject {
         } catch {}
     }
 
-    func show(_ path: String) { showing[path, default: 0] += 1 }
+    func show(_ path: String) {
+        showing[path, default: 0] += 1
+        ReadTrace.shared.note("store \(traceStore) shows \(path)")
+    }
     func hide(_ path: String) { showing[path] = max(0, (showing[path] ?? 1) - 1) }
 
     private var shownPages: [String] { showing.filter { $0.value > 0 }.map(\.key) }
@@ -331,8 +362,12 @@ final class OriStore: ObservableObject {
 
     /// Reads everything shown again: after a write, or when asked.
     func refresh() async {
+        refreshes += 1
+        let number = refreshes
+        ReadTrace.shared.note("refresh\(number) began, store \(traceStore), shown \(shownPages)")
         core.changed()
         await loadShown()
+        ReadTrace.shared.note("refresh\(number) ended, store \(traceStore)")
     }
 
     /// Reloads when another client has written (ASY-03); the first poll only takes the cursor. The index catching up after a sync asks for a poll at once (`pollNow`), so the ticks only find what has no such push.

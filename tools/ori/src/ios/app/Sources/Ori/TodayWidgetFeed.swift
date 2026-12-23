@@ -36,6 +36,8 @@ final class TodayWidgetFeed {
 
     func refresh() async {
         guard !TestMode.enabled, let api = await ready() else { return }
+        let work = ReadTrace.shared.began("widget feed")
+        defer { ReadTrace.shared.ended(work) }
         await applyCompletions()
         var waited = 0
         while LocalIndexState.shared.building != nil, waited < 20 {

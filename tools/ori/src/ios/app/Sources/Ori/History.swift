@@ -56,6 +56,8 @@ final class OriHistory: ObservableObject {
 
     private func openIfNeeded() async {
         guard !opened else { return }
+        let work = ReadTrace.shared.began("history open")
+        defer { ReadTrace.shared.ended(work) }
         opened = (try? await call("/history/open", [String: String]())) != nil
     }
 

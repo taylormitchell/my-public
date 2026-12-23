@@ -87,6 +87,7 @@ struct OriRoot: View {
                         case .trash: OriTrashView()
                         }
                     }
+                    .onAppear { ReadTrace.shared.note("show \(route)") }
                     // A link, a reminder or a jump replaces the whole stack, and without this SwiftUI keeps the view at each depth for its new route: no `onAppear`, no `.task`, so nothing reads the new page.
                     .id(route)
                 }

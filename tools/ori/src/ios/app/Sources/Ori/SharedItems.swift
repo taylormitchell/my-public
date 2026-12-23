@@ -25,9 +25,10 @@ final class SharedItems {
     func apply() async -> [String] {
         if let running { _ = await running.value }
         guard !TestMode.enabled, let api = await ready(), !ShareInbox.pending().isEmpty else { return [] }
+        let work = ReadTrace.shared.began("apply shared items")
         let task = Task { await Self.applyAll(api) }
         running = task
-        defer { running = nil }
+        defer { running = nil; ReadTrace.shared.ended(work) }
         return await task.value
     }
 
@@ -151,6 +152,8 @@ final class SharedItems {
     /// The folders the extension offers: the notes and default destinations, favourite folders, recent destinations and every folder in the replica. The walk takes about a second, so it runs at most every ten minutes.
     func writeTargets() async {
         guard !TestMode.enabled, ShareInbox.container != nil, Date().timeIntervalSince(targetsWritten) > 600, let api = await ready() else { return }
+        let work = ReadTrace.shared.began("write share targets")
+        defer { ReadTrace.shared.ended(work) }
         guard let settings = try? await api.settings(), let config = try? await api.config() else { return }
         targetsWritten = Date()
         let moveRecents = UserDefaults.standard.stringArray(forKey: "oriRecentMoveTargets") ?? []
@@ -170,7 +173,12 @@ final class SharedItems {
         guard let walk = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
         var found: [String] = [""]
         let prefix = root.standardizedFileURL.path + "/"
+        let work = ReadTrace.shared.began("folder walk")
+        var visited = 0
+        defer { ReadTrace.shared.ended(work, "\(visited) entries, \(found.count) folders") }
         for case let url as URL in walk {
+            visited += 1
+            if visited % 500 == 0 { ReadTrace.shared.progress(work, "\(visited) entries so far") }
             guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { continue }
             if url.lastPathComponent == "node_modules" { walk.skipDescendants(); continue }
             found.append(String(url.standardizedFileURL.path.dropFirst(prefix.count)))

@@ -28,16 +28,7 @@ final class Telemetry: @unchecked Sendable {
 
     func log(_ message: String, level: String = "info", at: Date = Date(), context: [String: Any] = [:]) {
         guard !TestMode.enabled else { return }
-        let event: [String: Any] = [
-            "id": UUID().uuidString,
-            "occurredAt": ISO8601DateFormatter.string(from: at, timeZone: .gmt, formatOptions: [.withInternetDateTime, .withFractionalSeconds]),
-            "level": level,
-            "kind": "log",
-            "message": String(message.prefix(4000)),
-            "logger": "fresh",
-            "context": context.merging(["deviceId": deviceId]) { mine, _ in mine },
-            "device": ["machine": machine],
-        ]
+        let event = event(message, level: level, at: at, context: context)
         let schedule = lock.withLock {
             pending.append(event)
             if pending.count > Self.capacity { pending.removeFirst(pending.count - Self.capacity) }
@@ -50,6 +41,29 @@ final class Telemetry: @unchecked Sendable {
                 await flush()
             }
         }
+    }
+
+    /// An event as `log` sends it, and the request that sends a batch; `ReadTrace` sends its own.
+    func event(_ message: String, level: String = "info", at: Date = Date(), context: [String: Any] = [:]) -> [String: Any] {
+        [
+            "id": UUID().uuidString,
+            "occurredAt": ISO8601DateFormatter.string(from: at, timeZone: .gmt, formatOptions: [.withInternetDateTime, .withFractionalSeconds]),
+            "level": level,
+            "kind": "log",
+            "message": String(message.prefix(4000)),
+            "logger": "fresh",
+            "context": context.merging(["deviceId": deviceId]) { mine, _ in mine },
+            "device": ["machine": machine],
+        ]
+    }
+
+    func request(_ events: [[String: Any]]) -> URLRequest {
+        let body: [String: Any] = ["source": ["app": "ori", "env": "production", "runtime": "ios", "release": release], "events": events]
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        return request
     }
 
     /// Sends what is pending under a background task, so it leaves before iOS suspends the app.
@@ -69,12 +83,7 @@ final class Telemetry: @unchecked Sendable {
             return pending
         }
         guard !batch.isEmpty else { return }
-        let body: [String: Any] = ["source": ["app": "ori", "env": "production", "runtime": "ios", "release": release], "events": batch]
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        let status = ((try? await URLSession.shared.data(for: request))?.1 as? HTTPURLResponse)?.statusCode ?? 0
+        let status = ((try? await URLSession.shared.data(for: request(batch)))?.1 as? HTTPURLResponse)?.statusCode ?? 0
         // Network failures (Tailscale off) and server errors are kept and retried; a rejected batch is dropped.
         let failed = status == 0 || status >= 500
         let left = lock.withLock { () -> [[String: Any]] in
