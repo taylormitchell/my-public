@@ -13,6 +13,11 @@ serde_json = "1"
 tide = { path = "../../../../tide" }
 ori-ffi = { path = "../../../core/ori-ffi" }
 
+# Draws `*.rune.js` pages (`src/rune_page.rs`).
+[target.'cfg(target_os = "ios")'.dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "6e57ad774e" }
+rune-psychoscript = { git = "https://github.com/anomalyco/rune", rev = "6e57ad774e", features = ["serde"] }
+
 [profile.release]
 opt-level = 3
 strip = true

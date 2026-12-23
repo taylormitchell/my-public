@@ -394,6 +394,15 @@ final class Workspace: ObservableObject {
         #endif
     }
 
+    /// The Tide workspace: `my`, or in the simulator a fork named by the `oriTideWorkspace` default (`my.<fork>`), to try something on a copy.
+    nonisolated private static var workspace: String {
+        #if targetEnvironment(simulator)
+        UserDefaults.standard.string(forKey: "oriTideWorkspace") ?? "my"
+        #else
+        "my"
+        #endif
+    }
+
     nonisolated private static let maxFileBytes = 5 * 1024 * 1024
 
     nonisolated private static func tideConfig() -> [String: Any] {
@@ -401,7 +410,7 @@ final class Workspace: ObservableObject {
         precondition(!TestMode.enabled || store["kind"] as? String == "fs", "UI-test mode must not open the R2 store")
         return [
             "device": device,
-            "workspace": TestMode.enabled ? "ori-ios-test" : "my",
+            "workspace": TestMode.enabled ? "ori-ios-test" : workspace,
             "mode": UserDefaults.standard.string(forKey: "oriTideMode") ?? "sync",
             "dir": replicaRoot.path,
             "state": support.appendingPathComponent("tide-state", isDirectory: true).path,

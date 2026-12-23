@@ -161,7 +161,7 @@ final class PageScheme: NSObject, WKURLSchemeHandler {
         running.removeValue(forKey: ObjectIdentifier(task))?.cancel()
     }
 
-    private struct Served {
+    struct Served {
         let status: Int
         let type: String
         let body: Data
@@ -169,7 +169,7 @@ final class PageScheme: NSObject, WKURLSchemeHandler {
         static func text(_ status: Int, _ text: String) -> Served { Served(status: status, type: "text/plain; charset=utf-8", body: Data(text.utf8)) }
     }
 
-    @MainActor private func serve(_ request: URLRequest) async -> Served {
+    @MainActor func serve(_ request: URLRequest) async -> Served {
         guard let url = request.url else { return .text(400, "No URL") }
         let full = url.path(percentEncoded: true)
         guard full.hasPrefix("/api/") else { return .text(404, "Not in Ori's API: \(full)") }

@@ -25,6 +25,12 @@ targets:
       - target: OriShare
       - target: OriWidget
       - sdk: libc++.tbd
+      # What Rune draws with (`RunePage.swift`).
+      - sdk: Metal.framework
+      - sdk: QuartzCore.framework
+      - sdk: CoreText.framework
+      - sdk: PhotosUI.framework
+      - sdk: UniformTypeIdentifiers.framework
     entitlements:
       path: Ori.entitlements
       properties:

@@ -92,8 +92,8 @@ struct OriRoot: View {
                         switch route {
                         case .page(let path): OriPageView(path: path)
                         case .through(let path, let via, let file):
-                            if !file { OriPageView(path: path, via: via) } else if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path, via: via) }
-                        case .file(let path): if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path) }
+                            if !file { OriPageView(path: path, via: via) } else if RunePage.serves(path) { RunePage(route: path) } else if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path, via: via) }
+                        case .file(let path): if RunePage.serves(path) { RunePage(route: path) } else if path.hasSuffix(".decision.md") { DecisionView(path: path) } else { OriFileView(path: path) }
                         case .note(let path): OriFileView(path: path, quickNote: true)
                         case .section(let page, let heading): OriSectionView(page: page, heading: heading)
                         case .comment(let path): CommentPage(path: path)

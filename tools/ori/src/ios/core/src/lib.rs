@@ -1,6 +1,8 @@
 // The C interface the app calls: one sync of a device, as `tide sync` does, initialising the state on first use, and Tide's change feed for Ori's index.
 // It also links Ori's Rust engine (`ori-ffi`, whose UniFFI functions Swift calls) into this one static library, so the app holds one copy of Rust's standard library.
 pub use ori_ffi;
+#[cfg(target_os = "ios")]
+mod rune_page;
 use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
 use std::ffi::{c_char, CStr, CString};
