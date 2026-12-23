@@ -14,6 +14,9 @@ enum OriService {
             + (environment["ORI_TELEMETRY_URL"].map { ["-oriTelemetryURL", $0] } ?? [])
     }()
 
+    /// The app's copy of the workspace on the simulator.
+    static var replica: URL { URL(fileURLWithPath: environment["ORI_TEST_DIR"]!).appendingPathComponent("app/my", isDirectory: true) }
+
     private static func send(_ path: String, _ body: [String: Any]) -> (status: Int, json: [String: Any]) {
         var request = URLRequest(url: URL(string: "\(environment["ORI_HELPER_URL"]!)\(path)")!)
         request.httpMethod = "POST"

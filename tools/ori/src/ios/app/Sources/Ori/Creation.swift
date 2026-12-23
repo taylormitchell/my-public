@@ -426,9 +426,8 @@ extension OriAPI {
     }
 
     /// Quick note (NEW-10): an empty Markdown note named for now at the end of the notes destination.
-    func createQuickNote(parent: String) async throws -> String {
-        let name = Self.quickNoteName()
-        let request = CreateRequest(parentPath: parent, name: name, body: "", position: "end")
+    func createQuickNote(parent: String, name: String = OriAPI.quickNoteName(), body: String = "") async throws -> String {
+        let request = CreateRequest(parentPath: parent, name: name, body: body, position: "end")
         return try JSONDecoder().decode(Created.self, from: try await transport.call("/file/create", body: JSONEncoder().encode(request))).path
     }
 

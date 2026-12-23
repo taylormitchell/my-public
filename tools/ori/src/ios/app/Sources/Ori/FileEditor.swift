@@ -19,7 +19,7 @@ extension OriAPI {
     }
 }
 
-/// The document editor of a text file's whole source (EDT-10, FIL-05): Contacts-style edit mode with Cancel and Save in the bar; Markdown adds Preview and Markdown shortcuts above the keyboard, and any other text (HTML, plain text) is edited as monospaced source. Save writes a version only if the file is as it was read; otherwise it asks whether to overwrite or reload. A quick note has no Cancel or Preview and saves when left.
+/// The document editor of a text file's whole source (EDT-10, FIL-05): Contacts-style edit mode with Cancel and Save in the bar; Markdown adds Preview and Markdown shortcuts above the keyboard, and any other text (HTML, plain text) is edited as monospaced source. Save writes a version only if the file is as it was read; otherwise it asks whether to overwrite or reload. A quick note has no Cancel or Preview and saves when left or when the app goes to the background; until it is written its text is also kept as a `QuickNoteDraft`, which the next launch restores.
 struct FileEditor: View {
     let path: String
     var quickNote = false
@@ -27,9 +27,10 @@ struct FileEditor: View {
     var onSaved: () -> Void = {}
 
     @EnvironmentObject private var store: OriStore
+    @EnvironmentObject private var workspace: Workspace
+    @Environment(\.scenePhase) private var scenePhase
     @State private var source = ""
-    @State private var saved = ""
-    @State private var hash: String?
+    @State private var written = WrittenFile()
     @State private var loaded = false
     @State private var preview = false
     @State private var saving = false
@@ -40,7 +41,7 @@ struct FileEditor: View {
     @State private var error: String?
     @FocusState private var focused: Bool
 
-    private var dirty: Bool { source != saved }
+    private var dirty: Bool { source != written.text }
     private var markdown: Bool { OriFileKind.isMarkdown(path) }
 
     private var shortcutBar: some View {
@@ -93,10 +94,16 @@ struct FileEditor: View {
         }
         .task { await load() }
         .onAppear { if quickNote { Task { try? await Task.sleep(for: .milliseconds(500)); focused = true } } }
+        .onChange(of: source) {
+            guard quickNote, loaded else { return }
+            if dirty { QuickNoteDraft(path: path, text: source, hash: written.hash).keep() } else { QuickNoteDraft.drop(path) }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background, quickNote, loaded, dirty { saveInBackground() }
+        }
         .onDisappear {
-            guard quickNote, dirty else { return }
-            let (api, path, text, hash) = (store.api, path, source, hash)
-            Task { try? await api.writeFile(path, content: text, expectedHash: hash) }
+            guard quickNote, loaded, dirty else { return }
+            saveOnLeaving()
         }
         .sheet(isPresented: $linking) {
             OriItemChooser(title: "Link to Item") { item in
@@ -110,7 +117,10 @@ struct FileEditor: View {
         }
         .alert("File Changed Elsewhere", isPresented: $conflict) {
             Button("Overwrite") { Task { await save(overwrite: true) } }
-            Button("Reload", role: .destructive) { Task { await load() } }
+            Button("Reload", role: .destructive) {
+                if quickNote { QuickNoteDraft.drop(path) }
+                Task { await load() }
+            }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Saving would replace changes made somewhere else. Overwrite keeps your text; Reload discards it.")
@@ -123,11 +133,17 @@ struct FileEditor: View {
     }
 
     private func load() async {
+        await written.settle()
         do {
             let read = try await store.api.readSource(path)
-            source = read.content ?? ""
-            saved = source
-            hash = read.contentHash
+            written.text = read.content ?? ""
+            written.hash = read.contentHash
+            source = written.text
+            // A save that failed left its text here; reading the file again must not drop it.
+            if quickNote, let draft = QuickNoteDraft.read(path) {
+                written.hash = draft.hash
+                source = draft.text
+            }
             loaded = true
             if !quickNote { focused = true }
         } catch where !error.isCancellation {
@@ -139,16 +155,51 @@ struct FileEditor: View {
         saving = true
         defer { saving = false }
         do {
-            try await store.api.writeFile(path, content: source, expectedHash: overwrite ? nil : hash)
-            saved = source
-            hash = try? await store.api.readSource(path).contentHash
+            try await written.write(source, to: path, overwrite: overwrite, quickNote: quickNote, api: store.api)
             onSaved()
             if !quickNote { editing = false }
         } catch let failure as OriError where failure.status == 409 || failure.message.localizedCaseInsensitiveContains("changed") {
+            Trace.shared.note("save", "refused: \(failure.message)")
             conflict = true
         } catch where !error.isCancellation {
+            Trace.shared.note("save", "failed: \(error.localizedDescription)")
             self.error = error.localizedDescription
         } catch {}
+    }
+
+    private func saveInBackground() {
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            guard task != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(task)
+            task = .invalid
+        }
+        task = UIApplication.shared.beginBackgroundTask(withName: "quick note", expirationHandler: end)
+        Task {
+            await save(overwrite: false)
+            end()
+            await workspace.sync("background")
+        }
+    }
+
+    /// The view is gone, so a failure is shown as a notice and a note changed elsewhere gets the text beside it.
+    private func saveOnLeaving() {
+        let (api, path, text, written) = (store.api, path, source, written)
+        Task {
+            do {
+                try await written.write(text, to: path, overwrite: false, quickNote: true, api: api)
+            } catch {
+                Trace.shared.note("save", "failed on leaving: \(error.localizedDescription)")
+                do {
+                    try await QuickNoteDraft.read(path)?.restore(api: api)
+                } catch {
+                    // A delete from this page shows its own notice with Undo.
+                    guard Notices.shared.current?.action == nil else { return }
+                    let name = (path as NSString).lastPathComponent
+                    Notices.shared.show((error as? OriError)?.status == 404 ? "“\(name)” was deleted or moved, so what you typed was not saved to it" : "Could not save \(name): \(error.localizedDescription)")
+                }
+            }
+        }
     }
 
     // MARK: Shortcuts

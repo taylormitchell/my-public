@@ -407,6 +407,37 @@ final class CreationFlows: XCTestCase {
         try shot("05-quick-note")
     }
 
+    /// What is typed in a quick note is kept when the app is ended, whether it went to the background first or was killed where it stood.
+    func testQuickNoteOutlivesTheApp() throws {
+        for (text, background) in [("Kept after leaving for another app", true), ("Kept after the app was killed", false)] {
+            launch()
+            tap("new-item")
+            let editor = app.textViews["file-editor"]
+            wait(editor, "editor")
+            let name = app.navigationBars.firstMatch.identifier
+            let files = FileManager.default.enumerator(atPath: OriService.replica.path)
+            let path = try XCTUnwrap(files?.compactMap { $0 as? String }.first { ($0 as NSString).lastPathComponent == name }, "no file for \(name)")
+            let note = OriService.replica.appendingPathComponent(path)
+            editor.tap()
+            editor.typeText(text)
+            if background {
+                XCUIDevice.shared.press(.home)
+                sleep(5)
+            }
+            app.terminate()
+            XCTAssertEqual(try String(contentsOf: note, encoding: .utf8), background ? text : "")
+            launch(open: path)
+            expectation(for: NSPredicate { _, _ in (try? String(contentsOf: note, encoding: .utf8)) == text }, evaluatedWith: nil)
+            waitForExpectations(timeout: 30)
+            app.terminate()
+            launch(open: path)
+            tap("Edit")
+            wait(editor, "editor")
+            XCTAssertEqual(editor.value as? String, text)
+            app.terminate()
+        }
+    }
+
     func testSearch() throws {
         launch()
         let search = app.searchFields.firstMatch
