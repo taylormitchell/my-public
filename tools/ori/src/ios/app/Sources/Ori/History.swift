@@ -215,18 +215,27 @@ struct ShakeToUndo: ViewModifier {
 struct HistoryMenuItems: View {
     @EnvironmentObject private var history: OriHistory
 
+    var body: some View { HistoryButtons(history: history, undo: history.undoSteps.last?.label, redo: history.redoSteps.last?.label) }
+}
+
+/// `HistoryMenuItems` drawn from the steps' names alone, for a `SteadyMenu`.
+struct HistoryButtons: View {
+    let history: OriHistory
+    let undo: String?
+    let redo: String?
+
     var body: some View {
         Section {
             Button { run("history.undo") } label: {
                 Label("Undo", systemImage: "arrow.uturn.backward")
-                Text(history.undoSteps.last?.label ?? "Nothing to undo")
+                Text(undo ?? "Nothing to undo")
             }
-            .disabled(history.undoSteps.isEmpty)
+            .disabled(undo == nil)
             Button { run("history.redo") } label: {
                 Label("Redo", systemImage: "arrow.uturn.forward")
-                Text(history.redoSteps.last?.label ?? "Nothing to redo")
+                Text(redo ?? "Nothing to redo")
             }
-            .disabled(history.redoSteps.isEmpty)
+            .disabled(redo == nil)
         }
     }
 

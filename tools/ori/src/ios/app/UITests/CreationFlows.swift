@@ -517,6 +517,27 @@ final class CreationFlows: XCTestCase {
         try shot("17-query-created")
     }
 
+    /// A menu that has to scroll keeps its place when the page under it changes, so the finger still meets its item.
+    func testMenuKeepsItsPlaceThroughAChange() throws {
+        launch(open: folder)
+        tap("View Options")
+        let save = app.buttons["Save View as Query…"].firstMatch
+        wait(save, "menu")
+        sleep(1)
+        let screen = app.coordinate(withNormalizedOffset: .zero)
+        let from = app.buttons["Filter…"].firstMatch.frame
+        screen.withOffset(CGVector(dx: from.midX, dy: from.midY)).press(forDuration: 0.05, thenDragTo: screen.withOffset(CGVector(dx: from.midX, dy: from.midY - 250)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(1)
+        let finger = screen.withOffset(CGVector(dx: save.frame.midX, dy: save.frame.midY))
+        OriService.post("/todo/create", ["title": "Step4 arrived", "parentPath": folder])
+        let arrived = OriService.replica.appendingPathComponent("\(folder)/step4-arrived")
+        expectation(for: NSPredicate { _, _ in FileManager.default.fileExists(atPath: arrived.path) }, evaluatedWith: nil)
+        waitForExpectations(timeout: 60)
+        sleep(3)
+        finger.tap()
+        wait(app.textFields["query-name"], "Save View as Query sheet: the menu moved under the finger", timeout: 10)
+    }
+
     func testSectionZoom() throws {
         launch(arguments: ["-oriZoom", "\(folder)|\(folder)/step4-section.md"])
         wait(app.staticTexts["Intro under the heading."], "section rows")

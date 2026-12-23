@@ -55,7 +55,7 @@ struct OriPageView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu { ViewOptionsItems(select: { selection.begin() }) } label: { Label("View Options", systemImage: "ellipsis") }
+                    ViewOptionsItems(select: { selection.begin() }, asButton: true)
                 }
             }
         }

@@ -67,35 +67,66 @@ extension EnvironmentValues {
 struct ViewOptionsItems: View {
     /// Starts selecting on the page; nil where there is none.
     var select: (() -> Void)?
+    /// Draws the `···` button too, as a `SteadyMenu`: the items are too tall for the menu to show at once, so it scrolls.
+    var asButton = false
     @Environment(\.pagePath) private var page
     @EnvironmentObject private var store: OriStore
+    @EnvironmentObject private var history: OriHistory
     @EnvironmentObject private var nav: OriNav
     @EnvironmentObject private var presenter: OriPresenter
     @ObservedObject private var options = OriViewOptions.shared
 
-    var body: some View {
+    /// Everything the items draw.
+    private struct Drawn: Equatable {
+        let page: String
+        let undo: String?
+        let redo: String?
+        let layout: PageLayout
+        let grouping: PageGrouping
+        let groupingLabel: String
+        let hasFilter: Bool
+        let hidden: Bool
+        let hasQuery: Bool
+    }
+
+    private var drawn: Drawn {
         let directory = store.listings[page]?.directory
-        HistoryMenuItems()
+        let grouping = options.grouping(for: page, saved: directory)
+        return Drawn(page: page, undo: history.undoSteps.last?.label, redo: history.redoSteps.last?.label, layout: options.layout, grouping: grouping.choice, groupingLabel: grouping.label,
+                     hasFilter: store.listings[page]?.filteredPaths.isEmpty == false, hidden: store.showHidden, hasQuery: directory?.hasQuery == true)
+    }
+
+    var body: some View {
+        if asButton {
+            SteadyMenu(value: drawn) { drawn in
+                Menu { items(drawn) } label: { Label("View Options", systemImage: "ellipsis") }
+            }
+        } else {
+            items(drawn)
+        }
+    }
+
+    @ViewBuilder private func items(_ drawn: Drawn) -> some View {
+        HistoryButtons(history: history, undo: drawn.undo, redo: drawn.redo)
         Button { select?() } label: { Label("Select", systemImage: "checkmark.circle") }
         Section {
-            Picker(selection: $options.layout) {
+            Picker(selection: Binding(get: { drawn.layout }, set: { options.layout = $0 })) {
                 ForEach(PageLayout.allCases) { Text($0.label).tag($0) }
             } label: {
                 Label("View As", systemImage: "rectangle.grid.1x2")
-                Text(options.layout.label)
+                Text(drawn.layout.label)
             }
             .pickerStyle(.menu)
-            let grouping = options.grouping(for: page, saved: directory)
-            Picker(selection: Binding(get: { grouping.choice }, set: { options.setGrouping($0, for: page) })) {
+            Picker(selection: Binding(get: { drawn.grouping }, set: { options.setGrouping($0, for: drawn.page) })) {
                 ForEach(PageGrouping.allCases) { Text($0.label).tag($0) }
             } label: {
                 Label("Group By", systemImage: "square.stack.3d.up")
-                Text(grouping.label)
+                Text(drawn.groupingLabel)
             }
             .pickerStyle(.menu)
             item("view.filter", "Filter…", "line.3.horizontal.decrease.circle")
-            if store.listings[page]?.filteredPaths.isEmpty == false { item("view.filter-clear", "Clear Filter", "xmark.circle") }
-            item("view.hidden-toggle", store.showHidden ? "Hide Hidden Items" : "Show Hidden Items", store.showHidden ? "eye.slash" : "eye")
+            if drawn.hasFilter { item("view.filter-clear", "Clear Filter", "xmark.circle") }
+            item("view.hidden-toggle", drawn.hidden ? "Hide Hidden Items" : "Show Hidden Items", drawn.hidden ? "eye.slash" : "eye")
             Menu {
                 item("view.expand-all", "Expand All", "chevron.down.2")
                 item("view.expand-layer", "Expand Next Layer", "chevron.down")
@@ -107,10 +138,10 @@ struct ViewOptionsItems: View {
             } label: { Label("Expand and Collapse", systemImage: "chevron.up.chevron.down") }
         }
         Section {
-            if directory?.hasQuery != true { item("view.filter-save", "Save View as Query…", "magnifyingglass") }
+            if !drawn.hasQuery { item("view.filter-save", "Save View as Query…", "magnifyingglass") }
             Menu {
-                if !page.isEmpty { item("nav.parent", "Up", "arrow.up") }
-                if !page.isEmpty { item("nav.reveal", "Reveal in Folder", "folder") }
+                if !drawn.page.isEmpty { item("nav.parent", "Up", "arrow.up") }
+                if !drawn.page.isEmpty { item("nav.reveal", "Reveal in Folder", "folder") }
                 item("trash.open", "Trash", "trash")
                 item("settings.workspace", "Workspace Settings", "gearshape")
                 item("help.open", "Help", "questionmark.circle")
