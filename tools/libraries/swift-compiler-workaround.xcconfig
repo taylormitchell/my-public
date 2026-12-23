@@ -1,0 +1,5 @@
+// Every iOS build passes this with -xcconfig, which reaches Swift packages as well as the project's own targets.
+// Swift 6.3 and 6.4 can drop a value written before an `await` in optimized async code, which left every page of Ori
+// blank: https://github.com/swiftlang/swift/issues/94708. The flag turns off the LLVM pass at fault. Remove it, here and
+// in the build-app.sh of the Swift package apps, once Swift has the fix (6.5 according to the issue).
+OTHER_SWIFT_FLAGS = $(inherited) -Xllvm -dse-memoryssa-scanlimit=0

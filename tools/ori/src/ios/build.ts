@@ -79,14 +79,15 @@ if (!share) {
 await $`xcodegen generate --quiet --spec ${spec}`.cwd(`${here}/app`).env({ ...process.env, ORI_TEAM: teamId })
 
 const derived = `${here}/build/derived`
+const swiftWorkaround = `${here}/../../../libraries/swift-compiler-workaround.xcconfig`
 if (target === "sim") {
-  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Debug -sdk iphonesimulator -destination generic/platform=iOS\ Simulator -derivedDataPath ${derived} ARCHS=arm64 build`.cwd(`${here}/app`).quiet()
+  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -xcconfig ${swiftWorkaround} -configuration Debug -sdk iphonesimulator -destination generic/platform=iOS\ Simulator -derivedDataPath ${derived} ARCHS=arm64 build`.cwd(`${here}/app`).quiet()
   const app = `${derived}/Build/Products/Debug-iphonesimulator/Ori.app`
   const simulator = (await useSimulator("ori", { name: process.env.ORI_SIM, boot: true, keep: true })).name
   await $`xcrun simctl install ${simulator} ${app}`
   await $`xcrun simctl launch ${simulator} ${bundleId}`
 } else if (target === "test") {
-  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration ${process.argv.includes("--release") ? "Release" : "Debug"} -destination ${"platform=iOS Simulator,name=" + (await useSimulator("ori", { name: process.env.ORI_SIM })).name} -derivedDataPath ${derived} ARCHS=arm64 build-for-testing`.cwd(`${here}/app`).quiet()
+  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -xcconfig ${swiftWorkaround} -configuration ${process.argv.includes("--release") ? "Release" : "Debug"} -destination ${"platform=iOS Simulator,name=" + (await useSimulator("ori", { name: process.env.ORI_SIM })).name} -derivedDataPath ${derived} ARCHS=arm64 build-for-testing`.cwd(`${here}/app`).quiet()
 } else if (target === "testflight") {
   const keyFile = `${here}/build/asc-key.p8`
   await Bun.write(keyFile, all.ASC_KEY_P8)
@@ -108,7 +109,7 @@ if (target === "sim") {
   const buildNumber = new Date().toISOString().replace(/\D/g, "").slice(0, 12)
   try {
     await $`rm -rf ${archive} ${here}/build/export`
-    await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Release -destination generic/platform=iOS -archivePath ${archive} ${auth} CURRENT_PROJECT_VERSION=${buildNumber} CODE_SIGNING_ALLOWED=NO archive`.cwd(`${here}/app`).quiet()
+    await $`xcodebuild -project Ori.xcodeproj -scheme Ori -xcconfig ${swiftWorkaround} -configuration Release -destination generic/platform=iOS -archivePath ${archive} ${auth} CURRENT_PROJECT_VERSION=${buildNumber} CODE_SIGNING_ALLOWED=NO archive`.cwd(`${here}/app`).quiet()
     // The export keeps only the entitlements the archived binaries are signed with, so they get an ad-hoc signature carrying the App Group; the profiles that allow it need the group assigned to all three App IDs in the developer portal.
     const app = `${archive}/Products/Applications/Ori.app`
     if (share) {
@@ -127,7 +128,7 @@ if (target === "sim") {
   const phone = devices.result.devices.find((d: any) => d.hardwareProperties?.platform === "iOS" && d.connectionProperties?.tunnelState !== "unavailable")
   if (!phone) throw new Error("No iPhone connected: plug it in, trust this Mac and turn on Developer Mode")
   // Building for this phone, not a generic device, registers it with the team so the profile covers it.
-  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Release -destination id=${phone.hardwareProperties.udid} -derivedDataPath ${derived} -allowProvisioningUpdates -allowProvisioningDeviceRegistration build`.cwd(`${here}/app`).quiet()
+  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -xcconfig ${swiftWorkaround} -configuration Release -destination id=${phone.hardwareProperties.udid} -derivedDataPath ${derived} -allowProvisioningUpdates -allowProvisioningDeviceRegistration build`.cwd(`${here}/app`).quiet()
   const app = `${derived}/Build/Products/Release-iphoneos/Ori.app`
   await $`xcrun devicectl device install app --device ${phone.identifier} ${app}`
   await $`xcrun devicectl device process launch --device ${phone.identifier} ${bundleId}`

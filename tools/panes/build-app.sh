@@ -3,7 +3,10 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:$HOME/.bun/bin:$PATH"
 cd "$(dirname "$0")"
 
-swift build -c release
+# Swift 6.3 and 6.4 can drop a value written before an `await` in optimized async code
+# (https://github.com/swiftlang/swift/issues/94708). This turns off the LLVM pass at fault.
+# Remove it once Swift has the fix (6.5 according to the issue).
+swift build -c release -Xswiftc -Xllvm -Xswiftc -dse-memoryssa-scanlimit=0
 binary="$(swift build -c release --show-bin-path)/Panes"
 app="$HOME/Applications/Panes.app"
 
