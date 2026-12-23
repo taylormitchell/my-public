@@ -40,7 +40,7 @@
     "ios:sim": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts sim",
     "ios:test": "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/test/run.ts",
     "ios:device": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts device",
-    "ios:testflight": "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts testflight",
+    "ios:testflight": "export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\" && bun src/ios/build.ts testflight",
     "up": "bun run scripts/up.ts",
     "typecheck": "tsgo --noEmit --incremental --tsBuildInfoFile .e2e/tsbuild/ori.tsbuildinfo && tsgo --noEmit -p src/web --incremental --tsBuildInfoFile .e2e/tsbuild/web.tsbuildinfo"
   },
