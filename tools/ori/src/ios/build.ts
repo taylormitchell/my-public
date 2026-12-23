@@ -2,7 +2,8 @@
 // bun run sim       build and run in the ori-sim simulator (ORI_SIM names another), booting it if needed and leaving it running
 // ios:test           build the app and the UI tests for the simulator; `test/run.ts` runs the suites
 // bun run device    build, install and launch on the connected iPhone (sign in to Xcode with an Apple ID first)
-// bun run testflight archive and upload to TestFlight with the App Store Connect API key in the secrets store (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID)
+// bun run testflight check that a Release build draws a page in the simulator, then archive and upload to TestFlight with the App Store Connect API key in the secrets store (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID)
+// --release          with `test`, build the app optimized, as TestFlight's is; some bugs exist only there
 // --no-share         leave out the share extension, the Today widget and their App Group (until the group is assigned in the developer portal)
 // --no-core          reuse build/OriCore.xcframework and the engine's generated Swift instead of building the Rust core, as in a Tide fork whose copied sources look changed to Cargo
 import { $ } from "bun"
@@ -54,6 +55,12 @@ if (process.argv.includes("--no-core")) {
 } else {
   await core()
 }
+// An optimized build has faults a Debug one does not (swiftlang/swift#94708 left every page blank), so nothing is uploaded until one draws a page. Before `xcodegen`, since this check generates the project without a team.
+if (target === "testflight") {
+  // The check's test host serves a scratch workspace with the Node build of the engine.
+  await $`bun ${here}/../../core/scripts/build-node.ts`
+  await $`bun ${here}/test/run.ts OriFlows --test testPageLoads --release --no-core`
+}
 const all = await secrets()
 const teamId = target === "device" ? await team() : target === "testflight" ? all.APPLE_TEAM_ID : ""
 if (target === "testflight" && !teamId) throw new Error("APPLE_TEAM_ID is missing from the secrets store")
@@ -79,7 +86,7 @@ if (target === "sim") {
   await $`xcrun simctl install ${simulator} ${app}`
   await $`xcrun simctl launch ${simulator} ${bundleId}`
 } else if (target === "test") {
-  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration Debug -destination ${"platform=iOS Simulator,name=" + (await useSimulator("ori", { name: process.env.ORI_SIM })).name} -derivedDataPath ${derived} ARCHS=arm64 build-for-testing`.cwd(`${here}/app`).quiet()
+  await $`xcodebuild -project Ori.xcodeproj -scheme Ori -configuration ${process.argv.includes("--release") ? "Release" : "Debug"} -destination ${"platform=iOS Simulator,name=" + (await useSimulator("ori", { name: process.env.ORI_SIM })).name} -derivedDataPath ${derived} ARCHS=arm64 build-for-testing`.cwd(`${here}/app`).quiet()
 } else if (target === "testflight") {
   const keyFile = `${here}/build/asc-key.p8`
   await Bun.write(keyFile, all.ASC_KEY_P8)

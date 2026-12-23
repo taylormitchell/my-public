@@ -41,6 +41,12 @@ final class OriFlows: XCTestCase {
 
     private func back() { app.navigationBars.buttons.firstMatch.tap() }
 
+    /// A page draws its rows. `ios:testflight` runs this alone on a Release build before it uploads.
+    func testPageLoads() {
+        launch(open: "views/today")
+        XCTAssertTrue(app.buttons["Water the plants"].waitForExistence(timeout: 90))
+    }
+
     func testHomeAndBrowsing() throws {
         launch()
         XCTAssertTrue(app.staticTexts["today"].waitForExistence(timeout: 20))

@@ -36,6 +36,13 @@ final class OriStore: ObservableObject {
     /// Rows a page shows the contents of without being expanded (a file shown as its content), by page.
     private var contents: [String: Set<String>] = [:]
     private var inFlight = 0
+    /// The ids of the reads asked and not yet answered.
+    private var unanswered: Set<UInt32> = []
+    private struct ReadAnswer: Sendable {
+        let id: UInt32
+        let work: Int
+        let result: Result<Data, Error>
+    }
     /// Which store a trace line is about, should there ever be two (`ReadTrace`).
     private let traceStore = String(UUID().uuidString.prefix(4))
     private var refreshes = 0
@@ -124,6 +131,7 @@ final class OriStore: ObservableObject {
                 stamps["\(kind):\(path)"] = nil
                 faults["\(kind):\(path)"] = nil
             }
+            faults["read:\(path)"] = nil
             faults["stalled:\(path)"] = nil
         }
         await read(path, tag: tag)
@@ -170,27 +178,38 @@ final class OriStore: ObservableObject {
             }
             inFlight += reads.count
             let api = api
-            await withTaskGroup(of: (UInt32, Int, Data?, Error?).self) { group in
+            await withTaskGroup(of: ReadAnswer.self) { group in
                 for read in reads {
                     guard let id = read["id"] as? Int, let route = read["route"] as? String, let body = try? JSONSerialization.data(withJSONObject: read["body"] ?? [:]) else { continue }
                     let traced = ReadTrace.shared.asked(page: path, route: route, path: read["path"] as? String ?? "", tag: tag)
+                    unanswered.insert(UInt32(id))
+                    // Keep this a struct, built once after the read. Swift 6.3 and 6.4 lose the first element of a tuple a child task
+                    // returns from both arms of a `do`/`catch` in a release build: github.com/swiftlang/swift/issues/94708
                     group.addTask {
                         ReadTrace.shared.step(traced, "task running")
+                        let result: Result<Data, Error>
                         do {
-                            let data = try await ReadTrace.$current.withValue(traced) { try await api.read(route, body: body) }
+                            result = .success(try await ReadTrace.$current.withValue(traced) { try await api.read(route, body: body) })
                             ReadTrace.shared.step(traced, "transport returned")
-                            return (UInt32(id), traced, data, nil)
                         } catch {
+                            result = .failure(error)
                             ReadTrace.shared.step(traced, "transport failed: \(error.localizedDescription)")
-                            return (UInt32(id), traced, nil, error)
                         }
+                        return ReadAnswer(id: UInt32(id), work: traced, result: result)
                     }
                 }
-                for await (id, traced, data, error) in group {
-                    ReadTrace.shared.received(traced)
+                for await answer in group {
+                    ReadTrace.shared.received(answer.work)
                     inFlight -= 1
-                    let took = receive(id, data, error)
-                    ReadTrace.shared.note("r\(traced) receive took \(took)")
+                    if unanswered.remove(answer.id) == nil {
+                        fault("read:\(path)", "An answer came back for read \(answer.id), which was not asked. This is a fault in Ori.", path: path)
+                    } else {
+                        let took = switch answer.result {
+                        case .success(let data): receive(answer.id, data, nil)
+                        case .failure(let error): receive(answer.id, nil, error)
+                        }
+                        ReadTrace.shared.note("r\(answer.work) receive took \(took)")
+                    }
                     let woken = waiting
                     waiting = []
                     woken.forEach { $0.resume() }
@@ -241,6 +260,7 @@ final class OriStore: ObservableObject {
                 let value = try JSONDecoder().decode(T.self, from: data)
                 if faults[id] != nil { faults[id] = nil }
                 if kind == "listing", faults["stalled:\(path)"] != nil { faults["stalled:\(path)"] = nil }
+                if kind == "listing", faults["read:\(path)"] != nil { faults["read:\(path)"] = nil }
                 return value
             } catch {
                 let message = "Couldn't read the \(kind) of \(path): \((error as? DecodingError)?.brief ?? "\(error)")"
@@ -264,7 +284,7 @@ final class OriStore: ObservableObject {
     }
 
     func fault(of path: String) -> String? {
-        ["listing", "query", "stalled"].lazy.compactMap { self.faults["\($0):\(path)"] }.first ?? source.problems[path]
+        ["listing", "query", "read", "stalled"].lazy.compactMap { self.faults["\($0):\(path)"] }.first ?? source.problems[path]
     }
 
     /// What a page still blank says (`ReadTrace`), replaced as it changes; nil once it draws.

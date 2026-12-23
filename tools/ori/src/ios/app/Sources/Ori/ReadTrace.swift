@@ -298,7 +298,7 @@ final class ReadTrace: @unchecked Sendable {
 
     /// What the blank page says. Reads of the view state or of the page's own path count, whichever page asked for them. Called under `lock`.
     private func message(_ path: String, _ age: Int) -> String {
-        let head = "Diagnostic build. \(path) is still blank after \(age / 1000) s in front."
+        let head = "\(path) is still blank after \(age / 1000) s in front."
         let waiting = reads.values.filter { $0.page == path || $0.path == path || $0.path.isEmpty }
         guard !waiting.isEmpty else {
             guard askedFor.contains(path) else { return "\(head) It has not asked for a read yet." }

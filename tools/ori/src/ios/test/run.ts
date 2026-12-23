@@ -1,4 +1,4 @@
-// Runs the iOS UI suites on the simulator against a scratch workspace, on a Mac: `bun run ios:test [OriFlows|RowActionFlows|TodoFlows|CreationFlows ...] [--no-core] [--keep] [--test <name>]`.
+// Runs the iOS UI suites on the simulator against a scratch workspace, on a Mac: `bun run ios:test [OriFlows|RowActionFlows|TodoFlows|CreationFlows ...] [--no-core] [--release] [--keep] [--test <name>]`.
 // Each suite gets its own run directory under /tmp/ori-ios-e2e/: a folder Tide store, a host device with a fresh fixture (`host.ts`) and the app's replica. The app never opens R2 or reaches my-pc in this mode (docs/IOS.md, "UI tests").
 import { existsSync } from "node:fs";
 import { appendFile, mkdir, rm } from "node:fs/promises";
@@ -16,7 +16,7 @@ const bundleId = "org.taylormitchell.ori";
 const logDir = `${root}/logs`;
 await mkdir(logDir, { recursive: true });
 
-const build = Bun.spawnSync(["bun", `${here}/../build.ts`, "test", ...(flag("--no-core") ? ["--no-core"] : [])], { stdout: "inherit", stderr: "inherit" });
+const build = Bun.spawnSync(["bun", `${here}/../build.ts`, "test", ...["--no-core", "--release"].filter(flag)], { stdout: "inherit", stderr: "inherit" });
 if (build.exitCode !== 0) throw new Error("the build failed");
 const simulator = (await useSimulator("ori", { name: process.env.ORI_SIM, boot: true })).name;
 
@@ -46,7 +46,7 @@ async function runSuite(suite: string, backend: string): Promise<Result> {
     Bun.spawnSync(["xcrun", "simctl", "spawn", simulator, "defaults", "delete", bundleId]);
     const test = Bun.spawnSync(
       [
-        "xcodebuild", "test-without-building", "-project", "Ori.xcodeproj", "-scheme", "Ori", "-destination", `platform=iOS Simulator,name=${simulator}`,
+        "xcodebuild", "test-without-building", "-project", "Ori.xcodeproj", "-scheme", "Ori", "-configuration", flag("--release") ? "Release" : "Debug", "-destination", `platform=iOS Simulator,name=${simulator}`,
         "-derivedDataPath", `${here}/../build/derived`, `-only-testing:OriUITests/${suite}${only}`, "ARCHS=arm64",
       ],
       {
