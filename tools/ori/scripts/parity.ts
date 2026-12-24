@@ -197,7 +197,7 @@ function iosReport(): Report {
   }
   // The title menu's More… and the palette list every command `ori-view` offers for the opened item that `handlers` runs.
   const layouts = read(`${sources}/Layouts.swift`);
-  const page = union(literalIds(read(`${sources}/PageCommands.swift`)), handlers, literalIds(block(layouts, "struct ViewOptionsItems")), literalIds(block(read(`${sources}/History.swift`), "struct HistoryMenuItems")), literalIds(layouts.match(/static let layers = \[[^\]]*\]/)?.[0] ?? ""));
+  const page = union(literalIds(read(`${sources}/PageCommands.swift`)), handlers, literalIds(block(layouts, "struct ViewOptionsItems")), literalIds(block(read(`${sources}/History.swift`), "struct HistoryButtons")), literalIds(layouts.match(/static let layers = \[[^\]]*\]/)?.[0] ?? ""));
   const search = union(literalIds(block(read(`${sources}/Search.swift`), "enum SearchCommand")), literalIds(block(layouts, "struct PageViewActions")), handlers);
   const swipe = union(...blocks(read(`${sources}/OriRowActions.swift`), ".swipeActions(").map(literalIds));
   // The type menu lists `ori-view`'s `slash` options and `SlashMenu`'s callers handle every one, the link choosers included.
@@ -207,7 +207,7 @@ function iosReport(): Report {
     unreported: {},
     notes: [
       "Row menu: the keys of `handlers` in `RowCommands.swift` (the table `\"handles\": Array(handlers.keys)` sends to `ori-view`), with `todo.schedule.*` from `SchedulePick`.",
-      "Header menu: `PageCommands.swift`, the title menu's More… (every handler, for the opened item), the page `···` menu's `ViewOptionsItems` (`Layouts.swift`) and `HistoryMenuItems` (`History.swift`).",
+      "Header menu: `PageCommands.swift`, the title menu's More… (every handler, for the opened item), the page `···` menu's `ViewOptionsItems` (`Layouts.swift`) and `HistoryButtons` (`History.swift`).",
       "Search: `SearchCommand` (`Search.swift`), `PageViewActions` (`Layouts.swift`), and the opened item's commands, every handler.",
       "Slash menu: every `SLASH` option, since `SlashMenu` (`TextEditing.swift`) lists `ori-view`'s `slash` answer and drafts and blank texts handle each type and both link choosers.",
       "Swipe: the `.swipeActions` blocks in `OriRowActions.swift`. Select mode toolbar: `SelectionChrome` in `Selection.swift`.",
