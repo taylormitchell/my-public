@@ -555,7 +555,7 @@ struct DraftRowView: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             ForEach(Array(line.leading.enumerated()), id: \.offset) { DraftPart(part: $1, row: row).frame(width: 28).onFirstLine() }
             if let draft = composer.draft, draft.id == row.id {
-                DraftField(draft: draft, font: heading)
+                DraftField(draft: draft, font: heading, style: line.label?.level.map { $0 <= 1 ? .title2 : .title3 } ?? .body)
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(line.label?.text ?? "").font(heading)
@@ -596,15 +596,17 @@ private struct DraftPart: View {
 private struct DraftField: View {
     let draft: Draft
     let font: Font?
+    let style: UIFont.TextStyle
     @ObservedObject private var composer = OriComposer.shared
     @ObservedObject private var typing = OriTyping.shared
     @State private var text: String
     @State private var selection: TextSelection?
     @FocusState private var focused: Bool
 
-    init(draft: Draft, font: Font?) {
+    init(draft: Draft, font: Font?, style: UIFont.TextStyle) {
         self.draft = draft
         self.font = font
+        self.style = style
         _text = State(initialValue: draft.text)
     }
 
@@ -619,6 +621,7 @@ private struct DraftField: View {
         VStack(alignment: .leading, spacing: 4) {
             TextField(kind.placeholder, text: $text, selection: $selection, axis: .vertical)
                 .font(font)
+                .emptyFieldBaseline(style)
                 .focused($focused)
                 .submitLabel(.next)
                 // A hardware keyboard's Escape leaves the draft, as any exit does (EDT-04).

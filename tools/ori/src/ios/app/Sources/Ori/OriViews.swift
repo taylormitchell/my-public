@@ -333,6 +333,7 @@ private struct ItemRowView: View {
         let shown = node.label(or: item.label)
         if text != nil, let target {
             TextField("", text: Binding(get: { text ?? "" }, set: { text = $0 }), selection: $selection, axis: .vertical)
+                .emptyFieldBaseline()
                 .focused($focused)
                 .onAppear { focused = true }
                 .accessibilityIdentifier("title-editor")
