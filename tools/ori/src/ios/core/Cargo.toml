@@ -15,7 +15,7 @@ ori-ffi = { path = "../../../core/ori-ffi" }
 
 # Draws `*.rune.js` pages (`src/rune_page.rs`).
 [target.'cfg(target_os = "ios")'.dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "6e57ad774e" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "6e57ad774e", default-features = false, features = ["full-runtime", "text-full", "aat", "metal-backend", "layer-effects", "accessibility", "text-selection", "virtual-list", "animated"] }
 rune-psychoscript = { git = "https://github.com/anomalyco/rune", rev = "6e57ad774e", features = ["serde"] }
 
 [profile.release]
