@@ -542,7 +542,7 @@ extension OriRow {
     }
 }
 
-/// A draft row (`placement:draft`, ORI-217), drawn from its node as the row it becomes: its glyph or leading disclosure, and the
+/// A draft row (`placement:draft`, ORI-217), drawn from its node as the row it becomes: its glyph, and the
 /// field in its label's place while it is the open draft, else its label, saving or failed with Retry.
 struct DraftRowView: View {
     let row: OriRow
@@ -576,7 +576,7 @@ struct DraftRowView: View {
     }
 }
 
-/// A part of a draft's node: the glyph the entry will have, a leading disclosure, or a heading's fold, none of them pressable yet.
+/// A part of a draft's node: the glyph the entry will have, or a heading's fold, neither pressable yet.
 private struct DraftPart: View {
     let part: ScreenNode
     let row: OriRow
@@ -587,7 +587,7 @@ private struct DraftPart: View {
             let state = TodoState(rawValue: part.variants["state"] ?? "") ?? .ready
             TodoGlyph(state: state).frame(height: 32).accessibilityLabel(state.label).accessibilityIdentifier("glyph-\(row.node?.part(.label)?.text ?? "")")
         case .glyph: ItemKind(draftType: row.draftType).icon
-        case .disclosure, .fold: Disclosure(open: part.component == .fold)
+        case .fold: Disclosure(open: true)
         default: EmptyView()
         }
     }

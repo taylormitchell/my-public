@@ -1,16 +1,19 @@
 import SwiftUI
 
 extension View {
-    /// A row's context menu with its preview, its swipe actions, the lift (`RowLift`) and the rename prompt (CMD-02, PA-02, PA-44). In selection mode a tap selects instead.
-    func rowActions(_ row: OriRow) -> some View { modifier(RowActionsModifier(row: row)) }
+    /// A row's context menu with its preview, its swipe actions and the lift (`RowLift`) (CMD-02, PA-02, PA-44). Edit edits a list row in place (`inPlace`) and asks in an alert for a tile. In selection mode a tap selects instead.
+    func rowActions(_ row: OriRow, inPlace: Bool = false) -> some View { modifier(RowActionsModifier(row: row, inPlace: inPlace)) }
 }
 
 private struct RowActionsModifier: ViewModifier {
     let row: OriRow
+    let inPlace: Bool
+    @Environment(\.pagePath) private var page
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav
     @EnvironmentObject private var presenter: OriPresenter
     @EnvironmentObject private var selection: OriSelection
+    private let typing = OriTyping.shared
     @Environment(\.rowLift) private var lift
     @State private var renaming = false
     @State private var draft = ""
@@ -27,10 +30,6 @@ private struct RowActionsModifier: ViewModifier {
                     RowSummaryPreview(target: target, state: store.state(of: target.item))
                 }
                 .swipeActions(edge: .trailing) {
-                    // The tree's Open control (PA-64) is the first swipe-left action, the one a full swipe runs.
-                    if let open = row.node?.part(.openControl) {
-                        Button { RowPress(store: store, nav: nav).run(open.action, item: target.item, key: target.key) } label: { Label("Open", systemImage: "arrow.up.forward.square") }.tint(.blue)
-                    }
                     // PA-59: iOS rows also take Remove by a full trailing swipe whose button names the effect ("Later", "Delete link", "Delete"), red only when it deletes, with Delete as a second button where it differs; the web reaches Remove by key and menu (ORI-210). Reason: swiping a row is the touch platform's convention for taking it out of a list.
                     let remove = target.remove
                     Button(role: remove?.deletes == false ? nil : .destructive) { runner.run("item.remove", targets) } label: { Label(remove?.short ?? "Delete", systemImage: remove?.deletes == false ? "minus.circle" : "trash") }.tint(remove?.deletes == false ? .teal : nil)
@@ -58,8 +57,18 @@ private struct RowActionsModifier: ViewModifier {
         }
     }
 
+    /// The command that edits this row where it is drawn, if one does; a tile has no field to edit in.
+    private var editsInPlace: String? {
+        guard inPlace else { return nil }
+        if case .item = row.kind { return "item.edit" }
+        return "item.edit-text"
+    }
+
     private func perform(_ id: String, _ target: CommandTarget) {
         switch id {
+        case _ where id == editsInPlace:
+            Trace.shared.note("do", "\(id) \(target.item.path)")
+            typing.requestEdit(target.id, page: page)
         case "item.edit", "item.rename-file":
             draft = target.renameText
             renaming = true

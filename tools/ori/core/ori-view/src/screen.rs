@@ -123,6 +123,7 @@ actions! {
     OpenItem { path: String } "item.open";
     Expand { key: String } "toggle";
     FoldSection { key: String } "toggle";
+    ZoomSection { key: String } "view.zoom-in";
     CollapseGroup { key: String } "toggle";
     RevealFiltered { collection: String } "toggle";
     ToggleComments { path: String } "toggle";
@@ -301,6 +302,11 @@ fn is_dir(item: &Value) -> bool {
     json::entry_kind(item) == "directory" || string(get(item, "target"), "entryKind") == "directory"
 }
 
+/// Whether expanding the row lists entries: a folder's or todo's own, or a query's results.
+fn has_children(item: &Value) -> bool {
+    get(item, "hasChildren").as_bool().unwrap_or(false) || json::has_query_source(item)
+}
+
 fn is_comment_section(row: &Row) -> bool {
     matches!(row, Row::CommentsHeading { .. } | Row::CommentAdd { .. } | Row::CommentsOlder { .. } | Row::Item { comments_of: Some(_), .. })
 }
@@ -424,9 +430,9 @@ impl Screen<'_> {
 
     fn row(&self, row: &Row, text: &str, alias: Option<Alias>) -> Node {
         match row {
-            Row::TextItem { key, entry_path, raw_text, heading_level, as_file, expandable, .. } => {
+            Row::TextItem { key, entry_path, raw_text, heading_level, as_file, expandable, empty, .. } => {
                 let state = self.overlay.edits.get(key).map(|edit| edit.state);
-                self.marked(key, self.known(key, text, (state, self.born(key)), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable)))
+                self.marked(key, self.known(key, text, (state, self.born(key), empty), || self.text(key, entry_path, raw_text, *heading_level, *as_file, *expandable, *empty)))
             }
             Row::Item { comments_of: Some(_), .. } => self.comment(row),
             Row::Item { key, .. } => self.marked(key, self.item(row, text, alias)),
@@ -503,18 +509,9 @@ impl Screen<'_> {
         self.pointer.then(|| Node::new(Component::Gutter).holding(parts))
     }
 
-    /// PA-35: web desktop opens a row from anywhere but its title's words, with a hover Open control on every openable row; web phone and iOS open by tap, with no Open control. Why: ORI-55, ORI-58, ORI-145. Reason: touch has no hover.
+    /// PA-35: web desktop opens a row from anywhere but its title's words, with a hover Open control on every openable row; web phone and iOS open by a tap anywhere on the row but its controls, a text as its file and a heading as its section, with no Open control. Why: ORI-55, ORI-58, ORI-145, ORI-246. Reason: touch has no hover.
     fn open_control(&self, path: &str) -> Option<Node> {
         self.pointer.then(|| Node::new(Component::OpenControl).does(Action::OpenItem { path: path.into() }))
-    }
-
-    /// PA-64: an iOS item row lists an Open control that the client draws as the rightmost swipe-left action, since a tap on its words edits (PA-65). Why: ORI-233. Reason: a swipe is the touch way to reach a row's secondary commands, and the tap is taken by editing.
-    fn swipe_open(&self, path: &str) -> Option<Node> {
-        self.ios().then(|| Node::new(Component::OpenControl).does(Action::OpenItem { path: path.into() }))
-    }
-
-    fn ios(&self) -> bool {
-        self.client.platform == "ios"
     }
 
     fn field(&self, key: &str, name: &str, item: Option<&Arc<Value>>, base: &str, away: bool) -> Node {
@@ -541,7 +538,7 @@ impl Screen<'_> {
         *self.adds.borrow_mut().entry(base.to_string()).or_insert_with(|| commands::addable_fields(self.store, self.options, item, base, away) > 0)
     }
 
-    fn text(&self, key: &str, path: &str, raw_text: &str, heading: Option<usize>, as_file: bool, expandable: bool) -> Node {
+    fn text(&self, key: &str, path: &str, raw_text: &str, heading: Option<usize>, as_file: bool, expandable: bool, empty: bool) -> Node {
         let kind = if as_file { "file" } else if heading.is_some() { "heading" } else { "text" };
         let mut node = Node::new(Component::Item).with("type", kind).with("placement", "placed").with("path", variant_path(path)).at(key);
         let mut parts: Vec<Node> = self.gutter((!path.is_empty()).then(|| Action::InsertBelow { key: key.into() }), Action::RowMenu { key: key.into() }).into_iter().collect();
@@ -549,19 +546,23 @@ impl Screen<'_> {
         if as_file {
             parts.push(Node::new(Component::Glyph).with("type", "file").does(open()));
         } else {
-            node = node.does(Action::EditText { key: key.into() });
+            node = node.does(match heading {
+                _ if self.pointer => Action::EditText { key: key.into() },
+                Some(_) => Action::ZoomSection { key: key.into() },
+                None => open(),
+            });
         }
         let mut label = Node::new(Component::Label).with("type", kind);
         label.text = Some(if as_file { path.rsplit('/').next().unwrap_or_default().to_owned() } else if heading.is_some() { raw_text.trim_end_matches('\n').trim_start_matches('#').trim_start().to_owned() } else { raw_text.trim_end_matches('\n').to_owned() });
         label.level = heading.filter(|_| !as_file);
         parts.push(if as_file { label.does(open()) } else { label });
-        if self.document && heading.is_some() && !as_file {
+        if self.document && heading.is_some() && !as_file && (self.pointer || !empty) {
             parts.push(Node::new(Component::Fold).does(Action::FoldSection { key: key.into() }));
         }
         if !as_file {
             parts.extend(self.open_control(path));
         }
-        if self.document && heading.is_none() && expandable {
+        if self.document && heading.is_none() && expandable && self.pointer {
             parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.into() }));
         }
         node.holding(parts)
@@ -582,7 +583,7 @@ impl Screen<'_> {
         let edit = self.overlay.edits.get(key);
         let title = edit.and_then(|edit| edit.text.clone()).unwrap_or_else(|| item_text(value));
         let renames = !*symlink && item_type(value) != "error";
-        self.known(key, text, (kind, &title, shown, renames, content_state, edit.map(|edit| edit.state), self.born(key), alias), || self.item_node(row, kind, shown, renames, &title, content_state, alias))
+        self.known(key, text, (kind, &title, shown, renames, has_children(value), content_state, edit.map(|edit| edit.state), self.born(key), alias), || self.item_node(row, kind, shown, renames, &title, content_state, alias))
     }
 
     fn born(&self, key: &str) -> Option<&str> {
@@ -608,7 +609,7 @@ impl Screen<'_> {
         // A flat layout shows a text item as its file (LAY-10), so a text draft there is drawn as one.
         let flat = self.options.layout.as_deref().is_some_and(|layout| layout != "document");
         let mut node = if draft_type == "text" && !flat {
-            self.text(key, "", text, *heading_level, false, false)
+            self.text(key, "", text, *heading_level, false, false, true)
         } else {
             let value = Arc::new(becomes(if draft_type == "text" { "md" } else { draft_type }, text, directory_path));
             let symlink = draft_type == "symlink";
@@ -635,12 +636,7 @@ impl Screen<'_> {
             };
             self.item_node(&shaped, kind, false, true, &title, None, None)
         };
-        let label = node.children.iter().position(|part| part.component == Some(Component::Label)).unwrap_or(0);
-        let mut parts: Vec<Node> = node.children.drain(..).enumerate().filter(|(index, part)| match part.component {
-            Some(Component::Glyph | Component::Label | Component::Fold) => true,
-            Some(Component::Disclosure) => *index < label,
-            _ => false,
-        }).map(|(_, part)| part).collect();
+        let mut parts: Vec<Node> = node.children.drain(..).filter(|part| matches!(part.component, Some(Component::Glyph | Component::Label | Component::Fold))).collect();
         for part in &mut parts {
             part.action = None;
         }
@@ -664,28 +660,22 @@ impl Screen<'_> {
         let cards = matches!(layout, Some("cards" | "kanban"));
         let tile = cards || layout == Some("icons");
         let folds = !shown && self.document && *expandable;
-        // PA-04: the web has a disclosure control per row, in the gutter on hover on desktop, on phone only when a todo has children or is expanded; a touch row has no hover gutter, so a non-todo's disclosure takes its glyph's place and a todo's shows only when it has something to show. Why: ORI-55, ORI-67. Reason: touch needs a visible tap target.
-        let leading = folds && !self.pointer && !todo;
-        let trailing = folds && !leading && (self.pointer || get(value, "hasChildren").as_bool().unwrap_or(false) || *expanded);
+        // PA-04: a pointer row has a disclosure whenever it can expand, shown in the gutter on hover; a touch row, on web phone and iOS, has one at its right end only when it has children, or is open so it can be closed, and always keeps its type's glyph. A file's preview and a link's details are not children. Why: ORI-55, ORI-67, ORI-246. Reason: touch has no hover, so a control that shows has to be worth its place.
+        let discloses = folds && (self.pointer || has_children(value) || *expanded);
         if !shown {
-            if leading {
-                parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.clone() }));
-            } else {
-                let glyph = match todo_glyph(state, json::path(value)) {
-                    Some(glyph) => glyph,
-                    None => {
-                        let glyph = Node::new(Component::Glyph).with("type", if matches!(kind, "query" | "folder" | "decision") { kind } else { "file" });
-                        // DCN-05: a decision's glyph shows its status, and a press opens its page, since no click alone answers it.
-                        let glyph = match state.decision { Some(status) => glyph.with("state", status), None => glyph };
-                        // A touch row opens as a whole by a tap, so its type icon is no control (PA-35).
-                        if self.pointer { glyph.does(open()) } else { glyph }
-                    }
-                };
-                parts.push(glyph);
-            }
-            // PA-34: web desktop renames from the words of a row's title, web phone only from the long-press sheet, so a tap on the label opens. Why: ORI-53, ORI-58, ORI-67, ORI-103, ORI-145. Reason: a pointer can tell text from margin.
-            // PA-65: an iOS list row renames from a tap on its words, like Reminders, and opens from its swipe action (PA-64). Why: ORI-233. Reason: a finger edits where it taps, and the glyph and swipe actions are the other targets.
-            let mut label = Node::new(Component::Label).with("type", kind).does(if renames && (self.pointer || (tile && todo) || (self.ios() && !tile)) { Action::Rename { key: key.clone() } } else { open() });
+            let glyph = match todo_glyph(state, json::path(value)) {
+                Some(glyph) => glyph,
+                None => {
+                    let glyph = Node::new(Component::Glyph).with("type", if matches!(kind, "query" | "folder" | "decision") { kind } else { "file" });
+                    // DCN-05: a decision's glyph shows its status, and a press opens its page, since no click alone answers it.
+                    let glyph = match state.decision { Some(status) => glyph.with("state", status), None => glyph };
+                    // A touch row opens as a whole by a tap, so its type icon is no control (PA-35).
+                    if self.pointer { glyph.does(open()) } else { glyph }
+                }
+            };
+            parts.push(glyph);
+            // PA-34: web desktop edits from the words of a row, web phone and iOS from Edit in the long-press actions, in place, so a tap on the words opens. Why: ORI-53, ORI-58, ORI-67, ORI-103, ORI-145, ORI-246. Reason: a pointer can tell text from margin.
+            let mut label = Node::new(Component::Label).with("type", kind).does(if renames && self.pointer { Action::Rename { key: key.clone() } } else { open() });
             label.text = Some(title.to_owned());
             parts.push(label);
             parts.extend(cards.then(|| Node::part(Part::TileBody)));
@@ -702,10 +692,7 @@ impl Screen<'_> {
         if !tile || cards {
             parts.extend(self.open_control(entry_path));
         }
-        if !tile {
-            parts.extend(self.swipe_open(entry_path));
-        }
-        if trailing {
+        if discloses {
             parts.push(Node::new(Component::Disclosure).does(Action::Expand { key: key.clone() }));
         }
         node.holding(parts)
@@ -873,7 +860,9 @@ mod tests {
         let mut unblocked = entry("home/after-the-publish", "directory", "todo", json!({ "status": "ready", "blocked": { "by": "other-todo" } }));
         unblocked["assignee"] = agent("working");
         unblocked["blocker"] = json!({ "id": "other-todo", "path": "home/publish", "title": "Publish", "terminal": true });
-        view.put("listing", "home", &json!({ "entries": [parent, entry("home/receipts", "directory", "folder", json!({})), entry("home/leaf", "directory", "todo", json!({ "status": "ready" })), waiting, asking, unblocked], "display": { "default": "content" } }).to_string()).unwrap();
+        let mut receipts = entry("home/receipts", "directory", "folder", json!({}));
+        receipts["hasChildren"] = json!(true);
+        view.put("listing", "home", &json!({ "entries": [parent, receipts, entry("home/empty", "directory", "folder", json!({})), entry("home/leaf", "directory", "todo", json!({ "status": "ready" })), waiting, asking, unblocked], "display": { "default": "content" } }).to_string()).unwrap();
         let options = json!({ "mode": "page", "path": "home", "today": "2026-12-06", "layout": "document", "scoped": true }).to_string();
         let mut printed = String::new();
         let answer: Value = serde_json::from_str(&view.screen(&options, &json!({ "client": { "input": "touch" } }).to_string()).unwrap()).unwrap();
@@ -890,7 +879,11 @@ mod tests {
       - chip [format:absolute kind:overdue place:end presence:standing]
       - disclosure (toggle)
     - item [path:home/receipts placement:placed type:folder] (item.open)
+      - glyph [type:folder]
+      - label [type:folder] (item.open)
       - disclosure (toggle)
+    - item [path:home/empty placement:placed type:folder] (item.open)
+      - glyph [type:folder]
       - label [type:folder] (item.open)
     - item [path:home/leaf placement:placed type:todo] (item.open)
       - glyph [state:ready type:todo] (todo.toggle)
@@ -912,7 +905,7 @@ mod tests {
     }
 
     #[test]
-    fn an_ios_row_renames_by_a_tap_and_lists_open_for_its_swipe() {
+    fn an_ios_row_opens_by_a_tap_as_a_web_phone_row_does() {
         let mut parent = entry("home/call-the-plumber", "directory", "todo", json!({ "status": "ready" }));
         parent["hasChildren"] = json!(true);
         let mut view = View::new();
@@ -925,13 +918,11 @@ mod tests {
         assert_eq!(printed.split("  - contents").nth(1).unwrap(), r#" [kind:entries state:ideal]
     - item [path:home/call-the-plumber placement:placed type:todo] (item.open)
       - glyph [state:ready type:todo] (todo.toggle)
-      - label [type:todo] (rename)
-      - open-control (item.open)
+      - label [type:todo] (item.open)
       - disclosure (toggle)
     - item [path:home/receipts placement:placed type:folder] (item.open)
-      - disclosure (toggle)
-      - label [type:folder] (rename)
-      - open-control (item.open)
+      - glyph [type:folder]
+      - label [type:folder] (item.open)
 "#);
     }
 
@@ -984,7 +975,7 @@ mod tests {
         };
         assert_eq!(tile("cards", "pointer"), (["gutter", "glyph", "label", "tile-body", "chip", "open-control"].map(String::from).to_vec(), json!("rename")));
         assert_eq!(tile("icons", "pointer"), (["gutter", "glyph", "label"].map(String::from).to_vec(), json!("rename")));
-        assert_eq!(tile("cards", "touch"), (["glyph", "label", "tile-body", "chip"].map(String::from).to_vec(), json!("rename")));
+        assert_eq!(tile("cards", "touch"), (["glyph", "label", "tile-body", "chip"].map(String::from).to_vec(), json!("open-item")));
     }
 
     #[test]

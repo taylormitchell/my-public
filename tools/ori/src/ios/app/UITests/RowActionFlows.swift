@@ -31,15 +31,6 @@ final class RowActionFlows: XCTestCase {
         return element
     }
 
-    /// A row opens from its swipe-left action: a tap on its words edits them.
-    private func openRow(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let element = app.buttons[label].firstMatch
-        XCTAssertTrue(element.waitForExistence(timeout: 20), "no \(label)", file: file, line: line)
-        element.swipeLeft()
-        let open = app.buttons["Open"].firstMatch
-        if open.waitForExistence(timeout: 3) { open.tap() }
-    }
-
     /// A sheet ends with Remove, named by its effect: a link's deletes the link rather than the item it points to (ORG-04).
     private func menu(_ label: String, last: String = "Remove (Delete item)") {
         let element = row(label)
@@ -105,25 +96,20 @@ final class RowActionFlows: XCTestCase {
         row("Step2 todo B").swipeLeft()
         XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 10))
         try shot("04-swipe")
-        row("Step2 todo B").swipeRight()
     }
 
     func testRename() throws {
-        menu("Step2 todo C")
-        app.buttons["Rename"].firstMatch.tap()
-        let field = app.alerts.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        try shot("rename-alert")
-        field.clearAndType("Step2 renamed")
-        app.alerts.buttons["Rename"].tap()
-        _ = row("Step2 renamed")
-        menu("Step2 renamed")
-        app.buttons["Rename"].firstMatch.tap()
-        let again = app.alerts.textFields.firstMatch
-        XCTAssertTrue(again.waitForExistence(timeout: 10))
-        again.clearAndType("Step2 todo C")
-        app.alerts.buttons["Rename"].tap()
-        _ = row("Step2 todo C")
+        for (from, to) in [("Step2 todo C", "Step2 renamed"), ("Step2 renamed", "Step2 todo C")] {
+            menu(from)
+            app.buttons["Edit"].firstMatch.tap()
+            let field = app.descendants(matching: .any).matching(identifier: "title-editor").firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "Edit did not raise the keyboard")
+            try shot("edit-in-place")
+            field.clearAndType(to)
+            app.buttons["Done"].tap()
+            _ = row(to)
+        }
     }
 
     func testMoveRemoveUndo() throws {
@@ -134,7 +120,7 @@ final class RowActionFlows: XCTestCase {
         XCTAssertTrue(target.waitForExistence(timeout: 20))
         target.tap()
         XCTAssertTrue(app.buttons["Step2 todo B"].waitForNonExistence(timeout: 20))
-        openRow("Step2 target")
+        row("Step2 target").tap()
         menu("Step2 todo B")
         app.buttons["Move to…"].firstMatch.tap()
         let back = app.buttons["move-\(folder)"].firstMatch
@@ -170,7 +156,7 @@ final class RowActionFlows: XCTestCase {
 
     /// The opened folder's title menu lists its own commands; Rename renames it and the page follows its new path.
     func testPageCommands() throws {
-        openRow("Step2 folder")
+        row("Step2 folder").tap()
         XCTAssertTrue(app.navigationBars.staticTexts["Step2 folder"].waitForExistence(timeout: 20))
         titleMenu("Step2 folder").tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add to favourites'")).firstMatch.waitForExistence(timeout: 10))

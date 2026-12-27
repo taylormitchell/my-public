@@ -36,6 +36,8 @@ export function useAction(row: Row): Press {
         return reorderable ? void store.getState().toggleExpand(action.key, reorderable.kind === "item" ? reorderable.item.path : reorderable.entryPath) : undefined;
       case "fold-section":
         return store.getState().toggleHeading(action.key);
+      case "zoom-section":
+        return void runRowAction("view.zoom-in", [row]);
       case "collapse-group": {
         const group = rowAt(action.key);
         return group?.kind === "group" ? store.getState().toggleGroup(group.pagePath, group.key) : undefined;

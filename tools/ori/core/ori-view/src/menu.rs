@@ -456,7 +456,7 @@ const STRIP_LIMIT: usize = 4;
 const ROW_LIMIT: usize = 5;
 
 const DATES: [&str; 4] = ["todo.schedule.today", "todo.schedule.tomorrow", "todo.schedule.later", "todo.schedule.set"];
-const ROW_ROWS: [&str; 6] = ["item.message-assignee", "selection.row", "item.edit", "item.rename-file", "item.copy", "item.move-to"];
+const ROW_ROWS: [&str; 6] = ["item.edit", "item.message-assignee", "selection.row", "item.rename-file", "item.copy", "item.move-to"];
 const PAGE_ROWS: [&str; 6] = ["item.message-assignee", "item.edit", "item.rename-file", "Edit link…", "item.copy", "item.move-to"];
 const ROW_ONLY: [&str; 3] = ["item.open", "item.show-as-content", "item.show-as-file"];
 const PAGE_LEAD: [&str; 1] = ["query.edit"];
@@ -574,6 +574,10 @@ pub fn phone_menu(kind: &str, entries: &[Entry]) -> Phone {
     let strip = take(&strip_names, STRIP_LIMIT);
     let first_limit = strip.len() + ROW_LIMIT;
     let mut rows = take(&row_names, first_limit);
+    // A row's Rename edits its words where they are, so its sheet calls it Edit (ORI-246); a page's asks for a name.
+    if !kind.starts_with("page-") {
+        rows.iter_mut().filter(|entry| entry.id.as_deref() == Some("item.edit")).for_each(|entry| entry.label = "Edit".into());
+    }
     rows.extend(take(&["item.remove"], usize::MAX));
     let rest: Vec<Entry> = flat.iter().enumerate().filter(|(index, _)| !used.contains(index)).map(|(_, candidate)| Entry { family: Some(candidate.label.clone()), label: candidate.leaf.clone(), ..candidate.entry.clone() }).collect();
     let listed: Vec<&Entry> = rest.iter().filter(|entry| !entry.destructive).collect();

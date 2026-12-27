@@ -2348,15 +2348,7 @@ body.dragging-tab * {
     align-items: baseline;
   }
 
-  /* PA-44: web phone clamps a row's title to two lines and shows the row's chips in its long-press sheet, except an agent's unread reply chip (ORI-67, ORI-104, ORI-117, ORI-143). Reason: every line costs a phone a row. */
-  .entry-list:not(.layout-list) .item-title > span,
-  .entry-list:not(.layout-list) span.item-title {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
+  /* PA-44: web phone shows a row's title in full, wrapped, as iOS does, and the row's chips in its long-press sheet, except an agent's unread reply chip (ORI-67, ORI-104, ORI-117, ORI-143, ORI-246). Reason: a phone row has no room beside its title. */
   .chip.query-result {
     flex: 0 1000 auto;
     padding: 0;

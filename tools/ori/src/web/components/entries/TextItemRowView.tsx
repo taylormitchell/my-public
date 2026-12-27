@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { enterTextItem, slashOptions, slashQuery, typedShortcut, type SlashOption } from "../../../client/drafts";
 import { store } from "../../lib/api";
 import { useCompose } from "../../lib/compose";
@@ -50,11 +51,11 @@ function TextItemEditor({ row, caret, initialText, baseText, baseVersion, recove
     setSlashClosed(true);
     setSlashEligible(false);
     if (option.type === "text") {
-      setValue(option.text);
+      flushSync(() => setValue(option.text));
+      field.current?.setSelectionRange(option.text.length, option.text.length);
       stagedSlashType.current = option.text || null;
       if (option.text === base.text) clearRecovery(`text-item:${row.entryPath}`);
       else writeRecovery(`text-item:${row.entryPath}`, { text: option.text, baseText: base.text, baseVersion: base.version, context: row.directoryPath, stagedType: option.text });
-      requestAnimationFrame(() => field.current?.setSelectionRange(option.text.length, option.text.length));
       setError(null);
       return;
     }

@@ -10,7 +10,7 @@ struct OriHelpSheet: View {
     }
 
     private static let gestures = [
-        Entry(symbol: "hand.tap", title: "Tap a Row", detail: "Opens it. A text item edits in place."),
+        Entry(symbol: "hand.tap", title: "Tap a Row", detail: "Opens it. Edit is in its actions: press and hold."),
         Entry(symbol: "square", title: "Tap a Todo’s Box", detail: "Completes or reopens it. Press and hold to choose a status."),
         Entry(symbol: "ellipsis.circle", title: "Press and Hold a Row", detail: "Its commands; More… lists all of them."),
         Entry(symbol: "hand.draw", title: "Swipe a Row", detail: "Right for Today; left for Schedule, Move and Delete."),

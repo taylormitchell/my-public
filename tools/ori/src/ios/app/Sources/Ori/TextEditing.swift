@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Edit Text on a heading or text item (EDT-04): the item's own source in an alert, saved to its file against the version that was read. Compose holds the edit (`edit`, `commit`, `saved`), so the row shows the new source from the frame the alert closes (ORI-217).
+/// Edit Text on a heading or text item with no row to edit it in, a card or an opened section's title (EDT-04): the item's own source in an alert, saved to its file against the version that was read. Compose holds the edit (`edit`, `commit`, `saved`), so the row shows the new source from the frame the alert closes (ORI-217).
 @MainActor
 final class OriTextEditing: ObservableObject {
     static let shared = OriTextEditing()
@@ -110,12 +110,27 @@ final class OriTyping: ObservableObject {
 
     /// The page whose text item is edited in place.
     @Published var editing: String?
+    struct Edit: Equatable {
+        let page: String
+        let row: String
+    }
+
+    /// The row Edit was chosen for, until it takes it: list rows edit in place (ORI-246).
+    @Published private(set) var edit: Edit?
     /// Insert item link on the bar: the focused field opens the item chooser.
     @Published private(set) var linkRequests = 0
     @Published private(set) var choosing: Choice?
     private var picked: ((Pick?) -> Void)?
 
     func requestLink() { linkRequests += 1 }
+
+    func requestEdit(_ row: String, page: String) { edit = Edit(page: page, row: row) }
+
+    func takeEdit(_ row: String, page: String) -> Bool {
+        guard edit == Edit(page: page, row: row) else { return false }
+        edit = nil
+        return true
+    }
 
     /// Opens a chooser; `then` gets what was picked, or nil when it was dismissed. The field that opened it keeps its edit meanwhile.
     func choose(_ choice: Choice, then: @escaping (Pick?) -> Void) {
@@ -223,13 +238,15 @@ struct SlashMenu: View {
     }
 }
 
-/// A text item edited in place (EDT-04): a tap turns the row into a multi-line field holding the item's source; Return at its end, leaving the field or the keyboard bar's Done saves, and the row shows the saved text from the frame the field closes (compose's edit, ORI-217); a failed save opens the field again. On a blank text, `/` opens the type menu (NEW-05): Text or Heading edit the same text, another type gives the row to a compose draft that replaces it through `/file/replace-blank` when it commits with a name, one Undo step; leaving it empty keeps the blank text.
+/// A text item edited in place (EDT-04): Edit in its long-press actions turns the row into a multi-line field holding the item's source, and a tap opens it, a text as its file and a heading as its section (ORI-246); Return at its end, leaving the field or the keyboard bar's Done saves, and the row shows the saved text from the frame the field closes (compose's edit, ORI-217); a failed save opens the field again. On a blank text, `/` opens the type menu (NEW-05): Text or Heading edit the same text, another type gives the row to a compose draft that replaces it through `/file/replace-blank` when it commits with a name, one Undo step; leaving it empty keeps the blank text.
 struct InlineTextRow: View {
     let item: OriItem
     let node: ScreenNode
     let key: DisclosureKey
     let depth: Int
     let rowTarget: CommandTarget?
+    /// Whether a heading's section shows.
+    var open = true
     @Environment(\.pagePath) private var page
     @EnvironmentObject private var store: OriStore
     @EnvironmentObject private var nav: OriNav
@@ -237,21 +254,23 @@ struct InlineTextRow: View {
     @State private var target: OriTextEditing.Target?
     @State private var text = ""
     @State private var selection: TextSelection?
-    @State private var caret: String.Index?
-    @State private var width: CGFloat = 0
     @FocusState private var focused: Bool
     @ObservedObject private var composer = OriComposer.shared
     @EnvironmentObject private var presenter: OriPresenter
     private var rowKey: String { node.key ?? item.path }
+    private var press: RowPress { RowPress(store: store, nav: nav) }
 
     var body: some View {
-        let shown = node.label(or: item.renderedText ?? "")
+        let level = node.arrangement.label?.level
+        let shown = node.label(or: (level == nil ? item.renderedText : item.headingText) ?? "")
+        let font: Font = level.map { $0 <= 1 ? .title2.bold() : .title3.bold() } ?? .body
         Group {
             if let target {
                 let menu = target.original.trimmed == nil ? SlashOption.menu(text, selection) : nil
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 12) {
                         TextField("Text", text: $text, selection: $selection, axis: .vertical)
+                            .font(font)
                             .focused($focused)
                             .onAppear { focused = true }
                             .accessibilityIdentifier("text-editor")
@@ -275,35 +294,35 @@ struct InlineTextRow: View {
                     }
                 }
             } else {
-                HStack {
+                HStack(alignment: .firstTextBaseline) {
                     Text(shown.isEmpty ? " " : shown)
+                        .font(font)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                        .contentShape(Rectangle())
-                        .gesture(SpatialTapGesture().onEnded { tap in
-                            RowPress(store: store, nav: nav).run(node.action, item: item, key: key, edit: { begin(at: tap.location, shown: shown) })
-                        })
                         .accessibilityLabel(shown.isEmpty ? "Blank text item" : shown)
-                        .accessibilityHint("Edits the text")
+                        .accessibilityHint(level == nil ? "Opens it" : "Opens its section")
+                        .accessibilityAddTraits(level == nil ? [] : [.isButton, .isHeader])
                         .onAppear { resume() }
                         .onChange(of: composer.resume) { _, _ in resume() }
-                    if let disclosure = node.part(.disclosure) {
-                        let open = store.disclosure[key] == .expanded
-                        Button { RowPress(store: store, nav: nav).run(disclosure.action, item: item, key: key) } label: { Disclosure(open: open).contentShape(Rectangle()) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(open ? "Collapse \(item.label)" : "Expand \(item.label)")
+                    if let fold = node.part(.fold) {
+                        DisclosureButton(open: open, label: shown) { press.run(fold.action, item: item, key: key) }.onFirstLine()
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { press.run(node.action, item: item, key: key, page: rowTarget?.hostPath ?? page) }
             }
+        }
+        .padding(.top, level == nil ? 0 : 10)
+        .onChange(of: typing.edit) { _, _ in
+            if target == nil, let rowTarget, typing.takeEdit(rowTarget.id, page: page) { begin() }
         }
         // On the row, not the field, so a field that goes away with its focus, as a replacement's does, is not seen losing it when the next one opens.
         .onChange(of: focused) { _, now in
             guard target != nil else { return }
             guard now else { if typing.choosing == nil { commit() }; return }
             typing.editing = page
-            // UIKit places the caret as the field takes focus; it starts where the tap was, or at the end.
-            Task { selection = TextSelection(insertionPoint: caret.flatMap { $0 <= text.endIndex ? $0 : nil } ?? text.endIndex) }
+            // UIKit places the caret as the field takes focus; it starts at the end.
+            Task { selection = TextSelection(insertionPoint: text.endIndex) }
         }
     }
 
@@ -314,9 +333,8 @@ struct InlineTextRow: View {
         begin()
     }
 
-    private func begin(_ text: String? = nil, at point: CGPoint? = nil, shown: String = "") {
+    private func begin(_ text: String? = nil) {
         let source = item.rawText ?? item.renderedText ?? ""
-        caret = point.flatMap { source == shown ? TextHit.caret(source, at: $0, width: width) : nil }
         target = OriTextEditing.Target(page: page, key: rowKey, path: item.path, original: source)
         self.text = text ?? source
         composer.edit(page: page, key: rowKey, path: item.path, text: source, textItem: true, store: store)

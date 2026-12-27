@@ -130,7 +130,8 @@ pub enum DisplayKind {
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 pub enum Row {
-    TextItem { key: String, directory_path: String, entry_path: String, raw_text: String, heading_level: Option<usize>, collapsed: bool, depth: usize, as_file: bool, expandable: bool },
+    /// `empty` is a heading whose section holds nothing to fold.
+    TextItem { key: String, directory_path: String, entry_path: String, raw_text: String, heading_level: Option<usize>, collapsed: bool, depth: usize, as_file: bool, expandable: bool, #[serde(skip)] empty: bool },
     Item {
         key: String,
         directory_path: Option<String>,
@@ -605,9 +606,10 @@ fn append_entries(ctx: &Ctx, rows: &mut Vec<Row>, directory_path: &str, src: &'s
         if let (Some(raw), true) = (&entry.raw_text, shows) {
             let collapsed = ctx.page_group(directory_path).is_none() && Some(entry.path.as_str()) != scope_path && level.is_some() && ctx.options.collapsed_headings.contains(&key) && !ctx.unfolded.contains(&key);
             let as_file = level.is_none() && ctx.display_of(directory_path, &entry.name, DisplayKind::Markdown) == "file";
-            rows.push(Row::TextItem { key, directory_path: directory_path.into(), entry_path: entry.path.clone(), raw_text: raw.clone(), heading_level: level, collapsed, depth, as_file, expandable: as_file && is_expandable(&entry.value) });
-            if let (true, Some(level)) = (collapsed, level) {
-                folded_until = section_end(&sequence, index, level, &entries_by_path);
+            let end = level.map(|level| section_end(&sequence, index, level, &entries_by_path));
+            rows.push(Row::TextItem { key, directory_path: directory_path.into(), entry_path: entry.path.clone(), raw_text: raw.clone(), heading_level: level, collapsed, depth, as_file, expandable: as_file && is_expandable(&entry.value), empty: end == Some(index + 1) });
+            if let (true, Some(end)) = (collapsed, end) {
+                folded_until = end;
             }
             continue;
         }

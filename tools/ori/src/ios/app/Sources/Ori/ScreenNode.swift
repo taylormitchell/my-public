@@ -16,7 +16,7 @@ struct ScreenNode: Decodable {
 
     /// What a press on a part does, with the target it acts on.
     enum Action: Decodable {
-        case completeTodo(path: String), openItem(path: String), expand(key: String), foldSection(key: String)
+        case completeTodo(path: String), openItem(path: String), expand(key: String), foldSection(key: String), zoomSection(key: String)
         case collapseGroup(key: String), revealFiltered(collection: String), toggleComments(path: String), toggleMetadata(path: String, place: String)
         case insertBelow(key: String), addFieldBeside(key: String), addInside(key: String), addComment(path: String), showMoreLines(key: String)
         case rowMenu(key: String), fieldMenu(key: String), statusMenu(key: String)
@@ -38,6 +38,7 @@ struct ScreenNode: Decodable {
             case "open-item": self = .openItem(path: try path())
             case "expand": self = .expand(key: try key())
             case "fold-section": self = .foldSection(key: try key())
+            case "zoom-section": self = .zoomSection(key: try key())
             case "collapse-group": self = .collapseGroup(key: try key())
             case "reveal-filtered": self = .revealFiltered(collection: try c.decode(String.self, forKey: .collection))
             case "toggle-comments": self = .toggleComments(path: try path())

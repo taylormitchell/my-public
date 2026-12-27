@@ -33,7 +33,7 @@ const PLACEHOLDERS: Record<DraftType, string> = {
 };
 
 /**
- * A creation draft's row, drawn from its node as the row it becomes (ORI-215): its glyph or leading disclosure,
+ * A creation draft's row, drawn from its node as the row it becomes (ORI-215): its glyph,
  * its label and a heading's fold, with the editor in the label's place while it is open, and Retry when its
  * create failed. Its entry's row is drawn under the draft's id, so the two are one row on screen (ORI-217).
  */
@@ -43,7 +43,7 @@ export function DraftRowView({ row, node }: { row: DraftRow; node: Node }) {
   const desktop = useDesktop();
   const parts = node.children ?? [];
   const labelAt = parts.findIndex((part) => part.component === "label");
-  const before = parts.filter((part, index) => index < labelAt && (part.component === "glyph" || part.component === "disclosure")).map((part, index) => <DraftPart key={index} node={part} />);
+  const before = parts.filter((part, index) => index < labelAt && part.component === "glyph").map((part, index) => <DraftPart key={index} node={part} />);
   if (draft && recovery) return <div className="row draft recover" data-row-key={row.key} style={indentStyle(row.depth)} role="status">Unsaved draft: {draft.text}<button type="button" onClick={() => useCompose.getState().recoverDraft()}>Recover draft</button></div>;
   if (draft?.type === "symlink") return <SymlinkReplacementChooser draft={draft} />;
   if (draft?.type === "provider-link") return <ProviderLinkReplacementChooser draft={draft} />;
@@ -83,10 +83,9 @@ export function DraftRowView({ row, node }: { row: DraftRow; node: Node }) {
   );
 }
 
-/** A draft's glyph or leading disclosure, as the row it becomes draws it, with no press until it exists. */
+/** A draft's glyph, as the row it becomes draws it, with no press until it exists. */
 function DraftPart({ node }: { node: Node }) {
   const type = node.variants?.type;
-  if (node.component === "disclosure") return <span className="glyph disclosure" {...stamp(node)}><Icon name="chevron" size={16} /></span>;
   if (type === "todo") return <span className={`glyph todo-box state-${node.variants?.state ?? "ready"}`} {...stamp(node)}><TodoStateShape state={(node.variants?.state ?? "ready") as TodoDisplayState} /></span>;
   return <span className="glyph type-icon" {...stamp(node)} aria-hidden="true"><Icon name={type === "folder" || type === "query" ? "folder" : type === "link" || type === "symlink" ? "link" : "file"} size={17} /></span>;
 }

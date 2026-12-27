@@ -17,7 +17,7 @@ import { canOpenRow, canRenameRow } from "../../lib/item";
 import { renameEditKey } from "../../../client/rows";
 import { Icon } from "../ui/Icon";
 import { InlineText, TitleText } from "./InlineText";
-import { AliasMark, ChipView, ItemGlyph } from "./ItemParts";
+import { ChipView, ItemGlyph } from "./ItemParts";
 import { RenameField } from "./RenameField";
 import { TextItemRowView } from "./TextItemRowView";
 import { indentStyle, rowName } from "./list";
@@ -81,8 +81,8 @@ function ItemScreenRow({ row, node }: { row: ItemRow; node: Node }) {
   const standing = of("chip").filter((part) => !part.reveal);
   const [disclosure] = of("disclosure");
   const labelAt = parts.findIndex((part) => part.component === "label");
-  const before = parts.filter((part, index) => index < labelAt && (part.component === "glyph" || part.component === "disclosure"));
-  const trailing = !disclosure || before.includes(disclosure) || (todo && caret !== null) ? [] : [disclosure];
+  const before = parts.filter((part, index) => index < labelAt && part.component === "glyph");
+  const trailing = !disclosure || (todo && caret !== null) ? [] : [disclosure];
   const [label] = of("label");
   const open = () => press(label!.action!);
   return (
@@ -265,23 +265,21 @@ function Fold({ node, row }: Props) {
   );
 }
 
-function Disclosure({ node, row, owner }: Props) {
+function Disclosure({ node, row }: Props) {
   const press = useAction(row);
-  const leading = (owner.children ?? []).findIndex((part) => part.component === "label") > (owner.children ?? []).indexOf(node);
   const item = row.kind === "item" ? row.item : null;
   const expanded = row.kind === "item" && row.expanded;
   const title = item ? displayTitle(item) : rowName(row);
   return (
     <button
       type="button"
-      className={`glyph disclosure${leading ? "" : " trailing-disclosure"}${expanded ? " open" : ""}${!leading && (!item || item.hasChildren || item.type !== "todo") ? " has-children" : ""}${leading && owner.variants?.alias ? " aliased" : ""}`}
+      className={`glyph disclosure trailing-disclosure${expanded ? " open" : ""}${!item || item.hasChildren || item.type !== "todo" ? " has-children" : ""}`}
       {...stamp(node)}
       aria-label={`${expanded ? "Collapse" : "Expand"} ${title}`}
       aria-expanded={expanded}
       onClick={(event) => { event.stopPropagation(); press(node.action!, event); }}
     >
       <Icon name="chevron" size={16} />
-      {leading ? <AliasMark alias={owner.variants?.alias} /> : null}
     </button>
   );
 }

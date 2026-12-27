@@ -30,6 +30,19 @@ struct Disclosure: View {
     }
 }
 
+/// The chevron at the right end of a row with children: expands or folds them in place, on a 44-point target of its own so a press never opens the row.
+struct DisclosureButton: View {
+    let open: Bool
+    let label: String
+    let press: () -> Void
+
+    var body: some View {
+        Button(action: press) { Disclosure(open: open).contentShape(Rectangle().inset(by: -10)) }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(open ? "Collapse" : "Expand") \(label)")
+    }
+}
+
 /// "N filtered": entries the view's filter hides, one tap from showing.
 struct FilteredRow: View {
     let count: Int

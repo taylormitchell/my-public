@@ -20,41 +20,53 @@ private struct SearchBar: ViewModifier {
     @ObservedObject private var keyboard = KeyboardWatch.shared
     @EnvironmentObject private var presenter: OriPresenter
 
+    private static let height: CGFloat = 52
+    private var shown: Bool { !hidden && !keyboard.shown && presenter.palette == nil }
+
+    /// The bar stands on the screen's own bottom edge and ignores the keyboard's: iOS can keep part of a keyboard's inset when a page is left with a field open, and the bar then stayed above the bottom until a restart. The inset under it only keeps the last rows clear of it.
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if !hidden, !keyboard.shown, presenter.palette == nil {
-                GlassEffectContainer(spacing: 12) {
-                    HStack(spacing: 12) {
-                        Button { presenter.palette = PaletteOpening(page: page) } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "magnifyingglass")
-                                Text("Search")
-                                Spacer(minLength: 0)
-                            }
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 18)
-                            .frame(height: 50)
-                            .contentShape(.capsule)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .capsule)
-                        .accessibilityLabel("Search")
-                        .accessibilityIdentifier("search-pill")
-                        if plus {
-                            NewItemButton(fromHome: fromHome)
-                                .labelStyle(.iconOnly)
-                                .font(.title3.weight(.medium))
-                                .foregroundStyle(.primary)
-                                .glassEffect(.regular.interactive(), in: .circle)
-                        }
-                    }
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) { if shown { Color.clear.frame(height: Self.height).allowsHitTesting(false) } }
+            .overlay {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    if shown { bar.transition(.opacity) }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 2)
-                .transition(.opacity)
+                .ignoresSafeArea(.keyboard, edges: .bottom)
+            }
+    }
+
+    private var bar: some View {
+        GlassEffectContainer(spacing: 12) {
+            HStack(spacing: 12) {
+                Button { presenter.palette = PaletteOpening(page: page) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                        Text("Search")
+                        Spacer(minLength: 0)
+                    }
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 18)
+                    .frame(height: 50)
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .accessibilityLabel("Search")
+                .accessibilityIdentifier("search-pill")
+                if plus {
+                    NewItemButton(fromHome: fromHome)
+                        .labelStyle(.iconOnly)
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
             }
         }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 2)
+        .onGeometryChange(for: Int.self) { Int($0.frame(in: .global).maxY) } action: { Trace.shared.note("bar", "\(page.map(Trace.name) ?? "home") bottom at \($0) of \(Int(UIScreen.main.bounds.height))") }
     }
 }
 
@@ -65,9 +77,13 @@ final class KeyboardWatch: ObservableObject {
     @Published private(set) var shown = false
 
     private init() {
-        let center = NotificationCenter.default
-        center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { self.shown = true } }
-        center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { self.shown = false } }
+        for (name, up, said) in [(UIResponder.keyboardWillShowNotification, true, "up"), (UIResponder.keyboardWillHideNotification, false, "down")] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { notice in
+                let frame = (notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+                MainActor.assumeIsolated { self.shown = up }
+                Trace.shared.note("keyboard", "\(said), top at \(Int(frame.minY)), \(Int(frame.height)) high")
+            }
+        }
     }
 }
 

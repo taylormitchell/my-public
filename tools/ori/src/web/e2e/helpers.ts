@@ -51,6 +51,11 @@ export async function openRowMenu(row: Locator): Promise<void> {
   await expect(row.page().getByRole("dialog")).toBeVisible();
 }
 
+export async function editText(row: Locator): Promise<void> {
+  await openRowMenu(row);
+  await tapAction(row.page(), "Edit text");
+}
+
 export async function selectRow(row: Locator): Promise<void> {
   await openRowMenu(row);
   await tapAction(row.page(), "Select");

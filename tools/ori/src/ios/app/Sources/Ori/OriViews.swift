@@ -168,7 +168,7 @@ struct OriRowView: View {
         } else {
             content
                 .padding(.leading, CGFloat(row.depth) * RowLift.indent)
-                .rowActions(row)
+                .rowActions(row, inPlace: true)
                 .liftRow(row.id, lift)
                 .pageRow()
         }
@@ -176,25 +176,10 @@ struct OriRowView: View {
 
     private func press(_ action: ScreenNode.Action?) { RowPress(store: store, nav: nav).run(action, page: row.page.path) }
 
-    private func headingRow(_ item: OriItem, _ node: ScreenNode, folded: Bool, key: DisclosureKey) -> some View {
-        let title = Text(node.label(or: item.headingText)).font((node.arrangement.label?.level ?? 1) <= 1 ? .title2.bold() : .title3.bold())
-        return Group {
-            if let fold = node.part(.fold) {
-                Button { RowPress(store: store, nav: nav).run(fold.action, item: item, key: key) } label: {
-                    HStack { title; Spacer(); Disclosure(open: !folded) }.padding(.top, 10).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            } else {
-                HStack { title; Spacer() }.padding(.top, 10)
-            }
-        }
-        .accessibilityAddTraits(.isHeader)
-    }
-
     @ViewBuilder private var content: some View {
         switch row.kind {
         case .heading(let item, _, let folded, let key):
-            if let node = row.node { headingRow(item, node, folded: folded, key: key) }
+            if let node = row.node { InlineTextRow(item: item, node: node, key: key, depth: row.depth, rowTarget: row.target, open: !folded) }
         case .text(let item, let key):
             if let node = row.node { InlineTextRow(item: item, node: node, key: key, depth: row.depth, rowTarget: row.target) }
         case .item(let item):
@@ -276,14 +261,14 @@ struct OriRowView: View {
     let store: OriStore
     let nav: OriNav
 
-    func run(_ action: ScreenNode.Action?, item: OriItem? = nil, key: DisclosureKey? = nil, page: String = "", edit: () -> Void = {}) {
+    func run(_ action: ScreenNode.Action?, item: OriItem? = nil, key: DisclosureKey? = nil, page: String = "") {
         if let action { Trace.shared.note("do", "\(action.name)\(item.map { " \($0.path)" } ?? "")") }
         switch action {
         case .completeTodo: if let item { Task { await store.toggle(item) } }
         case .openItem, .openChip: if let item { nav.open(item, query: key?.query) }
         case .expand: if let key { store.toggleExpanded(key) }
         case .foldSection: if let key { store.toggleFolded(key) }
-        case .editText, .rename: edit()
+        case .zoomSection: if let item { nav.zoom(item, in: page) }
         case .collapseGroup(let id):
             if store.collapsedGroups[page, default: []].contains(id) { store.collapsedGroups[page, default: []].remove(id) } else { store.collapsedGroups[page, default: []].insert(id) }
         case .revealFiltered(let collection):
@@ -291,7 +276,7 @@ struct OriRowView: View {
         case .toggleComments(let path): store.toggleExpanded(CommentsSection.key(path))
         case .openLocation(let path): nav.openPage(path)
         case .retryCreate(let id): OriComposer.shared.retry(id)
-        case .toggleMetadata, .insertBelow, .addFieldBeside, .addInside, .addComment, .showMoreLines, .rowMenu, .fieldMenu, .statusMenu, .editField, nil: break
+        case .toggleMetadata, .insertBelow, .addFieldBeside, .addInside, .addComment, .showMoreLines, .rowMenu, .fieldMenu, .statusMenu, .editField, .editText, .rename, nil: break
         }
     }
 }
@@ -306,14 +291,12 @@ private struct ItemRowView: View {
     @EnvironmentObject private var presenter: OriPresenter
     @ObservedObject private var typing = OriTyping.shared
     @State private var text: String?
-    @State private var caret: String.Index?
     @State private var selection: TextSelection?
-    @State private var width: CGFloat = 0
     @FocusState private var focused: Bool
 
     private var press: RowPress { RowPress(store: store, nav: nav) }
 
-    /// A tap on the words edits them in place, as in Reminders (PA-65): the full text wraps, and the glyph sits on its first line (`onFirstLine`).
+    /// A tap anywhere on the row but its controls opens the item, and Edit in its long-press actions edits the words in place (ORI-246): the full text wraps, and the glyph and chevron sit on its first line (`onFirstLine`).
     var body: some View {
         let item = row.item
         let line = node.arrangement
@@ -325,6 +308,11 @@ private struct ItemRowView: View {
                 ForEach(Array(line.trailing.enumerated()), id: \.offset) { if let chip = $1.chip { PhoneChip(chip: chip, identifier: $1.identifier(label: item.label)).fixedSize() } }
             }
             ForEach(Array(line.trailing.enumerated()), id: \.offset) { part($1).onFirstLine() }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { if text == nil { press.run(node.action, item: item, key: row.key) } }
+        .onChange(of: typing.edit) { _, _ in
+            if text == nil, let target, typing.takeEdit(target.id, page: page) { begin(target) }
         }
     }
 
@@ -344,7 +332,7 @@ private struct ItemRowView: View {
                     guard text != nil else { return }
                     guard now else { if typing.choosing == nil { commit(target) }; return }
                     typing.editing = page
-                    Task { selection = TextSelection(insertionPoint: caret.flatMap { $0 <= (text ?? "").endIndex ? $0 : nil } ?? (text ?? "").endIndex) }
+                    Task { selection = TextSelection(insertionPoint: (text ?? "").endIndex) }
                 }
                 .onChange(of: typing.linkRequests) { _, _ in
                     guard focused, target.renamesTitle else { return }
@@ -358,26 +346,15 @@ private struct ItemRowView: View {
                 .foregroundStyle(dimmed ? .secondary : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                .contentShape(Rectangle())
-                .gesture(SpatialTapGesture().onEnded { tap in
-                    press.run(label.action, item: item, key: row.key, edit: { if let target { begin(target, shownText: shown, at: tap.location) } })
-                })
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(item.label)
-                .accessibilityHint(opens(label.action) ? "Opens it" : "Edits the words")
+                .accessibilityHint("Opens it")
         }
     }
 
-    private func opens(_ action: ScreenNode.Action?) -> Bool {
-        if case .openItem? = action { return true }
-        return false
-    }
-
-    private func begin(_ target: CommandTarget, shownText: String, at point: CGPoint) {
+    private func begin(_ target: CommandTarget) {
         let edited = target.renameText
         text = edited
-        caret = edited == shownText ? TextHit.caret(edited, at: point, width: width) : nil
         if target.renamesTitle { OriComposer.shared.edit(page: target.page.path, key: target.id, path: target.item.path, text: edited, textItem: false, store: store) }
     }
 
@@ -387,7 +364,7 @@ private struct ItemRowView: View {
         text = nil
         if typing.editing == page { typing.editing = nil }
         RowRename.commit(target, text: edited, store: store) { failed in
-            begin(target, shownText: "", at: .zero)
+            begin(target)
             text = failed
         }
         if returned, target.renamesTitle, edited.trimmed != nil {
@@ -401,9 +378,7 @@ private struct ItemRowView: View {
         switch part.component {
         case .glyph: glyph(part)
         case .disclosure:
-            Button { press.run(part.action, item: row.item, key: row.key) } label: { Disclosure(open: row.expanded).contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .accessibilityLabel(row.expanded ? "Collapse \(row.item.label)" : "Expand \(row.item.label)")
+            DisclosureButton(open: row.expanded, label: row.item.label) { press.run(part.action, item: row.item, key: row.key) }
         default: EmptyView()
         }
     }

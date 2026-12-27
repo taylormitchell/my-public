@@ -88,11 +88,11 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | UI-only row | A row that represents no item: a draft, pending creation, filtered row, loading or error row, group heading, show-more control, index notice, or the Comments section's heading and Add a comment row. |
 | Chip | A small pill in the column at a row's end showing state: schedule (red when overdue), blocked, reply (an unread update, a dot by default), review, agent, error, link, symlink, or parent. Standing chips (error, reply, review ask, overdue schedule) always show; the rest are quiet and, on a desktop row, show on hover beside the Open control. A chip may act but is never the Open control. Why: ORI-170, ORI-206. |
 | Alias mark | The small mark at the lower-left corner of a row's glyph that says the row is itself a symlink (Finder's alias arrow) or a query result (a magnifier). The glyph under it is the target's own. It says what the row is to its parent and is never inherited, so a row that lives in the folder, and a real child shown under an expanded row of any kind, has none. It is drawn from the screen tree's `alias` variant on the item. Why: ORI-236, ORI-240. |
-| Open control | The "Open" pill at a desktop row's right end, after its chips, shown on hover and keeping its place while hidden; it opens the item (INT-15). Touch has none: a tap on the row or its chevron opens. Why: ORI-170, ORI-206. |
+| Open control | The "Open" pill at a desktop row's right end, after its chips, shown on hover and keeping its place while hidden; it opens the item (INT-15). Touch has none: a tap anywhere on the row but its controls opens. Why: ORI-170, ORI-206, ORI-246. |
 | Gutter | The hover margin left of a desktop row, holding its Add control, drag handle, and a todo's or heading's disclosure. Why: ORI-170. |
 | Add control | The gutter's "+": starts a draft below the row, or above with Alt. Touch uses the + button or the row menu. Why: ORI-170. |
 | Drag handle | The gutter's grip: drag to move the row, click for the row menu (PLC-06, CMD-02). Touch presses and holds the row. Why: ORI-170. |
-| Disclosure | The control that expands or collapses a row's contents or folds a heading's section (DIS-01); on a desktop row a todo's and a heading's sits in the gutter. Why: ORI-170. |
+| Disclosure | The control that expands or collapses a row's contents or folds a heading's section (DIS-01); on a desktop row it sits in the gutter, and on a touch row at the right end, only where there are children to show. Why: ORI-170, ORI-246. |
 | Fit | Whether an item created or converted in a page matches its query; a fitting item is a result, otherwise it stays an own entry (QRY-14). |
 
 ## Interaction state

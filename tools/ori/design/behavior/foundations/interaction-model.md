@@ -16,7 +16,7 @@ Owns what a command acts on: rows, focus, selection, and the target a command ca
 
 **INT-14 Selection targets.** A command on a selection applies to every selected row as one undo step, in display order rather than pick order.
 
-**INT-15 Each part of a row does one thing.** On an entry's row the words of its title edit it, and the rest of the row opens it, so a person never has to aim at a small target to open something. Controls on the row keep their own actions, a todo's icon is its completion checkbox and does not open it, and no type has a private way to open. Where touch edits in place, the words edit and Open is a swipe action instead. Why: ORI-58, ORI-145, ORI-233.
+**INT-15 Each part of a row does one thing.** With a pointer, the words of an entry's title edit it and the rest of the row opens it, so a person never has to aim at a small target to open something. By touch, the whole row opens it, words included, and Edit in its long-press actions edits the words in place. Controls on the row keep their own actions, a todo's icon is its completion checkbox and does not open it, and no type has a private way to open. A chevron only expands or folds. Why: ORI-58, ORI-145, ORI-246.
 
 **INT-16 The cursor rests only on what is drawn.** Up and Down move the row cursor between rows that draw something, so a section that is closed or hidden, such as a todo's closed metadata, costs no key press. Why: ORI-244.
 

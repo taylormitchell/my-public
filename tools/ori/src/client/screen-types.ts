@@ -44,6 +44,7 @@ export type Action =
   | { kind: "open-item"; path: string; verb: "item.open" }
   | { kind: "expand"; key: string; verb: "toggle" }
   | { kind: "fold-section"; key: string; verb: "toggle" }
+  | { kind: "zoom-section"; key: string; verb: "view.zoom-in" }
   | { kind: "collapse-group"; key: string; verb: "toggle" }
   | { kind: "reveal-filtered"; collection: string; verb: "toggle" }
   | { kind: "toggle-comments"; path: string; verb: "toggle" }

@@ -23,15 +23,6 @@ final class OriFlows: XCTestCase {
         element.tap()
     }
 
-    /// A row opens from its swipe-left action: a tap on its words edits them.
-    private func openRow(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let element = app.buttons[label].firstMatch
-        XCTAssertTrue(element.waitForExistence(timeout: 20), "no \(label)", file: file, line: line)
-        element.swipeLeft()
-        let open = app.buttons["Open"].firstMatch
-        if open.waitForExistence(timeout: 3) { open.tap() }
-    }
-
     /// Disclosure is shared and persists between runs, so a row may already be open.
     private func expand(_ title: String) {
         let closed = app.buttons["Expand \(title)"].firstMatch
@@ -59,7 +50,7 @@ final class OriFlows: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'glyph-'")).firstMatch.waitForExistence(timeout: 20))
         back()
         app.staticTexts["my"].firstMatch.tap()
-        openRow("areas")
+        tap("areas")
         XCTAssertTrue(app.buttons["scaffolding"].waitForExistence(timeout: 20))
         try shot("03-areas")
     }
@@ -124,18 +115,18 @@ final class OriFlows: XCTestCase {
         glyph.tap()
         XCTAssertTrue(waitForLabel(glyph, "Ready"))
 
-        openRow("Native parent todo")
+        tap("Native parent todo")
         XCTAssertTrue(app.buttons["Native child todo"].waitForExistence(timeout: 20))
         try shot("14-todo-page")
         back()
 
-        openRow("notes.md")
+        tap("notes.md")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
         sleep(2)
         try shot("15-markdown")
         back()
 
-        openRow("page.html")
+        tap("page.html")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
         try shot("16-html")
         app.webViews.firstMatch.links["Open notes"].tap()
@@ -158,18 +149,18 @@ final class OriFlows: XCTestCase {
     func testFileViewers() throws {
         launch(open: "ios-test/viewers")
         try shot("19-viewers-folder")
-        openRow("app.ts")
+        tap("app.ts")
         let code = app.descendants(matching: .any)["code-file"].firstMatch
         let shown = code.waitForExistence(timeout: 20)
         try shot("20-code")
         XCTAssertTrue(shown)
         back()
-        openRow("people.csv")
+        tap("people.csv")
         XCTAssertTrue(app.descendants(matching: .any)["table-file"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["London, UK"].firstMatch.waitForExistence(timeout: 10))
         try shot("21-table")
         back()
-        openRow("data.json")
+        tap("data.json")
         XCTAssertTrue(app.descendants(matching: .any)["json-file"].firstMatch.waitForExistence(timeout: 20))
         try shot("22-json")
     }
@@ -178,14 +169,26 @@ final class OriFlows: XCTestCase {
         launch(open: "ios-test")
         XCTAssertTrue(app.staticTexts["A plain text item under the heading"].waitForExistence(timeout: 20))
         try shot("30-headings")
-        tap("Test section")
+        tap("Collapse Test section")
         XCTAssertTrue(app.staticTexts["A plain text item under the heading"].waitForNonExistence(timeout: 10))
         try shot("31-folded")
-        tap("Test section")
+        tap("Expand Test section")
         XCTAssertTrue(app.staticTexts["A plain text item under the heading"].waitForExistence(timeout: 20))
 
-        // A tap edits a text item in place, and Return at its end saves it (EDT-04).
-        app.staticTexts["A plain text item under the heading"].tap()
+        // A tap on a heading opens its section, and on a text its file (INT-15).
+        tap("Test section")
+        XCTAssertTrue(app.navigationBars.staticTexts["Test section"].waitForExistence(timeout: 20))
+        back()
+        let text = app.staticTexts["A plain text item under the heading"]
+        XCTAssertTrue(text.waitForExistence(timeout: 20))
+        text.tap()
+        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 20))
+        back()
+
+        // Edit in the long-press actions edits a text item in place, and Return at its end saves it (EDT-04).
+        XCTAssertTrue(text.waitForExistence(timeout: 20))
+        text.press(forDuration: 1.2)
+        tap("Edit text")
         let field = app.descendants(matching: .any).matching(identifier: "text-editor").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.typeText(" edited\n")

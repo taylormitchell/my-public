@@ -1,6 +1,6 @@
 import { expect, poll, test, type Page, type Route } from "./fixtures";
 import { addressUrl } from "../../shared/address";
-import { activate, api, textItemRow, entryRow, menuItem, newFolder, openHeaderMenu, openRowMenu, options, paths, redo, search, selectRow, tapAction, texts, undo } from "./helpers";
+import { activate, api, editText, textItemRow, entryRow, menuItem, newFolder, openHeaderMenu, openRowMenu, options, paths, redo, search, selectRow, tapAction, texts, undo } from "./helpers";
 
 const editor = (page: Page) => page.locator("textarea.text-item-field");
 const recover = (page: Page) => page.getByRole("button", { name: "Recover draft" });
@@ -12,7 +12,7 @@ test("an unfinished draft comes back after a reload only when the user asks for 
   const file = await api.file.create({ parentPath: dir.path, name: "plan.md", body: "original\r\n", position: "end" }, options);
 
   await page.goto(addressUrl(dir.path));
-  await textItemRow(page, dir.path, textItemPath).tap();
+  await editText(textItemRow(page, dir.path, textItemPath));
   await editor(page).fill("Recovered text item");
   await page.reload();
   await expect(recover(page)).toBeVisible();
@@ -68,7 +68,7 @@ test("edits that collide with outside changes keep the user's text until they ch
   const failures: string[] = [];
   await page.goto(addressUrl(dir.path));
 
-  await textItemRow(page, dir.path, local!.path).tap();
+  await editText(textItemRow(page, dir.path, local!.path));
   await editor(page).fill("Mine");
   await api.fs.write({ path: local!.path, content: "Remote\n" }, options);
   await page.keyboard.press("Escape");
@@ -78,7 +78,7 @@ test("edits that collide with outside changes keep the user's text until they ch
   await expect(editor(page)).toHaveCount(0);
   await poll(async () => (await api.fs.read({ path: local!.path }, options)).content).toBe("Mine\n");
 
-  await textItemRow(page, dir.path, blank!.path).tap();
+  await editText(textItemRow(page, dir.path, blank!.path));
   await editor(page).pressSequentially("/fol");
   await page.keyboard.press("Enter");
   await editor(page).fill("Trip Ideas");
@@ -163,7 +163,7 @@ test("undo and redo restore the same entries with the same identities", async ({
   const blank = await newFolder("replace", [""]);
   const blankPath = (await paths(blank.path))[0]!;
   await page.goto(addressUrl(blank.path));
-  await textItemRow(page, blank.path, blankPath).tap();
+  await editText(textItemRow(page, blank.path, blankPath));
   await editor(page).pressSequentially("/fil");
   await page.keyboard.press("Enter");
   await expect(editor(page)).toHaveAttribute("placeholder", "File name");

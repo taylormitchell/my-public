@@ -44,13 +44,10 @@ final class CreationFlows: XCTestCase {
         element.tap()
     }
 
-    /// A row opens from its swipe-left action: a tap on its words edits them.
-    private func openRow(_ label: String, line: UInt = #line) {
-        let element = app.buttons[label].firstMatch
-        wait(element, label, line: line)
-        element.swipeLeft()
-        let open = app.buttons["Open"].firstMatch
-        if open.waitForExistence(timeout: 3) { open.tap() }
+    /// Edit text in a text row's long-press actions edits it in place; a tap opens it.
+    private func editText(_ row: XCUIElement, line: UInt = #line) {
+        row.press(forDuration: 1.2)
+        tap("Edit text", line: line)
     }
 
     func testCreateItems() throws {
@@ -112,7 +109,7 @@ final class CreationFlows: XCTestCase {
         launch(open: folder, arguments: ["-oriWriteDelay", "2"])
         let text = app.staticTexts["Edited text"].firstMatch
         wait(text, "the folder's text")
-        text.tap()
+        editText(text)
         let editor = app.textFields["text-editor"]
         wait(editor, "the text editor")
         editor.typeText(" again")
@@ -138,7 +135,7 @@ final class CreationFlows: XCTestCase {
         launch(open: folder, arguments: ["-oriWriteDelay", "2"])
         let blank = app.staticTexts["Blank text item"].firstMatch
         wait(blank, "the blank text")
-        blank.tap()
+        editText(blank)
         let editor = app.textFields["text-editor"]
         wait(editor, "the text editor")
         editor.typeText("/")
@@ -186,7 +183,7 @@ final class CreationFlows: XCTestCase {
         launch(open: folder)
         let blank = app.staticTexts["Blank text item"].firstMatch
         wait(blank, "the blank text")
-        blank.tap()
+        editText(blank)
         let editor = app.textFields["text-editor"]
         wait(editor, "the text editor")
         editor.typeText("/link")
@@ -208,7 +205,7 @@ final class CreationFlows: XCTestCase {
         launch(open: folder)
         let blank = app.staticTexts["Blank text item"].firstMatch
         wait(blank, "the blank text")
-        blank.tap()
+        editText(blank)
         let editor = app.textFields["text-editor"]
         wait(editor, "the text editor")
         editor.typeText("/")
@@ -272,13 +269,12 @@ final class CreationFlows: XCTestCase {
         let edit = run("Edit text", "Old heading")
         wait(edit, "Edit text")
         edit.tap()
-        let alert = app.alerts["Edit Text"]
-        wait(alert, "the Edit Text alert")
-        let field = alert.textFields.firstMatch
-        field.tap()
+        let field = app.textFields["text-editor"]
+        wait(field, "the heading's editor")
+        XCTAssertTrue(waitForFocus(field), "the heading's editor took no focus")
         field.typeText(" renamed")
-        alert.buttons["Save"].tap()
-        wait(app.staticTexts["Old heading renamed"], "the edited heading", timeout: 30)
+        app.buttons["Done"].tap()
+        wait(app.buttons["Old heading renamed"], "the edited heading", timeout: 30)
 
         let turn = run("Turn into heading", "Plain line")
         wait(turn, "Turn into heading")
@@ -358,7 +354,7 @@ final class CreationFlows: XCTestCase {
 
         let blank = app.staticTexts["Blank text item"].firstMatch
         wait(blank, "the blank text")
-        blank.tap()
+        editText(blank)
         let editor = app.textFields["text-editor"]
         wait(editor, "the text editor")
         wait(app.buttons["Done"], "the keyboard bar's Done while editing a text")
@@ -371,7 +367,7 @@ final class CreationFlows: XCTestCase {
         wait(app.buttons["glyph-Replaced blank"], "the todo that replaced the blank text", timeout: 30)
         XCTAssertFalse(app.staticTexts["Blank text item"].exists, "the blank text stayed")
 
-        app.staticTexts["Kept text"].tap()
+        editText(app.staticTexts["Kept text"])
         wait(editor, "the text editor")
         app.buttons["Done"].tap()
         editingEnds(editor, "Done while editing a text")
@@ -560,7 +556,7 @@ final class CreationFlows: XCTestCase {
 
     func testMarkdownEdit() throws {
         launch(open: folder)
-        openRow("step4-notes.md")
+        tap("step4-notes.md")
         tap("Edit")
         let editor = app.textViews["file-editor"]
         wait(editor, "editor")
@@ -623,7 +619,7 @@ final class CreationFlows: XCTestCase {
 
     func testDatabase() throws {
         launch(open: folder)
-        openRow("step4-db")
+        tap("step4-db")
         wait(app.staticTexts["Oatmeal"], "rows")
         try shot("27-database")
         let sql = app.textFields["sql-field"].exists ? app.textFields["sql-field"] : app.textViews["sql-field"]

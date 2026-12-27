@@ -4,7 +4,7 @@ import { expect, poll, settled, test, type Locator, type Page, type Route } from
 import { addressFromLocation, addressUrl } from "../../shared/address";
 import { fakeSessionDetails } from "../../shared/fake-session-details";
 import { todayLocalDate } from "../../shared/todo";
-import { api, textItemRow, entryRow, menuItem, newFolder, openHeaderMenu, openRowMenu, options, paths, redo, rowWithText, search, selectRow, tapAction, texts, undo } from "./helpers";
+import { api, editText, textItemRow, entryRow, menuItem, newFolder, openHeaderMenu, openRowMenu, options, paths, redo, rowWithText, search, selectRow, tapAction, texts, undo } from "./helpers";
 
 const editor = (page: Page) => page.locator("textarea.text-item-field");
 const row = (page: Page, text: string) => page.locator("[data-row-key]").filter({ hasText: text }).first();
@@ -68,7 +68,7 @@ test("writing notes: split and merge text items, change types with slash, search
   const [firstPath, secondPath] = await paths(dir.path);
   await page.goto(addressUrl(dir.path));
 
-  await row(page, "First").getByText("First").tap();
+  await editText(row(page, "First"));
   await expect(editor(page)).toBeFocused();
   await editor(page).press("End");
   await editor(page).pressSequentially(" edited");
@@ -87,7 +87,7 @@ test("writing notes: split and merge text items, change types with slash, search
   expect(await paths(dir.path)).toEqual(written);
 
   const spacer = page.locator(".row.text-item").filter({ has: page.locator(".text-item-text", { hasText: /^ $/ }) });
-  await spacer.tap();
+  await editText(spacer);
   await editor(page).pressSequentially("/hea");
   await expect(page.getByRole("option", { name: /Heading/ })).toBeVisible();
   await editor(page).press("Enter");
@@ -97,7 +97,7 @@ test("writing notes: split and merge text items, change types with slash, search
   await poll(() => texts(dir.path)).toEqual(["First edited", "Inserted", "# Title", "Second"]);
   expect(await paths(dir.path)).toEqual(written);
 
-  await row(page, "Second").tap();
+  await editText(row(page, "Second"));
   await editor(page).fill("");
   await editor(page).press("Backspace");
   await expect(editor(page)).toHaveValue("# Title");
@@ -277,13 +277,15 @@ test.describe("todo fields", () => {
       const short = await dialog.locator(".sheet-tile span, .tray-rows .sheet-action-label").allTextContents();
       expect(short.length).toBeLessThanOrEqual(10);
       const rows = await dialog.locator(".tray-rows .sheet-action-label").allTextContents();
-      expect([rows[0], rows.at(-1), rows.length]).toEqual(["Select", "Remove (Delete item)", 5]);
+      // Edit leads, as a row for an item and as a tile for a text (ORI-246).
+      const texted = path === text!.path || path === heading!.path;
+      expect([texted ? short.includes("Edit text") : rows[0] === "Edit", rows.at(-1), rows.length]).toEqual([true, "Remove (Delete item)", 5]);
       await expect(dialog.locator(".tray-title > *")).toHaveCount(1);
       expect(await dialog.locator(".sheet-body").evaluate((body) => body.scrollHeight <= body.clientHeight)).toBe(true);
       await menuItem(dialog, "More").tap();
       const leaves = whole.map((label) => label.split(": ").at(-1)!);
       expect(leaves).toEqual(expect.arrayContaining(unlisted.get(path) ?? []));
-      expect([...short, ...await dialog.locator(".result-title").allTextContents()].sort()).toEqual(leaves.filter((label) => !unlisted.get(path)?.includes(label)).sort());
+      expect([...short, ...await dialog.locator(".result-title").allTextContents()].sort()).toEqual(leaves.filter((label) => !unlisted.get(path)?.includes(label)).map((label) => label === "Rename" ? "Edit" : label).sort());
       await page.keyboard.press("Escape");
     }
   });
