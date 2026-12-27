@@ -4,7 +4,7 @@ This document owns named files: the file page, previews and the document editor,
 
 ## Shared rules
 
-**FIL-05 Preview and editor.** A file page opens as a preview every time, never remembering the mode, and one Edit control switches to the document editor for the whole raw source (EDT-10). A Markdown file previews rendered for reading and an HTML file previews running as a page, with its neighbouring files and the workspace's services reachable as from a server. Why: ORI-02, OD-06, ORI-55, ORI-124, ORI-178, ORI-182.
+**FIL-05 Preview and editor.** A file page opens as a preview every time, never remembering the mode, and one Edit control switches to the document editor for the whole raw source (EDT-10). A Markdown file previews rendered for reading and an HTML file previews running as a page, with its neighbouring files and the workspace's services reachable as from a server. A page that edits its own file keeps running as the file changes, so typing in it is never interrupted. Why: ORI-02, OD-06, ORI-55, ORI-124, ORI-178, ORI-182.
 
 **FIL-12 Links in an HTML page.** Ori decides where a link in a running HTML page goes, so pages use plain links: workspace paths open as Ori pages on the page's history, links within the page stay in it, and anything else opens outside Ori. Why: ORI-202.
 
