@@ -382,15 +382,25 @@ function TextView({ text, onEdit }: { text: string; onEdit: (caret?: number) => 
  * Runs a saved HTML file at its raw URL, so its scripts and the files beside it load as they would on any site. The page
  * shares Ori's origin, so the Edit key works while it has focus, and Ori decides where its links go (FIL-12): a click on a
  * link the page leaves alone is followed here, and a navigation that landed on another workspace file opens it as Ori's page.
- * A new version of the file reloads the page, unless the page marks its `<html>` `data-follows-file`: it takes changes in
- * itself, as an editor of its own file does, and a reload would drop its caret and what is being typed.
+ * A new version of the file reloads the page, unless the page has posted `"ori:follows-file"`: it takes changes in itself, as
+ * an editor of its own file does, and a reload would drop its place and what is being typed. It is a message because the
+ * page is on another origin when the chosen backend is, where Ori cannot look inside it.
  */
 function HtmlView({ path, version, onToggleKey }: { path: string; version: string; onToggleKey: () => void }) {
   const page = useRef<HTMLIFrameElement>(null);
+  const followsFile = useRef(false);
   const [running, setRunning] = useState(version);
   useEffect(() => {
-    if (page.current?.contentDocument?.documentElement?.dataset.followsFile === undefined) setRunning(version);
+    if (!followsFile.current) setRunning(version);
   }, [version]);
+  useEffect(() => {
+    followsFile.current = false;
+    const listen = (event: MessageEvent) => {
+      if (event.data === "ori:follows-file" && event.source === page.current?.contentWindow) followsFile.current = true;
+    };
+    window.addEventListener("message", listen);
+    return () => window.removeEventListener("message", listen);
+  }, [running]);
 
   return (
     <iframe
