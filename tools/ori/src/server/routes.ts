@@ -152,6 +152,7 @@ import type { RustTrashService } from "./rust/trash";
 import type { RustFiles } from "./rust/files";
 import { resolvePlacement } from "./placement";
 import { addFile, createDatabase } from "./add-file";
+import { createFilesApi, withReceivedBody } from "./files-api";
 import { validateGroup, validateQuery, validateQueryField } from "./query-validation";
 import { OriRepositoryError } from "./repository-error";
 import type { OriWorkspaceSettings } from "./settings";
@@ -540,11 +541,13 @@ export function createOriRoutes({
   return new Hono()
     .use("*", (c, next) => onCriticalPath(c.req.path, stallLogPath, async () => {
       const path = c.req.path.replace(/^\/api(?=\/)/, "");
-      if (c.req.method !== "GET" && !READ_ONLY_POST_ROUTES.has(path)) await migrations.assertWritable();
+      // The files API orders its own work: it reads the disk, and receives a body before it takes its turn to write.
+      const files = path === "/files" || path.startsWith("/files/");
+      if (!["GET", "HEAD"].includes(c.req.method) && !READ_ONLY_POST_ROUTES.has(path)) await migrations.assertWritable();
       if (path.startsWith("/migrations/")) return next();
-      if (!PATH_LOCAL_ROUTES.has(path)) await rust.coordinator.ensureFresh();
+      if (!files && !PATH_LOCAL_ROUTES.has(path)) await rust.coordinator.ensureFresh();
       return changes.withClient(c.req.header(ORI_CLIENT_HEADER) ?? null, () =>
-        c.req.method === "POST" && !READ_ONLY_POST_ROUTES.has(path)
+        c.req.method === "POST" && !files && !READ_ONLY_POST_ROUTES.has(path)
           ? workspaceMutationExclusive(next)
           : next(),
       );
@@ -2640,10 +2643,8 @@ export function createOriRoutes({
       validator("query", z.object({ parentPath: z.string().default(""), name: z.string() })),
       async (c) => {
         const { parentPath, name } = c.req.valid("query");
-        const bytes = new Uint8Array(await c.req.arrayBuffer());
-        const declared = Number(c.req.header("Content-Length") ?? bytes.length);
-        if (declared !== bytes.length) return c.json({ error: `${name}: the request declared ${declared} bytes and carried ${bytes.length}, so nothing was written` }, 400);
-        const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", createLabel(name, "Add file"), () => addFile(repository, mutations, { parentPath, name, bytes }));
+        const execution = await withReceivedBody(config.workspaceRoot, c.req.raw, ({ path: source }) =>
+          executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", createLabel(name, "Add file"), () => addFile(repository, mutations, { parentPath, name, source })));
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;
         return c.json(requireHistoryValue(execution));
@@ -2737,5 +2738,6 @@ export function createOriRoutes({
       }),
       validator("json", OriItemSearchInputSchema),
       engineRead,
-    );
+    )
+    .route("/files", createFilesApi({ repository, mutations, trash, rust, exclusive: workspaceMutationExclusive, executeHistory, reportHistory: reportHistoryExecution }));
 }

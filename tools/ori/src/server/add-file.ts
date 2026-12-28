@@ -1,3 +1,4 @@
+import { open, readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import type { OriItem } from "./contracts";
 import type { RustMutationService } from "./rust/mutations";
@@ -11,10 +12,14 @@ import { remoteLinkUri, type RemoteLink } from "../shared/remote-file";
 export interface AddFileInput {
   parentPath: string;
   name: string;
-  bytes: Uint8Array;
+  /** A file on the workspace's disk that holds the new file's bytes; the caller removes it. */
+  source: string;
 }
 
 const SQLITE_HEADER = "SQLite format 3\0";
+
+/** Text larger than this is stored like a binary file, without an undo step. */
+export const MAX_TEXT_BYTES = 8 * 1024 * 1024;
 
 const numbered = (name: string, copy: number) => {
   if (copy === 1) return name;
@@ -30,23 +35,35 @@ const numbered = (name: string, copy: number) => {
 export async function addFile(
   repository: RustFiles,
   mutations: RustMutationService,
-  { parentPath, name, bytes }: AddFileInput,
+  { parentPath, name, source }: AddFileInput,
 ): Promise<OriItem> {
   const trimmed = validFileName(name);
   const parent = await requireFolder(repository, parentPath);
 
-  if (Buffer.from(bytes.subarray(0, SQLITE_HEADER.length)).toString("latin1") === SQLITE_HEADER) return linkNewFile(repository, mutations, parent, trimmed, databaseStore(parent, bytes));
-  const text = isEditableTextName(trimmed) ? decodeText(bytes) : null;
+  const { header, size } = await inspect(source);
+  if (header === SQLITE_HEADER) return linkNewFile(repository, mutations, parent, trimmed, databaseStore(parent, await readFile(source)));
+  const text = isEditableTextName(trimmed) && size <= MAX_TEXT_BYTES ? decodeText(await readFile(source)) : null;
   if (text !== null) return mutations.create({ parentPath, title: trimmed, name: trimmed, type: "file", body: text });
 
-  return mutations.addBinary(parent, (copy) => numbered(trimmed, copy), bytes);
+  return mutations.addBinary(parent, (copy) => numbered(trimmed, copy), source);
+}
+
+async function inspect(path: string): Promise<{ header: string; size: number }> {
+  const file = await open(path);
+  try {
+    const start = Buffer.alloc(SQLITE_HEADER.length);
+    const { bytesRead } = await file.read(start, 0, start.length, 0);
+    return { header: start.toString("latin1", 0, bytesRead), size: (await file.stat()).size };
+  } finally {
+    await file.close();
+  }
 }
 
 /** Creates an empty database in the database home and a link file for it in a folder. */
 export async function createDatabase(
   repository: RustFiles,
   mutations: RustMutationService,
-  { parentPath, name }: Omit<AddFileInput, "bytes">,
+  { parentPath, name }: Omit<AddFileInput, "source">,
 ): Promise<OriItem> {
   const trimmed = validFileName(name);
   const parent = await requireFolder(repository, parentPath);
@@ -89,9 +106,10 @@ const databaseStore = (folder: string, bytes?: Uint8Array) => async (candidate: 
   return await placeDatabase(link, bytes) ? link : null;
 };
 
-function decodeText(bytes: Uint8Array): string | null {
+/** The bytes as text, a byte order mark included, or null when they are not UTF-8. */
+export function decodeText(bytes: Uint8Array): string | null {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
     return null;
   }

@@ -11,7 +11,7 @@ test("HTTP CORS allows Ori web preflights only from trusted origins", async () =
     });
     expect(response.status).toBe(204);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
-    expect(response.headers.get("Access-Control-Allow-Headers")).toBe("Content-Type,x-ori-client");
+    expect(response.headers.get("Access-Control-Allow-Headers")).toBe("Content-Type,x-ori-client,If-Match,If-None-Match,Range");
     expect(response.headers.get("Access-Control-Allow-Methods")).toBe("GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS");
     expect(response.headers.get("Access-Control-Allow-Credentials")).toBeNull();
     const actual = await app.request("/api/health", { headers: { origin } });

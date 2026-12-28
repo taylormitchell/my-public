@@ -53,18 +53,22 @@ pub enum Event {
 #[derive(Debug, PartialEq)]
 pub enum Target { Stay, Path(String), Outside }
 
-const ORI_ORIGIN: &str = "https://ori.taylors.tech";
+/// The web app's two names.
+const ORI_ORIGINS: [&str; 2] = ["https://ori.taylors.tech", "https://files.taylors.tech"];
+/// Where a file itself is served: the page address, and the files API.
+const RAW: [&str; 2] = ["/api/fs/raw/", "/api/files/"];
 
 /// Where `href`, an absolute address the page at `page` navigates to, goes: another workspace path opens as an Ori page, a
 /// change within the same file stays in the page, and any other address leaves Ori.
 pub fn target(href: &str, page: &str) -> Target {
     let ((origin, path), (page_origin, page_path)) = (split(href), split(page));
-    if origin != page_origin && origin != ORI_ORIGIN {
+    if origin != page_origin && !ORI_ORIGINS.contains(&origin) {
         let web = ["https://", "http://", "mailto:", "tel:"].iter().any(|scheme| href.starts_with(scheme));
         return if web { Target::Outside } else { Target::Stay };
     }
-    if path == page_path || path == "/api" || (path.starts_with("/api/") && !path.starts_with("/api/fs/raw/")) { return Target::Stay; }
-    Target::Path(percent_decode(path.trim_start_matches("/api/fs/raw").trim_matches('/')))
+    let file = RAW.iter().find_map(|raw| path.strip_prefix(raw));
+    if path == page_path || path == "/api" || (path.starts_with("/api/") && file.is_none()) { return Target::Stay; }
+    Target::Path(percent_decode(file.unwrap_or(path).trim_matches('/')))
 }
 
 /// An absolute address's origin (scheme and host) and path, without its query or fragment.
@@ -282,6 +286,8 @@ mod tests {
         assert_eq!(target("ori://my/gifts/notes.md?app", page), path("gifts/notes.md"));
         assert_eq!(target("https://ori.taylors.tech/gifts/notes.md?app", page), path("gifts/notes.md"));
         assert_eq!(target("https://ori.taylors.tech/api/fs/raw/gifts/a.html", page), path("gifts/a.html"));
+        assert_eq!(target("https://files.taylors.tech/gifts/notes.md", page), path("gifts/notes.md"));
+        assert_eq!(target("ori://my/api/files/gifts/a.html", page), path("gifts/a.html"));
         assert_eq!(target("ori://my/api/fs/raw/gifts/index.html#top", page), Target::Stay);
         assert_eq!(target("ori://my/api/fs/raw/gifts/index.html?template=a", page), Target::Stay);
         assert_eq!(target("ori://my/api/podcasts/export.csv", page), Target::Stay);

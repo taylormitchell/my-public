@@ -1,5 +1,5 @@
 import { useState, type ImgHTMLAttributes } from "react";
-import { imageUrl, rawUrl } from "../../lib/markdown";
+import { fileUrl, imageUrl } from "../../lib/markdown";
 
 const RESIZABLE = /\.(png|jpe?g|webp|avif)$/i;
 const WIDTHS = [320, 640, 960, 1440, 2048];
@@ -13,7 +13,7 @@ type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet"> & { pat
 export function ItemImage({ path, remote, sizes, ...rest }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   if (remote === null) return <img src={imageUrl(path)} {...rest} />;
-  const url = rawUrl(path);
+  const url = fileUrl(path);
   const resized = failed !== url && RESIZABLE.test(remote);
   return (
     <img

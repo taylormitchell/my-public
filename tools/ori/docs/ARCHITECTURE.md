@@ -895,11 +895,17 @@ and [Directory metadata migration](../todos/move-todo-and-query-metadata-into-or
   after a second (not hidden, left or blurred), replaces itself with the address without `?app`, which `entry.ts`
   also strips if it is ever loaded with it.
 - `src/server/production.ts`: the app-server handler. On `my-server`, app-server
-  serves the API and nginx serves `dist/web`, both at `https://ori.taylors.tech`.
+  serves the API and nginx serves `dist/web`, both at `https://ori.taylors.tech` and, as
+  the same app under a second name, `https://files.taylors.tech`. Links Ori writes use the first.
   Nginx's `try_files` falls back to `index.html` for a web address; for Ori's addresses with
   `?app` it serves `app-handoff.html` first (`$app_handoff`, `tools/app-server/src/nginx`). Top-level workspace
   names that collide with `/api`, `/assets`, `/_media`, or a built file keep the
   `/?path=…` URL form.
+- `src/server/files-api.ts`: `/api/files/<path>`, the workspace's files over plain HTTP
+  (GET, HEAD, PUT, POST, PATCH, DELETE), each write one of the mutations the other routes use.
+  App Server routes it to Ori on every tailnet site; on my-pc it is the same path on
+  `ori-api.service`. The requests it takes are in
+  [the design](../todos/explore-splitting-ori-into-a-files-app-and-a-todo-app/files-app-and-api.md).
 - `src/web/entry.ts`: the web client's entry. It starts loading the workspace
   and the opened view, then imports `src/web/main.tsx`, the interface, as a
   separate chunk that `index.html` preloads, so the requests travel while the

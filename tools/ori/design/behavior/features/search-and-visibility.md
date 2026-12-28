@@ -12,4 +12,4 @@ Owns what pages leave out (ignored, hidden and filtered items), find in page, an
 
 **VIS-07 Find in page.** Find in page searches only what the page currently shows, not folded, collapsed or filtered-away content and not other pages; a client that uses the platform's find follows the platform's semantics. Why: ORI-01, DEC-43.
 
-**VIS-08 Item search.** Item search finds items anywhere by name, title, path and the links they hold, so a pasted link finds the items already holding that page. Texts and trash never appear, and hidden items only with Show hidden. Why: ORI-158, ORI-177.
+**VIS-08 Item search.** Item search finds items anywhere by name, title, path and the links they hold, so a pasted link finds the items already holding that page, and a pasted Ori address finds the item it opens. Texts and trash never appear, and hidden items only with Show hidden. Why: ORI-158, ORI-177.

@@ -111,11 +111,12 @@ final class PageLinks: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     static func target(_ href: URL, page: URL) -> Target {
-        let ori = (href.scheme == page.scheme && href.host() == page.host()) || (href.scheme == "https" && href.host() == "ori.taylors.tech")
+        let ori = (href.scheme == page.scheme && href.host() == page.host()) || (href.scheme == "https" && ["ori.taylors.tech", "files.taylors.tech"].contains(href.host() ?? ""))
         guard ori else { return ["https", "http", "mailto", "tel"].contains(href.scheme ?? "") ? .outside : .stay }
         let path = href.path(percentEncoded: true)
-        if path == page.path(percentEncoded: true) || path == "/api" || (path.hasPrefix("/api/") && !path.hasPrefix("/api/fs/raw/")) { return .stay }
-        let file = (path.hasPrefix("/api/fs/raw/") ? String(path.dropFirst("/api/fs/raw/".count)) : path).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let raw = ["/api/fs/raw/", "/api/files/"].first { path.hasPrefix($0) }
+        if path == page.path(percentEncoded: true) || path == "/api" || (path.hasPrefix("/api/") && raw == nil) { return .stay }
+        let file = String(path.dropFirst(raw?.count ?? 0)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         return .path(file.removingPercentEncoding ?? file)
     }
 }

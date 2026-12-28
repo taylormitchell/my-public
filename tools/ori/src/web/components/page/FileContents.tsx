@@ -3,7 +3,7 @@ import { useOriStore } from "../../../client/store";
 import { store } from "../../lib/api";
 import { addressUrl, pageLinkTarget } from "../../../shared/address";
 import { openPath } from "../../lib/location";
-import { imageUrl, rawUrl, renderMarkdown, workspacePath } from "../../lib/markdown";
+import { fileUrl, imageUrl, pageUrl, renderMarkdown, workspacePath } from "../../lib/markdown";
 import { autosize } from "../entries/list";
 import { Icon } from "../ui/Icon";
 import { ItemImage } from "../ui/ItemImage";
@@ -33,7 +33,7 @@ export function FileContents({ path }: { path: string }) {
   const kind = fileKind(path);
   if (!kind.text) {
     const heic = kind.mediaType === "image/heic" || kind.mediaType === "image/heif";
-    return <div className="file-editor"><MediaView key={path} kind={kind} url={rawUrl(path)} imageSrc={heic ? undefined : imageUrl(path)} name={path.slice(path.lastIndexOf("/") + 1)} size={content?.size ?? null} /></div>;
+    return <div className="file-editor"><MediaView key={path} kind={kind} url={fileUrl(path)} imageSrc={heic ? undefined : imageUrl(path)} name={path.slice(path.lastIndexOf("/") + 1)} size={content?.size ?? null} /></div>;
   }
   if (!content) return <p className="page-note">Loading…</p>;
   if (content.body === null || content.truncated || content.contentHash === null) {
@@ -379,7 +379,7 @@ function TextView({ text, onEdit }: { text: string; onEdit: (caret?: number) => 
 }
 
 /**
- * Runs a saved HTML file at its raw URL, so its scripts and the files beside it load as they would on any site. The page
+ * Runs a saved HTML file at its page URL, so its scripts and the files beside it load as they would on any site. The page
  * shares Ori's origin, so the Edit key works while it has focus, and Ori decides where its links go (FIL-12): a click on a
  * link the page leaves alone is followed here, and a navigation that landed on another workspace file opens it as Ori's page.
  * A new version of the file reloads the page, unless the page has posted `"ori:follows-file"`: it takes changes in itself, as
@@ -408,11 +408,11 @@ function HtmlView({ path, version, onToggleKey }: { path: string; version: strin
       ref={page}
       className="html-view"
       title={path}
-      src={rawUrl(path)}
+      src={pageUrl(path)}
       onLoad={(event) => {
         const frame = event.currentTarget.contentWindow;
         if (!frame) return;
-        const page = new URL(rawUrl(path), location.href);
+        const page = new URL(pageUrl(path), location.href);
         let landed: URL;
         try { landed = new URL(frame.location.href); } catch { return; }
         const target = pageLinkTarget(landed, page);
@@ -445,9 +445,9 @@ function followPageLink(click: globalThis.MouseEvent, frame: Window) {
   else void openPath(target.path, { physical: true });
 }
 
-/** Shows the Dropbox file a link file points at, read through the link's raw URL, as the page's content. */
+/** Shows the Dropbox file a link file points at, read through the files API, as the page's content. */
 function RemoteView({ path, remote }: { path: string; remote: string }) {
-  const url = rawUrl(path);
+  const url = fileUrl(path);
   const name = remote.slice(remote.lastIndexOf("/") + 1);
   const kind = fileKind(name);
   const text = kind.text;

@@ -115,6 +115,7 @@ fn press(part: &Part, at: &At) -> Option<Press> {
         Action::EditText { .. } => if part.children.iter().any(|child| is(child, Component::Label)) { Press::Editor } else { Press::Band },
         Action::Rename { .. } => Press::Editor,
         Action::Expand { .. } => Press::Do(Rc::new(move |tab: &mut Tab| if let Some(i) = tab.index_of_uid(uid) { tab.toggle_expanded(i) })),
+        Action::ZoomSection { .. } => Press::Do(Rc::new(move |tab: &mut Tab| if let Some(i) = tab.index_of_uid(uid) { tab.zoom_into(i) })),
         Action::FoldSection { .. } | Action::CollapseGroup { .. } | Action::RevealFiltered { .. } | Action::ToggleComments { .. } | Action::AddInside { .. } => activate(),
         Action::ToggleMetadata { path, place: Place::Inline } => { let path = path.clone(); Press::Do(Rc::new(move |tab: &mut Tab| tab.toggle_item_metadata(&path, true))) }
         Action::ToggleMetadata { place: Place::Page, .. } => Press::Do(Rc::new(|tab: &mut Tab| tab.toggle_metadata())),

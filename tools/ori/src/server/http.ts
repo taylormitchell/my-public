@@ -1,73 +1,37 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { readFile } from "node:fs/promises";
 import { ORI_CLIENT_HEADER } from "../shared/changes";
 import { API_PATH, createOriApplication, type OriServerOptions } from "./app";
-import { isLinkFilePath, remoteLinkOfFile } from "./link";
-import { rawMediaType } from "./media-types";
-import { readRemoteFile, remoteImageUrl } from "./remote-file";
-
-/** Answers with all of `bytes`, or with the part a Range header asks for, which audio and video players need to seek, and Safari to play a video at all. */
-function bytesResponse(bytes: Buffer<ArrayBuffer>, range: string | undefined, headers: Record<string, string>): Response {
-  const match = /^bytes=(\d*)-(\d*)$/.exec(range ?? "");
-  if (!match || (!match[1] && !match[2])) return new Response(bytes, { headers: { ...headers, "Accept-Ranges": "bytes" } });
-  const start = match[1] ? Number(match[1]) : Math.max(0, bytes.byteLength - Number(match[2]));
-  const end = match[1] && match[2] ? Math.min(Number(match[2]), bytes.byteLength - 1) : bytes.byteLength - 1;
-  if (start > end) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${bytes.byteLength}` } });
-  return new Response(bytes.subarray(start, end + 1), {
-    status: 206,
-    headers: { ...headers, "Accept-Ranges": "bytes", "Content-Range": `bytes ${start}-${end}/${bytes.byteLength}` },
-  });
-}
+import { followLink, isTrustedOrigin, sendWorkspaceFile } from "./files-api";
 
 export function createOriServer(options: OriServerOptions): Hono {
   const serverOptions = { ...options, backgroundLiveDetails: true };
   const { app, dependencies: { repository } } = createOriApplication(serverOptions);
   const rawPath = (requestPath: string) => decodeURIComponent(requestPath.slice(requestPath.indexOf("/fs/raw/") + "/fs/raw/".length));
-  const rawTarget = async (requestPath: string) => {
-    const storage = await repository.getStorageToRead(rawPath(requestPath));
-    const target = storage?.item.entryKind === "symlink" && storage.item.targetPath ? await repository.getStorageToRead(storage.item.targetPath) : storage;
-    return target && target.item.entryKind === "file" ? target : null;
-  };
-  return new Hono().use(`${API_PATH}/*`, cors({
-    origin: (origin) => /^https:\/\/(?:[a-z0-9-]+\.)*taylors\.tech$/i.test(origin)
-      || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin) ? origin : undefined,
+  const preflight = cors({
+    origin: (origin) => isTrustedOrigin(origin) ? origin : undefined,
     allowMethods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowHeaders: ["Content-Type", ORI_CLIENT_HEADER],
-  })).route(
+    allowHeaders: ["Content-Type", ORI_CLIENT_HEADER, "If-Match", "If-None-Match", "Range"],
+  });
+  return new Hono().use(`${API_PATH}/*`, async (c, next) => {
+    if (c.req.method === "OPTIONS") return preflight(c, next);
+    await next();
+    // Set on the response itself, since `cors` would wrap it (see `sendFile`).
+    const { headers } = c.res;
+    const origin = c.req.header("Origin");
+    if (origin && isTrustedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Expose-Headers", "ETag, Location, Content-Range, Accept-Ranges");
+    if (!/\borigin\b/i.test(headers.get("Vary") ?? "")) headers.append("Vary", "Origin");
+  }).route(
     API_PATH,
     app.get("/openapi.json", async (c) => {
       const { generateOriOpenApiDocument } = await import("./openapi");
       return c.json(await generateOriOpenApiDocument(serverOptions));
     }).get("/fs/raw/*", async (c) => {
-      // Serves workspace files as they are, so an HTML file opened in the web client runs with the files beside it.
-      const target = await rawTarget(c.req.path);
-      if (!target) return c.text(`Not a file: ${rawPath(c.req.path)}`, 404);
-      // A link file to a Dropbox file answers with that file's bytes, so a page reads it like the files beside it; `?link` answers with the link itself.
-      const link = isLinkFilePath(target.item.name) && c.req.query("link") === undefined
-        ? remoteLinkOfFile(await readFile(target.absolutePath, "utf8"))
-        : null;
-      if (link?.kind === "sqlite") return c.text(`${target.item.name} links to a live database, which is not downloaded. Run SQL on it with the database.sql operation (ori sql).`, 400);
-      const remotePath = link?.path;
-      if (remotePath) {
-        const resized = await remoteImageUrl(remotePath, Number(c.req.query("width")));
-        if (resized) return new Response(null, { status: 302, headers: { Location: resized, "Cache-Control": "private, max-age=86400" } });
-        const remote = await readRemoteFile(remotePath);
-        if (!remote) return c.text(`Not in Dropbox: ${remotePath}`, 404);
-        const etag = `"${remote.rev}"`;
-        if (c.req.header("If-None-Match") === etag) return new Response(null, { status: 304, headers: { ETag: etag } });
-        return bytesResponse(remote.bytes, c.req.header("Range"), {
-          "Content-Type": rawMediaType(remotePath),
-          "X-Content-Type-Options": "nosniff",
-          "Cache-Control": "no-cache",
-          ETag: etag,
-        });
-      }
-      return bytesResponse(await readFile(target.absolutePath), c.req.header("Range"), {
-        "Content-Type": rawMediaType(target.item.name),
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "no-cache",
-      });
+      // `/files/*` replaces this; the native apps and pages that work out their own path still use it.
+      const target = await followLink(repository, await repository.getStorageToRead(rawPath(c.req.path)));
+      if (target?.item.entryKind !== "file") return c.text(`Not a file: ${rawPath(c.req.path)}`, 404);
+      return sendWorkspaceFile(c, target);
     }),
   );
 }

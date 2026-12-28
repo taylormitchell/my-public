@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { link, mkdir, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { chmod, link, rename, stat } from "node:fs/promises";
+import { basename, join } from "node:path";
 import type { OriComment, OriItem, OriPasteItem } from "../contracts";
 import type { ItemDisplay } from "../../shared/item-display";
 import type { PlacementPosition } from "../../shared/query-order";
@@ -136,28 +135,33 @@ export class RustMutationService {
       }))();
   }
 
-  /** Writes a file of any content into a folder under the first free name `name(copy)` gives; `create` takes only text. The engine records no undo step for it. */
-  async addBinary(parentPath: string, name: (copy: number) => string, bytes: Uint8Array): Promise<OriItem> {
-    const { engine } = this.rust;
-    const temp = join(engine.root, ".ori", "cache", `add-${randomUUID()}`);
-    await mkdir(dirname(temp), { recursive: true });
-    await writeFile(temp, bytes);
-    try {
-      for (let copy = 1; ; copy += 1) {
-        const path = parentPath ? `${parentPath}/${name(copy)}` : name(copy);
-        try {
-          await link(temp, join(engine.root, path));
-        } catch (error) {
-          if (Reflect.get(error as object, "code") === "EEXIST") continue;
-          throw error;
-        }
-        await engine.call("index-refresh", { paths: [path] });
-        await this.rust.changed([path], null);
-        return await engine.call<OriItem>("get", { path });
+  /** Puts the file at `source`, of any content, into a folder under the first free name `name(copy)` gives; `create` takes only text. The engine records no undo step for it. */
+  async addBinary(parentPath: string, name: (copy: number) => string, source: string): Promise<OriItem> {
+    for (let copy = 1; ; copy += 1) {
+      const path = parentPath ? `${parentPath}/${name(copy)}` : name(copy);
+      try {
+        await link(source, join(this.rust.engine.root, path));
+      } catch (error) {
+        if (Reflect.get(error as object, "code") === "EEXIST") continue;
+        throw error;
       }
-    } finally {
-      await rm(temp, { force: true });
+      return this.binaryChanged(path);
     }
+  }
+
+  /** Puts the file at `source` in place of the file at `path`, in one step. The engine records no undo step for it; Tide holds the version before. */
+  async replaceBinary(path: string, source: string): Promise<OriItem> {
+    const absolute = join(this.rust.engine.root, path);
+    await chmod(source, (await stat(absolute)).mode);
+    await rename(source, absolute);
+    return this.binaryChanged(path);
+  }
+
+  private async binaryChanged(path: string): Promise<OriItem> {
+    const { engine } = this.rust;
+    await engine.call("index-refresh", { paths: [path] });
+    await this.rust.changed([path], null);
+    return engine.call<OriItem>("get", { path });
   }
 
   createMany(input: CreateManyInput): Promise<OriItem[]> {

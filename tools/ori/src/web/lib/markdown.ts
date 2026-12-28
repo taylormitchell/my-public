@@ -45,7 +45,13 @@ function withTaskLists(html: string): string {
     `<li class="task-item">${lead}<input type="checkbox" disabled${mark === " " ? "" : " checked"} aria-label="${mark === " " ? "Not done" : "Done"}"> `);
 }
 
-export function rawUrl(path: string): string {
+/** Where a file's bytes are, in the files API. */
+export function fileUrl(path: string): string {
+  return `${activeBackend.url}/files/${path.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/** Where an HTML file runs as a page. Pages find their own file from this address, which the native apps serve them at too. */
+export function pageUrl(path: string): string {
   return `${activeBackend.url}/fs/raw/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 

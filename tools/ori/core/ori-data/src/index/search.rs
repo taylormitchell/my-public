@@ -38,6 +38,16 @@ struct Link {
     segments: Vec<String>,
 }
 
+/// The names Ori's web app has, and where they serve a file itself.
+const ORI_HOSTS: [&str; 2] = ["ori.taylors.tech/", "files.taylors.tech/"];
+const RAW: [&str; 2] = ["api/files/", "api/fs/raw/"];
+
+/// The lowercased workspace path that `page`, a normalized address, opens in Ori.
+fn ori_path(page: &str) -> Option<&str> {
+    let address = ORI_HOSTS.iter().find_map(|host| page.strip_prefix(host)).or_else(|| page.strip_prefix("taylors.tech/").filter(|path| path.starts_with(RAW[0])))?;
+    Some(RAW.iter().find_map(|raw| address.strip_prefix(raw)).unwrap_or(address))
+}
+
 fn normalize_link(text: &str) -> Option<Link> {
     let trimmed = text.trim().trim_start_matches(['(', '<', '[', '"', '\'']).trim_end_matches([')', '.', ',', ';', ':', '!', '?', ']', '>', '"', '\'']).to_string();
     let address = if SCHEME.is_match(&trimmed) {
@@ -109,7 +119,7 @@ impl SearchIndex {
         index
     }
 
-    /// Entries the query names by link: 0 for the same address, 1 for the same page, 2 for a number with the repository or other segments around it.
+    /// Entries the query names by link: -3 for the item an Ori address opens, -2 for the same address, -1 for the same page, 2 for a number with the repository or other segments around it.
     fn link_matches(&self, query: &str) -> HashMap<usize, i32> {
         let mut matches = HashMap::new();
         let link = if query.trim().chars().any(char::is_whitespace) { None } else { normalize_link(query) };
@@ -119,6 +129,9 @@ impl SearchIndex {
             }
             for position in self.by_page.get(&link.page).into_iter().flatten() {
                 matches.entry(*position).or_insert(-1);
+            }
+            if let Some(path) = ori_path(&link.page) {
+                matches.extend(self.entries.iter().enumerate().filter(|(_, entry)| entry.path.to_lowercase() == path).map(|(position, _)| (position, -3)));
             }
             return matches;
         }
@@ -168,8 +181,7 @@ impl SearchIndex {
             }
         }
         let tier = |position: usize| match links.get(&position) {
-            Some(-2) => -2,
-            Some(-1) => -1,
+            Some(tier @ -3..=-1) => *tier,
             Some(_) => path_tier(&self.entries[position].path, needle).min(1),
             None => path_tier(&self.entries[position].path, needle),
         };
