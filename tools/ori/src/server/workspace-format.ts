@@ -7,6 +7,7 @@ import {
   METADATA_FILES,
   STORAGE_FOLDER_NAME,
 } from "../shared/storage-paths";
+import { OriRepositoryError } from "./repository-error";
 
 export * from "../shared/storage-paths";
 
@@ -17,6 +18,19 @@ export * from "../shared/storage-paths";
  * format before the step that converts a workspace ships.
  */
 export const COMMENTS_SCHEMA_VERSION = 3;
+
+/**
+ * From this workspace schema todos are the Todo app's `.todo.md` files: Ori is a
+ * file browser that never writes an old-format todo. The app's cutover writes
+ * this version; Ori has no migration to it.
+ */
+export const TODOS_MOVED_SCHEMA_VERSION = 5;
+
+export async function refuseMovedTodos(root: string): Promise<void> {
+  if (await workspaceSchemaVersion(root) >= TODOS_MOVED_SCHEMA_VERSION) {
+    throw new OriRepositoryError("Todos have moved to the Todo app (todo.taylors.tech), so Ori can't change them.", 409);
+  }
+}
 
 const schemaVersions = new Map<string, { signature: string; version: number; checkedAt: number }>();
 /** How long a read trusts the last version it saw; reads take both formats, so this only orders them. */

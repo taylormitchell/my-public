@@ -6,6 +6,7 @@ import { fromBySchedules } from "./migrate-schedules";
 import { comments } from "./migrate-comments";
 import { queryFolders } from "./migrate-query-folders";
 import { standardFiles } from "./migrate-standard-files";
+import { TODOS_MOVED_SCHEMA_VERSION } from "./workspace-format";
 
 export const MigrationStatusSchema = z.object({
   schemaVersion: z.number().int().nonnegative(),
@@ -34,7 +35,7 @@ export class WorkspaceMigrations {
   }
 
   async assertWritable(): Promise<void> {
-    if (await this.version() > this.steps.length) {
+    if (await this.version() > Math.max(this.steps.length, TODOS_MOVED_SCHEMA_VERSION)) {
       throw new OriRepositoryError("This workspace uses a newer schema. Update Ori before making changes.", 409);
     }
   }

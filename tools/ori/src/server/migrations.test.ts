@@ -48,6 +48,47 @@ test("workspace migrations preview, resume, serialize, and guard newer data", as
   }
 });
 
+test("at the schema where todos move out, the server writes files and no old-format todo", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ori-todos-moved-"));
+  await mkdir(join(root, ".ori"));
+  await writeWorkspaceJson(root, ".ori/schema.json", { schemaVersion: 4 });
+  const application = createOriApplication({ root });
+  const request = (path: string, method: string, body: string, type = "application/json") =>
+    application.app.request(path, { method, headers: { "content-type": type, "x-ori-client": "test" }, body });
+  const post = (path: string, body: unknown) => request(path, "POST", JSON.stringify(body));
+  try {
+    const made = await post("/todo/create", { title: "milk" });
+    const { path } = await made.json() as { path: string };
+    const metadata = `${path}/.ori/meta.json`;
+    const stored = await readFile(join(root, metadata), "utf8");
+    await writeWorkspaceJson(root, ".ori/schema.json", { schemaVersion: 5 });
+
+    for (const [route, body] of [
+      ["/todo/assign", { path, assignee: "https://agent.test/1" }],
+      ["/todo/logs/append", { path, body: "more" }],
+      ["/todo/block-time", { path, start: "2026-12-29T15:00:00Z", end: "2026-12-29T16:00:00Z" }],
+    ] as const) {
+      const refused = await post(route, body);
+      expect([route, refused.status, await refused.text()]).toEqual([route, 409, expect.stringContaining("Todos have moved to the Todo app")]);
+    }
+    expect((await post("/fs/write", { path: metadata, content: stored })).ok).toBe(false);
+    for (const target of ["a.json", ".ori/views/v/.ori/meta.json", ".ori/views/v.ori.json"]) {
+      await mkdir(join(root, ".ori/views/v/.ori"), { recursive: true });
+      await request(`/api/files/${target}`, "PUT", '{"type":"todo"}');
+    }
+    expect((await request("/api/files/a.json", "PATCH", '{"path":".ori.json"}')).ok).toBe(false);
+    expect(await Bun.file(join(root, ".ori/views/v/.ori/meta.json")).exists()).toBe(false);
+    expect(await readFile(join(root, metadata), "utf8")).toBe(stored);
+    expect(await readdir(join(root, path, ".ori"))).toEqual(["meta.json"]);
+    expect((await post("/directory/create", { parentPath: "", title: "Plain" })).status).toBe(200);
+    expect((await post("/migrations/run", { apply: true })).status).toBe(200);
+    expect(await new WorkspaceMigrations(root).version()).toBe(5);
+  } finally {
+    await application.dispose();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 const HEADING = "11111111-1111-4111-8111-111111111111.block";
 const TEXT = "22222222-2222-4222-8222-222222222222.block";
 const BLANK = "33333333-3333-4333-8333-333333333333.block";

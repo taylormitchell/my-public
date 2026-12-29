@@ -97,6 +97,10 @@ impl Engine {
     pub fn prepare_move(&self, lookup: &dyn ReferenceLookup, mappings: Vec<PathMapping>) -> Result<ReferencePlan> {
         let mut mappings: Vec<_> = mappings.into_iter().filter(|m| m.old_path != m.new_path).collect();
         mappings.sort_by_key(|m| std::cmp::Reverse(m.old_path.len()));
+        for mapping in mappings.iter().filter(|m| !m.new_path.starts_with(".ori/trash")) {
+            self.refuse_in_todo(&self.absolute(crate::mutations::parent_item_path(&mapping.new_path)))?;
+            self.refuse_arrival(&self.absolute(&mapping.old_path), &mapping.new_path)?;
+        }
         let mut paths = std::collections::BTreeSet::new();
         for mapping in &mappings {
             paths.extend(lookup.sources_for_move(&mapping.old_path)?);
@@ -137,7 +141,7 @@ impl Engine {
             }
             let Ok(text) = fs::read_to_string(&absolute) else { continue };
             let content = rewrite_text(&path, &new_path, &text, &mappings);
-            if content != text {
+            if content != text && !self.writes_in_todo(&path, &content) {
                 sources.push(SourceRewrite { old_path: path, new_path, symlink: false, original: text, content });
             }
         }

@@ -235,3 +235,147 @@ fn a_todo_write_through_a_symlink_to_the_todo_lands_in_the_todo() {
 
     std::fs::remove_dir_all(&root).ok();
 }
+
+/// Every file, folder and link under `root`, with what it holds; the caches Ori writes on a read are left out.
+fn tree(root: &std::path::Path) -> std::collections::BTreeMap<String, String> {
+    fn visit(root: &std::path::Path, directory: &std::path::Path, out: &mut std::collections::BTreeMap<String, String>) {
+        for entry in std::fs::read_dir(directory).unwrap().map(Result::unwrap) {
+            let path = entry.path();
+            let name = path.strip_prefix(root).unwrap().to_string_lossy().to_string();
+            if name == ".ori/cache" {
+                continue;
+            }
+            let kind = entry.file_type().unwrap();
+            if kind.is_dir() {
+                out.insert(name, "directory".into());
+                visit(root, &path, out);
+            } else if kind.is_symlink() {
+                out.insert(name, format!("link {}", std::fs::read_link(&path).unwrap().display()));
+            } else {
+                out.insert(name, String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned());
+            }
+        }
+    }
+    let mut out = Default::default();
+    visit(root, root, &mut out);
+    out
+}
+
+#[test]
+fn from_schema_5_no_route_writes_an_old_format_todo() {
+    let root = std::env::temp_dir().join(format!("ori-host-schema-5-{}", std::process::id()));
+    std::fs::create_dir_all(root.join(".ori")).unwrap();
+    std::fs::write(root.join(".ori/schema.json"), r#"{"schemaVersion":4}"#).unwrap();
+    let host = Host::open(&root).unwrap();
+    let day = |mut body: Value| {
+        body["asOf"] = json!("2026-12-28");
+        body["timeZone"] = json!("America/Toronto");
+        body
+    };
+    let folder = |title: &str| post(&host, "/directory/create", json!({ "parentPath": "", "title": title }));
+    let todo = |parent: &str, title: &str| post(&host, "/todo/create", day(json!({ "parentPath": parent, "title": title })))["path"].as_str().unwrap().to_string();
+
+    folder("Work");
+    folder("Plain");
+    folder("Holder");
+    let milk = todo("Work", "milk");
+    todo("Holder", "held");
+    let gone = todo("Work", "gone");
+    post(&host, "/comments/add", json!({ "path": milk, "body": "note" }));
+    let comment = post(&host, "/comments/list", json!({ "path": milk }))["entries"][0]["path"].as_str().unwrap().to_string();
+    post(&host, "/query/create", json!({ "parentPath": "", "title": "Ready", "fields": { "query": "type:todo status:ready" } }));
+    post(&host, "/settings/update", json!({ "patch": { "todoParent": "Work" }, "expected": {} }));
+    let note = post(&host, "/file/create", json!({ "parentPath": "Plain", "name": "note.md", "body": "buy bread" }))["path"].as_str().unwrap().to_string();
+    let blank = post(&host, "/file/create-many", json!({ "parentPath": "Plain", "texts": [""] }))["items"][0]["path"].as_str().unwrap().to_string();
+    let hash = |path: &str| post(&host, "/fs/read", json!({ "path": path }))["contentHash"].clone();
+    post(&host, "/todo/update", json!({ "path": milk, "patch": { "description": "see [note](../../Plain/note.md)" } }));
+    let cut = post(&host, "/remove", json!({ "paths": [gone] }))["records"][0]["id"].clone();
+    let lifted = todo("Work", "lifted");
+    let lifted = post(&host, "/view/remove", day(json!({ "rows": [{ "delete": lifted }], "command": "Cut" })))["records"][0]["id"].clone();
+    post(&host, "/todo/update", json!({ "path": milk, "patch": { "title": "oat milk" } }));
+    let latest = || post(&host, "/history/latest", json!({}))["receipt"]["id"].clone();
+    let redo = post(&host, "/history/undo", json!({ "receiptId": latest() }))["nextReceipt"]["id"].clone();
+    std::fs::write(root.join(".ori/schema.json"), r#"{"schemaVersion":5}"#).unwrap();
+
+    let refused = "Todos have moved to the Todo app (todo.taylors.tech), so Ori can't change them.";
+    let view = json!({ "queryPath": "Ready" });
+    let cases: Vec<(&str, Value)> = vec![
+        ("/history/redo", json!({ "receiptId": redo })),
+        ("/todo/create", day(json!({ "parentPath": "Plain", "title": "New" }))),
+        ("/todo/create", day(json!({ "parentPath": "Ready", "title": "From a view", "view": view }))),
+        ("/todo/update", json!({ "path": milk, "patch": { "status": "active" } })),
+        ("/todo/update", json!({ "path": milk, "patch": { "assignee": "https://agent.test/1" } })),
+        ("/todo/update-many", json!({ "paths": [milk], "patch": { "title": "x" } })),
+        ("/todo/complete", day(json!({ "path": milk, "completed": true }))),
+        ("/todo/complete-many", day(json!({ "paths": [milk], "completed": true }))),
+        ("/todo/schedule-later", day(json!({ "path": milk }))),
+        ("/todo/schedule-many", day(json!({ "paths": [milk], "action": "today" }))),
+        ("/todo/schedule-many", day(json!({ "paths": [milk], "action": "later" }))),
+        ("/comments/add", json!({ "path": milk, "body": "another" })),
+        ("/comments/update", json!({ "path": comment, "body": "changed" })),
+        ("/rename", json!({ "path": milk, "title": "renamed", "field": "title" })),
+        ("/rename", json!({ "path": milk, "title": "renamed" })),
+        ("/rename", json!({ "path": "Holder", "title": "Held" })),
+        ("/move", json!({ "path": milk, "parentPath": "Plain" })),
+        ("/move", json!({ "path": "Holder", "parentPath": "Plain" })),
+        ("/move", json!({ "path": note, "parentPath": milk })),
+        ("/move-many", json!({ "paths": [note, "Holder"], "parentPath": "Plain" })),
+        ("/move-and-leave-links", json!({ "paths": [milk], "parentPath": "Plain" })),
+        ("/move-and-link", json!({ "parentPath": "Plain", "items": [{ "paste": "link", "path": note }, { "kind": "move", "path": milk }] })),
+        ("/copy", json!({ "path": milk, "parentPath": "Plain" })),
+        ("/copy", json!({ "path": "Holder", "parentPath": "" })),
+        ("/paste", json!({ "parentPath": "Plain", "items": [{ "kind": "text", "text": "a" }, { "paste": "copy", "path": milk }] })),
+        ("/paste", json!({ "parentPath": milk, "items": [{ "kind": "text", "text": "a" }] })),
+        ("/file/create", json!({ "parentPath": milk, "name": "inside.md", "body": "x" })),
+        ("/file/create-many", json!({ "parentPath": milk, "texts": ["x"] })),
+        ("/directory/create", json!({ "parentPath": milk, "title": "inside" })),
+        ("/query/create", json!({ "parentPath": "", "title": "Typed", "fields": { "type": "todo" } })),
+        ("/reorder", json!({ "hostKind": "listing", "hostPath": milk, "path": comment, "position": "top" })),
+        ("/display/set-default", json!({ "path": milk, "display": "content" })),
+        ("/field-order/set", json!({ "path": milk, "names": ["status"] })),
+        ("/listing/update", json!({ "path": milk, "field": "sort", "value": "title" })),
+        ("/document/write", json!({ "path": "Plain", "content": "<todo title=\"made\" status=\"ready\">\n</todo>\n" })),
+        ("/file/convert-to-todos", day(json!({ "entries": [{ "path": note, "expectedHash": hash(&note) }] }))),
+        ("/file/replace-blank", day(json!({ "path": blank, "baseVersion": hash(&blank), "directoryPath": "Plain", "type": "todo", "title": "made" }))),
+        ("/view/drop", day(json!({ "paths": [milk], "group": { "field": "schedule.by", "key": "2027-01-02" }, "hostKind": "query", "hostPath": "Ready", "position": "end" }))),
+        ("/view/remove", day(json!({ "rows": [{ "delete": note }, { "unmatch": { "path": milk, "query": "Ready" } }], "command": "Remove" }))),
+        ("/view/move", day(json!({ "rows": [{ "move": milk }], "parentPath": "Plain" }))),
+        ("/view/move", day(json!({ "rows": [{ "link": milk, "unmatch": { "path": milk, "query": "Ready" } }], "parentPath": "Plain" }))),
+        ("/trash/restore", json!({ "ids": [cut] })),
+        ("/trash/paste-cut", json!({ "id": lifted, "placement": { "parentPath": "Plain" } })),
+        ("/trash/paste-cut-many", json!({ "entries": [{ "id": lifted }], "placement": { "parentPath": "Plain" } })),
+    ];
+    let before = tree(&root);
+    let mut wrong = vec![];
+    for (path, body) in cases {
+        let said = match host.route(path, &body, Some("test")) {
+            Some(Ok(reply)) => reply.body.to_string(),
+            Some(Err(failure)) => failure.error.to_string(),
+            None => "not served".into(),
+        };
+        let now = tree(&root);
+        if !said.contains(refused) || now != before {
+            let changed: Vec<_> = now.iter().filter(|(path, content)| before.get(*path) != Some(*content)).map(|(path, _)| path.as_str()).chain(before.keys().filter(|path| !now.contains_key(*path)).map(String::as_str)).collect();
+            wrong.push(format!("{path} {body}\n    said {said}\n    changed {changed:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+
+    let failed = host.route("/history/undo", &json!({ "receiptId": latest() }), Some("test")).unwrap();
+    let said = match failed {
+        Ok(reply) => reply.body.to_string(),
+        Err(failure) => failure.error.to_string(),
+    };
+    assert!(tree(&root) == before, "undo changed the tree: {said}");
+
+    assert_eq!(post(&host, "/get", json!({ "path": milk }))["type"], "todo");
+    post(&host, "/comments/add", json!({ "path": "Plain", "body": "still works" }));
+    let todo_before = std::fs::read_to_string(root.join(&milk).join(".ori/meta.json")).unwrap();
+    post(&host, "/rename", json!({ "path": note, "title": "bread.md" }));
+    assert_eq!(std::fs::read_to_string(root.join(&milk).join(".ori/meta.json")).unwrap(), todo_before);
+    post(&host, "/reorder", json!({ "hostKind": "listing", "hostPath": "Plain", "path": "Plain/bread.md", "position": "top" }));
+    post(&host, "/settings/update", json!({ "patch": { "favourites": ["Plain"] }, "expected": {} }));
+    let removed = post(&host, "/remove", json!({ "paths": [milk, "Holder"] }));
+    assert_eq!(removed["results"].as_array().unwrap().len(), 2, "{removed}");
+    std::fs::remove_dir_all(&root).ok();
+}

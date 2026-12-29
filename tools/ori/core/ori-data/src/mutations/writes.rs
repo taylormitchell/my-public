@@ -142,6 +142,7 @@ impl Engine {
 
     pub(crate) fn write_atomic(&self, path: &Path, content: &[u8]) -> Result<()> {
         let relative = self.rel(path);
+        self.refuse_todo_write(&relative, content)?;
         let before = if self.recording() { fs::read(path).ok() } else { None };
         if let Some(parent) = path.parent() {
             self.make_dir_all(parent)?;

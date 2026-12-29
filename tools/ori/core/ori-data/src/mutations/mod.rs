@@ -11,6 +11,7 @@ mod state;
 mod structure;
 mod view;
 pub use document::{ConvertEntry, Document, DocumentChange, DocumentView, ReplaceBlank};
+pub(crate) use document::is_directory_metadata_path;
 pub use structure::{CapturedTarget, IndentDirection, ShiftEntry};
 pub use view::{ViewContext, ViewGroup};
 pub(crate) use state::parsed_settings;
@@ -338,7 +339,7 @@ impl Engine {
     pub(crate) fn require_directory(&self, path: &str) -> Result<PathBuf> {
         let absolute = self.absolute(path);
         match fs::symlink_metadata(&absolute) {
-            Ok(stat) if stat.is_dir() => Ok(absolute),
+            Ok(stat) if stat.is_dir() => self.refuse_in_todo(&absolute).map(|()| absolute),
             Ok(_) => Err(invalid(format!("Cannot create children under: {path}"))),
             Err(_) => Err(Error::NotFound(format!("Item not found: {path}"))),
         }
@@ -424,6 +425,10 @@ impl Engine {
         if requested.is_empty() {
             return Err(invalid("Name is required"));
         }
+        let typed_todo = input.kind == CreateKind::Query && input.fields.as_ref().is_some_and(|fields| fields.get("type").is_some_and(|kind| kind == "todo"));
+        if (input.kind == CreateKind::Todo || typed_todo) && self.todos_moved() {
+            return Err(crate::moved::todos_moved_error());
+        }
         let parent_path = normalize(&input.parent_path)?;
         if !self.absolute(&parent_path).exists() && (input.kind == CreateKind::Query || input.create_parent) {
             self.make_dir_all(&self.absolute(&parent_path))?;
@@ -460,6 +465,9 @@ impl Engine {
             None
         };
         let requested_name = if input.kind == CreateKind::Md && extension_case(&slug).is_empty() { format!("{slug}.md") } else { slug.clone() };
+        if let Some(content) = &content {
+            self.refuse_todo_write(&join(&parent_path, &requested_name), content.as_bytes())?;
+        }
         let install = |absolute: &Path| -> std::io::Result<()> {
             match input.kind {
                 CreateKind::Folder => self.make_dir(absolute),
@@ -615,11 +623,13 @@ impl Engine {
                 self.apply_references(plan)?;
                 self.remap_settings(&plan.mappings)?;
             }
-            self.update_container_metadata(&old_parent_path, |metadata| {
-                with_entry_display(metadata, &name, None);
-                let order = append_missing_order_entries(metadata.get("order"), &old_siblings).into_iter().filter(|entry| *entry != name).collect();
-                set_order(metadata, order);
-            })?;
+            if !self.is_moved_todo(&self.absolute(&old_parent_path)) {
+                self.update_container_metadata(&old_parent_path, |metadata| {
+                    with_entry_display(metadata, &name, None);
+                    let order = append_missing_order_entries(metadata.get("order"), &old_siblings).into_iter().filter(|entry| *entry != name).collect();
+                    set_order(metadata, order);
+                })?;
+            }
         }
         self.update_child_order(&parent_path, &name, placement, display)?;
         Ok((Outcome { old_path: Some(path), item: Some(self.get(&next_path)?), trash: None, items: None, changed_paths: vec![] }, plan))
@@ -667,7 +677,10 @@ impl Engine {
 
     pub fn write_comment_file(&self, path: &str, body: &str, summary: Option<&str>, tag: Option<&str>, about: Option<&str>, author: Option<&str>, name: Option<&str>) -> Result<String> {
         let path = normalize(path)?;
-        let directory = self.require_directory(&path).map_err(|_| invalid(format!("Item is not a folder: {path}")))?;
+        let directory = self.require_directory(&path).map_err(|error| match error {
+            Error::Conflict(_) => error,
+            _ => invalid(format!("Item is not a folder: {path}")),
+        })?;
         if let Some(about) = about {
             if basename(about) != about || is_storage_path(about) || !exists(&directory.join(about)) {
                 return Err(invalid(format!("About must name an entry in {}: {about}", if path.is_empty() { "the workspace root" } else { &path })));
@@ -702,6 +715,7 @@ impl Engine {
         if !is_comment_path(&path) {
             return Err(invalid(format!("Item is not a comment: {path}")));
         }
+        self.refuse_in_todo(&self.absolute(&crate::text::comment_directory_path(&path)))?;
         let absolute = self.absolute(&path);
         let (mut frontmatter, old_body) = parse_document(&fs::read_to_string(&absolute).map_err(io)?);
         if let Some(summary) = summary {

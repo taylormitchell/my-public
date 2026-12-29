@@ -15,6 +15,7 @@ Ori keeps each directory's data in one of two formats, chosen by the workspace's
 
 Below 3, write only the left column and never create `.ori/` in a subdirectory. From 3, write the right column, and delete a leftover `.ori.json` when you rewrite a directory's metadata. When reading, take either format at any schema: the current format's file if it exists, else the other. A workspace can hold a mix until its migration runs. Below, "metadata file" and "comments folder" mean the one for the workspace's schema.
 
+- From schema 5, todos are `*.todo.md` files that the Todo app owns: never create or edit a todo directory there. What follows about todos is for schema 4 and below.
 - A todo is a directory whose metadata file has `"type": "todo"`. Any other directory is a folder. Any folder or todo can also have a query: a `query` expression in its metadata, with optional `sort` and `group`. A folder's optional metadata file holds `order`, `display`, and `fieldOrder`, plus those query fields when it has a query. An old `"type": "query"` reads as a folder with a query.
 - A todo's children are ordinary entries: subtodos (directories), `README.md` for longer notes, other named files, text items, link files, and symlinks placing other items.
 - A text item or heading is a Markdown file listed as `content` in `display` (see below), and a link is a `.uri` file.

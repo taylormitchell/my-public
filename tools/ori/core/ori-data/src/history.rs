@@ -306,6 +306,31 @@ impl Engine {
         self.end_recording().paths
     }
 
+    /// Refuses a step whose reversal would write an old-format todo, before any of it is reversed; the step is dropped, so Undo goes on to older ones.
+    fn refuse_reversal(&self, effect: &Effect) -> Result<()> {
+        match effect {
+            Effect::Meta { path, before, .. } | Effect::File { path, before, .. } => {
+                for content in before.iter().chain(self.current_bytes(path).iter()) {
+                    self.refuse_todo_write(path, content)?;
+                }
+                if crate::text::is_comment_path(path) {
+                    self.refuse_in_todo(&self.absolute(&crate::text::comment_directory_path(path)))?;
+                }
+                Ok(())
+            }
+            Effect::Moved { from, to, .. } => {
+                self.refuse_in_todo(&self.absolute(crate::mutations::parent_item_path(from)))?;
+                self.refuse_arrival(&self.absolute(to), from)
+            }
+            Effect::Vanished { id, path, .. } => {
+                let Some(trash_path) = self.trash_record(id).ok().and_then(|record| record.trash_path) else { return Ok(()) };
+                self.refuse_in_todo(&self.absolute(crate::mutations::parent_item_path(path)))?;
+                self.refuse_arrival(&self.absolute(&trash_path), path)
+            }
+            Effect::Appeared { .. } | Effect::Link { .. } | Effect::Dir { .. } => Ok(()),
+        }
+    }
+
     fn walk_history(&self, history: &mut History, undo: bool, id: Option<u64>) -> Result<Option<HistoryResult>> {
         let steps = if undo { &mut history.undo } else { &mut history.redo };
         let index = match id {
@@ -314,6 +339,9 @@ impl Engine {
         };
         let Some(step) = index.map(|index| steps.remove(index)) else { return Ok(None) };
         let _writing = self.write_lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if self.todos_moved() {
+            step.effects.iter().try_for_each(|effect| self.refuse_reversal(effect))?;
+        }
         self.begin_recording();
         let (applied, conflicts, inverses) = self.reverse_step(&step);
         let recorded = self.end_recording();

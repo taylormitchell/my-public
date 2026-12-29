@@ -16,6 +16,9 @@ impl Engine {
         if let Some(targets) = targets {
             self.check_targets(&deleted, targets)?;
         }
+        for found in rows.iter().filter_map(|row| row.unmatch.as_ref()) {
+            self.refuse_in_todo(&self.absolute(&found.path))?;
+        }
         let mut outcomes = vec![];
         for row in rows {
             let shown = row.delete.as_deref().or(row.unmatch.as_ref().map(|found| found.path.as_str())).unwrap_or_default();
@@ -47,6 +50,9 @@ impl Engine {
         let clock = Clock { as_of: Some(clock.as_of.clone().map_or_else(|| dates.today().map(str::to_string), Ok)?), time_zone: clock.time_zone.clone() };
         let title = |path: &str| self.get(path).map(|item| item.title.clone().filter(|title| !title.trim().is_empty()).unwrap_or_else(|| if path.is_empty() { "workspace".into() } else { item.name.clone() }));
         let destination = title(parent_path)?;
+        for found in rows.iter().filter_map(|row| row.unmatch.as_ref()) {
+            self.refuse_in_todo(&self.absolute(&found.path))?;
+        }
         let moved: Vec<String> = rows.iter().filter_map(|row| row.moved.clone()).collect();
         let linked: Vec<PasteItem> = rows.iter().filter_map(|row| row.link.as_ref()).map(|path| PasteItem { kind: Some("entry".into()), paste: Some("link".into()), path: Some(path.clone()), target_path: Some(path.clone()), ..PasteItem::default() }).collect();
         let mut parts: Vec<String> = vec![];

@@ -20,6 +20,8 @@ mod text;
 pub use text::{link_file_text, parse_link_file_text};
 #[cfg(feature = "fs")]
 mod visibility;
+#[cfg(feature = "fs")]
+mod moved;
 
 #[cfg(feature = "fs")]
 pub use engine::Engine;

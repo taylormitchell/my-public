@@ -327,7 +327,7 @@ impl Engine {
         self.rename_path(&self.absolute(&path), &destination)?;
         self.mark_vanished(&record.id, &path, fs::read_link(&destination).ok().map(|target| target.to_string_lossy().to_string()));
         let name = basename(&path).to_string();
-        if bookkeeping && !is_comment_path(&path) {
+        if bookkeeping && !is_comment_path(&path) && !self.is_moved_todo(&self.absolute(&parent_path)) {
             self.update_container_metadata(&parent_path, |metadata| {
                 with_entry_display(metadata, &name, None);
                 let order = append_missing_order_entries(metadata.get("order"), &siblings).into_iter().filter(|entry| *entry != name).collect::<Vec<_>>();
@@ -402,6 +402,8 @@ impl Engine {
         if exists(&self.absolute(path)) {
             return Err(conflict(format!("Path is occupied: {path}")));
         }
+        self.refuse_in_todo(&self.absolute(&parent_path))?;
+        self.refuse_arrival(&source, path)?;
         Ok(source)
     }
 

@@ -70,3 +70,9 @@ Ori reads a legacy `type: "query"` as a folder whose metadata has `query`, with 
 It walks like the comments step, with the workspace ignore policy, skipping nested Git repositories, symlinks, and `.ori/` apart from `.ori/views`, so trash is left alone. It reads either layout, `.ori.json` or `.ori/meta.json`, so it works in a preview taken before step 3 and in the apply that follows it. It reads and parses every file before writing any, so malformed metadata fails the step with no change, and it needs no manifest: a converted file no longer matches, so a rerun converts only what is left. Preview prints each folder whose title differs from its name, since that label changes to the name, and counts the files it would change.
 
 Run it with `ori migrate` and `ori migrate --apply` on one host, with that host's my-sync timer stopped, and commit what it changed. Restart Ori services and TUIs on every host before applying, since an older process reads a converted folder as a plain folder with no results until it restarts.
+
+## Version 5: Todos in the Todo app
+
+5 means the workspace's todos are `*.todo.md` files that the Todo app owns (MIG-08). The Todo app's cutover writes it; Ori has no step from 4 to 5 and never writes 5. It knows the version, so it still writes at 5 and refuses only above it. The engine (`core/ori-data/src/moved.rs`) refuses to write an old-format todo or to make one appear, and `refuseMovedTodos` covers the TypeScript paths that skip the engine or act before it. Todos left behind can still be read and moved to trash, and a move leaves their links as they are. In web, a path that no longer opens and that `.todo/moved.json` names goes to its todo in the Todo app (`src/web/lib/moved.ts`). Ori builds from before this check in their engine only, so the iPhone app and any running server or Mac app must be updated before a workspace takes 5.
+
+The next Ori step cannot be number 5: give version 5 a step that does nothing and start at 6.

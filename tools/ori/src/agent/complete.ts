@@ -4,12 +4,13 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { parseDirectoryMetadata, serializeDirectoryMetadata } from "../server/directory-metadata";
 import { serializeOriDocument } from "../server/frontmatter";
 import { newCommentFileName } from "../server/comment-document";
-import { commentWriteFolder, readDirectoryMetadataSource, writeDirectoryMetadataFile } from "../server/workspace-format";
+import { commentWriteFolder, readDirectoryMetadataSource, refuseMovedTodos, writeDirectoryMetadataFile } from "../server/workspace-format";
 import { completeTodoMetadata, localDateInTimeZone, normalizeDate, stringField } from "../server/todo-metadata";
 
 export async function completeFileTodo(root: string, path: string, completed: boolean, options: { asOf?: string; timeZone?: string }): Promise<{ path: string; advanced: boolean; metadata: Record<string, unknown> }> {
   if (!path || isAbsolute(path) || path.split(/[\\/]/).includes("..")) throw new Error("Expected a workspace-relative todo directory path");
   const workspace = await realpath(root);
+  await refuseMovedTodos(workspace);
   const directory = await realpath(resolve(workspace, path));
   const relativePath = relative(workspace, directory);
   if (relativePath === ".." || relativePath.startsWith("../") || isAbsolute(relativePath)) throw new Error("Todo must be inside the workspace");

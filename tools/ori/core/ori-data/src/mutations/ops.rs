@@ -278,6 +278,7 @@ impl Engine {
         let storage = basename(&source.absolute.to_string_lossy()).to_string();
         let name = unique_copy_name(&parent, &storage, source.item.entry_kind != EntryKind::Directory)?;
         let destination = parent.join(&name);
+        self.refuse_arrival(&source.absolute, &join(parent_path, &name))?;
         let original = original_trash_path(path).map(|original| self.absolute(&original)).unwrap_or_else(|| source.absolute.clone());
         let copied = self.copy_storage_entry(&source.absolute, &destination, &original).and_then(|()| self.regenerate_todo_ids(&destination));
         if let Err(error) = copied {
@@ -419,7 +420,7 @@ impl Engine {
         self.make_dir_all(destination.parent().unwrap())?;
         self.rename_path(&source.absolute, &destination)?;
         self.mark_vanished(id, &current_path, fs::read_link(&destination).ok().map(|target| target.to_string_lossy().to_string()));
-        if bookkeeping && !is_comment_path(&current_path) {
+        if bookkeeping && !is_comment_path(&current_path) && !self.is_moved_todo(&self.absolute(&parent_path)) {
             let name = source.item.name.clone();
             self.update_container_metadata(&parent_path, |metadata| {
                 with_entry_display(metadata, &name, None);
@@ -517,6 +518,9 @@ impl Engine {
             if !parents.contains(&parent) {
                 parents.push(parent);
             }
+        }
+        for parent in &parents {
+            self.refuse_in_todo(&self.absolute(parent))?;
         }
         for parent in parents {
             self.require_directory(&parent)?;

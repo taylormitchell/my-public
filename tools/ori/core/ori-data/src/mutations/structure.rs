@@ -194,6 +194,9 @@ impl Engine {
                 runs.push((parent.clone(), run, None));
             }
         }
+        for parent in &parents {
+            self.refuse_in_todo(&self.absolute(parent))?;
+        }
         let moved = self.move_many(&selected, parent_path, placement, lookup)?;
         for (parent, run, next) in runs {
             let (mut relative_to, mut position) = match next {
@@ -220,6 +223,9 @@ impl Engine {
         let (mut moved, mut linked) = (vec![], vec![]);
         let mut current = Placement { relative_to: placement.relative_to.clone(), position: Some(placement.position.unwrap_or(Position::End)) };
         let is_move = |item: &PasteItem| item.kind.as_deref() == Some("move");
+        for path in items.iter().filter(|item| is_move(item)).filter_map(|item| item.path.as_deref()) {
+            self.refuse_move_into(path, parent_path)?;
+        }
         let mut index = 0;
         while index < items.len() {
             let moving = is_move(&items[index]);

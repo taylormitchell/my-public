@@ -366,6 +366,11 @@ impl Engine {
                 selected.push(path.clone());
             }
         }
+        if let Some(folder) = &values.folder {
+            for path in &selected {
+                self.refuse_move_into(path, folder)?;
+            }
+        }
         for path in &selected {
             if let Some(folder) = &values.folder {
                 self.move_item(path, folder, &Placement { relative_to: None, position: Some(Position::End) }, lookup)?;

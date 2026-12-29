@@ -39,6 +39,7 @@ pub(crate) struct Settings {
     pub(crate) hidden: String,
     pub(crate) filter: String,
     pub(crate) new_format_first: bool,
+    pub(crate) todos_moved: bool,
     policy: String,
 }
 
@@ -85,6 +86,7 @@ fn read_settings(root: &Path) -> Result<Settings> {
         hidden: text("hidden", DEFAULT_HIDDEN),
         filter: text("filter", DEFAULT_FILTER),
         new_format_first: schema >= COMMENTS_SCHEMA_VERSION,
+        todos_moved: schema >= crate::moved::TODOS_MOVED_SCHEMA_VERSION,
         policy: format!("{}\n{}", settings.get("gitignore").and_then(Value::as_bool).unwrap_or(true), patterns.join("\n")),
     })
 }

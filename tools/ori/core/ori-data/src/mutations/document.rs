@@ -118,7 +118,7 @@ struct Projection {
     query: Option<QueryInfo>,
 }
 
-fn is_directory_metadata_path(path: &str) -> bool {
+pub(crate) fn is_directory_metadata_path(path: &str) -> bool {
     let name = basename(path);
     name == ".ori.json" || (name == "meta.json" && basename(parent_item_path(path)) == ".ori")
 }
@@ -586,6 +586,14 @@ impl Engine {
     fn apply_directory_document(&self, path: &str, current: &str, view: &DocumentView, lookup: &dyn ReferenceLookup) -> Result<()> {
         let mut projection = self.project_directory(path, view)?;
         let visible: Vec<&Entry> = projection.rows.iter().filter(|row| !projection.omitted.contains(&row.item.path)).collect();
+        if self.todos_moved() {
+            self.refuse_in_todo(&self.absolute(path))?;
+            let shown = self.render_document(&visible)?;
+            let is_todo_line = |line: &str| line.starts_with("<todo ") || line.starts_with("<symlink ") && line.contains(" title=\"");
+            if current.lines().any(|line| is_todo_line(line) && !shown.lines().any(|before| before == line)) {
+                return Err(crate::moved::todos_moved_error());
+            }
+        }
         let old_entries: Vec<Entry> = visible.iter().filter(|row| !row.is_result).map(|row| (*row).clone()).collect();
         let visible_results: Vec<Item> = visible.iter().filter(|row| row.is_result).map(|row| row.item.clone()).collect();
         let parsed = parse_lines(current)?;
@@ -599,6 +607,11 @@ impl Engine {
         let mut compiled: Vec<DocEntry> = parsed.iter().filter(|entry| entry.kind != Kind::Result).cloned().collect();
         let taken: HashSet<String> = all_children.iter().cloned().collect();
         compile_entries(&mut compiled, &old_entries, path, &taken)?;
+        for entry in &compiled {
+            if let Some(source) = &entry.source_path {
+                self.refuse_arrival(&self.absolute(source), &entry.path)?;
+            }
+        }
         let visible_paths: HashSet<&str> = old_entries.iter().map(|entry| entry.item.path.as_str()).collect();
         for entry in &compiled {
             if !visible_paths.contains(entry.path.as_str()) && taken.contains(&entry.path) {
@@ -825,6 +838,9 @@ impl Engine {
     pub fn replace_blank(&self, input: &ReplaceBlank, lookup: &dyn ReferenceLookup) -> Result<Item> {
         let path = normalize(&input.path)?;
         let changed = || Error::Conflict("The blank text item changed before replacement".into());
+        if input.kind == "todo" && self.todos_moved() {
+            return Err(crate::moved::todos_moved_error());
+        }
         if parent_item_path(&path) != input.directory_path {
             return Err(Error::Conflict("Text item replacement directory changed".into()));
         }
@@ -910,6 +926,9 @@ impl Engine {
 
     /// `/file/convert-to-todos`: each selected nonblank text item becomes a todo above it, and the text item goes to trash; entries that changed, are not text items or could not be converted are reported and left.
     pub fn convert_to_todos(&self, entries: &[ConvertEntry], view: Option<&ViewContext>, clock: &Clock, todo_parent: &str, lookup: &dyn ReferenceLookup) -> Result<Value> {
+        if self.todos_moved() {
+            return Err(crate::moved::todos_moved_error());
+        }
         let (mut converted, mut skipped, mut failures) = (vec![], vec![], vec![]);
         for entry in entries {
             let mut todo_path: Option<String> = None;

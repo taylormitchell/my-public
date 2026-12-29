@@ -546,6 +546,8 @@ export function createOriStore(
   local: OriLocalCapabilities | null = null,
   /** How long a just-completed todo stays visible before reloading can hide it. */
   completionBeatMs = 0,
+  /** Told the path a page load or a navigation could not open. */
+  onOpenFailed: (path: string) => void = () => {},
 ): OriStore {
   let searchSequence = 0;
   // What a page reads and when it reads it again is `ori-store`'s (core/README.md, "Store"); the web keeps its own copy of
@@ -1303,6 +1305,7 @@ export function createOriStore(
           error: formatError(error),
           status: formatError(error),
         });
+        onOpenFailed(location.path);
       }
     };
 
@@ -2116,6 +2119,7 @@ export function createOriStore(
             trackBackground(refreshTodoStatuses());
             trackBackground(reloadExpandedRows());
           } catch (error) {
+            if (target?.explicit !== false) onOpenFailed(targetPath);
             if (target?.explicit !== false || targetPath === "") throw error;
             const root = await loadView("");
             set({

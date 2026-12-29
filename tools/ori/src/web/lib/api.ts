@@ -4,6 +4,7 @@ import { createOriClient } from "../../sdk/client";
 import { ORI_CLIENT_HEADER } from "../../shared/changes";
 import { activeBackend } from "./backend";
 import { rememberGroupings, rememberLayout, storedGroupings, storedLayout } from "./layout";
+import { openMovedTodo } from "./moved";
 
 // Skips this tab's own changes when polling and names the tab to agents (NAV-16),
 // so it need not be a UUID; crypto.randomUUID is unavailable on plain-HTTP tailnet dev URLs.
@@ -39,7 +40,7 @@ export const client = createOriClient({
   fetch: trackedFetch,
 });
 
-export const store = createOriStore(client, null, 700);
+export const store = createOriStore(client, null, 700, (path) => void openMovedTodo(path).catch(() => undefined));
 
 store.setState({ layout: storedLayout(), groupings: storedGroupings() });
 store.subscribe((state, previous) => {

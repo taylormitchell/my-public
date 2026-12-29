@@ -164,7 +164,7 @@ import { cacheRemoteFile } from "./remote-file";
 import { currentHost, runSql } from "./database-link";
 import { ErrorStringSchema, jsonContent } from "./shared";
 import type { OriRunningClients } from "./clients";
-import { isCommentPath } from "./workspace-format";
+import { isCommentPath, refuseMovedTodos } from "./workspace-format";
 import { isTodoWithQuery, parseDirectoryText, plainTitleText } from "../shared/directory";
 import { groupValues } from "../shared/view-fill";
 import { OriChangeTracker } from "./change-tracker";
@@ -1436,6 +1436,7 @@ export function createOriRoutes({
         if (Date.parse(end) <= Date.parse(start)) return c.json({ error: "End must be after start" }, 400);
         const origin = c.req.header("origin");
         const execution = await executeHistory(c.req.header(ORI_CLIENT_HEADER) ?? "", "Block time", async (capture) => {
+          await refuseMovedTodos(config.workspaceRoot);
           const todo = await repository.todo(path);
           const event = await calendar.createEvent({
             calendarId,
