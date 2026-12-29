@@ -2,7 +2,10 @@ import { readFile, realpath } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import type { Command } from "commander";
-import { assertKnownInput, guideTopics, isRecord, readAgentOperations, readGuide, type AgentOperation } from "../../agent/tools";
+import {
+  assertKnownInput, assertNotTodoComment, guideTopics, isMovedOperation, isRecord, movedOperationMessage, readAgentOperations, readGuide, todosMoved,
+  type AgentOperation,
+} from "../../agent/tools";
 import { connectOriClient, disposeOriClient } from "../../sdk/runtime";
 import { invokeOriOperation, oriErrorMessage } from "../../sdk/operation";
 import { resolveWorkspaceRoot } from "../../sdk/workspace";
@@ -21,6 +24,9 @@ const AUTHORED_OPERATIONS = new Set(["ori.comments.add", "ori.todo.logs.append",
 export interface OpenCodeToolCatalog {
   operations: AgentOperation[];
   topics: string[];
+  /** Describes the namespace; the plugin has its own words when absent. */
+  description?: string;
+  workspaceRoot: string;
 }
 
 export function addOpenCodeToolCommands(program: Command): void {
@@ -28,11 +34,16 @@ export function addOpenCodeToolCommands(program: Command): void {
   tools.command("catalog")
     .description("Print the tool catalog as JSON")
     .action(async () => {
+      const workspaceRoot = await resolveWorkspaceRoot();
+      const moved = await todosMoved(workspaceRoot);
       const catalog: OpenCodeToolCatalog = {
-        operations: (await readAgentOperations()).map((operation) =>
-          operation.operationId === ASSIGN_OPERATION ? { ...operation, input: optionalIdentity(operation.input, "assignee") } : operation,
-        ),
+        operations: (await readAgentOperations()).map((operation) => {
+          if (moved && isMovedOperation(operation.operationId)) return movedStub(operation);
+          return operation.operationId === ASSIGN_OPERATION ? { ...operation, input: optionalIdentity(operation.input, "assignee") } : operation;
+        }),
         topics: await guideTopics(),
+        ...(moved ? { description: "Ori filesystem workspaces: folders, files and links. Todos are in `tools.todo`. Before first use in a session, `return await tools.ori.guide()` from execute and follow it." } : {}),
+        workspaceRoot,
       };
       process.stdout.write(JSON.stringify(catalog));
     });
@@ -40,7 +51,7 @@ export function addOpenCodeToolCommands(program: Command): void {
     .description("Print the guide or one of its topics")
     .argument("[topic]")
     .action(async (topic: string | undefined) => {
-      process.stdout.write(await readGuide(topic));
+      process.stdout.write(await readGuide(topic, await todosMoved(await resolveWorkspaceRoot())));
     });
   tools.command("call")
     .description("Run one operation with a JSON request from stdin and print the JSON result")
@@ -52,11 +63,15 @@ export function addOpenCodeToolCommands(program: Command): void {
         if (operation === undefined) throw new Error(`Unknown Ori operation: ${operationId}`);
         const input: unknown = JSON.parse(await Bun.stdin.text());
         const request = isRecord(input) ? input : {};
+        const root = await realpath(await resolveWorkspaceRoot());
+        if (await todosMoved(root)) {
+          if (isMovedOperation(operationId)) throw new Error(movedOperationMessage(operationId, request));
+          await assertNotTodoComment(root, operationId, request);
+        }
         assertKnownInput(operation, request);
         const identityField = operationId === ASSIGN_OPERATION
           ? "assignee"
           : AUTHORED_OPERATIONS.has(operationId) ? "author" : null;
-        const root = await realpath(await resolveWorkspaceRoot());
         if (identityField && request[identityField] === undefined) {
           request[identityField] = openCodeSessionUri(options.session, await localService(root));
         }
@@ -81,6 +96,11 @@ async function localService(root: string): Promise<string | undefined> {
   } catch {
     return undefined;
   }
+}
+
+/** Takes any input, so that a call from before the move reaches the error that names the new one. */
+function movedStub({ operationId }: AgentOperation): AgentOperation {
+  return { operationId, description: "Moved to `tools.todo`.", input: { type: "object", properties: {} }, output: {} };
 }
 
 function optionalIdentity(schema: Record<string, unknown>, field: string): Record<string, unknown> {

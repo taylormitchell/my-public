@@ -328,26 +328,6 @@ a client skips its own revisions.
 produce [`src/sdk/openapi.json`](../src/sdk/openapi.json), which produces the
 checked-in TypeScript SDK under `src/sdk/gen/`.
 
-## Reminder Delivery
-
-Todo directory metadata may contain a one-shot `reminder: { at }`. Reminder
-times include an explicit offset or `Z`; schedules and reminders are independent.
-The lifecycle contract is in [Scheduling and reminders](../design/behavior/features/scheduling-and-reminders.md).
-
-A separate scheduled runner on `my-server` delivers due reminders through
-Pushover without requiring a TUI. It catches the index up and reads only the
-todos that set a reminder, then rereads each due todo before sending. Only that host
-sends push notifications; the iOS app schedules local ones and claims them in
-`.ori/reminder-claims/`, which the runner skips (SCH-12, [REMINDERS](REMINDERS.md)). Definitions arrive through ordinary workspace Git sync;
-delivery receipts are durable server-local SQLite state outside `.ori/cache`.
-Sending a push does not rewrite the todo. The delivery key uses the workspace,
-todo ID, and reminder instant, so a path rename does not resend a reminder.
-
-A second scheduled runner checks the saved `views/today` query at 08:30
-and 20:30 America/Toronto. It sends one Pushover notification when that query
-has results and sends nothing when it is empty; the saved query is the sole
-definition of which todos qualify. See [Due-today notifications](DUE_TODAY.md).
-
 ## Client Store
 
 [`src/client/commands.ts`](../src/client/commands.ts) owns every command's name
@@ -913,16 +893,8 @@ and [Directory metadata migration](../todos/move-todo-and-query-metadata-into-or
   against `bun run dev:api`.
 - `src/sdk/script.ts`: workspace-aware script client; call `dispose()`
   when a long-running script is finished with Ori.
-- `src/reminders/main.ts`: one-pass Pushover delivery runner; `ori-reminders.timer`
-  invokes it every five minutes on `my-server`. See [Reminders](REMINDERS.md).
-- `src/due-today/main.ts`: reads the Due today page and notifies only
-  when it has todos; `ori-due-today.timer` invokes it twice daily on
-  `my-server`. See [Due-today notifications](DUE_TODAY.md).
-- `src/calendar-sync/main.ts`: refreshes booked todos' linked Google Calendar
-  events; `ori-calendar-sync.timer` invokes it every fifteen minutes on
-  `my-server`. See [Calendar sync](CALENDAR_SYNC.md).
 - `scripts/generate-sdk.ts`: OpenAPI and SDK generation.
-- `deploy.ts`: on `my-server`, installs the notification and calendar sync timers and publishes
+- `deploy.ts`: on `my-server`, publishes
   the API and the web client (built with both backends) to app-server; on
   `my-pc`, restarts `ori-api.service` behind `tailscale serve`. Running TUIs and OpenCode
   keep the code they started with until restarted.

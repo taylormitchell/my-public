@@ -14,12 +14,13 @@ import type { OpenCodeToolCatalog } from "./tools";
  *
  * OpenCode loads this file once per server, so it stays a thin shim: every call
  * runs `ori opencode-tools` (./tools.ts) in a new process, and the catalog is
- * re-read whenever the spec or guide changes. Ori changes apply without
- * restarting OpenCode; only edits to this file need a restart.
+ * re-read whenever the spec, the guide or the workspace's schema version
+ * changes. Ori changes apply without restarting OpenCode; only edits to this
+ * file need a restart.
  */
 
 const ORI_MAIN = fileURLToPath(new URL("../../tui/main.tsx", import.meta.url));
-const WATCHED = ["../../sdk/", "../../agent/guide/", "./"].map((path) => fileURLToPath(new URL(path, import.meta.url)));
+const WATCHED = ["../../sdk/", "../../agent/", "../../agent/guide/", "../../agent/guide/without-todos/", "./"].map((path) => fileURLToPath(new URL(path, import.meta.url)));
 const BUN = Bun.which("bun") ?? join(homedir(), ".bun", "bin", "bun");
 
 const NAMESPACE_DESCRIPTION =
@@ -47,6 +48,7 @@ export default Plugin.define({
     };
 
     let registration: { dispose(): Promise<void> } | undefined;
+    let schemaWatcher: FSWatcher | undefined;
     let registered = "";
     const register = async () => {
       const text = await ori(["catalog"]);
@@ -54,8 +56,11 @@ export default Plugin.define({
       const catalog: OpenCodeToolCatalog = JSON.parse(text);
       await registration?.dispose();
       registered = text;
+      schemaWatcher ??= watch(join(catalog.workspaceRoot, ".ori"), (_event, file) => {
+        if (file === "schema.json") reregister();
+      });
       registration = await ctx.tool.transform((tools) => {
-        tools.namespace({ name: "ori", description: NAMESPACE_DESCRIPTION });
+        tools.namespace({ name: "ori", description: catalog.description ?? NAMESPACE_DESCRIPTION });
         tools.add({
           name: "guide",
           description: "How to use tools.ori. Without a topic, returns the rules and the topic list.",
@@ -102,6 +107,7 @@ export default Plugin.define({
     return async () => {
       clearTimeout(pending);
       for (const watcher of watchers) watcher.close();
+      schemaWatcher?.close();
       await registration?.dispose();
     };
   },

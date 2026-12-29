@@ -25,6 +25,7 @@ import { isTodoTerminalStatus } from "../shared/todo";
 import { OriCommandEffectSchema, OriLinkSchema, type OriItem, type OriLinkDetails } from "./contracts";
 import { parseLinkFile } from "./link";
 import { AGENT_ACTIVITY_INTERVAL_MS, DECISION_DELIVERY_INTERVAL_MS, deliverDecisions, localHostName, recordAgentActivity } from "./plugin-jobs";
+import { TODOS_MOVED_SCHEMA_VERSION, workspaceSchemaVersion } from "./workspace-format";
 import { OriRepositoryError } from "./repository-error";
 import type { RustOutcome } from "./rust/engine";
 import { readWorkspaceSettings } from "./settings";
@@ -428,7 +429,7 @@ export class OriPlugins {
     return this.declared;
   }
 
-  /** The jobs that need no plugin's help but its providers: delivering answered decisions and recording agents' activity. */
+  /** The jobs that need no plugin's help but its providers: delivering answered decisions and recording agents' activity. Both are the Todo app's once todos have moved to it. */
   private startJobs(): void {
     const ori = this.client(CORE_CLIENT);
     const links = {
@@ -437,8 +438,9 @@ export class OriPlugins {
       owns: (uri: string) => this.owns(uri),
       send: (uri: string, text: string, delivery?: { id: string; at: string }) => this.send(uri, text, delivery),
     };
-    this.every("decision delivery", DECISION_DELIVERY_INTERVAL_MS, () => deliverDecisions({ ori, links }));
-    this.every("agent activity", AGENT_ACTIVITY_INTERVAL_MS, () => recordAgentActivity({ root: this.root, ori, links }));
+    const unlessMoved = (job: () => Promise<void>) => async () => { if (await workspaceSchemaVersion(this.root) < TODOS_MOVED_SCHEMA_VERSION) await job(); };
+    this.every("decision delivery", DECISION_DELIVERY_INTERVAL_MS, unlessMoved(() => deliverDecisions({ ori, links })));
+    this.every("agent activity", AGENT_ACTIVITY_INTERVAL_MS, unlessMoved(() => recordAgentActivity({ root: this.root, ori, links })));
   }
 
   /** Ori's own client for `id`, calling the server in-process; the server sees every request as that client. */

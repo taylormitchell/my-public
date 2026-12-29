@@ -120,7 +120,9 @@ ori mcp
 `ori mcp` serves the same agent tools as the OpenCode plugin over stdio MCP:
 operation `ori.todo.logs.append` becomes the tool `todo_logs_append`, plus a
 `guide` tool over `src/agent/guide/`. The workspace resolves from the server's
-working directory. Unlike the plugin, it cannot default `todo.assign`'s
+working directory. From workspace schema 5, where todos are the Todo app's, neither
+offers todo or decision operations; the plugin keeps their names only to say what
+replaced them. Unlike the plugin, it cannot default `todo.assign`'s
 assignee or the author of `comments.add` (or `todo.logs.append`) to the calling session. Claude Code installs it from
 `tools/agent/config/claude/mcp.json`.
 
