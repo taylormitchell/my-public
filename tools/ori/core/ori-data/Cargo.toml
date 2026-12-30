@@ -5,7 +5,7 @@ version.workspace = true
 
 [features]
 default = ["fs"]
-fs = ["dep:ignore", "dep:serde_yaml", "dep:url", "dep:chrono", "dep:chrono-tz", "dep:regex", "dep:percent-encoding", "dep:uuid", "dep:unicode-normalization", "dep:rusqlite", "dep:pulldown-cmark", "dep:icu_collator", "dep:sha2"]
+fs = ["dep:ignore", "dep:serde_yaml", "dep:saphyr-parser", "dep:url", "dep:chrono", "dep:chrono-tz", "dep:regex", "dep:percent-encoding", "dep:uuid", "dep:unicode-normalization", "dep:rusqlite", "dep:pulldown-cmark", "dep:icu_collator", "dep:sha2"]
 
 [dependencies]
 ori-view = { path = "../ori-view" }
@@ -14,6 +14,7 @@ serde_json.workspace = true
 thiserror = "2"
 ignore = { version = "0.4", optional = true }
 serde_yaml = { version = "0.9", optional = true }
+saphyr-parser = { version = "=0.4.1", optional = true }
 url = { version = "2", optional = true }
 chrono = { version = "0.4", optional = true }
 chrono-tz = { version = "0.10", optional = true }

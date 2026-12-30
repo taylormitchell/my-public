@@ -677,6 +677,14 @@ prose, source files, external links, ignored files, or unresolved references.
 The intended action semantics live in [Organizing entries](../design/behavior/features/organizing-entries.md)
 and [Links and symlinks](../design/behavior/features/links-and-symlinks.md).
 
+They also cover paths in the header (YAML front matter) of any Markdown file, in
+any field: a value that as a whole is a path from the workspace's root, with at
+least one folder in it, optionally with a leading slash and a `#heading`, and
+that names something that is there. A single word, a relative path, a full
+address, a text on several lines and a header that is not valid YAML are left
+alone. Only the value changes, in the quotes it has. These paths are in the index
+for moves (`header-path`) and are not links to `linked-from:`.
+
 ## Link Wire Formats And Provider State
 
 A UTF-8 `.uri` file is `text/uri-list` (RFC 2483): exactly one URI line, and

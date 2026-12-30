@@ -3,7 +3,7 @@
 //! It is disposable derived state, in its own file beside the TypeScript index so both can coexist. A full walk builds it; a list of changed paths updates it, which is how a change feed and Ori's own writes drive it.
 
 mod build;
-mod references;
+pub(crate) mod references;
 mod search;
 mod snapshot;
 
@@ -20,7 +20,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 use std::time::Instant;
 
-pub const SCHEMA_VERSION: i64 = 7;
+pub const SCHEMA_VERSION: i64 = 8;
 pub const DATABASE: &str = "index-rust.sqlite";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -284,9 +284,9 @@ impl Index {
         self.activity = activity;
     }
 
-    /// The paths the given sources link to by Markdown links, wiki links, embeds and heading links.
+    /// The paths the given sources link to by Markdown links, wiki links, embeds and heading links, not those in a header.
     pub fn linked_targets(&self, sources: &[String]) -> Result<HashSet<String>> {
-        let mut statement = self.connection.prepare_cached("SELECT DISTINCT target_path FROM refs WHERE source_path = ?").map_err(sql)?;
+        let mut statement = self.connection.prepare_cached("SELECT DISTINCT target_path FROM refs WHERE source_path = ? AND kind <> 'header-path'").map_err(sql)?;
         let mut targets = HashSet::new();
         for source in sources {
             for target in statement.query_map([source], |row| row.get::<_, String>(0)).map_err(sql)? {

@@ -117,9 +117,12 @@ fn a_feed_checkpoint_is_kept() {
 fn the_index_finds_the_sources_a_move_may_rewrite() {
     use ori_data::mutations::ReferenceLookup;
     let dir = workspace();
+    fs::write(dir.path().join("tasks/plan.md"), "---\nlinks:\n  - tasks/write-report\n---\n[wait](wait)\n").unwrap();
     let engine = Engine::open(dir.path()).unwrap();
     let sources = ori_data::IndexReferences(&engine).sources_for_move("tasks/write-report").unwrap();
     assert!(sources.contains(&"tasks/notes.md".to_string()));
+    assert!(sources.contains(&"tasks/plan.md".to_string()));
+    assert_eq!(evaluate(&engine, "linked-from:tasks/plan.md type:todo"), ["tasks/wait"]);
     assert!(sources.contains(&"views/open/.ori/meta.json".to_string()));
     assert!(!sources.contains(&"tasks/wait/.ori/meta.json".to_string()) || sources.contains(&"tasks/write-report/.ori/meta.json".to_string()));
 }

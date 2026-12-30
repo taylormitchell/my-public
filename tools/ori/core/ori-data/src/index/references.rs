@@ -1,10 +1,12 @@
-//! The links a Markdown file holds to other items, as `linked-from:` reads them: Markdown links and definitions, wiki links and embeds, and the heading a link file points to.
+//! The links a Markdown file holds to other items: Markdown links and definitions, wiki links and embeds, the heading a link file points to, and the paths in its header. `linked-from:` reads all but the last.
 
 use crate::model::LinkTarget;
 use crate::text::parse_link_file_text;
 use percent_encoding::percent_decode_str;
 use pulldown_cmark::{CodeBlockKind, Event, LinkType, Options, Parser, Tag, TagEnd};
 use regex::Regex;
+use saphyr_parser::{Event as Yaml, Parser as YamlParser};
+use std::ops::Range;
 use std::sync::LazyLock;
 
 static SCHEME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-zA-Z][a-zA-Z0-9+.-]*:").unwrap());
@@ -43,7 +45,31 @@ pub fn markdown(source_path: &str, source: &str) -> Vec<Reference> {
     }
     let _ = TagEnd::Paragraph;
     references.extend(wiki_links(source, start, &excluded));
+    references.extend(header_values(source).iter().filter_map(|(_, value)| header_path(value)).map(|path| Reference { kind: "header-path", target: path.to_string() }));
     references
+}
+
+/// The path a header value is as a whole, from the workspace's root, with or without a leading slash and a heading. It has a folder in it, since a single word is as likely a status or a title. Whether something is there is for the reader to check.
+pub fn header_path(value: &str) -> Option<&str> {
+    let path = value.split('#').next()?;
+    let path = path.strip_prefix('/').unwrap_or(path);
+    (path.contains('/') && !path.ends_with('/') && valid_workspace_path(path)).then_some(path)
+}
+
+/// The values in a file's header that are text on one line, and where each stands with its quotes. None when the header is not valid YAML.
+pub fn header_values(source: &str) -> Vec<(Range<usize>, String)> {
+    let end = body_start(source);
+    let start = source[..end].find('\n').map_or(0, |line| line + 1);
+    let header = &source[start..end];
+    let byte = |index: usize| start + header.char_indices().nth(index).map_or(header.len(), |(at, _)| at);
+    // A parser that panics must not end the walk of the workspace.
+    let events = std::panic::catch_unwind(|| YamlParser::new_from_str(header).collect::<Result<Vec<_>, _>>());
+    let scalars = events.into_iter().flatten().flatten().filter_map(|(event, span)| match event {
+        Yaml::Scalar(value, ..) if span.start.line() == span.end.line() => Some((byte(span.start.index())..byte(span.end.index()), value.into_owned())),
+        _ => None,
+    });
+    // A key is followed by a colon, which no value is.
+    scalars.filter(|(at, _)| !source[at.end..].trim_start_matches(' ').starts_with(':')).collect()
 }
 
 fn body_start(source: &str) -> usize {

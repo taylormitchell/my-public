@@ -1,7 +1,9 @@
-//! Reference rewrites for a move or rename: Markdown links and definitions, wiki links, query path references, Ori heading
+//! Reference rewrites for a move or rename: Markdown links and definitions, wiki links, paths in headers, query path references, Ori heading
 //! link files and symlink targets are rewritten so they follow the moved item (ARCHITECTURE, "Link Wire Formats").
 
+use super::{exists, yaml_scalar};
 use crate::engine::{io, Engine};
+use crate::index::references::{header_path, header_values};
 use crate::model::*;
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use regex::Regex;
@@ -140,7 +142,7 @@ impl Engine {
                 continue;
             }
             let Ok(text) = fs::read_to_string(&absolute) else { continue };
-            let content = rewrite_text(&path, &new_path, &text, &mappings);
+            let content = rewrite_text(&path, &new_path, &text, &mappings, |target| exists(&self.absolute(target)));
             if content != text && !self.writes_in_todo(&path, &content) {
                 sources.push(SourceRewrite { old_path: path, new_path, symlink: false, original: text, content });
             }
@@ -232,6 +234,7 @@ struct Occurrence {
 enum Kind {
     MarkdownLink,
     Wiki,
+    Header,
     QueryPath,
     QueryOrder,
     Heading,
@@ -432,6 +435,7 @@ fn markdown_references(source_path: &str, source: &str) -> Vec<Occurrence> {
         }
         offset = close + 2;
     }
+    found.extend(header_values(source).into_iter().filter_map(|(at, raw)| Some(Occurrence { kind: Kind::Header, target: Some(header_path(&raw)?.to_string()), raw, start: at.start, end: at.end })));
     found.sort_by_key(|o| o.start);
     found
 }
@@ -559,6 +563,7 @@ fn render_moved(occurrence: &Occurrence, old_source: &str, new_source: &str, new
             let suffix = find_unescaped(&occurrence.raw, '#').map_or("", |i| &occurrence.raw[i..]);
             format!("{new_target}{suffix}")
         }
+        Kind::Header => occurrence.raw.replacen(occurrence.target.as_deref().unwrap_or_default(), new_target, 1),
         Kind::QueryPath | Kind::QueryOrder => {
             let value = if occurrence.kind == Kind::QueryOrder { format!("/{new_target}") } else { new_target.to_string() };
             if is_metadata(old_source) { json_fragment(&value) } else { value }
@@ -588,7 +593,21 @@ fn encode_query(value: &str) -> String {
     utf8_percent_encode(value, ENCODE).to_string()
 }
 
-fn rewrite_text(path: &str, new_path: &str, content: &str, mappings: &[PathMapping]) -> String {
+/// A header value in the quotes the old one has. A plain one gets quotes only when YAML would not read it back without.
+fn in_header(content: &str, at: std::ops::Range<usize>, value: &str) -> String {
+    match content.as_bytes()[at.start] {
+        b'\'' => format!("'{}'", value.replace('\'', "''")),
+        b'"' => serde_json::to_string(value).unwrap(),
+        _ => {
+            let plain = format!("{}{value}{}", &content[..at.start], &content[at.end..]);
+            let reads_back = header_values(&plain).contains(&(at.start..at.start + value.len(), value.to_string()));
+            if reads_back { yaml_scalar(&Value::String(value.into())) } else { serde_json::to_string(value).unwrap() }
+        }
+    }
+}
+
+/// `is_there` tells the paths in a header from other text: something is at the old path, or already at the new one when a cut entry was pasted.
+fn rewrite_text(path: &str, new_path: &str, content: &str, mappings: &[PathMapping], is_there: impl Fn(&str) -> bool) -> String {
     let references = if is_metadata(path) {
         metadata_references(content)
     } else if path.ends_with(".uri") {
@@ -605,7 +624,11 @@ fn rewrite_text(path: &str, new_path: &str, content: &str, mappings: &[PathMappi
         if !target_moved && !(source_moved && reference.kind == Kind::MarkdownLink) {
             continue;
         }
+        if reference.kind == Kind::Header && !is_there(target) && !is_there(&new_target) {
+            continue;
+        }
         let value = render_moved(reference, path, new_path, &new_target);
+        let value = if reference.kind == Kind::Header { in_header(content, reference.start..reference.end, &value) } else { value };
         if value != content[reference.start..reference.end] {
             replacements.push((reference.start, reference.end, value));
         }
@@ -620,5 +643,5 @@ fn rewrite_text(path: &str, new_path: &str, content: &str, mappings: &[PathMappi
 
 #[cfg(test)]
 pub(super) fn rewrite_for_test(path: &str, content: &str, mappings: &[PathMapping]) -> String {
-    rewrite_text(path, path, content, mappings)
+    rewrite_text(path, path, content, mappings, |target| !target.contains("nothing"))
 }

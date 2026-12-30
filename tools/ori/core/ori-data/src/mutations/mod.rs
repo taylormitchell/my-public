@@ -987,4 +987,14 @@ mod tests {
         let source = "[a](target.md) `[b](target.md)` [[lab/target.md#h]]\n";
         assert_eq!(references::rewrite_for_test("lab/refs.md", source, &mappings), "[a](../x/target.md) `[b](target.md)` [[x/target.md#h]]\n");
     }
+
+    #[test]
+    fn a_move_rewrites_header_values_that_are_paths_and_nothing_else() {
+        let mappings = [PathMapping { old_path: "lab/ä".into(), new_path: "x/b: c, d".into() }, PathMapping { old_path: "active".into(), new_path: "x/active".into() }];
+        let source = "---\r\n# lab/ä\r\nstatus: active\r\nlinks:   # ü\r\n  - lab/ä/n.md   # lab/ä\r\n  - 'lab/ä'\r\n  - \"/lab/ä/n.md#Top\"\r\n  - lab/äh.md\r\n  - see lab/ä/n.md\r\n  - lab/ä/nothing\r\n  - https://ori.taylors.tech/lab/ä\r\nlab/ä: {a: active/n.md, b: [active/n.md]}\r\ntext: |\r\n  lab/ä\r\n---\r\nlab/ä\r\n";
+        let expected = "---\r\n# lab/ä\r\nstatus: active\r\nlinks:   # ü\r\n  - \"x/b: c, d/n.md\"   # lab/ä\r\n  - 'x/b: c, d'\r\n  - \"/x/b: c, d/n.md#Top\"\r\n  - lab/äh.md\r\n  - see lab/ä/n.md\r\n  - lab/ä/nothing\r\n  - https://ori.taylors.tech/lab/ä\r\nlab/ä: {a: x/active/n.md, b: [x/active/n.md]}\r\ntext: |\r\n  lab/ä\r\n---\r\nlab/ä\r\n";
+        assert_eq!(references::rewrite_for_test("lab/refs.md", source, &mappings), expected);
+        let comma = [PathMapping { old_path: "lab/a".into(), new_path: "x/b, c".into() }];
+        assert_eq!(references::rewrite_for_test("r.md", "---\na: lab/a\nb: [lab/a]\n---\n", &comma), "---\na: x/b, c\nb: [\"x/b, c\"]\n---\n");
+    }
 }
