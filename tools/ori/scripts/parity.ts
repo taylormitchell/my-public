@@ -234,9 +234,9 @@ function invalidExceptions(): string[] {
     if (!entry.pa === !entry.todo) return [`${name} needs exactly one of \`pa\` and \`todo\`.`];
     if (entry.pa && !adaptations.has(entry.pa)) return [`${name} cites ${entry.pa}, which no \`${entry.pa}:\` comment in the code declares.`];
     if (entry.todo) {
-      const meta = join(repo, entry.todo, ".ori/meta.json");
-      if (!existsSync(meta)) return [`${name} cites ${entry.todo}, which is not a todo.`];
-      const status = JSON.parse(readFileSync(meta, "utf8")).status;
+      const file = join(repo, entry.todo);
+      if (!entry.todo.endsWith(".todo.md") || !existsSync(file)) return [`${name} cites ${entry.todo}, which is not a todo.`];
+      const status = readFileSync(file, "utf8").split(/^---$/m)[1]?.match(/^status: (\S+)/m)?.[1];
       if (status === "done" || status === "closed") return [`${name} cites ${entry.todo}, which is ${status}.`];
     }
     const unknown = [entry.subject].flat().filter((subject) => !/^surface:/.test(subject) && !subject.endsWith("*") && !KNOWN.has(subject));
