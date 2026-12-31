@@ -2406,11 +2406,13 @@ export class Fs extends HeyApiClient {
         path?: string;
         content?: string;
         expectedHash?: string;
+        continues?: boolean;
     }, options?: Options<never, ThrowOnError>) {
         const params = buildClientParams([parameters], [{ args: [
                     { in: 'body', key: 'path' },
                     { in: 'body', key: 'content' },
-                    { in: 'body', key: 'expectedHash' }
+                    { in: 'body', key: 'expectedHash' },
+                    { in: 'body', key: 'continues' }
                 ] }]);
         return (options?.client ?? this.client).post<OriFsWriteResponses, OriFsWriteErrors, ThrowOnError, 'data'>({
             responseStyle: 'data',

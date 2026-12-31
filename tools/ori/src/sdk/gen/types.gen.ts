@@ -14614,6 +14614,7 @@ export type OriFsWriteData = {
         path: string;
         content: string;
         expectedHash?: string;
+        continues?: boolean;
     };
     path?: never;
     query?: never;

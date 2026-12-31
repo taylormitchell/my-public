@@ -570,7 +570,7 @@ impl Request<'_> {
                 if !matches!(engine.get(&file).map(|item| item.entry_kind), Ok(data::EntryKind::File)) {
                     return Ok(None);
                 }
-                let mut input = pick(body, &["path", "expectedHash"]);
+                let mut input = pick(body, &["path", "expectedHash", "continues"]);
                 input.insert("body".into(), json!(content));
                 Ok(Some(self.mutation(Self::with_op("write-file", input))?["item"].clone()))
             }

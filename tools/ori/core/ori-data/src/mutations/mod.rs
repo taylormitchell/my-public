@@ -139,7 +139,8 @@ pub enum Mutation {
     CreateInView { #[serde(flatten)] input: CreateInput, view: Option<ViewContext>, todo_parent: String, time_zone: Option<String> },
     SetDisplay { paths: Vec<String>, display: ItemDisplay },
     SetDirectoryDisplay { path: String, display: ItemDisplay },
-    WriteFile { path: String, body: String, expected_hash: Option<String> },
+    /// `continues` says that this is a later save of the editing the last one began: they are one undo step.
+    WriteFile { path: String, body: String, expected_hash: Option<String>, #[serde(default)] continues: bool },
     UpdateSettings { patch: Fields, #[serde(default)] expected: Fields },
     UpdateListingField { path: String, field: String, value: Option<String> },
     SetFieldOrder { path: String, names: Vec<String> },
@@ -771,6 +772,7 @@ impl Engine {
 
     fn apply_recorded(&self, history: Option<&mut History>, mutation: Mutation, lookup: &dyn ReferenceLookup) -> Result<Outcome> {
         let label = self.mutation_label(&mutation);
+        let continues = matches!(mutation, Mutation::WriteFile { continues: true, .. });
         let _writing = self.write_lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         self.begin_recording();
         let result = self.dispatch(mutation, lookup);
@@ -779,7 +781,9 @@ impl Engine {
         if result.is_err() && !recorded.effects.is_empty() {
             paths.extend(self.roll_back(recorded.effects));
         } else if let Some(history) = history {
-            history.record(label, recorded.effects, recorded.residual);
+            if !(continues && history.extend(&recorded.effects)) {
+                history.record(label, recorded.effects, recorded.residual);
+            }
         }
         self.refresh_index(&paths);
         result.map(|outcome| Outcome { changed_paths: paths, ..outcome })
@@ -901,7 +905,7 @@ impl Engine {
             Mutation::CreateInView { input, view, todo_parent, time_zone } => self.create_todo_in_view(input, view.as_ref(), &todo_parent, time_zone.as_deref()).map(item),
             Mutation::SetDisplay { paths, display } => self.set_item_display(&paths, display).map(|()| Outcome { old_path: None, item: None, trash: None, items: None, changed_paths: vec![] }),
             Mutation::SetDirectoryDisplay { path, display } => self.set_directory_display(&path, display).map(|()| Outcome { old_path: None, item: None, trash: None, items: None, changed_paths: vec![] }),
-            Mutation::WriteFile { path, body, expected_hash } => self.write_file(&path, &body, expected_hash.as_deref()).map(item),
+            Mutation::WriteFile { path, body, expected_hash, .. } => self.write_file(&path, &body, expected_hash.as_deref()).map(item),
             Mutation::UpdateSettings { patch, expected } => self.update_settings(&patch, &expected).map(|()| Outcome { old_path: None, item: None, trash: None, items: None, changed_paths: vec![] }),
             Mutation::UpdateListingField { path, field, value } => self.update_listing_field(&path, &field, value.as_deref()).map(item),
             Mutation::SetFieldOrder { path, names } => self.set_field_order(&path, &names).map(item),

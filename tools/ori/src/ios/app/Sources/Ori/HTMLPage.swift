@@ -5,13 +5,15 @@ import WebKit
 /// An HTML file running as a page (FIL-05, ORI-124), as on the web and the desktop. It loads at `ori://workspace/api/fs/raw/<path>`, the web's raw URL on a scheme of the app's own, so the files beside it and its `/api/...` requests resolve as they do at Ori's web origin, and `PageScheme` answers them; `PageLinks` decides where its links go (FIL-12). When a request needs my-server and cannot reach it, a bar says so with Retry.
 struct HTMLPage: View {
     let path: String
+    /// The file's text once read. A new one reloads the page, unless the page has posted `"ori:follows-file"`: it takes changes in itself, as on the web.
+    let version: String?
     @EnvironmentObject private var backends: Backends
     @EnvironmentObject private var nav: OriNav
     @State private var unreachable = false
     @State private var attempt = 0
 
     var body: some View {
-        PageWebView(url: PageScheme.url(path), scheme: PageScheme(engine: OriBackend.chosen.runsOnPhone ? backends.rust : nil, onUnreachable: { unreachable = true }), open: { nav.openPage($0) })
+        PageWebView(url: PageScheme.url(path), version: version, scheme: PageScheme(engine: OriBackend.chosen.runsOnPhone ? backends.rust : nil, onUnreachable: { unreachable = true }), open: { nav.openPage($0) })
             .id(attempt)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if unreachable {
@@ -33,6 +35,7 @@ struct HTMLPage: View {
 
 private struct PageWebView: UIViewRepresentable {
     let url: URL
+    let version: String?
     let scheme: PageScheme
     let open: (String) -> Void
 
@@ -43,6 +46,8 @@ private struct PageWebView: UIViewRepresentable {
         configuration.setURLSchemeHandler(scheme, forURLScheme: PageScheme.scheme)
         configuration.userContentController.add(PageErrors(page: url.lastPathComponent), name: "oriTrace")
         configuration.userContentController.addUserScript(WKUserScript(source: PageErrors.script, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        configuration.userContentController.add(context.coordinator, name: "oriPage")
+        configuration.userContentController.addUserScript(WKUserScript(source: #"addEventListener("message", (event) => { if (event.source === window && event.data === "ori:follows-file") webkit.messageHandlers.oriPage.postMessage(event.data) })"#, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.isInspectable = true
         view.navigationDelegate = context.coordinator
@@ -51,7 +56,7 @@ private struct PageWebView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: WKWebView, context: Context) {}
+    func updateUIView(_ view: WKWebView, context: Context) { context.coordinator.show(version, in: view) }
 }
 
 /// Records the script errors of a page, which nothing shows on the phone.
@@ -74,7 +79,7 @@ private final class PageErrors: NSObject, WKScriptMessageHandler {
 }
 
 /// Decides where a page's navigations go (FIL-12): another workspace path opens as an Ori page, a change within the same file and anything in a frame inside the page stay in the page, and any other web or mail address opens outside Ori. A link that asks for a new window opens as any other, since the phone has no tabs.
-final class PageLinks: NSObject, WKNavigationDelegate, WKUIDelegate {
+final class PageLinks: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     enum Target: Equatable { case stay, path(String), outside }
 
     private let page: URL
@@ -83,6 +88,18 @@ final class PageLinks: NSObject, WKNavigationDelegate, WKUIDelegate {
     init(page: URL, open: @escaping (String) -> Void) {
         self.page = page
         self.open = open
+    }
+
+    private var shown: String?
+    private var followsFile = false
+
+    @MainActor func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) { followsFile = true }
+
+    @MainActor func show(_ version: String?, in view: WKWebView) {
+        guard let version, version != shown else { return }
+        defer { shown = version }
+        guard shown != nil, !followsFile else { return }
+        view.reload()
     }
 
     @MainActor func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { Trace.shared.note("page", "web page \(page.lastPathComponent) loaded") }

@@ -388,7 +388,8 @@ export interface OriStoreState {
     expectedHash?: string,
   ): Promise<boolean>;
   readTextVersion(path: string): Promise<OriContent | null>;
-  saveText(input: { path: string; body: string; expectedHash: string; kind: TextSaveKind }): Promise<SaveOutcome>;
+  /** `autosave` leaves the page's status and error alone, since its editor shows a failure itself; `continues` makes it one undo step with this client's last save of the file. */
+  saveText(input: { path: string; body: string; expectedHash: string; kind: TextSaveKind; autosave?: boolean; continues?: boolean }): Promise<SaveOutcome>;
   saveSettings(patch: SettingsPatch, expected?: SettingsPatch): Promise<boolean>;
   saveFavourites(favourites: string[]): Promise<boolean>;
   /** Flips how entries show in Document, as one undo step. */
@@ -911,6 +912,7 @@ export function createOriStore(
     type CoreRead = { id: number; kind: CoreKind; path: string; route: string; body: Record<string, unknown> };
     type CorePage = { path: string; expanded: Record<string, string>; comments: number | null };
     const readsInFlight = new Set<Promise<unknown>>();
+    const savesInFlight = new Set<Promise<void>>();
 
     /** Lets the store read a path's contents beside its item, from what this client last saw the item as. */
     const hintFrom = (path: string, read?: ViewRead): void => {
@@ -999,9 +1001,10 @@ export function createOriStore(
         json = JSON.stringify(typeof page === "function" ? page() : page);
         const reads = JSON.parse(core().reads(json)) as CoreRead[];
         if (reads.length === 0) {
-          // Another load's reads of this page are still out.
-          if (readsInFlight.size === 0 || core().ready(json)) break;
-          await Promise.race(readsInFlight);
+          // Another load's reads of this page are still out, or a save holds back the read of the file it writes.
+          const waits = readsInFlight.size ? readsInFlight : savesInFlight;
+          if (waits.size === 0 || core().ready(json)) break;
+          await Promise.race(waits);
           continue;
         }
         await Promise.all(reads.map((read) => {
@@ -1374,18 +1377,26 @@ export function createOriStore(
       }
     };
 
-    const writeText = async (path: string, body: string, expectedHash: string | undefined, kind: TextSaveKind): Promise<SaveOutcome> => {
+    const writeText = async (path: string, body: string, expectedHash: string | undefined, kind: TextSaveKind, { autosave = false, continues = false } = {}): Promise<SaveOutcome> => {
       const write = core().beginWrite();
       core().guard(write, "content", path);
       if (kind !== "file") core().guard(write, "listing", parentItemPath(path));
+      let done = () => {};
+      const saving = new Promise<void>((resolve) => { done = resolve; });
+      savesInFlight.add(saving);
+      const finish = (ok: boolean) => {
+        core().finish(write, ok, ok ? JSON.stringify({ paths: [path] }) : undefined);
+        savesInFlight.delete(saving);
+        done();
+      };
       try {
         await runHistoryMutation(`Edit ${path}`, (options) => client.ori.fs.write(
-          { path, content: kind === "text-item" ? `${body.replace(/\r\n?/g, "\n").replace(/\n*$/, "")}\n` : body, expectedHash },
+          { path, content: kind === "text-item" ? `${body.replace(/\r\n?/g, "\n").replace(/\n*$/, "")}\n` : body, expectedHash, ...(continues ? { continues } : {}) },
           options,
         ));
-        core().finish(write, true, JSON.stringify({ paths: [path] }));
+        finish(true);
       } catch (error) {
-        core().finish(write, false, undefined);
+        finish(false);
         const message = formatError(error);
         const failureKind = /changed|conflict|version/i.test(message) ? "conflict"
           : isConnectionFailure(message) ? "unavailable" : "error";
@@ -1394,11 +1405,11 @@ export function createOriStore(
           else await loadContent(path).catch(() => undefined);
         }
         const outcome: SaveOutcome = { ok: false, path, kind: failureKind, message };
-        set({ error: message, status: message, lastSaveOutcome: outcome });
+        set({ ...(autosave ? {} : { error: message, status: message }), lastSaveOutcome: outcome });
         return outcome;
       }
       const outcome: SaveOutcome = { ok: true, path };
-      set({ error: null, lastSaveOutcome: outcome, status: `Updated /${path}` });
+      set({ ...(autosave ? {} : { error: null, status: `Updated /${path}` }), lastSaveOutcome: outcome });
       try {
         await Promise.all([kind === "text-item" ? null : load(pageOf(path, { comments: null })), load(currentPage)]);
       } catch (error) {
@@ -1851,7 +1862,7 @@ export function createOriStore(
           return null;
         }
       },
-      saveText: ({ path, body, expectedHash, kind }) => writeText(path, body, expectedHash, kind),
+      saveText: ({ path, body, expectedHash, kind, ...options }) => writeText(path, body, expectedHash, kind, options),
       saveSettings: async (patch, expected) => {
         try {
           const config = await runHistoryMutation("Update workspace settings", (options) =>

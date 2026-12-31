@@ -1,4 +1,4 @@
-import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, markdownBlocks as wasmMarkdownBlocks, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, select as wasmSelect, settingsForm as wasmSettingsForm, settingsPatch as wasmSettingsPatch, stateLabels } from "./view-wasm/ori_view.js";
+import init, { Store, View, commandCatalogue, draft as wasmDraft, fileKind as wasmFileKind, parseDelimited as wasmParseDelimited, groupingLabel as wasmGroupingLabel, initSync, itemExpandable as wasmItemExpandable, itemStates, mergeText as wasmMergeText, markdownBlocks as wasmMarkdownBlocks, pageGroup as wasmPageGroup, phoneMenu as wasmPhoneMenu, quickSchedule as wasmQuickSchedule, quickScheduleHint as wasmQuickScheduleHint, resolveDrop as wasmResolveDrop, select as wasmSelect, settingsForm as wasmSettingsForm, settingsPatch as wasmSettingsPatch, stateLabels } from "./view-wasm/ori_view.js";
 import { todayLocalDate, type TodoSchedule } from "../shared/todo";
 import { commentItem } from "./comments";
 import type { FieldBlockRow, FieldName, FieldRow, FieldState, FieldValueRow } from "./fields";
@@ -567,8 +567,8 @@ export type QuickScheduleAction = "today" | "tomorrow" | "this-weekend" | "next-
 /** How a file's page shows it. */
 export type FileViewer = "markdown" | "html" | "code" | "text" | "table" | "json" | "link" | "image" | "pdf" | "audio" | "video" | "font" | "decision" | "none";
 
-/** What a file with this name is: its media type, the type its raw bytes are served with, whether Ori edits it as text, its viewer, and the language a code viewer highlights. */
-export type FileKind = { mediaType: string; servedType: string; text: boolean; viewer: FileViewer; language: string | null };
+/** What a file with this name is: its media type, the type its raw bytes are served with, whether Ori edits it as text, its viewer, the language a code viewer highlights, and how long after the last key an editor saves it. */
+export type FileKind = { mediaType: string; servedType: string; text: boolean; viewer: FileViewer; language: string | null; saveAfterMs: number };
 
 const fileKinds = new Map<string, FileKind>();
 
@@ -583,6 +583,14 @@ export function fileKind(name: string): FileKind {
     fileKinds.set(extension, kind);
   }
   return kind;
+}
+
+export type TextMergeEdit = { start: number; end: number; text: string };
+
+/** The edits that bring `theirs`, a newer version of `was`, into `mine`, typed over `was`; `both` when they changed the same lines, which the text then has twice (`ori-view`'s `merge`). */
+export function mergeText(was: string, mine: string, theirs: string): { edits: TextMergeEdit[]; both: boolean } {
+  ready();
+  return JSON.parse(wasmMergeText(was, mine, theirs)) as { edits: TextMergeEdit[]; both: boolean };
 }
 
 /** A CSV or TSV file's rows of cells (`ori-view`'s `parse_delimited`). */

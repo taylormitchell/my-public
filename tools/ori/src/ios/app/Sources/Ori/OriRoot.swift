@@ -108,7 +108,7 @@ struct OriRoot: View {
                     if url.hasDirectoryPath { FolderView(url: url) } else { FileView(url: url) }
                 }
         }
-        .task { await QuickNoteDraft.restoreLeftovers(api: store.api) }
+        .task { await FileDraft.saveLeftovers(api: store.api) }
         .modifier(ShakeToUndo())
         .modifier(PageRenameAlert())
         .dismissesKeyboardOnTapOutside()

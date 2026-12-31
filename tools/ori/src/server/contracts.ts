@@ -210,6 +210,8 @@ export const OriItemContentUpdateInputSchema = z.object({
   path: z.string().min(1),
   content: z.string(),
   expectedHash: z.string().optional(),
+  /** A later save of the editing this client's last save of the file began: Undo takes them back as one step. */
+  continues: z.boolean().optional(),
 });
 
 export const OriItemSearchInputSchema = z.object({

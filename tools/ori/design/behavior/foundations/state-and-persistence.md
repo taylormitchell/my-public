@@ -25,7 +25,7 @@ Content changes are undoable steps ([undo-history.md](../patterns/undo-history.m
 
 **ST-08 Unknown path changes do not guess.** When a path disappears through a change Ori did not perform, state stored for it is dropped and never reattached to another item by similar name, label, or position.
 
-**ST-11 Draft recovery.** Where a client can, it keeps unsaved drafts so an interrupted session offers them back. Why: ORI-12, DEC-44.
+**ST-11 Draft recovery.** Where a client can, it keeps unsaved drafts so an interrupted session offers them back. A file's draft needs no offer: it is saved at the next start (EDT-10). Why: ORI-12, DEC-44, ORI-248.
 
 **ST-16 Command usage is counted device-locally.** Counts record which commands run, from which surface, and on what kind of target, never what was typed; they stay on the device and only let each surface's command order follow use. Why: ORI-136.
 

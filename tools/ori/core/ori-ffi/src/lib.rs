@@ -73,6 +73,7 @@ pub struct FileKind {
     pub text: bool,
     pub viewer: String,
     pub language: Option<String>,
+    pub save_after_ms: u32,
 }
 
 #[uniffi::export]
@@ -84,7 +85,29 @@ pub fn file_kind(name: String) -> FileKind {
         text: kind.text,
         viewer: serde_json::to_value(kind.viewer).ok().and_then(|value| value.as_str().map(str::to_owned)).unwrap_or_default(),
         language: kind.language.map(str::to_owned),
+        save_after_ms: kind.save_after_ms,
     }
+}
+
+/// `text` in place of `start..end` of the typed text, in UTF-16 units.
+#[derive(uniffi::Record)]
+pub struct TextMergeEdit {
+    pub start: u32,
+    pub end: u32,
+    pub text: String,
+}
+
+/// `ori-view`'s `merge::Merge`: what brings a newer version of a file into the text typed over an older one.
+#[derive(uniffi::Record)]
+pub struct TextMerge {
+    pub edits: Vec<TextMergeEdit>,
+    pub both: bool,
+}
+
+#[uniffi::export]
+pub fn merge_text(was: String, mine: String, theirs: String) -> TextMerge {
+    let merged = view::merge::merge_utf16(&was, &mine, &theirs);
+    TextMerge { edits: merged.edits.into_iter().map(|edit| TextMergeEdit { start: edit.start as u32, end: edit.end as u32, text: edit.text }).collect(), both: merged.both }
 }
 
 /// A CSV or TSV file's rows of cells.

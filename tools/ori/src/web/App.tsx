@@ -1,3 +1,4 @@
+import { installFileSaves } from "./lib/file-drafts";
 import { useEffect } from "react";
 import { installSyncTelemetry } from "./lib/sync-telemetry";
 import { useOriStore } from "../client/store";
@@ -43,6 +44,7 @@ export function App() {
   useEffect(() => startLocationSync(), []);
   useEffect(() => startComponentStates(), []);
   useEffect(() => installSyncTelemetry(), []);
+  useEffect(() => installFileSaves(), []);
 
   useEffect(() => {
     const stop = startCommandUsage((summaries) => store.getState().reportCommandUsage("web", summaries));

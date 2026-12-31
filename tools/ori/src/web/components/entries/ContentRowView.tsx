@@ -1,16 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import { useOriStore } from "../../../client/store";
 import { displayTitle, parentItemPath } from "../../../client/types";
 import { store } from "../../lib/api";
 import { useCompose } from "../../lib/compose";
-import { clearRecovery, readRecovery, registerEditorLeaveGuard, writeRecovery } from "../../lib/editor-recovery";
+import { registerEditorLeaveGuard } from "../../lib/editor-recovery";
+import { editFile, editorText, followFile, leaveFile, saveFile, useFileDrafts } from "../../lib/file-drafts";
 import { keepKeyboardOpen } from "../../lib/keyboard";
 import type { Node } from "../../../client/screen-types";
 import { contentEditKey, type ItemRow } from "../../../client/rows";
 import { renderMarkdown } from "../../lib/markdown";
 import { remoteFilePath } from "../../../shared/remote-file";
-import { followMarkdownLink, restoreLineEndings } from "../page/FileContents";
-import { autosize, indentStyle } from "./list";
+import { DraftNotice } from "../page/DraftNotice";
+import { followMarkdownLink } from "../page/FileContents";
+import { DraftText } from "../ui/DraftText";
+import { indentStyle } from "./list";
 import { Parts, ScreenRow, stamp } from "./ScreenRow";
 import { ItemImage } from "../ui/ItemImage";
 
@@ -31,6 +34,7 @@ export function ContentRowView({ row, node }: { row: ItemRow; node: Node }) {
   const editing = useCompose((state) => state.editing?.key === contentEditKey(row.key) ? state.editing : null);
   const content = useOriStore((state) => state.contentByPath[item.path]);
   const listing = useOriStore((state) => state.directoriesByPath[parentItemPath(row.entryPath)]);
+  const draft = useFileDrafts((drafts) => drafts[item.path]);
   const parts = (node.children ?? []).filter((part) => part.component === "gutter" || part.component === "open-control");
 
   useEffect(() => {
@@ -48,8 +52,9 @@ export function ContentRowView({ row, node }: { row: ItemRow; node: Node }) {
     );
   }
   if (state === "loading" || !content || content.body === null || content.contentHash === null) return <div className="row loading-row content-row" data-row-key={row.key} style={indentStyle(row.depth)} role="status">Loading…</div>;
-  const text = content.body.replace(/\r\n/g, "\n");
-  if (editing) return <ContentEditor row={row} text={text} source={content.body} hash={content.contentHash} caret={editing.caret} />;
+  if (editing) return <ContentEditor row={row} stored={{ body: content.body, hash: content.contentHash }} caret={editing.caret} />;
+  // What was typed shows while it is being saved.
+  const text = draft?.text ?? editorText(content.body);
   const edit = (caret: number) => {
     keepKeyboardOpen();
     useCompose.getState().edit(contentEditKey(row.key), caret);
@@ -75,99 +80,49 @@ export function ContentRowView({ row, node }: { row: ItemRow; node: Node }) {
   );
 }
 
-/** Raw source in place. Like a text item's editor it commits on leaving, and a conflict keeps the text. */
-function ContentEditor({ row, text, source, hash, caret }: { row: ItemRow; text: string; source: string; hash: string; caret: number }) {
+/** Raw source in place, saved as the file page's editor saves it (EDT-10). */
+function ContentEditor({ row, stored, caret }: { row: ItemRow; stored: { body: string; hash: string }; caret: number }) {
   const path = row.item.path;
-  const recovery = `file:${path}`;
   const editKey = contentEditKey(row.key);
-  const [value, setValue] = useState(() => readRecovery(recovery)?.text ?? text);
-  const [error, setError] = useState<string | null>(null);
-  // PA-32: Exception: the web has no discard control for inline editors, creation drafts, or recovered text and shows saving only as dimmed text and disabled controls; document editors keep Discard. Why: DEC-51b. Reason: fewer controls in the web editor.
-  const [saving, setSaving] = useState(false);
-  const field = useRef<HTMLTextAreaElement>(null);
-  const committed = useRef<Promise<boolean> | null>(null);
+  const draft = useFileDrafts((drafts) => drafts[path]);
+  const opened = useRef(stored);
 
-  useLayoutEffect(() => {
-    const element = field.current;
-    if (!element) return;
-    autosize(element);
-    element.focus({ preventScroll: true });
-    element.setSelectionRange(caret, caret);
-  }, [caret]);
-
-  useLayoutEffect(() => {
-    if (field.current) autosize(field.current);
-  }, [value]);
-
+  useLayoutEffect(() => editFile(path, opened.current), [path]);
+  useEffect(() => followFile(path, stored), [path, stored.hash]);
   useEffect(() => {
     const owner = `content-editor:${row.key}`;
     store.getState().protectInteraction(owner, [row.key]);
     return () => store.getState().releaseInteraction(owner);
   }, [row.key]);
 
-  const finish = (): Promise<boolean> => {
-    if (committed.current) return committed.current;
-    const pending = (async () => {
-      if (value !== text) {
-        setSaving(true);
-        const outcome = await store.getState().saveText({ path, body: restoreLineEndings(source, value), expectedHash: hash, kind: row.content === "markdown" ? "content" : "file" });
-        setSaving(false);
-        if (!outcome.ok) {
-          setError(outcome.message);
-          field.current?.focus();
-          return false;
-        }
-      }
-      clearRecovery(recovery);
-      useCompose.getState().stopEditing(editKey);
-      return true;
-    })();
-    committed.current = pending;
-    void pending.finally(() => { committed.current = null; });
-    return pending;
+  const finish = () => {
+    if (useCompose.getState().editing?.key === editKey) useCompose.getState().stopEditing(editKey);
   };
-
-  useEffect(() => registerEditorLeaveGuard(editKey, () => useCompose.getState().editing?.key === editKey ? finish() : Promise.resolve(true)), [value, hash]);
-
-  const reload = async () => {
-    const latest = await store.getState().readTextVersion(path);
-    if (!latest?.contentHash) return;
-    setValue(latest.body?.replace(/\r\n/g, "\n") ?? "");
-    clearRecovery(recovery);
-    setError(null);
-  };
+  useEffect(() => registerEditorLeaveGuard(editKey, async () => { finish(); return leaveFile(path); }), [editKey, path]);
 
   return (
     <div className="row content-row editing" data-row-key={row.key} style={indentStyle(row.depth)}>
-      <textarea
-        ref={field}
+      {draft ? <DraftText
+        path={path}
+        draft={draft}
+        caret={caret}
         className="content-field"
-        value={value}
         aria-label={`Edit ${displayTitle(row.item)}`}
-        disabled={saving}
         rows={1}
-        onChange={(event) => {
-          setValue(event.target.value);
-          if (event.target.value === text) clearRecovery(recovery);
-          else writeRecovery(recovery, { text: event.target.value, baseText: source, baseVersion: hash, context: path });
-        }}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
-            void finish();
+            finish();
           }
           if ((event.metaKey || event.ctrlKey) && event.key === "s") {
             event.preventDefault();
-            void finish();
+            void saveFile(path);
           }
         }}
-        onBlur={(event) => {
-          if (event.relatedTarget instanceof Node && event.currentTarget.parentElement?.contains(event.relatedTarget)) return;
-          void finish();
-        }}
-      />
-      {error ? <span role="alert">{error}<button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => void reload()}>Reload</button><button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => void navigator.clipboard.writeText(value)}>Copy my text</button></span> : null}
+        onBlur={finish}
+      /> : null}
+      <DraftNotice path={path} draft={draft} />
     </div>
   );
 }

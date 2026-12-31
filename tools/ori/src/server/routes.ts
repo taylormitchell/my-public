@@ -2636,10 +2636,10 @@ export function createOriRoutes({
       }),
       validator("json", OriItemContentUpdateInputSchema),
       async (c) => {
-        const { path, content, expectedHash } = c.req.valid("json");
+        const { path, content, expectedHash, continues } = c.req.valid("json");
         const clientId = c.req.header(ORI_CLIENT_HEADER) ?? "";
         const execution = await executeHistory(clientId, `Edit ${path}`, async () => {
-          return mutations.updateFileContent({ path, body: content, expectedHash });
+          return mutations.updateFileContent({ path, body: content, expectedHash, continues });
         });
         const failure = reportHistoryExecution(c, execution);
         if (failure) return failure;

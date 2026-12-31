@@ -399,7 +399,6 @@ final class CreationFlows: XCTestCase {
         wait(editor, "editor")
         editor.tap()
         editor.typeText("Step4 quick note")
-        tap("Save")
         try shot("05-quick-note")
     }
 
@@ -554,18 +553,72 @@ final class CreationFlows: XCTestCase {
         try shot("30-heading-zoomed")
     }
 
-    func testMarkdownEdit() throws {
+    /// A file saves itself: the page shows what was typed after each Done, a change from another device joins the typing, and one that arrives while the page is open is drawn.
+    func testFileSavesItself() throws {
+        let path = "\(folder)/step4-notes.md"
+        let file = OriService.replica.appendingPathComponent(path)
+        let holds = { (text: String, line: UInt) in
+            let deadline = Date().addingTimeInterval(40)
+            while (try? String(contentsOf: file, encoding: .utf8))?.contains(text) != true, Date() < deadline { usleep(200_000) }
+            XCTAssertTrue((try? String(contentsOf: file, encoding: .utf8))?.contains(text) == true, "the file does not hold \(text)", line: line)
+        }
+        let rendered = { (text: String) in self.app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
+        launch(open: folder)
+        tap("step4-notes.md")
+        let editor = app.textViews["file-editor"]
+        for text in ["Edited from iOS", "Edited again"] {
+            tap("Edit")
+            wait(editor, "editor")
+            XCTAssertFalse(app.buttons["Save"].exists)
+            editor.tap()
+            editor.typeText("\n\n\(text)")
+            tap("Done")
+            wait(rendered(text), "\(text) in the rendered file", timeout: 5)
+            holds(text, #line)
+        }
+        try shot("21-markdown-saved")
+
+        tap("Edit")
+        wait(editor, "editor")
+        editor.tap()
+        editor.typeText("\n\nTyped and left alone")
+        holds("Typed and left alone", #line)
+        XCTAssertTrue(editor.exists)
+        // The first read syncs the other device after it answers.
+        let onHost = {
+            sleep(8)
+            OriService.post("/fs/read", ["path": path])
+            return OriService.post("/fs/read", ["path": path]).json["content"] as? String ?? ""
+        }
+        let host = onHost()
+        XCTAssertTrue(host.contains("Typed and left alone"), "the save did not reach the other device")
+        editor.typeText(" but not for long")
+        OriService.post("/fs/write", ["path": path, "content": "From the other device\n\n" + host])
+        holds("From the other device", #line)
+        holds("Typed and left alone but not for long", #line)
+        XCTAssertTrue((editor.value as? String)?.contains("From the other device") == true)
+        try shot("22-markdown-merged")
+        tap("Done")
+        wait(rendered("From the other device"), "the other device's text", timeout: 5)
+
+        OriService.post("/fs/write", ["path": path, "content": "Drawn while open\n\n" + onHost()])
+        wait(rendered("Drawn while open"), "a change to the open page")
+    }
+
+    /// Back needs no question: what was typed is saved on the way out.
+    func testLeavingAFileSavesIt() throws {
+        let path = "\(folder)/step4-notes.md"
         launch(open: folder)
         tap("step4-notes.md")
         tap("Edit")
         let editor = app.textViews["file-editor"]
         wait(editor, "editor")
         editor.tap()
-        editor.typeText("\nEdited from iOS")
-        try shot("20-markdown-edit")
-        tap("Save")
-        wait(app.buttons["Edit"], "back in the rendered file")
-        try shot("21-markdown-saved")
+        editor.typeText("\n\nSaved by going back")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 10))
+        sleep(1)
+        XCTAssertTrue(try String(contentsOf: OriService.replica.appendingPathComponent(path), encoding: .utf8).contains("Saved by going back"))
     }
 
     func testTrash() throws {

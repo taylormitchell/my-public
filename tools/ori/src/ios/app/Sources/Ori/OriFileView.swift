@@ -13,6 +13,8 @@ struct OriFileView: View {
     @State private var file: Result<OriFileContent, OriError>?
     @State private var item: OriItem?
     @State private var editing: Bool
+    /// What was typed, shown while the file does not hold it yet.
+    @State private var typed: String?
 
     init(path: String, quickNote: Bool = false, via: String? = nil) {
         self.path = path
@@ -29,7 +31,10 @@ struct OriFileView: View {
     var body: some View {
         Group {
             if editing {
-                FileEditor(path: path, quickNote: quickNote, editing: $editing, onSaved: { Task { await load() } })
+                FileEditor(path: path, quickNote: quickNote, onDone: { text in
+                    if case .success(let file)? = file, file.content != text { typed = text }
+                    editing = false
+                }, onSaved: { Task { await load() } })
             } else if item?.kind == .database {
                 OriDatabaseView(path: path)
             } else {
@@ -56,6 +61,7 @@ struct OriFileView: View {
             }
             .task { await store.open(path) }
             .task { await load() }
+            .onChange(of: store.refreshes) { if !editing { Task { await load() } } }
             .syncRefreshable { await load() }
             .onAppear { store.noteOpened(path) }
             .traced(path, seen)
@@ -82,11 +88,17 @@ struct OriFileView: View {
     private var replica: URL { URL(filePath: workspace.root.appending(path: path).path, directoryHint: .notDirectory) }
     private var inReplica: Bool { FileManager.default.fileExists(atPath: replica.path) }
 
+    private var version: String? {
+        guard case .success(let file)? = file else { return nil }
+        return file.content
+    }
+
     private var kind: FileKind { fileKind(name: path) }
 
     @ViewBuilder private var content: some View {
         if kind.viewer == "html" {
-            HTMLPage(path: path)
+            // A page runs from its file, so until that holds what was typed its source shows.
+            if let typed { CodeFileView(text: typed, language: kind.language) } else { HTMLPage(path: path, version: version) }
         } else {
             readContent
         }
@@ -111,15 +123,16 @@ struct OriFileView: View {
 
     @ViewBuilder private func fileBody(_ file: OriFileContent) -> some View {
         let kind = kind
-        if kind.viewer == "markdown", let markdown = file.content, !file.truncated {
-            WebView(load: { $0.loadHTMLString(FileView.markdownPage(markdown), baseURL: nil) })
-        } else if let text = file.content, !file.truncated, kind.viewer == "code" {
+        let content = typed ?? file.content
+        if kind.viewer == "markdown", let markdown = content, !file.truncated {
+            WebView(content: .markdown(markdown))
+        } else if let text = content, !file.truncated, kind.viewer == "code" {
             CodeFileView(text: text, language: kind.language)
-        } else if let text = file.content, !file.truncated, kind.viewer == "table" {
+        } else if let text = content, !file.truncated, kind.viewer == "table" {
             TableFileView(text: text, tabs: kind.mediaType == "text/tab-separated-values")
-        } else if let text = file.content, !file.truncated, kind.viewer == "json" {
+        } else if let text = content, !file.truncated, kind.viewer == "json" {
             JSONFileView(text: text)
-        } else if let text = file.content {
+        } else if let text = content {
             ScrollView([.vertical, .horizontal]) {
                 Text(text).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding()
             }
@@ -134,6 +147,7 @@ struct OriFileView: View {
         item = try? await store.api.get(path)
         do {
             file = .success(try await store.api.readFile(path))
+            typed = FileDraft.unsavedText(path)
         } catch where error.isCancellation {
         } catch {
             file = .failure((error as? OriError) ?? OriError(message: error.localizedDescription))

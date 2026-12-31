@@ -138,7 +138,7 @@ final class OriFlows: XCTestCase {
         XCTAssertTrue(source.waitForExistence(timeout: 20))
         XCTAssertTrue((source.value as? String)?.contains("<h1>Hello page</h1>") == true)
         try shot("17-html-source")
-        tap("Cancel")
+        tap("Done")
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 20))
         // A file opened from its folder is still listed there after Back (ORI-200).
         back()

@@ -1,15 +1,15 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useOriStore } from "../../../client/store";
-import { store } from "../../lib/api";
 import { addressUrl, pageLinkTarget } from "../../../shared/address";
 import { openPath } from "../../lib/location";
 import { fileUrl, imageUrl, pageUrl, renderMarkdown, workspacePath } from "../../lib/markdown";
-import { autosize } from "../entries/list";
 import { Icon } from "../ui/Icon";
 import { ItemImage } from "../ui/ItemImage";
 import { pendingFileLine } from "../../lib/file-line";
-import { clearRecovery, readRecovery, registerEditorLeaveGuard, writeRecovery } from "../../lib/editor-recovery";
-import { saveDialogOnKeyDown } from "../../lib/dialog";
+import { registerEditorLeaveGuard } from "../../lib/editor-recovery";
+import { editFile, editorText, followFile, leaveFile, saveFile, typeInFile, useFileDrafts } from "../../lib/file-drafts";
+import { DraftText } from "../ui/DraftText";
+import { DraftNotice } from "./DraftNotice";
 import { useFileMode } from "../../lib/file-mode";
 import { useRemoteLink } from "../../lib/remote-link";
 import { parseRemoteLink } from "../../../shared/remote-file";
@@ -42,86 +42,27 @@ export function FileContents({ path }: { path: string }) {
   return <FileEditor key={path} path={path} kind={kind} body={content.body} hash={content.contentHash} />;
 }
 
-/**
- * Edits a whole text file. Saves send the hash the edit started from, so a
- * file changed elsewhere in the meantime is reported rather than overwritten.
- */
-function FileEditor({
-  path,
-  kind,
-  body,
-  hash,
-}: {
-  path: string;
-  kind: FileKind;
-  body: string;
-  hash: string;
-}) {
-  const [value, setValue] = useState(body.replace(/\r\n/g, "\n"));
-  const [base, setBase] = useState({ body, hash });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [recovery, setRecovery] = useState(() => readRecovery(`file:${path}`));
-  const [leaving, setLeaving] = useState(false);
-  const markdown = kind.viewer === "markdown";
+/** A text file's preview, and its editor, which saves by itself (EDT-10). Both show the draft while there is one, so what was typed never disappears while it is being saved. */
+function FileEditor({ path, kind, body, hash }: { path: string; kind: FileKind; body: string; hash: string }) {
+  const draft = useFileDrafts((drafts) => drafts[path]);
+  const text = draft?.text ?? editorText(body);
   const html = kind.viewer === "html";
   // A link to a remote file shows that file, or for a database its tables; Edit shows the link itself.
-  const remote = path.endsWith(".uri") ? parseRemoteLink(base.body.split("\n").find((line) => line.trim() && !line.startsWith("#"))?.trim() ?? "") : null;
-  const [previewing, setPreviewing] = useState(!recovery);
-  const caret = useRef(0);
-  const leave = useRef<((ok: boolean) => void) | null>(null);
-  const leaveSave = useRef<HTMLButtonElement>(null);
-  const field = useRef<HTMLTextAreaElement>(null);
-  const inFlight = useRef(false);
-  const hadRecovery = useRef(!!recovery);
-  const dirty = value !== base.body.replace(/\r\n/g, "\n");
+  const remote = path.endsWith(".uri") ? parseRemoteLink(text.split("\n").find((line) => line.trim() && !line.startsWith("#"))?.trim() ?? "") : null;
+  const [caret, setCaret] = useState<number | null>(null);
+  const showPreview = caret === null;
 
-  // A new file version becomes the base when nothing is unsaved or when it is
-  // what this editor just saved; typing since then is kept.
-  useEffect(() => {
-    if (dirty || recovery || inFlight.current) return;
-    setBase({ body, hash });
-    setValue(body.replace(/\r\n/g, "\n"));
-  }, [hash]);
-
+  useEffect(() => followFile(path, { body, hash }), [path, hash]);
+  // A page that runs its file shows it as stored, so the editor stays until the file is.
+  const saving = html && draft !== undefined && draft.text !== editorText(draft.base.body);
+  const stored = useRef({ body, hash });
+  stored.current = { body, hash };
   useLayoutEffect(() => {
-    if (hadRecovery.current && !recovery) field.current?.focus();
-    hadRecovery.current = !!recovery;
-  }, [recovery]);
+    if (!showPreview) return editFile(path, stored.current);
+  }, [path, showPreview]);
+  useEffect(() => registerEditorLeaveGuard(`file:${path}`, () => leaveFile(path)), [path]);
 
-  const showPreview = previewing && !recovery;
-
-  useLayoutEffect(() => {
-    if (field.current) autosize(field.current);
-  }, [value, showPreview]);
-
-  useEffect(() => {
-    const resize = () => { if (field.current) autosize(field.current); };
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (showPreview) return;
-    const element = field.current;
-    if (!element) return;
-    element.focus({ preventScroll: true });
-    element.setSelectionRange(caret.current, caret.current);
-  }, [showPreview]);
-
-  const edit = (at = 0) => {
-    caret.current = at;
-    setPreviewing(false);
-  };
-  // Leaving the editor saves it; a save that fails, such as a conflict, keeps the editor open with the draft (EDT-10).
-  const leaveEditor = async () => {
-    if (await saveOnLeave.current()) setPreviewing(true);
-  };
-  const toggle = () => {
-    if (recovery) return;
-    if (showPreview) edit();
-    else void leaveEditor();
-  };
+  const toggle = () => setCaret((at) => (at === null ? 0 : null));
   const toggleOnKey = useRef(toggle);
   toggleOnKey.current = toggle;
 
@@ -137,162 +78,79 @@ function FileEditor({
 
   // A link to a remote file keeps its own controls: Edit link… in the page menu, and Preview beside the link text.
   useEffect(() => {
-    if (recovery || remote !== null) return;
+    if (remote !== null) return;
     useFileMode.setState({ path, previewing: showPreview, html, toggle: () => toggleOnKey.current() });
     return () => useFileMode.setState({ path: null, previewing: true, html: false, toggle: () => {} });
-  }, [html, showPreview, path, !!recovery, remote !== null]);
+  }, [html, showPreview, path, remote !== null]);
 
   useEffect(() => {
     if (remote === null || !showPreview) return;
-    useRemoteLink.setState({ path, edit: () => edit() });
+    useRemoteLink.setState({ path, edit: () => setCaret(0) });
     return () => useRemoteLink.setState({ path: null, edit: () => {} });
   }, [remote?.path, showPreview, path]);
 
   // A tap on a preview line opens the file with the caret at the start of that line.
   useLayoutEffect(() => {
     if (pendingFileLine.path !== path) return;
-    const lines = value.split("\n");
+    const lines = text.split("\n");
     const at = lines.slice(0, Math.max(0, pendingFileLine.line - 1)).reduce((sum, line) => sum + line.length + 1, 0);
     pendingFileLine.path = null;
-    edit(at);
+    setCaret(at);
   }, [path]);
 
-  useLayoutEffect(() => {
-    if (leaving) leaveSave.current?.focus();
-  }, [leaving]);
-
-  const save = async (replace = false): Promise<boolean> => {
-    if (inFlight.current || recovery) return false;
-    if (!dirty) return true;
-    inFlight.current = true;
-    setSaving(true);
-    const current = replace ? await store.getState().readTextVersion(path) : null;
-    if (replace && !current?.contentHash) {
-      inFlight.current = false;
-      setSaving(false);
-      setError(store.getState().error ?? "The current file version is unavailable.");
-      return false;
-    }
-    const source = current?.body ?? base.body;
-    const text = restoreLineEndings(source, value);
-    const outcome = await store.getState().saveText({ path, body: text, expectedHash: current?.contentHash ?? base.hash, kind: "file" });
-    inFlight.current = false;
-    setSaving(false);
-    if (!outcome.ok) {
-      if (outcome.kind === "conflict") await store.getState().readTextVersion(path);
-      setError(outcome.message);
-      return false;
-    }
-    const savedContent = store.getState().contentByPath[path];
-    if (savedContent?.contentHash) setBase({ body: savedContent.body ?? text, hash: savedContent.contentHash });
-    clearRecovery(`file:${path}`);
-    setError(null);
-    return true;
+  const preview = () => {
+    if (saving) return draft.failure ? <div className="file-view">{text}</div> : <p className="page-note">Loading…</p>;
+    if (html) return <HtmlView path={path} version={draft?.base.hash || hash} onToggleKey={() => toggleOnKey.current()} />;
+    if (remote?.kind === "sqlite") return <DatabaseView key={path} path={path} />;
+    if (remote !== null) return <RemoteView key={remote.path} path={path} remote={remote.path} />;
+    return <TextPreview path={path} kind={kind} text={text} onEdit={(at = 0) => setCaret(at)} />;
   };
-
-  const discard = () => {
-    setValue(body.replace(/\r\n/g, "\n"));
-    setBase({ body, hash });
-    setRecovery(null);
-    setError(null);
-    clearRecovery(`file:${path}`);
-  };
-
-  const saveOnLeave = useRef(save);
-  saveOnLeave.current = save;
-
-  // Leaving saves; only a recovered draft not yet taken back asks first.
-  useEffect(() => registerEditorLeaveGuard(`file:${path}`, async () => {
-    if (!recovery) return !dirty || saveOnLeave.current();
-    if (leave.current) return false;
-    setLeaving(true);
-    return new Promise<boolean>((resolve) => { leave.current = resolve; });
-  }), [path, dirty, recovery]);
-
-  // Closing the tab starts the save; the draft is also kept for recovery in case the page goes before it lands.
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (recovery) { event.preventDefault(); event.returnValue = ""; }
-      else if (dirty) void saveOnLeave.current();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, recovery]);
-
-  const resolveLeave = (ok: boolean) => { leave.current?.(ok); leave.current = null; setLeaving(false); };
 
   return (
     <div className="file-editor">
-      {dirty || saving || (remote !== null && !showPreview) ? (
+      {remote !== null && !showPreview ? (
         <div className="file-toolbar">
-          <span className={`file-type${remote !== null && !dirty && !saving ? " remote" : ""}`} role="status">{dirty || saving ? (hash !== base.hash ? "File changed elsewhere" : "Unsaved changes") : remote !== null ? <><Icon name="cloud" size={14} /> {remote.path}</> : ""}</span>
-          {remote !== null && !showPreview && !recovery ? (
-            <button type="button" className="secondary" onClick={toggle}>{commandName("file.toggle-preview", true)}</button>
-          ) : null}
-          {dirty || saving ? (
-            <>
-              <button type="button" className="secondary" disabled={saving} onClick={discard}>Discard</button>
-              <button type="button" className="primary" disabled={saving} onClick={() => void save()}>
-                Save
-              </button>
-            </>
-          ) : null}
+          <span className="file-type remote"><Icon name="cloud" size={14} /> {remote.path}</span>
+          <button type="button" className="secondary" onClick={toggle}>{commandName("file.toggle-preview", true)}</button>
         </div>
       ) : null}
-      {recovery ? <div role="status">Unsaved file text is available.<button type="button" onClick={() => {
-        setValue(recovery.text);
-        setBase({ body: recovery.baseText, hash: recovery.baseVersion ?? hash });
-        if (recovery.text === recovery.baseText.replace(/\r\n/g, "\n")) clearRecovery(`file:${path}`);
-        setRecovery(null);
-      }}>Recover draft</button><button type="button" onClick={discard}>Discard recovery</button></div> : null}
-      {error ? <div role="alert">{error}<button type="button" onClick={() => void save()}>Retry</button><button type="button" onClick={discard}>Reload</button><button type="button" onClick={() => void save(true)}>Replace with mine</button><button type="button" onClick={() => void navigator.clipboard.writeText(value)}>Copy my text</button></div> : null}
-      {leaving ? <div role="dialog" aria-label="Unsaved changes" onKeyDown={saveDialogOnKeyDown}><p>Save changes before leaving?</p><button ref={leaveSave} type="button" data-dialog-save aria-keyshortcuts="Meta+Enter Control+Enter" disabled={saving || !!recovery} onClick={async () => { if (await save()) resolveLeave(true); }}>Save</button><button type="button" disabled={saving} onClick={() => { discard(); resolveLeave(true); }}>Discard</button><button type="button" onClick={() => resolveLeave(false)}>Stay</button></div> : null}
-      {showPreview ? html ? <HtmlView path={path} version={base.hash} onToggleKey={() => toggleOnKey.current()} /> : remote !== null ? remote.kind === "sqlite" ? <DatabaseView key={path} path={path} /> : <RemoteView key={remote.path} path={path} remote={remote.path} /> : <TextPreview path={path} kind={kind} text={value} onEdit={edit} /> : !markdown ? (
-        <Suspense fallback={<div className="file-view">{value}</div>}>
+      <DraftNotice path={path} draft={draft} />
+      {showPreview ? preview() : !draft ? null : kind.viewer === "markdown" ? (
+        <DraftText
+          path={path}
+          draft={draft}
+          caret={caret ?? 0}
+          className="file-field prose"
+          aria-label="File source"
+          onKeyDown={(event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key === "s") {
+              event.preventDefault();
+              void saveFile(path);
+            } else if (event.key === "Escape" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+              event.preventDefault();
+              setCaret(null);
+            }
+          }}
+          onBlur={() => void saveFile(path)}
+        />
+      ) : (
+        <Suspense fallback={<div className="file-view">{text}</div>}>
           <CodeEditor
-            text={value}
+            text={text}
+            merged={draft.merged}
             language={kind.language}
-            readOnly={!!recovery}
-            caret={caret.current}
+            readOnly={false}
+            caret={caret ?? 0}
             label="File source"
-            onChange={(text) => {
-              setValue(text);
-              if (text === base.body.replace(/\r\n/g, "\n")) clearRecovery(`file:${path}`);
-              else writeRecovery(`file:${path}`, { text, baseText: base.body, baseVersion: base.hash, context: path });
-            }}
-            onSave={() => void save()}
-            onEscape={() => void leaveEditor()}
+            onChange={(next) => typeInFile(path, next)}
+            onSave={() => void saveFile(path)}
+            onBlur={() => void saveFile(path)}
+            onEscape={() => setCaret(null)}
           />
         </Suspense>
-      ) : <textarea
-        ref={field}
-        className={`file-field${markdown ? " prose" : ""}`}
-        value={value}
-        aria-label="File source"
-        disabled={saving || !!recovery}
-        spellCheck={markdown}
-        onChange={(event) => {
-          setValue(event.target.value);
-          if (event.target.value === base.body.replace(/\r\n/g, "\n")) clearRecovery(`file:${path}`);
-          else writeRecovery(`file:${path}`, { text: event.target.value, baseText: base.body, baseVersion: base.hash, context: path });
-        }}
-        onKeyDown={(event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key === "s") {
-            event.preventDefault();
-            void save();
-          } else if (event.key === "Escape" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
-            event.preventDefault();
-            void leaveEditor();
-          }
-        }}
-      />}
+      )}
     </div>
   );
-}
-
-/** Keeps a file that used CRLF throughout on CRLF, since editors work with LF. */
-export function restoreLineEndings(source: string, value: string): string {
-  return source.includes("\r\n") && !source.replace(/\r\n/g, "").includes("\n") ? value.replace(/\n/g, "\r\n") : value;
 }
 
 /** Follows a link inside rendered Markdown; reports whether `event` was one Ori handles. */

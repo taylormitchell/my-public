@@ -31,22 +31,6 @@ test("an unfinished draft comes back after a reload only when the user asks for 
   await page.keyboard.press("Escape");
   await poll(() => texts(dir.path)).toEqual(["typed but unsaved", "Recovered text item", "plan.md"]);
 
-  await page.goto(addressUrl(file.path));
-  await page.getByRole("button", { name: "Edit", exact: true }).tap();
-  await page.getByRole("textbox", { name: "File source" }).fill("mine\n");
-  await page.reload();
-  await expect(recover(page)).toBeVisible();
-  await api.fs.write({ path: file.path, content: "remote\r\n" }, options);
-  await recover(page).tap();
-  await expect(page.getByRole("textbox", { name: "File source" })).toHaveValue("mine\n");
-  await page.getByRole("textbox", { name: "File source" }).press("Control+s");
-  await expect(page.locator(".file-editor [role=alert]")).toContainText("changed");
-  expect((await api.fs.read({ path: file.path }, options)).content).toBe("remote\r\n");
-  await page.getByRole("button", { name: "Replace with mine" }).tap();
-  await poll(async () => (await api.fs.read({ path: file.path }, options)).content).toBe("mine\r\n");
-  await page.reload();
-  await expect(recover(page)).toHaveCount(0);
-
   await page.goto(addressUrl(dir.path));
   await expect(page.getByRole("button", { name: "plan.md", exact: true })).toBeVisible();
   await openHeaderMenu(page);
@@ -131,16 +115,84 @@ test("edits that collide with outside changes keep the user's text until they ch
   await api.file.createMany({ parentPath: fresh.path, texts: ["Elsewhere"], position: "end" }, options);
   await poll(() => heldRead !== null, { timeout: 10_000, whileRequestHeld: true }).toBe(true);
   await fileSource.fill("edited\n");
-  await page.getByRole("button", { name: "Save", exact: true }).tap();
+  await fileSource.press("ControlOrMeta+s");
   await poll(async () => (await api.fs.read({ path: draft.path }, options)).content, { whileRequestHeld: true }).toBe("edited\n");
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
   const stale = heldRead as { route: Route; response: Awaited<ReturnType<Route["fetch"]>> } | null;
   await stale!.route.fulfill({ response: stale!.response });
   await expect(fileSource).toHaveValue("edited\n");
   await fileSource.fill("edited twice\n");
-  await page.getByRole("button", { name: "Save", exact: true }).tap();
   await poll(async () => (await api.fs.read({ path: draft.path }, options)).content).toBe("edited twice\n");
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("a file saves itself: its page and other open pages show each edit, both sides of an outside change stay, and offline typing is kept", async ({ page, context }) => {
+  const dir = await newFolder("autosave");
+  const file = await api.file.create({ parentPath: dir.path, name: "note.md", body: "one\r\n\r\ntwo\r\n", position: "end" }, options);
+  const stored = async () => (await api.fs.read({ path: file.path }, options)).content;
+  const other = await context.newPage();
+  await other.goto(addressUrl(file.path));
+  await page.goto(addressUrl(file.path));
+  await page.bringToFront();
+  const source = page.getByRole("textbox", { name: "File source" });
+  const edit = page.getByRole("button", { name: "Edit", exact: true });
+  const rendered = page.locator(".md-view");
+
+  // A slow connection: what was typed shows at once, and typing goes on during the save.
+  await page.route("**/api/fs/write", async (route) => { await new Promise((done) => setTimeout(done, 700)); await route.continue(); });
+  await edit.tap();
+  await source.press("ControlOrMeta+End");
+  await page.keyboard.type("three");
+  await page.keyboard.press("Escape");
+  await expect(rendered).toContainText("three", { timeout: 300 });
+  await edit.tap();
+  await source.press("ControlOrMeta+End");
+  await page.keyboard.type(" four", { delay: 150 });
+  await expect(source).toHaveValue("one\n\ntwo\nthree four");
+  await poll(stored, { timeout: 8_000 }).toBe("one\r\n\r\ntwo\r\nthree four");
+  await expect(other.locator(".md-view")).toContainText("three four");
+  await expect(page.locator(".draft-notice, .file-toolbar")).toHaveCount(0);
+
+  // A change from elsewhere joins the typing without moving the caret, and Undo takes back only the typing.
+  await page.keyboard.type("!");
+  await api.fs.write({ path: file.path, content: "ONE\r\n\r\ntwo\r\nthree four" }, options);
+  await poll(stored, { timeout: 8_000 }).toBe("ONE\r\n\r\ntwo\r\nthree four!");
+  await expect(source).toHaveValue("ONE\n\ntwo\nthree four!");
+  await page.keyboard.type("?");
+  await expect(source).toHaveValue("ONE\n\ntwo\nthree four!?");
+  await page.keyboard.press("Escape");
+  await poll(stored).toBe("ONE\r\n\r\ntwo\r\nthree four!?");
+
+  // Several saves of one editing are one undo step.
+  await page.keyboard.press("ControlOrMeta+z");
+  await poll(stored).toBe("ONE\r\n\r\ntwo\r\nthree four");
+  await expect(rendered).toContainText("three four");
+  await expect(rendered).not.toContainText("!");
+
+  // Without a connection the typing is kept over a reload, and saved once there is one.
+  await page.unroute("**/api/fs/write");
+  await page.route("**/api/fs/write", (route) => route.abort());
+  await edit.tap();
+  await source.press("ControlOrMeta+End");
+  await page.keyboard.type(" offline");
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(page.getByRole("alert").first()).toContainText("Not saved yet");
+  await page.reload();
+  await expect(rendered).toContainText("offline");
+  expect(await stored()).not.toContain("offline");
+  await page.unroute("**/api/fs/write");
+  await poll(stored).toBe("ONE\r\n\r\ntwo\r\nthree four offline");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("ori:file-draft")))).toEqual([]);
+
+  // A running page shows the text it was just given.
+  const html = await api.file.create({ parentPath: dir.path, name: "page.html", body: "<p>before</p>", position: "end" }, options);
+  await page.goto(addressUrl(html.path));
+  await edit.tap();
+  await source.press("ControlOrMeta+a");
+  await page.keyboard.type("after");
+  await page.keyboard.press("Escape");
+  await expect(page.frameLocator("iframe.html-view").locator("body")).toHaveText("after");
+  await other.close();
 });
 
 test("undo and redo restore the same entries with the same identities", async ({ page, context }) => {

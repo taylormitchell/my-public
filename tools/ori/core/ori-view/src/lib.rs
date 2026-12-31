@@ -12,6 +12,7 @@ mod fields;
 pub mod files;
 mod json;
 mod menu;
+pub mod merge;
 mod placement;
 mod plugins;
 mod predict;
@@ -386,6 +387,12 @@ mod wasm {
     #[wasm_bindgen(js_name = stateLabels)]
     pub fn state_labels() -> String {
         super::state_labels()
+    }
+
+    /// What brings `theirs` into the text typed over `was` (`merge::merge_utf16`), as JSON.
+    #[wasm_bindgen(js_name = mergeText)]
+    pub fn merge_text(was: &str, mine: &str, theirs: &str) -> String {
+        serde_json::to_string(&super::merge::merge_utf16(was, mine, theirs)).unwrap_or_default()
     }
 
     /// What a file with this name is (`files::file_kind`), as JSON.

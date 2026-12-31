@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { EditorState, Compartment, type Extension } from "@codemirror/state";
+import { EditorState, Compartment, Transaction, type Extension } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, highlightSpecialChars } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
@@ -63,12 +63,15 @@ const theme = EditorView.theme({
 
 export type CodeEditorProps = {
   text: string;
+  /** The edits that made `text` of the text `from`, when a version from elsewhere joined it. */
+  merged?: { from: string; edits: Array<{ start: number; end: number; text: string }> } | null;
   language: string | null;
   readOnly: boolean;
   /** Where the caret goes when the editor opens, as an offset; the editor takes focus. */
   caret?: number;
   onChange?: (text: string) => void;
   onSave?: () => void;
+  onBlur?: () => void;
   onEscape?: () => void;
   /** Called on e or Enter in the read-only view, which opens the editor (FIL-05). */
   onEdit?: (caret: number) => void;
@@ -79,11 +82,11 @@ export type CodeEditorProps = {
  * A text or code file in CodeMirror: highlighted, with line numbers, folding, brackets and search (Cmd+F). Read-only it is
  * the preview, and e or Enter opens the editor; editable it is the document editor, with Cmd+S to save and Escape to leave.
  */
-export default function CodeEditor({ text, language, readOnly, caret, onChange, onSave, onEscape, onEdit, label }: CodeEditorProps) {
+export default function CodeEditor({ text, merged, language, readOnly, caret, onChange, onSave, onBlur, onEscape, onEdit, label }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const handlers = useRef({ onChange, onSave, onEscape, onEdit });
-  handlers.current = { onChange, onSave, onEscape, onEdit };
+  const handlers = useRef({ onChange, onSave, onBlur, onEscape, onEdit });
+  handlers.current = { onChange, onSave, onBlur, onEscape, onEdit };
   const languageSlot = useRef(new Compartment());
 
   useEffect(() => {
@@ -123,6 +126,7 @@ export default function CodeEditor({ text, language, readOnly, caret, onChange, 
         languageSlot.current.of([]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) handlers.current.onChange?.(update.state.doc.toString());
+          if (update.focusChanged && !update.view.hasFocus) handlers.current.onBlur?.();
         }),
       ],
     });
@@ -135,11 +139,13 @@ export default function CodeEditor({ text, language, readOnly, caret, onChange, 
     return () => { editor.destroy(); view.current = null; };
   }, [readOnly]);
 
-  // Text that changes from outside (a new file version in the preview) replaces the document; typing never round-trips here.
+  // Text that changes from outside (a new file version) goes in where it differs, leaving the caret and Undo to the typing; typing never round-trips here.
   useEffect(() => {
     const editor = view.current;
-    if (!editor || editor.state.doc.toString() === text) return;
-    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text } });
+    const shown = editor?.state.doc.toString();
+    if (!editor || shown === text) return;
+    const changes = merged && merged.from === shown ? merged.edits.map((edit) => ({ from: edit.start, to: edit.end, insert: edit.text })) : { from: 0, to: editor.state.doc.length, insert: text };
+    editor.dispatch({ changes, annotations: Transaction.addToHistory.of(false) });
   }, [text]);
 
   useEffect(() => {

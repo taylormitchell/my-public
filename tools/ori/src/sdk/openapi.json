@@ -65322,6 +65322,9 @@
                   },
                   "expectedHash": {
                     "type": "string"
+                  },
+                  "continues": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

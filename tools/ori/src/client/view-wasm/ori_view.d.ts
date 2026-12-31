@@ -9,6 +9,10 @@ export function quickScheduleHint(action: string, today: string): string;
 export function itemExpandable(item: string): boolean;
 export function stateLabels(): string;
 /**
+ * What brings `theirs` into the text typed over `was` (`merge::merge_utf16`), as JSON.
+ */
+export function mergeText(was: string, mine: string, theirs: string): string;
+/**
  * What a file with this name is (`files::file_kind`), as JSON.
  */
 export function fileKind(name: string): string;
@@ -98,6 +102,7 @@ export interface InitOutput {
   readonly itemExpandable: (a: number, b: number, c: number) => void;
   readonly itemStates: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly markdownBlocks: (a: number, b: number, c: number) => void;
+  readonly mergeText: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly pageGroup: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly parseDelimited: (a: number, b: number, c: number, d: number) => void;
   readonly phoneMenu: (a: number, b: number, c: number, d: number, e: number) => void;

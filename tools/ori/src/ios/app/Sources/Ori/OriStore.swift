@@ -394,11 +394,15 @@ final class OriStore: ObservableObject {
         reproject()
     }
 
+    /// Counts the refreshes, for a file's page, which reads its file itself.
+    @Published private(set) var refreshes = 0
+
     /// Reads everything shown again: after a write, or when asked.
     func refresh(file: String = #fileID, line: Int = #line) async {
         let work = Trace.shared.begin("work", "refresh asked by \(file.split(separator: "/").last ?? ""):\(line)")
         core.changed()
         await loadShown()
+        refreshes += 1
         Trace.shared.end(work, "\(shownPages.count) pages shown")
     }
 

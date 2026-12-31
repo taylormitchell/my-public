@@ -76,6 +76,15 @@ impl History {
         self.undo.push(Step { id, label, effects, residual });
     }
 
+    /// Adds one more save of a file to the last step, if that step is the file's save before it, and answers whether it did.
+    pub(crate) fn extend(&mut self, effects: &[Effect]) -> bool {
+        let [Effect::File { path, before, after, reference: false }] = effects else { return false };
+        let Some([Effect::File { path: last_path, after: last_after, reference: false, .. }]) = self.undo.last_mut().map(|step| step.effects.as_mut_slice()) else { return false };
+        if last_path != path || last_after != before { return false; }
+        *last_after = after.clone();
+        true
+    }
+
     /// Changes whenever a step is recorded or reversed.
     pub fn version(&self) -> u64 {
         self.next_id
@@ -727,6 +736,28 @@ mod tests {
         assert!(result.applied.is_empty());
         assert_eq!(fs::read_to_string(root.join("note.md")).unwrap(), "three\n");
         assert!(engine.redo(&mut history).unwrap().is_none());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_saves_of_one_editing_are_one_step() {
+        let root = std::env::temp_dir().join(format!("ori-history-saves-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("note.md"), "one\n").unwrap();
+        let engine = Engine::open(&root).unwrap();
+        let mut history = History::new();
+        let mut save = |body: &str, continues: bool| {
+            engine.apply_in(&mut history, mutation(serde_json::json!({ "op": "write-file", "path": "note.md", "body": body, "continues": continues })), &WalkReferences(&engine)).unwrap();
+            history.list().undo.len()
+        };
+        assert_eq!([save("two\n", false), save("three\n", true), save("four\n", true)], [1, 1, 1]);
+        fs::write(root.join("note.md"), "elsewhere\n").unwrap();
+        assert_eq!([save("elsewhere, five\n", true), save("elsewhere, six\n", true)], [2, 2]);
+        for left in ["elsewhere\n", "elsewhere\n"] {
+            engine.undo(&mut history).unwrap().unwrap();
+            assert_eq!(fs::read_to_string(root.join("note.md")).unwrap(), left);
+        }
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -106,7 +106,7 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | Expansion | Revealing an item's contents inline beneath its row without changing the page. |
 | Fold | Concealing a heading's section inline; headings are unfolded by default. |
 | Inline editor | An editor that replaces a row or field in place and commits when the user leaves it, Escape included. Why: ORI-11. |
-| Document editor | An Ori editor for a whole file's raw source (the web file page); saves only on explicit Save. The TUI's external editor is not one. |
+| Document editor | An Ori editor for a whole file's raw source (the file page); it saves by itself (EDT-10). The TUI's external editor is not one. |
 | Form | A dialog or sheet editing a structured value, such as a schedule; applies only on Save or choice, and Escape dismisses it. |
 | Draft | An editor's unsaved text; a creation draft has no entry yet. |
 

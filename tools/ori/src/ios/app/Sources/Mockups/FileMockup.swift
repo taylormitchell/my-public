@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-/// A Markdown file (FIL-05): rendered, with Edit for the raw editor (EDT-10), which saves a version on Save. A quick note (NEW-10) opens straight into the editor.
+/// A Markdown file (FIL-05): rendered, with Edit for the raw editor (EDT-10). A quick note (NEW-10) opens straight into the editor.
 struct MarkdownMockup: View {
     var editing = false
     var quickNote = false

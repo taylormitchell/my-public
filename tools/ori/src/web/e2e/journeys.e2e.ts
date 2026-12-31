@@ -130,9 +130,8 @@ test("writing notes: split and merge text items, change types with slash, search
   await expect(page.locator(".md-view")).toContainText("Hello from a file");
   await page.getByRole("button", { name: "Edit", exact: true }).tap();
   await page.locator("textarea.file-field").fill("# Readme\n\nEdited on the web.\n");
-  await page.getByRole("button", { name: "Save", exact: true }).tap();
-  await expect(page.locator(".file-toolbar").getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
-  expect((await api.fs.read({ path: file.path }, options)).content).toBe("# Readme\n\nEdited on the web.\n");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+  await poll(async () => (await api.fs.read({ path: file.path }, options)).content).toBe("# Readme\n\nEdited on the web.\n");
   await page.locator("textarea.file-field").press("Escape");
   await expect(page.locator(".md-view")).toContainText("Edited on the web");
 
@@ -1052,14 +1051,8 @@ test.describe("navigation", () => {
     await source.fill("mine\n");
     await api.fs.write({ path: second.path, content: "theirs\n" }, options);
     await page.evaluate(() => window.history.back());
-    await expect(page.locator(".file-editor [role=alert]")).toContainText("changed");
-    await poll(() => routePath(page)).toBe(second.path);
-    await expect(source).toHaveValue("mine\n");
-    expect((await api.fs.read({ path: second.path }, options)).content).toBe("theirs\n");
-    await page.getByRole("button", { name: "Replace with mine" }).tap();
-    await poll(async () => (await api.fs.read({ path: second.path }, options)).content).toBe("mine\n");
-    await page.evaluate(() => window.history.back());
     await poll(() => routePath(page)).toBe(dir.path);
+    await poll(async () => (await api.fs.read({ path: second.path }, options)).content).toBe("theirs\nmine\n");
   });
 
   test.describe("on a desktop", () => {

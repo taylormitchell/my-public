@@ -15,9 +15,9 @@ struct FileView: View {
     @ViewBuilder private var content: some View {
         switch url.pathExtension.lowercased() {
         case "md", "markdown":
-            WebView(load: { $0.loadHTMLString(Self.markdownPage((try? String(contentsOf: url, encoding: .utf8)) ?? ""), baseURL: nil) })
+            WebView(content: .markdown((try? String(contentsOf: url, encoding: .utf8)) ?? ""))
         case "html", "htm":
-            WebView(load: { $0.loadFileURL(url, allowingReadAccessTo: workspace.root) })
+            WebView(content: .file(url, within: workspace.root))
         default:
             if let text = Self.text(url) {
                 ScrollView([.vertical, .horizontal]) {
@@ -69,17 +69,48 @@ struct FileView: View {
     }
 }
 
+/// Shows its content, and new content in its place at the same scroll position.
 struct WebView: UIViewRepresentable {
-    let load: (WKWebView) -> Void
+    enum Content: Equatable {
+        case markdown(String)
+        case file(URL, within: URL)
+    }
+
+    let content: Content
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
         let view = WKWebView()
         view.isInspectable = true
-        load(view)
+        view.navigationDelegate = context.coordinator
+        context.coordinator.show(content, in: view)
         return view
     }
 
-    func updateUIView(_ view: WKWebView, context: Context) {}
+    func updateUIView(_ view: WKWebView, context: Context) { context.coordinator.show(content, in: view) }
+
+    @MainActor final class Coordinator: NSObject, WKNavigationDelegate {
+        private var shown: Content?
+        private var offset: CGPoint?
+
+        func show(_ content: Content, in view: WKWebView) {
+            guard content != shown else { return }
+            if shown != nil, offset == nil { offset = view.scrollView.contentOffset }
+            shown = content
+            switch content {
+            case .markdown(let text): view.loadHTMLString(FileView.markdownPage(text), baseURL: nil)
+            case .file(let url, let root): view.loadFileURL(url, allowingReadAccessTo: root)
+            }
+        }
+
+        func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
+            guard let offset else { return }
+            self.offset = nil
+            // The page is as tall as its new text only after layout.
+            view.evaluateJavaScript("scrollTo(0, \(offset.y + view.scrollView.adjustedContentInset.top))")
+        }
+    }
 }
 
 struct QuickLookView: UIViewControllerRepresentable {

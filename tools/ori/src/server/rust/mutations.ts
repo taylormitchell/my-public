@@ -52,6 +52,7 @@ export interface UpdateFileContentInput {
   path: string;
   body: string;
   expectedHash?: string;
+  continues?: boolean;
 }
 
 export interface MoveItemInput {
@@ -313,6 +314,6 @@ export class RustMutationService {
   }
 
   async updateFileContent(input: UpdateFileContentInput): Promise<OriItem> {
-    return (await this.mutate({ op: "write-file", path: input.path, body: input.body, expectedHash: input.expectedHash })).item!;
+    return (await this.mutate({ op: "write-file", path: input.path, body: input.body, expectedHash: input.expectedHash, continues: input.continues })).item!;
   }
 }
