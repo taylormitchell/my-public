@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createEmbeddedOriClient, disposeOriClient } from "../src/sdk/runtime";
 import { addDays, todayLocalDate } from "../src/shared/todo";
@@ -10,7 +10,7 @@ import { addDays, todayLocalDate } from "../src/shared/todo";
  * view. Nothing here comes from live data.
  */
 const root = resolve(process.argv[2] ?? ".e2e/prototype-workspace");
-await rm(root, { recursive: true, force: true });
+if ((await readdir(root).catch(() => [])).length) throw new Error(`${root} is not empty; give a new folder`);
 await mkdir(join(root, ".ori"), { recursive: true });
 await writeFile(join(root, ".ori/schema.json"), JSON.stringify({ schemaVersion: 2 }));
 await writeFile(

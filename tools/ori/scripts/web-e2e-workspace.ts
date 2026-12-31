@@ -1,14 +1,14 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createEmbeddedOriClient, disposeOriClient } from "../src/sdk/runtime";
 import { todayLocalDate } from "../src/shared/todo";
 
 /**
- * Recreates the sample workspace the web e2e tests run against, through the
+ * Builds the sample workspace the web e2e tests run against, through the
  * same API the apps use: `bun scripts/web-e2e-workspace.ts <dir>`.
  */
 const root = resolve(process.argv[2] ?? ".e2e/workspace");
-await rm(root, { recursive: true, force: true });
+if ((await readdir(root).catch(() => [])).length) throw new Error(`${root} is not empty; give a new folder`);
 await mkdir(join(root, ".ori"), { recursive: true });
 await writeFile(join(root, ".ori/schema.json"), JSON.stringify({ schemaVersion: 2 }));
 await writeFile(
