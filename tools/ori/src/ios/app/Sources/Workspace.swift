@@ -171,7 +171,7 @@ final class Workspace: ObservableObject {
         }
         guard tokenSet else { status.text = Self.notSetUp; status.failure = Self.notSetUp; return }
         syncing = true
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "sync") { MainActor.assumeIsolated { self.endBackgroundTask() } }
+        holdBackgroundTask()
         defer { endBackgroundTask() }
         var retried = false
         repeat {
@@ -294,6 +294,16 @@ final class Workspace: ObservableObject {
     }
 
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+
+    /// A sync that outlived its background task (iOS froze it) gets a new one when the app leaves again, so it can finish.
+    func appLeftFront() {
+        if syncing { holdBackgroundTask() }
+    }
+
+    private func holdBackgroundTask() {
+        guard backgroundTask == .invalid else { return }
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "sync") { MainActor.assumeIsolated { self.endBackgroundTask() } }
+    }
 
     private func endBackgroundTask() {
         guard backgroundTask != .invalid else { return }
