@@ -424,6 +424,8 @@ function routeEntryPath(parentPath: string, level: RouteLevel): string {
 }
 
 let hydration: Promise<void> | null = null;
+/** Whether the first page is one the browser or Ori came back to, rather than one the user went to. */
+let cameBack = false;
 
 /** Starts loading the workspace and the opened view, so the requests overlap the rest of the page's startup. */
 export function beginHydration(): Promise<void> {
@@ -431,6 +433,7 @@ export function beginHydration(): Promise<void> {
     const legacyUrl = legacyAddressUrl(window.location.pathname, window.location.search);
     if (legacyUrl) window.history.replaceState(window.history.state, "", legacyUrl + window.location.hash);
     const resumed = resumeLastLocation();
+    cameBack = resumed || (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type !== "navigate";
     const path = pathFromLocation();
     return store.getState().hydrate({ path, explicit: !resumed, read: lastRead(path) });
   })();
@@ -494,7 +497,7 @@ export function startLocationSync(): () => void {
       } else {
         if (!hydrate) await store.getState().open(path);
         if (!isCurrent()) return;
-        if (hydrate && store.getState().itemsByPath[path]) noteOpened(path);
+        if (hydrate && !cameBack && store.getState().itemsByPath[path]) noteOpened(path);
         if (section) await store.getState().openHeading({ directoryPath: path, entryPath: section });
         if (!isCurrent()) return;
         if (saved.routeLevels.length) store.setState({ routeLevels: saved.routeLevels });

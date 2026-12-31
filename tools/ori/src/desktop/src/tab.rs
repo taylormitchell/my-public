@@ -723,7 +723,8 @@ impl Tab {
 
     /// Tells the workspace the user came to this page, for its `openedAt` on every device.
     fn note_opened(&mut self, path: &str) {
-        if path.is_empty() || path == self.spec.path { return; }
+        // A tab restored at launch is the app's doing, not the user's.
+        if path.is_empty() || path == self.spec.path || self.unshown { return; }
         let body = json!({ "path": path, "device": device() });
         self.run("opened", move |worker| { let _ = worker.client.call("/opened", body); }, |_, _, _| {});
     }
