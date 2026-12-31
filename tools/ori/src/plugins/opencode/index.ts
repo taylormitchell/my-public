@@ -79,7 +79,7 @@ export function createOpenCodePlugin(connect: OpenCodeConnect = connectOpenCodeS
           await service.lookup([sessionOf(ref)], enabled);
           const serverId = service.serverFor(ref.key, enabled);
           if (!serverId) throw new Error(`No OpenCode server answers for session ${ref.key}`);
-          await service.send({ serverId, sessionId: ref.key, text, ...(delivery ? { messageId: decisionMessageId(delivery.id, delivery.at) } : {}) });
+          await service.send({ serverId, sessionId: ref.key, text, ...(delivery ? { messageId: decisionMessageId(delivery.id, delivery.at), quiet: delivery.quiet } : {}) });
         },
         owns: async (ref) => {
           const serverId = service.serverFor(ref.key, await servers());

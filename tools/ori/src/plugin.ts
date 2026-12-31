@@ -74,7 +74,7 @@ export interface LinkProvider {
    * Sends text to the linked thing, such as a message to an agent. Decision delivery calls it with `delivery` so a retry repeats the
    * same `id`, the time `at` the answer was given, and a provider that can recognise a repeat does.
    */
-  send?(ref: LinkRef, text: string, delivery?: { id: string; at: string }): Promise<void>;
+  send?(ref: LinkRef, text: string, delivery?: { id: string; at: string; /** Leave it for when the session next runs, without starting it. */ quiet?: boolean }): Promise<void>;
   /** Finds things to link or assign, for the pickers; best matches first, at most `limit` when the caller asks for it. */
   search?(query: string, signal: AbortSignal, limit?: number): Promise<LinkSearchResult[]>;
   /** The URI to store for a pasted or clipped one. */

@@ -125,9 +125,9 @@ export class OriOpenCodeSessionService {
   }
 
   /** Admits `text` to an existing session; the reply runs on the server. */
-  async send(input: { serverId: string; sessionId: string; text: string; messageId?: string }): Promise<{ uri: string }> {
+  async send(input: { serverId: string; sessionId: string; text: string; messageId?: string; quiet?: boolean }): Promise<{ uri: string }> {
     const openCode = await this.connect(input.serverId);
-    await openCode.send(input.sessionId, input.text, AbortSignal.timeout(START_TIMEOUT_MS), input.messageId);
+    await openCode.send(input.sessionId, input.text, AbortSignal.timeout(START_TIMEOUT_MS), input.messageId, input.quiet);
     this.answers.delete(input.serverId);
     return { uri: openCodeSessionUri(input.sessionId, input.serverId) };
   }
@@ -347,7 +347,7 @@ export interface OpenCodeConnection {
   /** Without an agent, the server's default agent runs the session. */
   start(input: { agent?: string; prompt: string }, signal: AbortSignal): Promise<string>;
   /** Admits a message to an existing session without waiting for the reply; OpenCode answers a repeated `id` with the message it already has. */
-  send(sessionId: string, text: string, signal: AbortSignal, id?: string): Promise<void>;
+  send(sessionId: string, text: string, signal: AbortSignal, id?: string, quiet?: boolean): Promise<void>;
   /** Records that the owner has seen the reply the session went idle with at `idle`, as the OpenCode apps do when it is on screen. */
   view(sessionId: string, idle: number, signal: AbortSignal): Promise<void>;
 }
