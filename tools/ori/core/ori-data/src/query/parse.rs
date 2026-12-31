@@ -8,7 +8,7 @@ static PREDICATE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(-?)([a-zA-Z0-9_][a-zA-Z0-9_.-]*)(!=|<=|>=|:|<|>)([^\s:<>!=][^\s]*)$").unwrap());
 
 const FIELDS: &[&str] = &[
-    "type", "path", "name", "title", "id", "description", "status", "createdAt", "completedAt", "activityAt", "touchedAt", "answeredAt", "deliveredAt", "upvotes", "assignee", "owner", "next", "url", "links", "author", "tag", "about",
+    "type", "path", "name", "title", "id", "description", "status", "createdAt", "completedAt", "activityAt", "touchedAt", "openedAt", "answeredAt", "deliveredAt", "upvotes", "assignee", "owner", "next", "url", "links", "author", "tag", "about",
     "schedule", "schedule.from", "schedule.by", "schedule.next", "schedule.repeat", "schedule.description", "schedule.laterCount", "reminder.at", "blocked.reason", "blocked.by", "review.ask",
     "query", "sort", "group", "order", "blocked", "review", "actionable", "due", "assigned", "owned", "scheduled", "reminder", "booked", "dot", "log", "directory", "linked-from",
 ];
@@ -50,6 +50,7 @@ pub enum Field {
     Log,
     ActivityAt,
     TouchedAt,
+    OpenedAt,
     Directory,
     LinkedFrom,
     /// A dotted path into the item's frontmatter.
@@ -102,6 +103,7 @@ impl Field {
             "log" => Field::Log,
             "activityAt" => Field::ActivityAt,
             "touchedAt" => Field::TouchedAt,
+            "openedAt" => Field::OpenedAt,
             "directory" => Field::Directory,
             "linked-from" => Field::LinkedFrom,
             other => Field::Stored(other.to_string()),
@@ -133,6 +135,7 @@ impl Field {
             Field::Log => "log",
             Field::ActivityAt => "activityAt",
             Field::TouchedAt => "touchedAt",
+            Field::OpenedAt => "openedAt",
             Field::Directory => "directory",
             Field::LinkedFrom => "linked-from",
             Field::Stored(key) => key,

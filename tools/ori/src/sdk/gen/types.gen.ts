@@ -593,6 +593,47 @@ export type OriViewStateUpdateResponses = {
 
 export type OriViewStateUpdateResponse = OriViewStateUpdateResponses[keyof OriViewStateUpdateResponses];
 
+export type OriOpenedData = {
+    body: {
+        path: string;
+        device?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/opened';
+};
+
+export type OriOpenedErrors = {
+    /**
+     * Invalid path or device
+     */
+    400: {
+        error: string;
+        receipt?: {
+            id: string;
+            label: string;
+            direction: 'undo' | 'redo';
+        } | null;
+        uncapturedEffects?: Array<{
+            effect: string;
+            error: string;
+        }>;
+    };
+};
+
+export type OriOpenedError = OriOpenedErrors[keyof OriOpenedErrors];
+
+export type OriOpenedResponses = {
+    /**
+     * Recorded
+     */
+    200: {
+        path: string;
+    };
+};
+
+export type OriOpenedResponse = OriOpenedResponses[keyof OriOpenedResponses];
+
 export type OriTelemetryInteractionsData = {
     body: {
         client: 'tui' | 'web';
@@ -2082,6 +2123,7 @@ export type OriDecisionsCreateResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -2397,6 +2439,7 @@ export type OriDecisionsUpdateResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -2674,6 +2717,7 @@ export type OriDecisionsWithdrawResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -2943,6 +2987,7 @@ export type OriDecisionsGetResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -3454,6 +3499,7 @@ export type OriListingUpdateResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -3744,6 +3790,7 @@ export type OriFieldOrderSetResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -4048,6 +4095,7 @@ export type OriQueryRemoveResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -4352,6 +4400,7 @@ export type OriQueryClearOrderResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -4625,6 +4674,7 @@ export type OriQueryEvaluateResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -5127,6 +5177,7 @@ export type OriQueryGetResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -5383,6 +5434,7 @@ export type OriQueryGetResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -5638,6 +5690,7 @@ export type OriQueryGetResponses = {
                 } | null;
                 activityAt?: string | null;
                 touchedAt?: string | null;
+                openedAt?: string;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -5897,6 +5950,7 @@ export type OriQueryGetResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -6210,6 +6264,7 @@ export type OriListResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -6462,6 +6517,7 @@ export type OriListResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -6717,6 +6773,7 @@ export type OriListResponses = {
                 } | null;
                 activityAt?: string | null;
                 touchedAt?: string | null;
+                openedAt?: string;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -7243,6 +7300,7 @@ export type OriFileCreateResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -7564,6 +7622,7 @@ export type OriLinkClipResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -7972,6 +8031,7 @@ export type OriFileReplaceBlankResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -8593,6 +8653,7 @@ export type OriFileCreateManyResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -8888,6 +8949,7 @@ export type OriDirectoryCreateResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -9183,6 +9245,7 @@ export type OriSymlinkCreateResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -9480,6 +9543,7 @@ export type OriQueryCreateResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -9790,6 +9854,7 @@ export type OriMoveResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -10099,6 +10164,7 @@ export type OriCopyResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -10422,6 +10488,7 @@ export type OriPasteResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -10699,6 +10766,7 @@ export type OriMoveManyResponses = {
                 } | null;
                 activityAt?: string | null;
                 touchedAt?: string | null;
+                openedAt?: string;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -11012,6 +11080,7 @@ export type OriMoveAndLeaveLinksResponses = {
                 } | null;
                 activityAt?: string | null;
                 touchedAt?: string | null;
+                openedAt?: string;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -11338,6 +11407,7 @@ export type OriMoveAndLinkResponses = {
                 } | null;
                 activityAt?: string | null;
                 touchedAt?: string | null;
+                openedAt?: string;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -11591,6 +11661,7 @@ export type OriMoveAndLinkResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -11984,6 +12055,7 @@ export type OriReorderResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -12260,6 +12332,7 @@ export type OriReorderManyResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -12569,6 +12642,7 @@ export type OriRenameResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -12920,6 +12994,7 @@ export type OriTodoCompleteResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -13196,6 +13271,7 @@ export type OriTodoCompleteManyResponses = {
                 } | null;
                 activityAt?: string | null;
                 touchedAt?: string | null;
+                openedAt?: string;
                 latestComment?: {
                     createdAt: string | null;
                     summary: string | null;
@@ -13881,6 +13957,7 @@ export type OriGetResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -14151,6 +14228,7 @@ export type OriLiveResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -14493,6 +14571,7 @@ export type OriFsReadResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;
@@ -14790,6 +14869,7 @@ export type OriFsWriteResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -15095,6 +15175,7 @@ export type OriFsAddResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -15521,6 +15602,7 @@ export type OriDatabaseCreateResponses = {
         } | null;
         activityAt?: string | null;
         touchedAt?: string | null;
+        openedAt?: string;
         latestComment?: {
             createdAt: string | null;
             summary: string | null;
@@ -15792,6 +15874,7 @@ export type OriSearchResponses = {
             } | null;
             activityAt?: string | null;
             touchedAt?: string | null;
+            openedAt?: string;
             latestComment?: {
                 createdAt: string | null;
                 summary: string | null;

@@ -302,6 +302,11 @@ export const ORI_OPERATIONS = [
     "summary": "Move items as one ordered group"
   },
   {
+    "path": "opened",
+    "operationId": "ori.opened",
+    "summary": "Record that the user opened an item's page, for its openedAt"
+  },
+  {
     "path": "paste",
     "operationId": "ori.paste",
     "summary": "Paste multiple entries into a directory"

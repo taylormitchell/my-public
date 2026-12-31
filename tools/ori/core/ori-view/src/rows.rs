@@ -1014,7 +1014,7 @@ fn named_groups(ctx: &Ctx, runs: Vec<Run>, by: &str) -> Vec<Group> {
 
 const NO_VALUE: &str = "(none)";
 
-/// `derived` is the item's own value of a derived timestamp field (`activityAt`, `touchedAt`), which its frontmatter lacks.
+/// `derived` is the item's own value of a derived timestamp field (`activityAt`, `touchedAt`, `openedAt`), which its frontmatter lacks.
 fn group_value(frontmatter: &Value, derived: Option<&str>, field: &str, today: &str) -> Option<Value> {
     let schedule = || todo::schedule_state(read_schedule_value(get(frontmatter, "schedule")).as_ref(), today);
     match field {
@@ -1040,7 +1040,7 @@ fn group_value(frontmatter: &Value, derived: Option<&str>, field: &str, today: &
         current.cloned()
     };
     match (&value, field) {
-        (Some(Value::String(raw)), "createdAt" | "activityAt" | "touchedAt" | "answeredAt" | "deliveredAt") => Some(Value::String(dates::normalize_date(raw, today).unwrap_or_else(|| raw.clone()))),
+        (Some(Value::String(raw)), "createdAt" | "activityAt" | "touchedAt" | "openedAt" | "answeredAt" | "deliveredAt") => Some(Value::String(dates::normalize_date(raw, today).unwrap_or_else(|| raw.clone()))),
         _ => value,
     }
 }
@@ -1079,7 +1079,7 @@ fn field_groups(ctx: &Ctx, page_path: &str, runs: Vec<Run>, field: &str) -> Vec<
         };
         let key = match readable {
             Some(item) => {
-                let derived = matches!(field, "activityAt" | "touchedAt").then(|| text(item, field)).flatten();
+                let derived = matches!(field, "activityAt" | "touchedAt" | "openedAt").then(|| text(item, field)).flatten();
                 match group_value(frontmatter(item), derived, field, today) {
                     None | Some(Value::Null) => NO_VALUE.to_string(),
                     Some(value) => js_string(&value),

@@ -127,6 +127,7 @@ Owns the terms every document uses; each word means exactly this. Terms that mat
 | Derived state | State rebuilt from durable state: the index, hydrated details, client caches; never authoritative. |
 | Activity time | A todo's `activityAt`: the latest of its creation, completion, last change to its metadata, and newest comment; changes to the todo itself only (QRY-15). |
 | Touched time | A todo's `touchedAt`: the later of its activity time and the last activity of the agent session it is assigned to; "last touched" means this (QRY-15). Why: ORI-192. |
+| Opened time | Any item's `openedAt`: when the user last opened its page in an Ori client, on any device. What agents read or write never moves it (QRY-19). Why: ORI-247. |
 
 ## Clients and commands
 

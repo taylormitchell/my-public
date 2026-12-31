@@ -378,7 +378,7 @@ impl Tab {
         let writes = matches!(label, "create" | "write" | "rename" | "remove" | "place" | "complete" | "undo" | "redo");
         if writes && !matches!(label, "undo" | "redo") { self.redo.clear(); }
         // Every job outside these reads may write, so it makes what the store holds stale once it is done.
-        let reads = matches!(label, "build" | "commands" | "comments" | "config" | "copy" | "drag" | "facets" | "history" | "layers" | "live" | "read" | "select" | "titles" | "disclose");
+        let reads = matches!(label, "build" | "commands" | "comments" | "config" | "copy" | "drag" | "facets" | "history" | "layers" | "live" | "read" | "select" | "titles" | "disclose" | "opened");
         let work = move |worker: &mut Worker| {
             if reads { return work(worker); }
             let write = worker.store.begin_write();
@@ -702,6 +702,7 @@ impl Tab {
         self.save_editor();
         self.commit_title();
         self.save_file();
+        self.note_opened(path);
         let show_hidden = self.target().show_hidden;
         if let Some(left) = self.pending.take() { self.specs.insert(left.path.clone(), left); }
         let mut next = if path == self.spec.path { self.spec.clone() } else { self.specs.remove(path).unwrap_or_else(|| Spec { path: path.to_owned(), layout: "document".into(), ..Spec::default() }) };
@@ -718,6 +719,13 @@ impl Tab {
             self.pending = Some(next);
         }
         self.reload();
+    }
+
+    /// Tells the workspace the user came to this page, for its `openedAt` on every device.
+    fn note_opened(&mut self, path: &str) {
+        if path.is_empty() || path == self.spec.path { return; }
+        let body = json!({ "path": path, "device": device() });
+        self.run("opened", move |worker| { let _ = worker.client.call("/opened", body); }, |_, _, _| {});
     }
 
     /// The pending page's build landed: it becomes the page the tab shows, in the frame that draws its build.
@@ -899,4 +907,13 @@ fn watch_changes(client: Arc<dyn OriClient>, stop: Arc<AtomicBool>, changed: Arc
             while std::time::Instant::now() < until && !stop.load(Ordering::Relaxed) && !sync.lock().unwrap().has_kick() { std::thread::sleep(std::time::Duration::from_millis(20)); }
         }
     });
+}
+
+/// This Mac's name, as the file its opens are kept in.
+fn device() -> &'static str {
+    static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    NAME.get_or_init(|| {
+        let name = std::process::Command::new("hostname").output().map(|out| String::from_utf8_lossy(&out.stdout).trim().trim_end_matches(".local").to_lowercase()).unwrap_or_default();
+        if name.is_empty() { "mac".into() } else { name }
+    })
 }

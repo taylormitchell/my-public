@@ -29,7 +29,7 @@ type:todo -status:done
 
 Fields are validated against `QUERY_FIELDS` in `src/shared/filter.ts`:
 `type`, `path`, `name`, `title`, `id`, `description`, `status`, `createdAt`,
-`completedAt`, `activityAt`, `touchedAt`, `upvotes`, `assignee`, `next`, `url`, `links`, `author`, `tag`, `about`, `schedule`,
+`completedAt`, `activityAt`, `touchedAt`, `openedAt`, `upvotes`, `assignee`, `next`, `url`, `links`, `author`, `tag`, `about`, `schedule`,
 `schedule.from`, `schedule.by`, `schedule.next`, `schedule.repeat`, `schedule.description`, `schedule.laterCount`,
 `reminder.at`, `blocked.reason`, `blocked.by`, `review.ask`, `query`, `sort`,
 `group`, `order`, and the derived and relationship fields below.
@@ -129,6 +129,12 @@ Directory predicates resolve symlink placements to those target identities.
 
 Unlike live agent state (above), session activity is stored, so every engine evaluates `touchedAt` the same way and it can be filtered, sorted, grouped and pinned like any field (ORI-192). The Ori service (`recordAgentActivity` in `src/server/plugin-jobs.ts`) records, every five minutes, when each assignee of an open todo was last active (the link provider's `activityAt`; for OpenCode the session's `time.updated`), for the assignees whose provider says this host owns them (for OpenCode, the host an OpenCode connection names as its `host`, `ori-api` on my-pc), in `.ori/agent-activity/<host>.json`, `{"assignees": {"<assignee URI>": "<ISO time>"}}`. Files from before keyed it by session id (`{"sessions": {"ses_…": …}}`) and the engine still reads those. It keeps only current assignees and writes only when a time moved, so an idle workspace writes nothing and an active one about once per five minutes. The file syncs like any other, through Tide to my-server, the Mac and the phone, and the engine reads every file in the folder again whenever one changes, taking the newest time per assignee, without reindexing; so `touchedAt` lags agent activity by up to five minutes plus sync.
 
+`openedAt` is when the user last opened an item's page in an Ori client, on any device, for items of every type; one never opened has no value. It is recorded by the clients, never by a read, so agents, scripts and the pages a client loads by itself do not move it: the web posts `/opened` when its user goes to a page or loads one (not in a browser a script drives), and the native apps when a page opens. Editing an open page does not move it again, and a renamed or moved item has no value until it is opened at its new path. A saved view of recent files is `type:document openedAt>=today-30d` sorted `-openedAt`.
+
+The engine keeps each device's 300 latest in `.ori/cache/opened/<device>.json` (`{"opened": {"<path>": "<ISO time>"}}`), written on every open, and copies that file to `.ori/opened/<device>.json`, which syncs, at most once per five minutes: the first query after that does it. Every engine reads both folders again when a file in them changes and takes the newest time per path, without reindexing (`core/ori-data/src/agent_activity.rs`). So an open shows at once on the device it happened on, and elsewhere within about five minutes of the next query there. Opens in a browser are the server's, in its host's file.
+
+`type:document` matches every file a person reads, by its name: notes, web pages, tables, plain text, pictures, PDFs, audio and video. It leaves out code, data, folders, links, comments, decisions and `.todo.md` files. Engines from before 2026-12-31 know neither: they drop the `openedAt` term, and find nothing for `type:document`.
+
 ## Decisions
 
 Decisions ([decisions contract](../design/behavior/features/decisions.md)) are `*.decision.md` files with `type: "decision"`. Their item carries `decision` (the body parsed by `core/ori-view/src/decision.rs`: context, questions, options with `recommended` and `chosen`, notes), and a todo carries `openDecisions`, the number of open decisions among its entries, which the index refreshes when one of them changes. `status`, `author`, `answeredAt` and `deliveredAt` read the frontmatter, so `type:decision status:open` is the open ones and `type:decision status:answered answeredAt>=today-7d` what was answered this week. Answering goes through `/decision/update` (the `decide` mutation, which edits the file text with `ori_view::decision::apply`). Delivery is `deliverDecisions` in `src/server/plugin-jobs.ts`, run every 15 seconds by the Ori service: it queries answered decisions of the last two weeks with an author and no `deliveredAt` or `deliveryError`, and for each whose author URI a link provider can `send` to, sends the answer through that provider from the host that provider says owns the thing (for OpenCode, the host an OpenCode connection names as its `host`, `ori-api` on my-pc; the message ID is `decisionMessageId(id, answeredAt)`), and records `deliveredAt`.
@@ -192,7 +198,7 @@ folder's or todo's `query` and its result slots in one undo step, keeping `sort`
 It does not change the query's one list or its `order`: a client regroups the list under
 group headings for display, following `sort` when it sorts on the same field. Group
 headings are UI projections, not filesystem entries. `group: "createdAt"` groups timestamps by local calendar
-day; use `sort: "-createdAt"` to show the newest days and todos first. `activityAt` and `touchedAt` group and sort the same way. The
+day; use `sort: "-createdAt"` to show the newest days and todos first. `activityAt`, `touchedAt` and `openedAt` group and sort the same way. The
 saved group may also name one of the clients' own groupings, `attention`,
 `agent`, `status`, `type` or `parent`, which group the same way as Group by's
 of that name ([LAY-20](../design/behavior/features/layouts.md)); the server

@@ -18,6 +18,8 @@ This document owns the intent behind saved queries: how a page lists its own ent
 
 **QRY-15 Recent activity.** A todo's activity time moves when it is created, completed, changed or commented, so a query on it shows what moved recently without listing comments as rows. Its touched time also moves while the agent assigned to it works, though nothing on the todo changes. Why: ORI-85, ORI-91, DEC-64, ORI-156, ORI-192.
 
+**QRY-19 Recently opened.** An item's opened time moves when the user opens its page, on any device, and never for what an agent, a script or a client's own loading reads, so a view sorted by it shows the user's own things in a workspace agents write to all day. Why: ORI-247.
+
 **QRY-17 Remove query.** Remove query leaves exactly the physical folder or todo, with its sort, group and children's order; no result is deleted, because results were never stored in it. Why: ORI-129.
 
 ## Failure and recovery

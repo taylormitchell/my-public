@@ -38,7 +38,7 @@ struct RunePage: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 session.start(store: store, nav: nav, engine: OriBackend.chosen.runsOnPhone ? backends.rust : nil)
-                if session.query.isEmpty { OriRecents.note(session.path) }
+                if session.query.isEmpty { store.noteOpened(session.path) }
             }
             .onReceive(workspace.changed) { session.reload() }
             .task(id: scenePhase) {

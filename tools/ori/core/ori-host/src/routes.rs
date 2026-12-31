@@ -22,7 +22,7 @@ pub const ROUTES: &[&str] = &[
     "/fs/write", "/fs/read", "/todo/get",
     "/move-and-leave-links", "/move-and-link", "/file/shift-many", "/facets", "/trash/preview",
     "/comments/list", "/comments/get",
-    "/settings/update", "/view-state/update", "/listing/update", "/field-order/set", "/query/remove", "/query/order/clear",
+    "/settings/update", "/view-state/update", "/opened", "/listing/update", "/field-order/set", "/query/remove", "/query/order/clear",
     "/document/read", "/document/write", "/document/patch", "/file/replace-blank", "/file/convert-to-todos", "/view/drop", "/view/remove", "/view/move",
     "/decision/create", "/decision/update",
 ];
@@ -614,6 +614,11 @@ impl Request<'_> {
                 let state = engine.update_view_state(body)?;
                 self.changed.push(".ori/view-state.json".into());
                 Ok(Some(state))
+            }
+            "/opened" => {
+                let path = need!(string(body, "path"));
+                engine.record_open(&path, &need!(string(body, "device")))?;
+                Ok(Some(json!({ "path": path })))
             }
             "/listing/update" => {
                 let field = need!(string(body, "field"));

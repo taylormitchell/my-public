@@ -132,7 +132,7 @@ struct HistoryTransport: OriTransport {
     let history: OriHistory
 
     private static let reads: Set<String> = [
-        "/list", "/get", "/search", "/query/evaluate", "/query/get", "/todo/statuses", "/config", "/view-state", "/view-state/update",
+        "/list", "/get", "/search", "/query/evaluate", "/query/get", "/todo/statuses", "/config", "/view-state", "/view-state/update", "/opened",
         "/changes/poll", "/trash/list", "/trash/preview", "/fs/read", "/todo/get", "/comments/list", "/comments/get", "/facets", "/live",
         "/document/read", "/index/status", "/index/refresh", "/index/rebuild",
     ]

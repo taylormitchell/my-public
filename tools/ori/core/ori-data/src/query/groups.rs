@@ -16,6 +16,7 @@ pub struct GroupRow<'a> {
     pub frontmatter: Option<&'a Fields>,
     pub activity_at: Option<&'a str>,
     pub touched_at: Option<&'a str>,
+    pub opened_at: Option<&'a str>,
     pub own: bool,
 }
 
@@ -65,6 +66,7 @@ fn derived_time<'a>(row: &GroupRow<'a>, field: &str) -> Option<&'a str> {
     match field {
         "activityAt" => row.activity_at,
         "touchedAt" => row.touched_at,
+        "openedAt" => row.opened_at,
         _ => None,
     }
 }
@@ -106,7 +108,7 @@ fn group_value(frontmatter: &Fields, derived: Option<&str>, field: &str, today: 
         value = current.cloned();
     }
     match (&value, field) {
-        (Some(Value::String(text)), "createdAt" | "activityAt" | "touchedAt" | "answeredAt" | "deliveredAt") => Some(Value::String(normalize_date(text).unwrap_or_else(|| text.clone()))),
+        (Some(Value::String(text)), "createdAt" | "activityAt" | "touchedAt" | "openedAt" | "answeredAt" | "deliveredAt") => Some(Value::String(normalize_date(text).unwrap_or_else(|| text.clone()))),
         _ => value,
     }
 }

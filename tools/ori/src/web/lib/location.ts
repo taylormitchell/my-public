@@ -4,7 +4,7 @@ import type { DirectoryZoom, RouteLevel } from "../../client/types";
 import { store } from "./api";
 import { activeBackend, hasBackendChoice } from "./backend";
 import { commitEditorsBeforeLeave } from "./editor-recovery";
-import { recordRecent } from "./recent";
+import { noteOpened, recordRecent } from "./recent";
 import { entryRowKey } from "../../client/rows";
 import { viewReadKey, type ViewRead } from "../../client/store";
 import { isDesktop } from "./desktop";
@@ -245,6 +245,7 @@ export async function openPath(path: string, options?: { symlinkPath?: string; p
     if (isCurrent() && store.getState().currentPath === path) {
       useLocation.setState({ view: "item" });
       recordRecent(path);
+      noteOpened(path);
     }
   });
 }
@@ -493,6 +494,7 @@ export function startLocationSync(): () => void {
       } else {
         if (!hydrate) await store.getState().open(path);
         if (!isCurrent()) return;
+        if (hydrate && store.getState().itemsByPath[path]) noteOpened(path);
         if (section) await store.getState().openHeading({ directoryPath: path, entryPath: section });
         if (!isCurrent()) return;
         if (saved.routeLevels.length) store.setState({ routeLevels: saved.routeLevels });

@@ -92,6 +92,9 @@ pub struct Item {
     /// Todos only: the newer of `activity_at` and the last activity of its assignee (`agent_activity`). Absent on other items.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "present")]
     pub touched_at: Option<Option<String>>,
+    /// When the user last opened the item's page in an Ori client, on any device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opened_at: Option<String>,
     /// Todos only: the newest comment.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "present")]
     pub latest_comment: Option<Option<LatestComment>>,

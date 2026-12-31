@@ -59,6 +59,8 @@ import {
   OriItemContentUpdateInputSchema,
   OriItemListSchema,
   OriItemPathInputSchema,
+  OriOpenedInputSchema,
+  OriOpenedResultSchema,
   OriLiveItemsInputSchema,
   OriLiveItemsResultSchema,
   OriItemSchema,
@@ -171,6 +173,7 @@ import { OriChangeTracker } from "./change-tracker";
 import { ORI_CLIENT_HEADER } from "../shared/changes";
 import { COMMAND_USAGE_LOG } from "../shared/command-usage";
 import { offCriticalPath, onCriticalPath } from "./critical-path";
+import { localHostName } from "./plugin-jobs";
 import { WorkspaceMigrations, MigrationStatusSchema, MigrationResultSchema } from "./migrations";
 import { z } from "zod";
 import { todayLocalDate } from "../shared/todo";
@@ -208,7 +211,7 @@ export interface OriRoutesDependencies {
 }
 
 const READ_ONLY_POST_ROUTES = new Set([
-  "/history/open", "/history/close", "/history/release", "/telemetry/interactions", "/telemetry/commands",
+  "/history/open", "/history/close", "/history/release", "/telemetry/interactions", "/telemetry/commands", "/opened",
   "/migrations/preview",
   "/changes/poll",
   "/link/search",
@@ -236,6 +239,7 @@ const READ_ONLY_POST_ROUTES = new Set([
   "/clients/report",
   "/clients/list",
   "/clients/open",
+  "/opened",
 ]);
 
 /**
@@ -296,7 +300,7 @@ export const SHARED_TABLE_ROUTES = new Set([
   "/move-and-leave-links", "/move-and-link", "/file/shift-many", "/facets",
   "/fs/write", "/fs/read", "/todo/get",
   "/comments/list", "/comments/get",
-  "/settings/update", "/view-state/update", "/listing/update", "/field-order/set", "/query/remove", "/query/order/clear",
+  "/settings/update", "/view-state/update", "/opened", "/listing/update", "/field-order/set", "/query/remove", "/query/order/clear",
   "/document/read", "/document/write", "/document/patch", "/file/replace-blank", "/file/convert-to-todos", "/view/drop", "/view/remove",
   "/decision/create", "/decision/update",
 ]);
@@ -754,6 +758,21 @@ export function createOriRoutes({
         const result = await rust.engine.call<OriViewState>("view-state-update", input);
         await changes.publish();
         return c.json(result);
+      },
+    )
+    .post(
+      "/opened",
+      describeRoute({
+        tags: ["ori"], operationId: "ori.opened", summary: "Record that the user opened an item's page, for its openedAt",
+        responses: {
+          200: { description: "Recorded", content: jsonContent(OriOpenedResultSchema) },
+          400: { description: "Invalid path or device", content: jsonContent(ErrorStringSchema) },
+        },
+      }),
+      validator("json", OriOpenedInputSchema),
+      async (c) => {
+        const { path, device = localHostName() } = c.req.valid("json");
+        return c.json(await rust.engine.call<{ path: string }>("route", { path: "/opened", body: { path, device } }));
       },
     )
     .post(

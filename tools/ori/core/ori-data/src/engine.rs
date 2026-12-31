@@ -30,6 +30,7 @@ pub struct Engine {
     pub(crate) building: std::sync::atomic::AtomicBool,
     pub(crate) root: PathBuf,
     settings: std::sync::Mutex<(Stamp, std::sync::Arc<Settings>)>,
+    opened_lock: std::sync::Mutex<()>,
     agent_activity: std::sync::Mutex<(crate::agent_activity::Stamp, std::sync::Arc<AgentActivity>)>,
 }
 
@@ -148,15 +149,29 @@ impl Engine {
             write_lock: std::sync::Mutex::new(()),
             building: std::sync::atomic::AtomicBool::new(false),
             settings: std::sync::Mutex::new((stamp, settings)),
+            opened_lock: std::sync::Mutex::default(),
             agent_activity: std::sync::Mutex::default(),
             root,
         })
     }
 
-    /// Each assignee's last activity as `.ori/agent-activity/` says now, read again when a file there changes.
+    /// Remembers that the user opened an item's page on `device`, for its `openedAt`. The first call for a query after five minutes shares it with the other devices.
+    pub fn record_open(&self, path: &str, device: &str) -> Result<()> {
+        let path = normalize(path)?;
+        if device.is_empty() || !device.chars().all(|char| char.is_ascii_alphanumeric() || "-_.".contains(char)) || device.starts_with('.') {
+            return Err(Error::Invalid(format!("Not a device name: {device}")));
+        }
+        let _writing = self.opened_lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        crate::agent_activity::record_open(&self.root, device, &path, chrono::Utc::now().timestamp_millis()).map_err(io)
+    }
+
+    /// What `.ori/agent-activity/` and `.ori/opened/` say now, read again when a file there changes.
     pub(crate) fn agent_activity(&self) -> std::sync::Arc<AgentActivity> {
         let mut guard = self.agent_activity.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        let stamp = crate::agent_activity::stamp(&self.root);
+        let mut stamp = crate::agent_activity::stamp(&self.root);
+        if crate::agent_activity::publish_opens(&self.root, &stamp) {
+            stamp = crate::agent_activity::stamp(&self.root);
+        }
         if guard.0 != stamp {
             let activity = crate::agent_activity::read(&self.root, &stamp);
             *guard = (stamp, std::sync::Arc::new(activity));
@@ -196,7 +211,9 @@ impl Engine {
         if is_comment_path(&path) {
             return self.index_item(&path)?.ok_or_else(|| self.not_found(&path));
         }
-        self.backed(&path)?.map(|backed| backed.item).ok_or_else(|| self.not_found(&path))
+        let mut item = self.backed(&path)?.map(|backed| backed.item).ok_or_else(|| self.not_found(&path))?;
+        crate::agent_activity::touch(&mut item, &self.agent_activity());
+        Ok(item)
     }
 
     pub fn list(&self, path: &str, include_hidden: bool) -> Result<Listing> {
@@ -217,6 +234,8 @@ impl Engine {
         if let Some(named) = &options.entry_paths {
             own.retain(|entry| named.contains(&entry.item.path));
         }
+        let activity = self.agent_activity();
+        own.iter_mut().for_each(|entry| crate::agent_activity::touch(&mut entry.item, &activity));
         let page = self.listing_page(&directory.item, own, &metadata, options)?;
         Ok(Listing { directory: directory.item, entries: page.entries, display, hidden_paths: page.hidden_paths, filtered_paths: page.filtered_paths, truncated: false, group: page.group, notices: page.notices })
     }
@@ -334,6 +353,7 @@ impl Engine {
             owner: None,
             activity_at: None,
             touched_at: None,
+            opened_at: None,
             latest_comment: None,
             decision: None,
             open_decisions: None,
@@ -481,6 +501,7 @@ impl Engine {
             owner: None,
             activity_at: None,
             touched_at: None,
+            opened_at: None,
             latest_comment: None,
             decision: None,
             open_decisions: None,

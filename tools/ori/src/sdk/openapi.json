@@ -1849,6 +1849,120 @@
         }
       }
     },
+    "/opened": {
+      "post": {
+        "operationId": "ori.opened",
+        "tags": [
+          "ori"
+        ],
+        "summary": "Record that the user opened an item's page, for its openedAt",
+        "responses": {
+          "200": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "receipt": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "undo",
+                            "redo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "direction"
+                      ]
+                    },
+                    "uncapturedEffects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "effect": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "effect",
+                          "error"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "device": {
+                    "type": "string",
+                    "pattern": "^[\\w-][\\w.-]*$"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/telemetry/interactions": {
       "post": {
         "operationId": "ori.telemetry.interactions",
@@ -7426,6 +7540,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -8785,6 +8902,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -10261,6 +10381,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -11535,6 +11658,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -13753,6 +13879,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -15034,6 +15163,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -16370,6 +16502,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -17763,6 +17898,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -19161,6 +19299,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "openedAt": {
+                            "type": "string"
                           },
                           "latestComment": {
                             "type": [
@@ -21217,6 +21358,9 @@
                             "null"
                           ]
                         },
+                        "openedAt": {
+                          "type": "string"
+                        },
                         "latestComment": {
                           "type": [
                             "object",
@@ -22467,6 +22611,9 @@
                               "null"
                             ]
                           },
+                          "openedAt": {
+                            "type": "string"
+                          },
                           "latestComment": {
                             "type": [
                               "object",
@@ -23703,6 +23850,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "openedAt": {
+                                "type": "string"
                               },
                               "latestComment": {
                                 "type": [
@@ -24979,6 +25129,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "openedAt": {
+                            "type": "string"
                           },
                           "latestComment": {
                             "type": [
@@ -26419,6 +26572,9 @@
                             "null"
                           ]
                         },
+                        "openedAt": {
+                          "type": "string"
+                        },
                         "latestComment": {
                           "type": [
                             "object",
@@ -27649,6 +27805,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "openedAt": {
+                            "type": "string"
                           },
                           "latestComment": {
                             "type": [
@@ -28886,6 +29045,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "openedAt": {
+                                "type": "string"
                               },
                               "latestComment": {
                                 "type": [
@@ -31122,6 +31284,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -32502,6 +32667,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -33826,6 +33994,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -36844,6 +37015,9 @@
                               "null"
                             ]
                           },
+                          "openedAt": {
+                            "type": "string"
+                          },
                           "latestComment": {
                             "type": [
                               "object",
@@ -38202,6 +38376,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -39553,6 +39730,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -40909,6 +41089,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -42272,6 +42455,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "openedAt": {
+                          "type": "string"
                         },
                         "latestComment": {
                           "type": [
@@ -43691,6 +43877,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -45107,6 +45296,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "openedAt": {
+                            "type": "string"
                           },
                           "latestComment": {
                             "type": [
@@ -46612,6 +46804,9 @@
                                   "null"
                                 ]
                               },
+                              "openedAt": {
+                                "type": "string"
+                              },
                               "latestComment": {
                                 "type": [
                                   "object",
@@ -47924,6 +48119,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "openedAt": {
+                                "type": "string"
                               },
                               "latestComment": {
                                 "type": [
@@ -49364,6 +49562,9 @@
                                   "null"
                                 ]
                               },
+                              "openedAt": {
+                                "type": "string"
+                              },
                               "latestComment": {
                                 "type": [
                                   "object",
@@ -50601,6 +50802,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "openedAt": {
+                            "type": "string"
                           },
                           "latestComment": {
                             "type": [
@@ -52334,6 +52538,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -53761,6 +53968,9 @@
                               "null"
                             ]
                           },
+                          "openedAt": {
+                            "type": "string"
+                          },
                           "latestComment": {
                             "type": [
                               "object",
@@ -55073,6 +55283,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "openedAt": {
+                          "type": "string"
                         },
                         "latestComment": {
                           "type": [
@@ -56698,6 +56911,9 @@
                             "null"
                           ]
                         },
+                        "openedAt": {
+                          "type": "string"
+                        },
                         "latestComment": {
                           "type": [
                             "object",
@@ -58117,6 +58333,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "openedAt": {
+                                "type": "string"
                               },
                               "latestComment": {
                                 "type": [
@@ -60693,6 +60912,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -62087,6 +62309,9 @@
                               "null"
                             ]
                           },
+                          "openedAt": {
+                            "type": "string"
+                          },
                           "latestComment": {
                             "type": [
                               "object",
@@ -63450,6 +63675,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "openedAt": {
+                          "type": "string"
                         },
                         "latestComment": {
                           "type": [
@@ -64872,6 +65100,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -66215,6 +66446,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "openedAt": {
+                      "type": "string"
                     },
                     "latestComment": {
                       "type": [
@@ -68042,6 +68276,9 @@
                         "null"
                       ]
                     },
+                    "openedAt": {
+                      "type": "string"
+                    },
                     "latestComment": {
                       "type": [
                         "object",
@@ -69442,6 +69679,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "openedAt": {
+                            "type": "string"
                           },
                           "latestComment": {
                             "type": [

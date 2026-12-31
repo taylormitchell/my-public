@@ -412,6 +412,7 @@ impl Engine {
                     frontmatter: (entry.presentation_kind == Presentation::Entry).then_some(&entry.item.frontmatter),
                     activity_at: entry.item.activity_at.as_ref().and_then(|at| at.as_deref()),
                     touched_at: entry.item.touched_at.as_ref().and_then(|at| at.as_deref()),
+                    opened_at: entry.item.opened_at.as_deref(),
                     own: !entry.is_result,
                 })
                 .collect();

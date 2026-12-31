@@ -128,6 +128,8 @@ export const OriItemSchema = z.object({
   activityAt: z.string().nullable().optional(),
   /** Todos only: the newer of activityAt and the last activity of its assignee, as an ISO timestamp. */
   touchedAt: z.string().nullable().optional(),
+  /** When the user last opened the item's page in an Ori client, on any device, as an ISO timestamp. */
+  openedAt: z.string().optional(),
   /** Todos only: the newest log entry, if any. */
   latestComment: OriLatestCommentSchema.nullable().optional(),
   /** Comments and decisions: the live title of the author, when a link provider knows it. */
@@ -145,6 +147,11 @@ export type OriItem = z.infer<typeof OriItemSchema>;
 export const OriItemPathInputSchema = z.object({
   path: z.string().default(""),
 });
+
+/** `device` names the file the opens are kept in; the server's own name when a browser leaves it out. */
+export const OriOpenedInputSchema = z.object({ path: z.string(), device: z.string().regex(/^[\w-][\w.-]*$/).optional() });
+
+export const OriOpenedResultSchema = z.object({ path: z.string() });
 
 export const OriLiveItemsInputSchema = z.object({ paths: z.array(z.string()) });
 

@@ -1,8 +1,14 @@
 import { displayTitle } from "../../client/types";
 import type { IconName } from "../components/ui/Icon";
-import { store } from "./api";
+import { client, store } from "./api";
 import { activeBackend } from "./backend";
 import { itemIcon } from "./item-icon";
+
+/** Tells the server the user opened this page, for its `openedAt`. A browser driven by a script is not the user. */
+export function noteOpened(path: string): void {
+  if (!path || navigator.webdriver) return;
+  void client.ori.opened({ path }).catch(() => undefined);
+}
 
 export type RecentItem = { path: string; label: string; icon: IconName };
 

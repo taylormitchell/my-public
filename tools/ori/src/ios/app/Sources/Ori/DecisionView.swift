@@ -124,7 +124,7 @@ struct DecisionView: View {
         .task { await store.open(path) }
         .task { await load() }
         .syncRefreshable { await load() }
-        .onAppear { OriRecents.note(path) }
+        .onAppear { store.noteOpened(path) }
         .onReceive(NotificationCenter.default.publisher(for: .oriIndexCaughtUp)) { _ in Task { await load() } }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboard = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboard = false }

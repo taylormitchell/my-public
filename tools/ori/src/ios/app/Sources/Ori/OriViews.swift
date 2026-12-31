@@ -66,7 +66,7 @@ struct OriPageView: View {
         .environmentObject(selection)
         .syncRefreshable { await store.refresh() }
         .task { await store.open(path) }
-        .onAppear { store.show(path); OriRecents.note(path) }
+        .onAppear { store.show(path); store.noteOpened(path) }
         .onDisappear { store.hide(path) }
         .traced(path, seen)
         .overlay { unavailable(rows) }

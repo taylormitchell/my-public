@@ -99,6 +99,13 @@ final class OriStore: ObservableObject {
         return listings[path]?.directory.label ?? (path as NSString).lastPathComponent
     }
 
+    /// The user came to this page: it goes to Recents here, and its `openedAt` moves on every device.
+    func noteOpened(_ path: String) {
+        OriRecents.note(path)
+        guard !path.isEmpty else { return }
+        Task { try? await api.opened(path) }
+    }
+
     // MARK: Loading
 
     /// Shows `path`'s page from what the store holds, reading only what is missing or stale.

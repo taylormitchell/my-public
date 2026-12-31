@@ -156,6 +156,32 @@ fn touched_at_counts_the_activity_of_a_todos_assignee() {
 }
 
 #[test]
+fn opened_at_is_when_the_user_last_opened_an_item_on_any_device() {
+    let dir = workspace();
+    let root = dir.path();
+    fs::write(root.join("notes-a.md"), "A").unwrap();
+    fs::write(root.join("photo.jpg"), "B").unwrap();
+    fs::write(root.join("script.ts"), "C").unwrap();
+    fs::create_dir_all(root.join(".ori/opened")).unwrap();
+    fs::write(root.join(".ori/opened/phone.json"), r#"{"opened":{"photo.jpg":"2099-01-01T00:00:00.000Z"}}"#).unwrap();
+    fs::write(root.join("views/open/.ori/meta.json"), r#"{"query":"type:document openedAt>=2020-01-01","sort":"-openedAt"}"#).unwrap();
+    let engine = Engine::open(root).unwrap();
+    let listed = || engine.list_with("views/open", &ListOptions::default()).unwrap().entries.into_iter().filter(|entry| entry.is_result).map(|entry| entry.item.path).collect::<Vec<_>>();
+    engine.record_open("notes-a.md", "laptop").unwrap();
+    engine.record_open("script.ts", "laptop").unwrap();
+    assert_eq!(listed(), ["photo.jpg", "notes-a.md"]);
+    assert_eq!(engine.get("photo.jpg").unwrap().opened_at.as_deref(), Some("2099-01-01T00:00:00.000Z"));
+
+    let shared = || fs::read_to_string(root.join(".ori/opened/laptop.json")).unwrap();
+    let before = shared();
+    assert!(before.contains("script.ts"));
+    engine.record_open("photo.jpg", "laptop").unwrap();
+    listed();
+    assert_eq!(shared(), before);
+    assert!(engine.record_open("photo.jpg", "../laptop").is_err());
+}
+
+#[test]
 fn a_saved_view_with_a_field_this_engine_does_not_know_still_lists() {
     let dir = workspace();
     let engine = Engine::open(dir.path()).unwrap();

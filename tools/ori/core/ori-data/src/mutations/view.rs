@@ -219,6 +219,7 @@ fn candidate_todo(folder: &str, title: &str, values: &FillValues) -> Item {
         owner: values.owner.clone(),
         activity_at: Some(Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true))),
         touched_at: Some(Some(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true))),
+        opened_at: None,
         latest_comment: Some(None),
         decision: None,
         open_decisions: None,

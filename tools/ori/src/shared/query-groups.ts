@@ -41,11 +41,12 @@ export function groupQueryRows<T>(
 }
 
 /** The fields a row groups by: its frontmatter plus the fields the index derives. */
-export function groupableFields(item: { frontmatter: Record<string, unknown>; activityAt?: string | null; touchedAt?: string | null }): Record<string, unknown> {
+export function groupableFields(item: { frontmatter: Record<string, unknown>; activityAt?: string | null; touchedAt?: string | null; openedAt?: string }): Record<string, unknown> {
   return {
     ...item.frontmatter,
     ...(item.activityAt ? { activityAt: item.activityAt } : {}),
     ...(item.touchedAt ? { touchedAt: item.touchedAt } : {}),
+    ...(item.openedAt ? { openedAt: item.openedAt } : {}),
   };
 }
 
@@ -68,7 +69,7 @@ function queryGroupValue(
     if (!isRecord(value)) return undefined;
     value = value[segment];
   }
-  if ((field === "createdAt" || field === "activityAt" || field === "touchedAt") && typeof value === "string") {
+  if ((field === "createdAt" || field === "activityAt" || field === "touchedAt" || field === "openedAt") && typeof value === "string") {
     return normalizeScheduleDate(value) ?? value;
   }
   return value;
@@ -79,7 +80,7 @@ export type ListingGroups = { field: string; groups: { key: string; label: strin
 
 /** A listing's entries sorted into groups by a field, as the web client groups the same rows. */
 export function listingGroups(
-  entries: Array<{ path: string; isResult?: boolean; presentationKind?: string; frontmatter: Record<string, unknown>; activityAt?: string | null; touchedAt?: string | null }>,
+  entries: Array<{ path: string; isResult?: boolean; presentationKind?: string; frontmatter: Record<string, unknown>; activityAt?: string | null; touchedAt?: string | null; openedAt?: string }>,
   field: string,
   sort: string | null | undefined,
   today: string,

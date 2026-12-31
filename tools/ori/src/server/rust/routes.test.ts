@@ -74,6 +74,7 @@ const schemas: Record<string, ZodTypeAny> = {
   "/comments/get": contracts.OriCommentSchema,
   "/settings/update": contracts.OriBaseConfigSchema,
   "/view-state/update": OriViewStateSchema,
+  "/opened": contracts.OriOpenedResultSchema,
   "/listing/update": contracts.OriItemSchema,
   "/field-order/set": contracts.OriItemSchema,
   "/query/remove": contracts.OriItemSchema,
@@ -139,6 +140,8 @@ test.skipIf(!available)("every route in the shared table answers with the contra
   await post("/history/close");
   await post("/list", { path: inbox, includeHidden: true, ...when });
   await post("/get", { path: todo });
+  await post("/opened", { path: note, device: "test" });
+  expect((await post("/query/evaluate", { expression: "type:document openedAt>=2026-01-01", ...when })).items.map((item: { path: string }) => item.path)).toEqual([note]);
   await post("/search", { query: "milk", limit: 5 });
   await post("/query/evaluate", { expression: "type:todo", ...when });
   await post("/query/get", { path: query, ...when });

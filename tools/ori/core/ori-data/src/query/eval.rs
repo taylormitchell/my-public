@@ -69,6 +69,9 @@ impl<'a> Matcher<'a> {
         if let Some(relation) = relation {
             return Ok(relation.get(&predicate.value).is_some_and(|paths| paths.contains(&subject.item.path)));
         }
+        if predicate.field == Field::Type && expected == DOCUMENT && matches!(predicate.op, Op::Eq | Op::Ne) {
+            return Ok(is_document(subject.item) == (predicate.op == Op::Eq));
+        }
         let actual = field_value(subject, &predicate.field, self.clock)?;
         let actual = actual.as_deref();
         let against = |wanted: &[Ordering]| actual.is_some_and(|actual| wanted.contains(&compare_utf16(actual, expected)));
@@ -91,6 +94,18 @@ pub fn compare_utf16(left: &str, right: &str) -> Ordering {
 /// `normalizeLinkUri`: an identity URI as the item model reads it.
 pub fn normalize_link_uri(uri: &str) -> String {
     parse_link(uri).map_or_else(|| uri.to_string(), |link| link.uri)
+}
+
+/// `type:document` matches every file a person reads, whatever its format.
+const DOCUMENT: &str = "document";
+
+/// A note, page, table, plain text, picture, PDF, recording or video, and not a comment, a decision or a todo's file.
+fn is_document(item: &Item) -> bool {
+    use ori_view::files::Viewer::*;
+    item.entry_kind == EntryKind::File
+        && !matches!(item.item_type.as_str(), "comment" | "decision")
+        && !item.name.ends_with(".todo.md")
+        && matches!(ori_view::file_kind(&item.name).viewer, Markdown | Html | Text | Table | Image | Pdf | Audio | Video)
 }
 
 /// A field's value as queries compare it: text, with booleans as `true` and `false`; none when absent.
@@ -126,6 +141,7 @@ pub fn field_value(subject: &Subject, field: &Field, clock: &Clock) -> Result<Op
         Field::Log => Some(is_log_directory(item).to_string()),
         Field::ActivityAt => todo.then(|| item.activity_at.clone().flatten()).flatten(),
         Field::TouchedAt => todo.then(|| item.touched_at.clone().flatten()).flatten(),
+        Field::OpenedAt => item.opened_at.clone(),
         Field::Status | Field::Directory | Field::LinkedFrom | Field::Stored(_) => stored(item, field.key()).and_then(comparable),
     })
 }

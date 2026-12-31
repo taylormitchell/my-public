@@ -296,6 +296,11 @@ struct OriAPI: Sendable {
         }, uniquingKeysWith: { _, last in last })
     }
 
+    /// Records that the user opened this item's page, for its `openedAt` on every device.
+    func opened(_ path: String) async throws {
+        _ = try await transport.call("/opened", body: JSONEncoder().encode(["path": path, "device": Workspace.device]))
+    }
+
     func setDisclosure(_ key: DisclosureKey, to state: DisclosureState?) async throws {
         let entry = DisclosureEntry(hostKind: key.hostKind, hostPath: key.hostPath, path: key.path, expanded: state == .expanded, folded: state == .folded)
         _ = try await transport.call("/view-state/update", body: JSONEncoder().encode(DisclosureUpdate(entries: [entry])))

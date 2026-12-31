@@ -188,7 +188,7 @@ fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<String, String>) {
     for entry in read.flatten() {
         let path = entry.path();
         let rel = path.strip_prefix(root).unwrap().to_string_lossy().to_string();
-        if rel == ".ori/cache" || rel == ".ori/agent-activity" || rel.starts_with(".ori/cache/") {
+        if rel == ".ori/cache" || rel == ".ori/agent-activity" || rel == ".ori/opened" || rel.starts_with(".ori/cache/") {
             continue;
         }
         let meta = std::fs::symlink_metadata(&path).unwrap();
