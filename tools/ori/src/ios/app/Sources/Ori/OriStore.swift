@@ -103,7 +103,10 @@ final class OriStore: ObservableObject {
     func noteOpened(_ path: String) {
         OriRecents.note(path)
         guard !path.isEmpty else { return }
+        #if !targetEnvironment(simulator)
+        // The simulator is not the user, and its opens would sync like a phone's.
         Task { try? await api.opened(path) }
+        #endif
     }
 
     // MARK: Loading
