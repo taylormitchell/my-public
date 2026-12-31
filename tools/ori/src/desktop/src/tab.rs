@@ -10,6 +10,7 @@ use crate::sync::Freshness;
 use crate::workspace::Choice;
 use rune::{TextEdit, Waker};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -148,15 +149,78 @@ impl Status {
 impl From<String> for Status { fn from(text: String) -> Status { Status { text, error: false } } }
 impl From<&str> for Status { fn from(text: &str) -> Status { text.to_owned().into() } }
 
-/// A file page's text, edited in place and written when the editor loses focus or on Cmd-S.
+/// The version of a file its editor started from or last wrote: its text and hash.
+#[derive(Clone, Default)]
+pub struct Stored { pub text: String, pub hash: String }
+
+/// A file page's text, edited in place. It saves by itself (EDT-10): a while after the last key, and at once when the editor
+/// loses focus or on Cmd-S.
 pub struct FileText {
     pub edit: TextEdit,
     pub saved: String,
-    /// The hash of the text the editor started from, so a write over someone else's newer text fails instead.
-    pub hash: Option<String>,
+    /// The version the next write goes over. The worker keeps it, so writes queued behind each other each go over the last.
+    pub stored: Arc<Mutex<Stored>>,
     pub editable: bool,
+    writes: usize,
+    /// The text at the last frame, and when it is due to be written.
+    typed: String,
+    due: Option<std::time::Instant>,
+    /// Whether this editing has written the file before, so its writes are one undo step.
+    continues: bool,
     pub styled: crate::markdown::Cache,
 }
+
+impl FileText {
+    fn new(text: String, hash: Option<String>, editable: bool) -> FileText {
+        let stored = Stored { text: text.clone(), hash: hash.unwrap_or_default() };
+        FileText { edit: TextEdit::new(text.clone()), saved: text.clone(), stored: Arc::new(Mutex::new(stored)), editable, writes: 0, typed: text, due: None, continues: false, styled: Default::default() }
+    }
+
+    pub fn version(&self) -> String { self.stored.lock().unwrap().hash.clone() }
+
+    /// Brings `theirs`, a version that came from `was`, into the editor's text, with the caret and the editor's undo kept.
+    fn bring(&mut self, was: &str, theirs: &str) {
+        let merge = ori_view::merge::merge(was, &self.edit.text, theirs);
+        if merge.edits.is_empty() { return; }
+        let moved = |at: usize| merge.edits.iter().fold(at, |to, edit| if edit.end <= at { to + edit.text.len() - (edit.end - edit.start) } else if edit.start < at { to + edit.start - at } else { to });
+        let (anchor, focus) = (moved(self.edit.anchor), moved(self.edit.focus));
+        self.edit.undo_group(|edit| for change in merge.edits.iter().rev() {
+            edit.set_selection(change.start, change.end);
+            edit.insert(&change.text);
+        });
+        self.edit.set_selection(anchor, focus);
+    }
+}
+
+/// Writes `text` over the stored version. A change from elsewhere is merged into it (EDT-08); the answer is what was written
+/// in place of `text`, and whether both had changed the same lines.
+fn write_file(client: &dyn OriClient, path: &str, text: &str, stored: &Mutex<Stored>, continues: bool) -> Result<(String, bool), String> {
+    let (mut text, mut both) = (text.to_owned(), false);
+    for _ in 0..5 {
+        let was = stored.lock().unwrap().clone();
+        if text == was.text { return Ok((text, both)); }
+        match client.call("/fs/write", json!({ "path": path, "content": text, "expectedHash": was.hash, "continues": continues })) {
+            Ok(_) => {
+                let hash = Sha256::digest(text.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect();
+                *stored.lock().unwrap() = Stored { text: text.clone(), hash };
+                return Ok((text, both));
+            }
+            Err(error) => {
+                let read = client.call("/fs/read", json!({ "path": path })).map_err(|_| error.to_string())?;
+                let (Some(theirs), Some(hash)) = (read["content"].as_str(), read["contentHash"].as_str()) else { return Err(error.to_string()) };
+                if hash == was.hash { return Err(error.to_string()); }
+                let merge = ori_view::merge::merge(&was.text, &text, theirs);
+                for edit in merge.edits.iter().rev() { text.replace_range(edit.start..edit.end, &edit.text); }
+                both |= merge.both;
+                *stored.lock().unwrap() = Stored { text: theirs.to_owned(), hash: hash.to_owned() };
+            }
+        }
+    }
+    Err("the file keeps changing elsewhere".into())
+}
+
+/// How long until a failed write is tried again.
+const RETRY: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// What the opened page's header shows, from its last build.
 #[derive(Default)]
@@ -485,14 +549,16 @@ impl Tab {
         let mut content = self.header.content.take();
         match (&mut content, built.content) {
             (Some(file), Some((text, hash, editable))) => {
-                if file.edit.text == file.saved {
-                    if file.saved != text { file.edit.replace_text(text.clone()); }
+                // A build from before a write that is still going has the older text.
+                if file.edit.text == file.saved && file.writes == 0 {
+                    if file.edit.focused { file.bring(&file.saved.clone(), &text); } else if file.saved != text { file.edit.replace_text(text.clone()); }
+                    *file.stored.lock().unwrap() = Stored { text: text.clone(), hash: hash.unwrap_or_default() };
+                    file.typed = text.clone();
                     file.saved = text;
-                    file.hash = hash;
                 }
                 file.editable = editable;
             }
-            (_, Some((text, hash, editable))) => content = Some(FileText { edit: TextEdit::new(text.clone()), saved: text, hash, editable, styled: Default::default() }),
+            (_, Some((text, hash, editable))) => content = Some(FileText::new(text, hash, editable)),
             (_, None) => content = None,
         }
         self.collapsed_metadata = built.collapsed_metadata;
@@ -824,22 +890,54 @@ impl Tab {
         if direction == "undo" && let Some(next) = result["nextReceipt"]["id"].as_str() { self.redo.push(next.to_owned()); self.undone = label; }
     }
 
-    /// Writes the file page's text if it changed, guarded by the hash it was read with.
+    /// Writes the file page's text once typing has paused; the answer is how long until it is due.
+    pub fn save_typing(&mut self) -> Option<std::time::Duration> {
+        let now = std::time::Instant::now();
+        let file = self.header.content.as_mut().filter(|file| file.editable)?;
+        if file.edit.text != file.typed {
+            file.typed = file.edit.text.clone();
+            file.due = Some(now + std::time::Duration::from_millis(ori_view::file_kind(&self.spec.path).save_after_ms.into()));
+        }
+        if file.edit.text == file.saved { file.due = None; }
+        let left = file.due?.saturating_duration_since(now);
+        if left.is_zero() { self.write_file(); None } else { Some(left) }
+    }
+
+    /// Writes the file page's text if it changed, as its editor is left.
     pub fn save_file(&mut self) {
+        self.write_file();
+        if let Some(file) = &mut self.header.content { file.continues = false; }
+    }
+
+    fn write_file(&mut self) {
         let Some(file) = self.header.content.as_mut().filter(|file| file.editable && file.edit.text != file.saved) else { return };
-        let (path, text, hash) = (self.spec.path.clone(), file.edit.text.clone(), file.hash.take());
+        let (path, text, stored, continues) = (self.spec.path.clone(), file.edit.text.clone(), file.stored.clone(), file.continues);
         file.saved = text.clone();
-        self.run("write", move |worker| {
-            let mut body = json!({ "path": path, "content": text });
-            if let Some(hash) = hash { body["expectedHash"] = json!(hash); }
-            worker.client.call("/fs/write", body)
-        }, |t, written, _| {
-            match written {
-                Ok(_) => t.status = "Saved".into(),
-                Err(error) => {
-                    if let Some(file) = &mut t.header.content { file.saved = String::new(); }
-                    t.status = Status::error(format!("Not saved: {error}"));
+        file.due = None;
+        file.continues = true;
+        file.writes += 1;
+        let (written_path, sent) = (path.clone(), text.clone());
+        self.run("write", move |worker| write_file(worker.client.as_ref(), &path, &text, &stored, continues), move |t, written, _| {
+            if t.spec.path == written_path && let Some(file) = &mut t.header.content {
+                file.writes = file.writes.saturating_sub(1);
+                match &written {
+                    Ok((text, _)) if *text != sent => {
+                        let clean = file.edit.text == file.saved;
+                        file.bring(&sent, text);
+                        if clean { file.saved = file.edit.text.clone(); }
+                    }
+                    Ok(_) => {}
+                    Err(_) => {
+                        file.saved = file.stored.lock().unwrap().text.clone();
+                        file.due = Some(std::time::Instant::now() + RETRY);
+                        t.conn.service.wake_after(RETRY.as_millis() as u64);
+                    }
                 }
+            }
+            match written {
+                Ok((_, true)) => t.status = Status::error("Lines you changed were also changed elsewhere. Both versions are in the text, theirs first."),
+                Ok(_) => if t.status.error { t.status.clear() },
+                Err(error) => t.status = Status::error(format!("Not saved yet: {error}. Ori tries again.")),
             }
             t.reload();
         });

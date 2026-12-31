@@ -871,7 +871,7 @@ fn html_page(s: &State, tab: &Tab, toolbar: El, cx: &mut Cx<State>) -> El {
     let id = tab.id;
     let key = format!("html:{id}");
     if let Some(rect) = cx.window_layout(&key) && rect[2] > 0.0 && rect[3] > 0.0 {
-        let version = tab.header.content.as_ref().and_then(|file| file.hash.clone()).unwrap_or_default();
+        let version = tab.header.content.as_ref().map(|file| file.version()).unwrap_or_default();
         s.html.borrow_mut().shown.push(crate::html::Shown { tab: id, url: crate::html::url(&tab.conn.choice.place(), &tab.spec.path), version, rect });
     }
     col().key(format!("page:{id}")).w_full().grow(1.0).shrink().min_h(0.0)

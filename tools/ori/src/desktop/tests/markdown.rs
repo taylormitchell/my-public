@@ -1,7 +1,7 @@
 //! Markdown styled as it is typed (`src/markdown.rs`): a file's page, which opens as a preview drawn the same way, with Edit or
 //! Cmd-E opening the editor and Escape leaving it, a text item row and a todo title draw their raw
 //! Markdown with spans and line fills from `ori-view`'s tokens; Cmd-click on an item link opens it, in a file and in a title; a
-//! click on a task box checks it and saves; `[[` opens the item link picker; Return continues a list; and typing into a 2,000-line Markdown file commits a frame in about 1 ms at p95 (checked under 1.5).
+//! click on a task box checks it and saves; an open editor saves by itself and merges a change from elsewhere; `[[` opens the item link picker; Return continues a list; and typing into a 2,000-line Markdown file commits a frame in about 1 ms at p95 (checked under 1.5).
 
 mod harness;
 
@@ -218,5 +218,28 @@ fn markdown() {
     run.press("Return on an empty item", Key::Enter, NONE);
     let text = run.rt.state.tab().header.content.as_ref().map(|file| file.edit.text.clone()).unwrap_or_default();
     run.check("Return continues a task list, and on an empty item ends it", text == "- [x] one\n- [ ] two\n", format!("{text:?}"));
+    let on_disk = format!("{root}/{PAGE}/autosave.md");
+    std::fs::write(&on_disk, "# Plan\nfirst\n").unwrap();
+    open(&mut run, &format!("{PAGE}/autosave.md"));
+    run.tap("file-mode");
+    let wait_for = |run: &mut Run, part: &str| {
+        let asked = Instant::now();
+        while !std::fs::read_to_string(&on_disk).unwrap_or_default().contains(part) && asked.elapsed().as_secs() < 8 {
+            run.rt.frame(1.0 / 60.0);
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        run.settle();
+        (asked.elapsed().as_secs_f64(), std::fs::read_to_string(&on_disk).unwrap_or_default())
+    };
+    run.press("Cmd-Down", Key::Down, CMD);
+    run.typed("typed and left");
+    let (after, saved) = wait_for(&mut run, "typed and left");
+    run.check("typing saves by itself after a pause, with the editor still open", (2.5..6.0).contains(&after) && editor_focused(&run) && saved.contains("typed and left"), format!("after {after:.1} s: {saved:?}"));
+    run.typed(" alone");
+    std::fs::write(&on_disk, format!("From elsewhere\n{saved}")).unwrap();
+    let (_, saved) = wait_for(&mut run, "alone");
+    run.typed("!");
+    let shown = run.rt.state.tab().header.content.as_ref().map(|file| file.edit.text.clone()).unwrap_or_default();
+    run.check("a change from elsewhere joins the typing and leaves the caret in place", saved.starts_with("From elsewhere\n# Plan") && saved.contains("typed and left alone") && shown.starts_with("From elsewhere\n") && shown.contains("typed and left alone!"), format!("{saved:?} {shown:?}"));
     run.finish();
 }

@@ -14,6 +14,7 @@ ori-view = { path = "../../core/ori-view" }
 ori-store = { path = "../../core/ori-store" }
 ori-host = { path = "../../core/ori-host" }
 ori-data = { path = "../../core/ori-data" }
+sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 iana-time-zone = "0.1"

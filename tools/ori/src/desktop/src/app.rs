@@ -1090,7 +1090,10 @@ fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
             crate::html::Event::Open(id, path, how) => s.open_from(id, &path, how),
         }
     }
-    for tab in s.tabs.values_mut() { changed |= tab.check_slow(); }
+    for tab in s.tabs.values_mut() {
+        changed |= tab.check_slow();
+        if let Some(left) = tab.save_typing() { tx.wake_after(left); }
+    }
     changed |= s.follow_toast(tx);
     changed |= s.follow_update(tx);
     changed |= s.follow_sync(tx);
