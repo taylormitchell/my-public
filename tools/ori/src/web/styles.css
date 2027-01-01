@@ -2844,7 +2844,7 @@ body.linking .drop-indicator {
   padding: 0;
 }
 
-.bare-mode .file-mode {
+.app.bare .bare-mode .file-mode {
   height: 32px;
   padding: 0 14px;
   border-radius: 999px;
