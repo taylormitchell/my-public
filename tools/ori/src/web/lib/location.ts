@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { addressFromLocation, addressUrl, legacyAddressUrl } from "../../shared/address";
 import type { DirectoryZoom, RouteLevel } from "../../client/types";
 import { store } from "./api";
+import { bare } from "./bare";
 import { activeBackend, hasBackendChoice } from "./backend";
 import { commitEditorsBeforeLeave } from "./editor-recovery";
 import { noteOpened, recordRecent } from "./recent";
@@ -87,7 +88,8 @@ function urlForView(): string {
   const params = new URLSearchParams();
   const heading = state.zoomStack.at(-1);
   if (heading) params.set("section", heading.entryPath);
-  return addressUrl(state.currentPath, params);
+  const url = addressUrl(state.currentPath, params);
+  return bare ? `${url}${url.includes("?") ? "&" : "?"}bare` : url;
 }
 
 function parseAnchor(value: unknown): HistoryState["anchor"] {
@@ -127,6 +129,8 @@ function historyState(value: unknown = window.history.state): HistoryState {
 const lastLocationKey = `ori:last-location:${activeBackend.url}`;
 
 function rememberLocation(): void {
+  // The next plain Ori window resumes here, and it has its bars.
+  if (bare) return;
   try { localStorage.setItem(lastLocationKey, window.location.pathname + window.location.search); } catch {}
 }
 

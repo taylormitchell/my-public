@@ -9,10 +9,12 @@ import { Sidebar, SidebarDrawer } from "./components/navigation/Sidebar";
 import { TopBar } from "./components/navigation/TopBar";
 import { SheetHost } from "./components/sheets/SheetHost";
 import { FileDrop } from "./components/ui/FileDrop";
+import { FileModeButton } from "./components/page/FileModeButton";
 import { ErrorToast } from "./components/ui/ErrorToast";
 import { SentToast } from "./components/ui/SentToast";
 import { awaitPendingWebRequests, hasPendingWebRequests, store } from "./lib/api";
 import { startLocationSync, useLocation } from "./lib/location";
+import { bare } from "./lib/bare";
 import { registerPollingControl } from "./lib/lifecycle";
 import { reportRunningClient } from "./lib/running-client";
 import { ItemPage } from "./pages/ItemPage";
@@ -174,20 +176,21 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const panes = panesEnabled && desktop;
+  const panes = panesEnabled && desktop && !bare;
   const page = hydrated ? view === "trash" ? <TrashPage /> : <ItemPage key={currentPath} path={currentPath} /> : null;
+  const sidebar = desktop && !bare && sidebarOpen;
   return (
-    <div className={desktop ? `app desktop${sidebarOpen ? " sidebar-open" : ""}${panes ? " panes" : ""}` : "app"}>
+    <div className={desktop ? `app desktop${sidebar ? " sidebar-open" : ""}${panes ? " panes" : ""}${bare ? " bare" : ""}` : bare ? "app bare" : "app"}>
       {panes ? <PaneInput /> : null}
-      {desktop && sidebarOpen ? <Sidebar /> : null}
+      {sidebar ? <Sidebar /> : null}
       <div className="app-main" data-component="main-area">
         {panes ? <PaneTree live={<main className="page in-pane">{page}</main>} /> : <>
-          <TopBar />
+          {bare ? <div className="bare-mode"><FileModeButton /></div> : <TopBar />}
           <main className="page">{page}</main>
         </>}
       </div>
-      {desktop ? null : <PhoneBar />}
-      {!desktop && drawer ? <SidebarDrawer /> : null}
+      {desktop || bare ? null : <PhoneBar />}
+      {!desktop && !bare && drawer ? <SidebarDrawer /> : null}
       <LiveStatus />
       <SheetHost />
       <ErrorToast />

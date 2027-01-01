@@ -14,7 +14,7 @@ import { TodoBox } from "../entries/ItemParts";
 import { longPress } from "../../lib/gestures";
 import { useFileMode } from "../../lib/file-mode";
 import { commandTitle } from "../../lib/commands";
-import { commandName } from "../../../client/commands";
+import { FileModeButton } from "../page/FileModeButton";
 import { openPathActions } from "../../lib/actions";
 
 /** `path` is the folder or item a location segment stands for; a zoomed section has none. */
@@ -104,13 +104,7 @@ function physicalLevels(path: string, rootLabel: string, itemsByPath: Record<str
 
 export function TopBar() {
   const currentPath = useOriStore((state) => state.currentPath);
-  const fileMode = useFileMode((state) => state.path !== null && state.path === currentPath ? state : null);
-  const editHtml = fileMode?.html && fileMode.previewing;
-  const editButton = fileMode ? (
-    <button type="button" className="secondary file-mode" title={commandTitle("file.toggle-preview", !fileMode.previewing)} onClick={fileMode.toggle}>
-      {fileMode.previewing ? <Icon name="edit" size={14} /> : null}{commandName("file.toggle-preview", !fileMode.previewing)}
-    </button>
-  ) : null;
+  const editHtml = useFileMode((state) => state.path !== null && state.path === currentPath && state.html && state.previewing);
   const item = useOriStore((state) => state.hydrated ? state.itemsByPath[state.currentPath] : undefined);
   const routeLevels = useOriStore((state) => state.routeLevels);
   const workspaceRoot = useOriStore((state) => state.config?.workspaceRoot);
@@ -208,7 +202,7 @@ export function TopBar() {
                 ))}
               </button>
             ) : <span className="phone-trail" />}
-            {editButton}
+            <FileModeButton />
           </div>
           {editHtml ? null : <div className="phone-titleline">
             <PhonePath current={current} todo={todo} sectionLevel={trash ? null : zoomStack.at(-1)?.level ?? null} onOpen={openActions} />
@@ -251,7 +245,7 @@ export function TopBar() {
           </> : crumbList.map((crumb) => <CrumbView key={crumb.key} crumb={crumb} onCurrent={aliased ? openLocation : undefined} />)}
         </>}
       </nav>
-      {editButton}
+      <FileModeButton />
       {view === "trash" || item ? (
         <button
           type="button"

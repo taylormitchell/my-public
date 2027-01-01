@@ -8,6 +8,8 @@ This document owns named files: the file page, previews and the document editor,
 
 **FIL-12 Links in an HTML page.** Ori decides where a link in a running HTML page goes, so pages use plain links: workspace paths open as Ori pages on the page's history, links within the page stay in it, and anything else opens outside Ori. Why: ORI-202.
 
+**FIL-13 A page without Ori around it.** An address with `?bare` shows only the page's contents, with Edit or Preview for a file that has both, so another app can show it inside its own bars. The window stays that way while it follows links, and a plain window never resumes at it. Why: ORI-249.
+
 **FIL-06 Editing is raw source.** Files are edited as raw source, so rendered reading never changes the file, and a frontmatter title never changes the row label; named files show their exact name.
 
 **FIL-07 Saving changes only what was edited.** Saving unchanged text writes nothing, and a save keeps the file's line endings and its final newline.

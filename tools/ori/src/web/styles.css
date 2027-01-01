@@ -2823,6 +2823,54 @@ body.linking .drop-indicator {
   padding: 0;
 }
 
+/* Only the page (`?bare`), inside an app with its own bars. */
+
+.app.bare .app-main {
+  padding-top: env(safe-area-inset-top);
+}
+
+.bare-mode {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 6px);
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 12px;
+  pointer-events: none;
+}
+
+.bare-mode:empty {
+  height: 12px;
+  padding: 0;
+}
+
+.bare-mode .file-mode {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-raised) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--text) 18%, transparent);
+  pointer-events: auto;
+}
+
+.app.bare .page:not(:has(.html-view, .selection-pill)) {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.app.bare .html-view {
+  height: calc(100dvh - 44px - env(safe-area-inset-top));
+}
+
+.app.bare .file-toolbar {
+  top: env(safe-area-inset-top);
+}
+
+.app.bare > .toast {
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+}
+
 .picture-view {
   padding-bottom: 48px;
 }

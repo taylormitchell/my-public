@@ -881,7 +881,8 @@ and [Directory metadata migration](../todos/move-todo-and-query-metadata-into-or
   `?app` (any value) outside `/api`, `/assets` and `/_media` gets `app-handoff.html`
   instead: a small page with no bundle that opens `ori://open/<path>` and, still visible
   after a second (not hidden, left or blurred), replaces itself with the address without `?app`, which `entry.ts`
-  also strips if it is ever loaded with it.
+  also strips if it is ever loaded with it. `?bare` shows the page without Ori's bars, for an app that
+  frames it (`src/web/lib/bare.ts`, FIL-13).
 - `src/server/production.ts`: the app-server handler. On `my-server`, app-server
   serves the API and nginx serves `dist/web`, both at `https://ori.taylors.tech` and, as
   the same app under a second name, `https://files.taylors.tech`. Links Ori writes use the first.

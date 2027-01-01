@@ -145,6 +145,15 @@ test("writing notes: split and merge text items, change types with slash, search
   await expect(page.getByLabel("File text")).toContainText("saved on leaving");
   await poll(async () => (await api.fs.read({ path: notes.path }, options)).content).toBe("saved on leaving\n");
 
+  const plain = await api.file.create({ parentPath: dir.path, name: "plain.md", body: "See [the notes](notes.txt).\n", position: "end" }, options);
+  await page.goto(`${addressUrl(plain.path)}?bare`);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "the notes" }).tap();
+  await expect(page.getByLabel("File text")).toContainText("saved on leaving");
+  expect(new URL(page.url()).search).toBe("?bare");
+  await expect(page.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show sidebar" })).toHaveCount(0);
+
   const table = await api.file.create({ parentPath: dir.path, name: "people.csv", body: "name,city\nAda,\"London, UK\"\n", position: "end" }, options);
   await page.goto(addressUrl(table.path));
   await expect(page.getByLabel("File table").getByRole("cell", { name: "London, UK" })).toBeVisible();

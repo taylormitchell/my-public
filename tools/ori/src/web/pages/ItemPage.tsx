@@ -18,6 +18,7 @@ import { IndexNotice } from "../components/page/IndexNotice";
 import { isDesktop, useDesktop } from "../lib/desktop";
 import { useFileMode } from "../lib/file-mode";
 import { keepKeyboardOpen } from "../lib/keyboard";
+import { bare } from "../lib/bare";
 import { PaneMirror } from "../lib/pane-mirror";
 
 const NO_ZOOM: DirectoryZoom[] = [];
@@ -60,7 +61,7 @@ function ListedPage({ path, item }: { path: string; item: OriItem }) {
   }, [directory, path, section]);
   return (
     <article className="item-page" data-component="page" data-variant={`kind:${item.type === "todo" ? "todo" : isDirectoryItem(item) ? "folder" : "file"} state:${queryError || item.type === "error" ? "error" : "ideal"}`}>
-      {htmlPreview || !page ? null : section ? sectionHeading ? <header className="page-header"><SectionHeading scope={section} node={page.children?.find((part) => part.component === "identity-line")} /></header> : null : <PageHeader item={item} page={page} />}
+      {htmlPreview || bare || !page ? null : section ? sectionHeading ? <header className="page-header"><SectionHeading scope={section} node={page.children?.find((part) => part.component === "identity-line")} /></header> : null : <PageHeader item={item} page={page} />}
       {item.type === "error" && typeof item.frontmatter.error === "string" ? <p className="page-note" role="alert">{item.frontmatter.error}</p> : null}
       {queryError ? (
         <div className="page-error" role="alert">
